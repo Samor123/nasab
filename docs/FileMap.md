@@ -1,0 +1,65 @@
+# أين يوضع كل ملف؟
+
+المجلدات موجودة فعليًا. أسماء الملفات التالية مقترحة عند الوصول إلى بندها كي لا يملأ الوكيل المشروع بشيفرة غير مستخدمة. ينشئ N03 نقطة التشغيل lib/main.dart وقالب أندرويد من Flutter المحلي. نقطة التشغيل تستدعي bootstrap فقط بعد فصلها في N14.
+
+| المسار من الجذر | المسؤولية | أسماء الملفات المقترحة |
+|---|---|---|
+| `lib/app/` | تركيب الخدمات وربط التطبيق بالواجهة | `bootstrap.dart`، `nasab_app.dart` |
+| `lib/app/routing/` | مسارات التنقل بين الشاشات | `app_router.dart` |
+| `lib/app/theme/` | المظهر والألوان وحجم الخط والوضع الليلي | `app_theme.dart`، `app_colors.dart` |
+| `lib/l10n/` | نصوص الواجهة والترجمة | `app_ar.arb`، `app_en.arb` |
+| `lib/core/` | أنواع مشتركة صغيرة دون اعتماد على الميزات | `result.dart`، `app_failure.dart` |
+| `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والإفادات | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `claim.dart`، `partial_date.dart` |
+| `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ | `graph_validator.dart`، `date_validator.dart` |
+| `lib/domain/kinship/` | عقد المحرك والمعنى والدليل | `kinship_engine.dart`، `relation_code.dart`، `relation_evidence.dart` |
+| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `affinity_rules.dart`، `claim_rules.dart` |
+| `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
+| `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
+| `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |
+| `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_relative.dart`، `unlink_person.dart`، `undo_edit.dart` |
+| `lib/application/perspective/` | تحديث المنظور وتجاهل النتائج القديمة | `change_center.dart`، `perspective_snapshot.dart` |
+| `lib/application/backup/` | تدفق النسخ والاستعادة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_tree.dart` |
+| `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
+| `lib/data/database/` | فتح القاعدة والمعاملات | `app_database.dart` |
+| `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart` |
+| `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار | `migration_registry.dart` |
+| `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
+| `lib/data/media/` | الصور والمصغرات ودورة حياتها | `local_media_store.dart` |
+| `lib/data/backup/` | الملف المحمول وفحص سلامته | `backup_manifest.dart`، `archive_store.dart` |
+| `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
+| `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
+| `lib/shared/widgets/` | مكونات عرض تستخدمها أكثر من ميزة | `person_avatar.dart`، `empty_state.dart` |
+| `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `partial_date_label.dart` |
+| `lib/features/tree/rendering/` | رسم الخطوط وانتقاء العناصر الظاهرة | `edge_painter.dart`، `viewport_culler.dart` |
+| `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `scene_history.dart` |
+| `lib/features/tree/view/` | شاشة الشجرة | `tree_screen.dart` |
+| `lib/features/tree/state/` | حالة الشجرة | `tree_controller.dart` |
+| `lib/features/tree/widgets/` | مكونات الشجرة | `tree_panel.dart` |
+| `lib/features/trees/view/` | شاشة إدارة الأشجار | `trees_screen.dart` |
+| `lib/features/trees/state/` | حالة إدارة الأشجار | `trees_controller.dart` |
+| `lib/features/trees/widgets/` | مكونات إدارة الأشجار | `trees_panel.dart` |
+| `lib/features/people/view/` | شاشة البحث والأفراد | `people_screen.dart` |
+| `lib/features/people/state/` | حالة البحث والأفراد | `people_controller.dart` |
+| `lib/features/people/widgets/` | مكونات البحث والأفراد | `people_panel.dart` |
+| `lib/features/person/view/` | شاشة ملف الفرد | `person_screen.dart` |
+| `lib/features/person/state/` | حالة ملف الفرد | `person_controller.dart` |
+| `lib/features/person/widgets/` | مكونات ملف الفرد | `person_panel.dart` |
+| `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
+| `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
+| `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart` |
+| `lib/features/backup/view/` | شاشة النسخ والاستعادة | `backup_screen.dart` |
+| `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart` |
+| `lib/features/backup/widgets/` | مكونات النسخ والاستعادة | `backup_panel.dart` |
+| `lib/features/export/view/` | شاشة تصدير الشجرة | `export_screen.dart` |
+| `lib/features/export/state/` | حالة تصدير الشجرة | `export_controller.dart` |
+| `lib/features/export/widgets/` | مكونات تصدير الشجرة | `export_panel.dart` |
+| `lib/features/settings/view/` | شاشة الإعدادات | `settings_screen.dart` |
+| `lib/features/settings/state/` | حالة الإعدادات | `settings_controller.dart` |
+| `lib/features/settings/widgets/` | مكونات الإعدادات | `settings_panel.dart` |
+
+## الاختبارات والأدوات
+
+- test/domain وtest/application وtest/data تعكس الطبقات. تسمية ملف الاختبار باسم المصدر مع اللاحقة _test.dart.
+- test/features لكل ميزة، وtest/widget للمكوّن المشترك، وtest/support للمساعدات دون نسخ التوقعات من qa/family.json.
+- test/architecture لفحص قيود الاستيراد في N06. integration_test للتدفقات على أندرويد، وtool للأدوات التي يحتاجها المشروع دون أي بيانات عائلية فعلية.
+- يحتفظ Git بالمجلدات الخالية عبر .gitkeep. احذف هذا الملف من مجلده فقط عند إضافة أول ملف متتبّع فيه.

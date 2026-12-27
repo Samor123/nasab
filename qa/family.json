@@ -1,0 +1,32 @@
+{
+  "format": "nasab-synthetic-test-1",
+  "columns": {
+    "people": ["id","name","sex"],
+    "parents": ["child","father","mother"],
+    "unions": ["personA","personB","state"],
+    "expect": ["center","target","requiredMeanings"]
+  },
+  "trees": [
+    {
+      "id": "base",
+      "people": [["p1","محمد","M"],["p2","فاطمة","F"],["p3","أحمد","M"],["p4","خالد","M"],["p5","سارة","F"],["p6","مريم","F"],["p7","عمر","M"],["p8","ليان","F"]],
+      "parents": [["p3","p1","p2"],["p4","p1","p2"],["p5","p1","p2"],["p7","p3","p6"],["p8","p3","p6"]],
+      "unions": [["p3","p6","current"]],
+      "expect": [["p3","p1",["father"]],["p3","p2",["mother"]],["p3","p4",["full_brother"]],["p3","p5",["full_sister"]],["p3","p6",["wife"]],["p3","p7",["son"]],["p3","p8",["daughter"]],["p7","p4",["paternal_uncle"]],["p7","p5",["paternal_aunt"]],["p7","p1",["paternal_grandfather"]],["p4","p6",["brothers_wife"]],["p5","p7",["brothers_son"]]]
+    },
+    {
+      "id": "affinity",
+      "people": [["p1","أحمد","M"],["p2","مريم","F"],["p3","ندى","F"],["p4","هدى","F"],["p5","باسل","M"],["p6","عادل","M"],["p7","حسن","M"]],
+      "parents": [["p1","p6",null],["p3","p6",null],["p2","p7",null],["p4","p7",null]],
+      "unions": [["p1","p2","current"],["p3","p5","current"],["p4","p5","current"]],
+      "expect": [["p1","p5",["sisters_husband","wifes_sisters_husband"]],["p3","p4",["co_wife"]]]
+    },
+    {
+      "id": "unknown",
+      "people": [["p1","نور",null],["p2","سامر","M"],["p3","أحمد","M"],["p4","أحمد","M"]],
+      "parents": [["p1","p3",null],["p2","p3",null]],
+      "unions": [],
+      "expect": [["p1","p2",["brother_unspecified"]],["p2","p1",["sibling_unspecified"]],["p1","p4",["undetermined"]]]
+    }
+  ]
+}

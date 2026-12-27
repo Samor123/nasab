@@ -1,0 +1,54 @@
+# Flutter / Dart
+.dart_tool/
+.pub/
+.pub-cache/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+*.apk
+*.aab
+*.log
+*.symbols
+*.dill
+*.hprof
+.cache/
+**/.cxx/
+# Device, signing and editor files
+.gradle/
+android/local.properties
+android/key.properties
+**/key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+# Local data
+*.db
+*.db-*
+*.sqlite*
+*.nasab
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.tmp
+private/
+backups/
+secrets/
+*.bak
+# Keep pubspec.lock and scaffold .gitkeep files tracked
