@@ -1,0 +1,260 @@
+import '../../domain/family/family_tree.dart';
+import '../../domain/family/parent_link.dart';
+import '../../domain/family/person.dart';
+import '../../domain/kinship/relation_code.dart';
+import '../../domain/kinship/relation_evidence.dart';
+import '../../domain/kinship/resolution/relation_explainer.dart';
+import '../../l10n/app_localizations.dart';
+import 'kinship_label.dart';
+
+/// Renders one documented relation explanation as a named, role-by-role path.
+///
+/// Every step is expressed relative to the previous person: the first step
+/// uses first-person dictionary wording from the center's perspective, and
+/// later steps use a third-person role that agrees with the previous person's
+/// recorded sex when it is known. A declaration-only explanation never gets a
+/// fabricated path; it keeps the explicit declaration notice instead.
+class KinshipExplanationFormatter {
+  const KinshipExplanationFormatter(this.localizations);
+
+  final AppLocalizations localizations;
+
+  /// Formats [explanation] as `steps. So target relation.` using names and
+  /// roles from [tree]. Missing people or missing roles fall back to the
+  /// explicit undetermined wording rather than guessing.
+  String describe(RelationExplanation explanation, FamilyTree tree) {
+    if (explanation.isClaimOnly) {
+      return localizations.relationDeclaredOnlyNotice;
+    }
+    if (explanation.steps.isEmpty) {
+      return localizations.relationUndetermined;
+    }
+    final Person? target = tree.personById(explanation.targetId);
+    if (target == null || target.displayName.trim().isEmpty) {
+      return localizations.relationUndetermined;
+    }
+    final List<String> segments = <String>[];
+    PersonId? previousId;
+    for (int index = 0; index < explanation.steps.length; index++) {
+      final RelationExplanationStep step = explanation.steps[index];
+      final Person? next = tree.personById(step.toPersonId);
+      if (next == null || next.displayName.trim().isEmpty) {
+        return localizations.relationUndetermined;
+      }
+      final String role;
+      if (index == 0) {
+        role = _centerStepRole(step, tree);
+      } else {
+        final Person? pivot =
+            tree.personById(previousId ?? step.fromPersonId) ??
+            tree.personById(step.fromPersonId);
+        role = _relativeStepRole(step, pivot, tree);
+      }
+      if (role.isEmpty) {
+        return localizations.relationUndetermined;
+      }
+      segments.add('$role ${next.displayName}');
+      previousId = step.toPersonId;
+    }
+    final String relationLabel = KinshipLabelFormatter(localizations)
+        .labelForCode(explanation.code);
+    final String stepsText = segments.join(
+      '${localizations.relationExplanationListSeparator} ',
+    );
+    return localizations.relationExplanationSentence(
+      stepsText,
+      target.displayName,
+      _embedRelationLabel(relationLabel),
+    );
+  }
+
+  String _embedRelationLabel(String label) {
+    if (!localizations.localeName.startsWith('en') || label.isEmpty) {
+      return label;
+    }
+    return '${label[0].toLowerCase()}${label.substring(1)}';
+  }
+
+  String _centerStepRole(RelationExplanationStep step, FamilyTree tree) {
+    final KinshipLabelFormatter labels = KinshipLabelFormatter(localizations);
+    switch (step.kind) {
+      case RelationExplanationStepKind.toParent:
+        final ParentRole? role = step.parentLink?.role;
+        if (role == ParentRole.father) {
+          return labels.labelForCode(RelationCode.father);
+        }
+        if (role == ParentRole.mother) {
+          return labels.labelForCode(RelationCode.mother);
+        }
+        return '';
+      case RelationExplanationStepKind.toChild:
+        return labels.labelForCode(switch (_stepChildSex(step, tree)) {
+          PersonSex.male => RelationCode.son,
+          PersonSex.female => RelationCode.daughter,
+          null => RelationCode.childUnspecified,
+        });
+      case RelationExplanationStepKind.spouse:
+        return labels.labelForCode(switch (_stepTargetSex(step, tree)) {
+          PersonSex.male => RelationCode.husband,
+          PersonSex.female => RelationCode.wife,
+          null => RelationCode.spouseUnspecified,
+        });
+      case RelationExplanationStepKind.sibling:
+        final PersonSex? sex = _stepTargetSex(step, tree);
+        final SiblingKind? kind = step.siblingEvidence?.kind;
+        if (kind == null) {
+          return switch (sex) {
+            PersonSex.male => localizations.relationSiblingPlainMale,
+            PersonSex.female => localizations.relationSiblingPlainFemale,
+            null => localizations.relationSiblingPlainUnspecified,
+          };
+        }
+        return labels.labelForCode(_siblingCode(sex, kind));
+    }
+  }
+
+  String _relativeStepRole(
+    RelationExplanationStep step,
+    Person? pivot,
+    FamilyTree tree,
+  ) {
+    final PersonSex? pivotSex = pivot?.sex;
+    final String pivotName = pivot?.displayName ?? '';
+    switch (step.kind) {
+      case RelationExplanationStepKind.toParent:
+        final ParentRole? role = step.parentLink?.role;
+        if (role == ParentRole.father) {
+          if (pivotSex == PersonSex.male) {
+            return localizations.explainFatherHis;
+          }
+          if (pivotSex == PersonSex.female) {
+            return localizations.explainFatherHer;
+          }
+          return _personOf(localizations.explainFatherOf, pivotName);
+        }
+        if (role == ParentRole.mother) {
+          if (pivotSex == PersonSex.male) {
+            return localizations.explainMotherHis;
+          }
+          if (pivotSex == PersonSex.female) {
+            return localizations.explainMotherHer;
+          }
+          return _personOf(localizations.explainMotherOf, pivotName);
+        }
+        return '';
+      case RelationExplanationStepKind.toChild:
+        switch (_stepChildSex(step, tree)) {
+          case PersonSex.male:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainSonHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainSonHer;
+            }
+            return _personOf(localizations.explainSonOf, pivotName);
+          case PersonSex.female:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainDaughterHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainDaughterHer;
+            }
+            return _personOf(localizations.explainDaughterOf, pivotName);
+          case null:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainChildHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainChildHer;
+            }
+            return _personOf(localizations.explainChildOf, pivotName);
+        }
+      case RelationExplanationStepKind.spouse:
+        switch (_stepTargetSex(step, tree)) {
+          case PersonSex.male:
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainHusbandHer;
+            }
+            return _personOf(localizations.explainHusbandOf, pivotName);
+          case PersonSex.female:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainWifeHis;
+            }
+            return _personOf(localizations.explainWifeOf, pivotName);
+          case null:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainSpouseHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainSpouseHer;
+            }
+            return _personOf(localizations.explainSpouseOf, pivotName);
+        }
+      case RelationExplanationStepKind.sibling:
+        switch (_stepTargetSex(step, tree)) {
+          case PersonSex.male:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainBrotherHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainBrotherHer;
+            }
+            return _personOf(localizations.explainBrotherOf, pivotName);
+          case PersonSex.female:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainSisterHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainSisterHer;
+            }
+            return _personOf(localizations.explainSisterOf, pivotName);
+          case null:
+            if (pivotSex == PersonSex.male) {
+              return localizations.explainSiblingHis;
+            }
+            if (pivotSex == PersonSex.female) {
+              return localizations.explainSiblingHer;
+            }
+            return _personOf(localizations.explainSiblingOf, pivotName);
+        }
+    }
+  }
+
+  String _personOf(String Function(String of) template, String pivotName) {
+    if (pivotName.trim().isEmpty) {
+      return '';
+    }
+    return template(pivotName);
+  }
+
+  PersonSex? _stepTargetSex(RelationExplanationStep step, FamilyTree tree) =>
+      tree.personById(step.toPersonId)?.sex;
+
+  PersonSex? _stepChildSex(RelationExplanationStep step, FamilyTree tree) {
+    final PersonId childId = step.parentLink?.childId ?? step.toPersonId;
+    return tree.personById(childId)?.sex;
+  }
+
+  RelationCode _siblingCode(PersonSex? sex, SiblingKind kind) => switch (kind) {
+    SiblingKind.full => switch (sex) {
+      PersonSex.male => RelationCode.fullBrother,
+      PersonSex.female => RelationCode.fullSister,
+      null => RelationCode.fullSiblingUnspecified,
+    },
+    SiblingKind.paternal => switch (sex) {
+      PersonSex.male => RelationCode.paternalBrother,
+      PersonSex.female => RelationCode.paternalSister,
+      null => RelationCode.paternalSiblingUnspecified,
+    },
+    SiblingKind.maternal => switch (sex) {
+      PersonSex.male => RelationCode.maternalBrother,
+      PersonSex.female => RelationCode.maternalSister,
+      null => RelationCode.maternalSiblingUnspecified,
+    },
+    SiblingKind.unspecified => switch (sex) {
+      PersonSex.male => RelationCode.brotherUnspecified,
+      PersonSex.female => RelationCode.sisterUnspecified,
+      null => RelationCode.siblingUnspecified,
+    },
+  };
+}
