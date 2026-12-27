@@ -31,7 +31,7 @@
 | `lib/shared/widgets/` | مكونات عرض تستخدمها أكثر من ميزة | `person_avatar.dart`، `empty_state.dart` |
 | `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `partial_date_label.dart` |
 | `lib/features/tree/rendering/` | رسم الخطوط وانتقاء العناصر الظاهرة | `edge_painter.dart`، `viewport_culler.dart` |
-| `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `scene_history.dart` |
+| `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `branch_visibility.dart`، `scene_history.dart` |
 | `lib/features/tree/view/` | شاشة الشجرة | `tree_screen.dart` |
 | `lib/features/tree/state/` | حالة الشجرة | `tree_controller.dart` |
 | `lib/features/tree/widgets/` | مكونات الشجرة | `tree_panel.dart` |

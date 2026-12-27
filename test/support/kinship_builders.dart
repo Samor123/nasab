@@ -102,6 +102,7 @@ DuplicateSuspicion testSuspicion(
 
 FamilyTree testTree({
   String id = 'synthetic',
+  PersonId? ownerId,
   required List<Person> people,
   List<ParentLink> parentLinks = const <ParentLink>[],
   List<UnionPeriod> unions = const <UnionPeriod>[],
@@ -110,6 +111,7 @@ FamilyTree testTree({
 }) => FamilyTree.fromParts(
   id: FamilyTreeId(id),
   name: id,
+  ownerId: ownerId,
   people: people,
   parentLinks: parentLinks,
   unions: unions,

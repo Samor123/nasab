@@ -10,6 +10,9 @@ import '../../../domain/family/person.dart';
 import '../../../domain/kinship/kinship_engine.dart';
 import '../../../domain/kinship/resolution/relation_explainer.dart';
 import '../../../domain/layout/tree_layout.dart';
+import '../navigation/branch_visibility.dart';
+import '../navigation/camera_controller.dart';
+import '../navigation/scene_history.dart';
 
 /// Holds the tree layout and current perspective of one displayed tree.
 ///
@@ -19,7 +22,10 @@ import '../../../domain/layout/tree_layout.dart';
 /// same state transition before a new lookup is dispatched. A late result is
 /// accepted only when its request matches the current tree identity, restore
 /// generation, data revision, center and request sequence; stale results are
-/// ignored and never emit a notification.
+/// ignored and never emit a notification. Navigation state (bounded zoom,
+/// collapsed branches and per-tree scene history) lives beside the layout and
+/// never repositions cards; expanding a collapsed branch or restoring a scene
+/// recomputes labels from the current snapshot.
 class TreeController extends ChangeNotifier {
   TreeController({
     required FamilyTree tree,
@@ -27,24 +33,31 @@ class TreeController extends ChangeNotifier {
     TreeLayoutMetrics metrics = const TreeLayoutMetrics(),
     PerspectiveResolver? resolver,
     int restoreGeneration = 0,
+    double initialZoom = 1.0,
   }) : _metrics = metrics,
        _resolver = resolver ?? _computeSynchronously,
        _layout = TreeLayout.compute(tree, metrics: metrics),
+       _camera = CameraController(initialZoom: initialZoom),
        _coordinator = PerspectiveCoordinator(
          tree: tree,
          initialCenterId: initialCenterId,
          restoreGeneration: restoreGeneration,
        ) {
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
     final PerspectiveRequest? initial = _coordinator.currentRequest;
     if (initial != null) {
       _resolveRequest(initial, notifyPending: false);
     }
   }
 
-  final TreeLayoutMetrics _metrics;
+  TreeLayoutMetrics _metrics;
   final PerspectiveResolver _resolver;
+  final CameraController _camera;
+  final SceneHistory _sceneHistory = SceneHistory();
   late final PerspectiveCoordinator _coordinator;
   TreeLayout _layout;
+  late BranchVisibility _visibility;
+  Set<PersonId> _collapsedPersonIds = const <PersonId>{};
   RelationExplanationSelection? _explanationSelection;
   Object? _resolutionError;
   bool _disposed = false;
@@ -53,6 +66,32 @@ class TreeController extends ChangeNotifier {
   TreeLayout get layout => _layout;
   TreeLayoutMetrics get metrics => _metrics;
   PersonId? get centerId => _coordinator.centerId;
+  double get zoom => _camera.zoom;
+  double get minZoom => CameraController.minZoom;
+  double get maxZoom => CameraController.maxZoom;
+  double get zoomStep => CameraController.zoomStep;
+  bool get canZoomIn => _camera.canZoomIn;
+  bool get canZoomOut => _camera.canZoomOut;
+
+  /// Current collapsed branch roots; immutable snapshot for rendering.
+  Set<PersonId> get collapsedPersonIds => _collapsedPersonIds;
+
+  /// Visibility of occurrences and routes after applying collapsed branches.
+  BranchVisibility get visibility => _visibility;
+
+  /// Whether a previous valid scene exists for the current tree.
+  bool get canGoBack =>
+      _sceneHistory.canGoBack(tree.id, isValid: _isSceneValid);
+
+  /// Owner ("me") card when present in the current tree.
+  PersonId? get ownerId => tree.ownerId;
+
+  /// Whether the return-to-me action can select a valid owner card.
+  bool get canReturnToMe {
+    final PersonId? owner = tree.ownerId;
+    return owner != null && tree.hasPerson(owner);
+  }
+
   int get restoreGeneration => _coordinator.restoreGeneration;
   int get dataRevision => _coordinator.dataRevision;
   int get requestSequence => _coordinator.requestSequence;
@@ -206,20 +245,245 @@ class TreeController extends ChangeNotifier {
     _notify();
   }
 
+  /// Raises the zoom factor by one step and notifies when it changed.
+  double zoomIn() {
+    final double before = _camera.zoom;
+    final double after = _camera.zoomIn();
+    if (after != before) {
+      _notify();
+    }
+    return after;
+  }
+
+  /// Lowers the zoom factor by one step and notifies when it changed.
+  double zoomOut() {
+    final double before = _camera.zoom;
+    final double after = _camera.zoomOut();
+    if (after != before) {
+      _notify();
+    }
+    return after;
+  }
+
+  /// Sets an arbitrary bounded zoom factor (for pinch gestures and buttons).
+  double setZoom(double value) {
+    final double before = _camera.zoom;
+    final double after = _camera.setZoom(value);
+    if (after != before) {
+      _notify();
+    }
+    return after;
+  }
+
   /// Selects [personId] as the center and immediately invalidates old labels.
   ///
   /// Re-selecting the current center is a no-op; tapping another occurrence of
   /// the same person keeps one perspective. Selecting an unknown person throws
   /// [ArgumentError] without changing state. Any open explanation is closed in
   /// the same transition because its center or target perspective changed.
+  /// Collapsed branches hiding the selected person are expanded so the new
+  /// center always has a visible card, and the previous scene is recorded for
+  /// the per-tree back action.
   void selectCenter(PersonId personId) {
+    if (!tree.hasPerson(personId)) {
+      throw ArgumentError.value(
+        personId.value,
+        'centerId',
+        'person is not in tree "${tree.id.value}"',
+      );
+    }
+    if (centerId == personId) {
+      return;
+    }
+    final TreeScene previousScene = _currentScene();
+    final Set<PersonId> nextCollapsed = _collapsedWithoutHiding(personId);
     final PerspectiveRequest? request = _coordinator.changeCenter(personId);
     if (request == null) {
       return;
     }
+    _sceneHistory.record(tree.id, previousScene);
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
     _explanationSelection = null;
     _resolutionError = null;
     _resolveRequest(request, notifyPending: true);
+  }
+
+  /// Collapses or expands the branch rooted at [personId] without moving any
+  /// card. Collapsing hides descendants and closes an explanation whose target
+  /// becomes hidden; if the current center would be hidden the center moves to
+  /// the collapsed root in the same transition. Expanding reveals descendants
+  /// with labels formatted from the current center's snapshot.
+  bool toggleBranch(PersonId personId) {
+    if (!tree.hasPerson(personId)) {
+      throw ArgumentError.value(
+        personId.value,
+        'personId',
+        'person is not in tree "${tree.id.value}"',
+      );
+    }
+    if (_collapsedPersonIds.contains(personId)) {
+      return expandBranch(personId);
+    }
+    return collapseBranch(personId);
+  }
+
+  /// Collapses the branch rooted at [personId], recording the previous scene.
+  bool collapseBranch(PersonId personId) {
+    if (!tree.hasPerson(personId)) {
+      throw ArgumentError.value(
+        personId.value,
+        'personId',
+        'person is not in tree "${tree.id.value}"',
+      );
+    }
+    if (_collapsedPersonIds.contains(personId) ||
+        !_visibility.hasChildren(personId)) {
+      return false;
+    }
+    final TreeScene previousScene = _currentScene();
+    final Set<PersonId> nextCollapsed = <PersonId>{
+      ..._collapsedPersonIds,
+      personId,
+    };
+    final BranchVisibility nextVisibility = BranchVisibility.resolve(
+      _layout,
+      nextCollapsed,
+    );
+    final PersonId? previousCenter = centerId;
+    if (previousCenter != null &&
+        previousCenter != personId &&
+        !nextVisibility.isPersonVisible(previousCenter)) {
+      final Set<PersonId> visibleCollapsed = _collapsedWithoutHiding(
+        personId,
+        source: nextCollapsed,
+      );
+      final PerspectiveRequest? request = _coordinator.changeCenter(personId);
+      _sceneHistory.record(tree.id, previousScene);
+      _collapsedPersonIds = Set<PersonId>.unmodifiable(visibleCollapsed);
+      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _explanationSelection = null;
+      _resolutionError = null;
+      if (request == null) {
+        _notify();
+        return true;
+      }
+      _resolveRequest(request, notifyPending: true);
+      return true;
+    }
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+    _visibility = nextVisibility;
+    final PersonId? explained = explainedTargetId;
+    if (explained != null && !_visibility.isPersonVisible(explained)) {
+      _explanationSelection = null;
+    }
+    _notify();
+    return true;
+  }
+
+  /// Expands the collapsed branch rooted at [personId].
+  bool expandBranch(PersonId personId) {
+    if (!tree.hasPerson(personId)) {
+      throw ArgumentError.value(
+        personId.value,
+        'personId',
+        'person is not in tree "${tree.id.value}"',
+      );
+    }
+    if (!_collapsedPersonIds.contains(personId)) {
+      return false;
+    }
+    final Set<PersonId> nextCollapsed = <PersonId>{..._collapsedPersonIds}
+      ..remove(personId);
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _notify();
+    return true;
+  }
+
+  /// Restores the nearest valid previous scene for the current tree.
+  ///
+  /// Invalid entries whose center no longer exists are skipped. Returning to a
+  /// different center issues a fresh perspective request so no old label stays
+  /// under the restored center; zoom stays unchanged. Returns `false` when the
+  /// current tree has no restorable scene.
+  bool goBack() {
+    final TreeScene? restored = _sceneHistory.popValid(
+      tree.id,
+      sanitize: _sanitizeScene,
+    );
+    if (restored == null) {
+      return false;
+    }
+    final PersonId? previousCenter = centerId;
+    if (restored.centerId != previousCenter) {
+      final PersonId? targetCenter = restored.centerId;
+      if (targetCenter == null) {
+        return false;
+      }
+      final PerspectiveRequest? request = _coordinator.changeCenter(
+        targetCenter,
+      );
+      if (request == null) {
+        return false;
+      }
+      _collapsedPersonIds = Set<PersonId>.unmodifiable(
+        restored.collapsedPersonIds,
+      );
+      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _explanationSelection = null;
+      _resolutionError = null;
+      _resolveRequest(request, notifyPending: true);
+      return true;
+    }
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(
+      restored.collapsedPersonIds,
+    );
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _explanationSelection = null;
+    _notify();
+    return true;
+  }
+
+  /// Returns to the tree owner ("me") card when one is present.
+  ///
+  /// Collapsed branches hiding the owner are expanded, labels are refreshed
+  /// from the owner's perspective when the center changes, and the previous
+  /// scene is recorded for [goBack]. Returns `false` when the owner card is
+  /// absent, already centered and visible.
+  bool returnToMe() {
+    final PersonId? owner = tree.ownerId;
+    if (owner == null || !tree.hasPerson(owner)) {
+      return false;
+    }
+    final Set<PersonId> nextCollapsed = _collapsedWithoutHiding(owner);
+    final bool sameCenter = centerId == owner;
+    final bool sameCollapsed = _samePersonSet(
+      nextCollapsed,
+      _collapsedPersonIds,
+    );
+    if (sameCenter && sameCollapsed) {
+      return false;
+    }
+    final TreeScene previousScene = _currentScene();
+    if (!sameCenter) {
+      final PerspectiveRequest? request = _coordinator.changeCenter(owner);
+      if (request == null) {
+        return false;
+      }
+      _sceneHistory.record(tree.id, previousScene);
+      _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _explanationSelection = null;
+      _resolutionError = null;
+      _resolveRequest(request, notifyPending: true);
+      return true;
+    }
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _explanationSelection = null;
+    _notify();
+    return true;
   }
 
   /// Applies an immutable edit of the current tree and refreshes perspective.
@@ -234,6 +498,7 @@ class TreeController extends ChangeNotifier {
     final PerspectiveRequest? request = _coordinator.applyEdit(editedTree);
     _explanationSelection = null;
     _layout = TreeLayout.compute(editedTree, metrics: _metrics);
+    _reconcileNavigationAfterDataChange(editedTree);
     _resolutionError = null;
     if (request == null) {
       _notify();
@@ -254,6 +519,8 @@ class TreeController extends ChangeNotifier {
     );
     _explanationSelection = null;
     _layout = TreeLayout.compute(restoredTree, metrics: _metrics);
+    _reconcileNavigationAfterDataChange(restoredTree);
+    _sceneHistory.clear(restoredTree.id);
     _resolutionError = null;
     if (request == null) {
       _notify();
@@ -270,12 +537,27 @@ class TreeController extends ChangeNotifier {
     );
     _explanationSelection = null;
     _layout = TreeLayout.compute(replacement, metrics: _metrics);
+    _collapsedPersonIds = const <PersonId>{};
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _sceneHistory.prune(replacement.id, isValid: _isSceneValid);
     _resolutionError = null;
     if (request == null) {
       _notify();
       return;
     }
     _resolveRequest(request, notifyPending: true);
+  }
+
+  /// Recomputes the layout after metrics change while keeping the selected
+  /// center, zoom, collapsed branches and history where still valid.
+  void updateMetrics(TreeLayoutMetrics metrics) {
+    if (metrics == _metrics) {
+      return;
+    }
+    _metrics = metrics;
+    _layout = TreeLayout.compute(tree, metrics: metrics);
+    _reconcileNavigationAfterDataChange(tree);
+    _notify();
   }
 
   /// Applies a new tree from the parent widget: edits keep the tree identity
@@ -289,6 +571,91 @@ class TreeController extends ChangeNotifier {
     } else {
       editTree(nextTree);
     }
+  }
+
+  TreeScene _currentScene() =>
+      TreeScene(centerId: centerId, collapsedPersonIds: _collapsedPersonIds);
+
+  bool _isSceneValid(TreeScene scene) {
+    final PersonId? sceneCenter = scene.centerId;
+    if (sceneCenter == null) {
+      return tree.people.isEmpty;
+    }
+    return tree.hasPerson(sceneCenter);
+  }
+
+  TreeScene? _sanitizeScene(TreeScene scene) {
+    if (!_isSceneValid(scene)) {
+      return null;
+    }
+    final PersonId? sceneCenter = scene.centerId;
+    if (sceneCenter == null) {
+      return TreeScene(centerId: null);
+    }
+    final Set<PersonId> existing = <PersonId>{
+      for (final PersonId personId in scene.collapsedPersonIds)
+        if (tree.hasPerson(personId) &&
+            _visibility.childBearingPersonIds.contains(personId))
+          personId,
+    };
+    return TreeScene(
+      centerId: sceneCenter,
+      collapsedPersonIds: _collapsedWithoutHiding(
+        sceneCenter,
+        source: existing,
+      ),
+    );
+  }
+
+  static bool _samePersonSet(Set<PersonId> first, Set<PersonId> second) {
+    if (first.length != second.length) {
+      return false;
+    }
+    for (final PersonId personId in first) {
+      if (!second.contains(personId)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Set<PersonId> _collapsedWithoutHiding(
+    PersonId personId, {
+    Set<PersonId>? source,
+  }) {
+    final Set<PersonId> current = source ?? _collapsedPersonIds;
+    final Set<PersonId> kept = <PersonId>{};
+    for (final PersonId root in current) {
+      final Set<PersonId> candidate = <PersonId>{...kept, root};
+      final BranchVisibility visibility = BranchVisibility.resolve(
+        _layout,
+        candidate,
+      );
+      if (visibility.isPersonVisible(personId)) {
+        kept.add(root);
+      }
+    }
+    return kept;
+  }
+
+  void _reconcileNavigationAfterDataChange(FamilyTree nextTree) {
+    final BranchVisibility full = BranchVisibility.resolve(
+      _layout,
+      const <PersonId>{},
+    );
+    final Set<PersonId> existing = <PersonId>{
+      for (final PersonId personId in _collapsedPersonIds)
+        if (nextTree.hasPerson(personId) &&
+            full.childBearingPersonIds.contains(personId))
+          personId,
+    };
+    final PersonId? currentCenter = centerId;
+    final Set<PersonId> kept = currentCenter == null
+        ? existing
+        : _collapsedWithoutHiding(currentCenter, source: existing);
+    _collapsedPersonIds = Set<PersonId>.unmodifiable(kept);
+    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _sceneHistory.prune(nextTree.id, isValid: _isSceneValid);
   }
 
   void _resolveRequest(
