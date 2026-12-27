@@ -422,7 +422,7 @@ def main() -> None:
     )
     xml_path = RES / "mipmap-anydpi-v26" / "ic_launcher.xml"
     xml_path.parent.mkdir(parents=True, exist_ok=True)
-    xml_path.write_text(adaptive_xml, encoding="utf-8", newline="\n")
+    xml_path.write_text(adaptive_xml, encoding="utf-8")
 
     # Mask previews use the generated xxxhdpi resources, cropped to the 72dp
     # visible viewport of the adaptive icon (central 288px of 432px).
