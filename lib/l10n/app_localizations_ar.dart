@@ -614,4 +614,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get treeSamePersonBadge => 'نفس الشخص';
+
+  @override
+  String treePerspectiveTitle(String name) {
+    return 'القرابة من منظور $name';
+  }
+
+  @override
+  String get treeCenterBadge => 'المركز الحالي';
+
+  @override
+  String get treePerspectivePending => 'جارٍ تحديث المسميات…';
 }

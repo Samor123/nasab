@@ -362,5 +362,15 @@
   "settingsLanguageEnglish": "English",
   "settingsAppearanceNote": "Changes apply immediately.",
   "treeDemoNotice": "Demo view with synthetic data",
-  "treeSamePersonBadge": "Same person"
+  "treeSamePersonBadge": "Same person",
+  "treePerspectiveTitle": "Kinship from {name}'s perspective",
+  "@treePerspectiveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCenterBadge": "Current center",
+  "treePerspectivePending": "Updating labels…"
 }

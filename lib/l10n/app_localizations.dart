@@ -1198,6 +1198,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Same person'**
   String get treeSamePersonBadge;
+
+  /// No description provided for @treePerspectiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinship from {name}\'s perspective'**
+  String treePerspectiveTitle(String name);
+
+  /// No description provided for @treeCenterBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Current center'**
+  String get treeCenterBadge;
+
+  /// No description provided for @treePerspectivePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating labels…'**
+  String get treePerspectivePending;
 }
 
 class _AppLocalizationsDelegate

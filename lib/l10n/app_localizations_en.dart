@@ -641,4 +641,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treeSamePersonBadge => 'Same person';
+
+  @override
+  String treePerspectiveTitle(String name) {
+    return 'Kinship from $name\'s perspective';
+  }
+
+  @override
+  String get treeCenterBadge => 'Current center';
+
+  @override
+  String get treePerspectivePending => 'Updating labels…';
 }

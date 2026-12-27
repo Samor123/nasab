@@ -183,5 +183,15 @@
   "settingsLanguageEnglish": "الإنجليزية",
   "settingsAppearanceNote": "تُطبَّق التغييرات فورًا.",
   "treeDemoNotice": "عرض تجريبي ببيانات اصطناعية",
-  "treeSamePersonBadge": "نفس الشخص"
+  "treeSamePersonBadge": "نفس الشخص",
+  "treePerspectiveTitle": "القرابة من منظور {name}",
+  "@treePerspectiveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCenterBadge": "المركز الحالي",
+  "treePerspectivePending": "جارٍ تحديث المسميات…"
 }
