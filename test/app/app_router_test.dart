@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_destination.dart';
 import 'package:nasab/app/app_preferences.dart';
-import 'package:nasab/app/app_router.dart';
+import 'package:nasab/app/routing/app_router.dart';
 import 'package:nasab/app/section_placeholder.dart';
 import 'package:nasab/app/settings_page.dart';
 import 'package:nasab/l10n/app_localizations.dart';

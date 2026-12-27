@@ -19,7 +19,7 @@
    - تغيير اللغة أو المظهر من شاشة الإعدادات يُطبَّق فورًا على `MaterialApp` فينعكس اتجاه النص وتُحدَّث كل المسميات دون إعادة إنشاء هيكل الأقسام.
    - الحفظ الدائم خارج نطاق N14؛ تُثبَّت التفضيلات في بنود التخزين المحلي (N24–N28) دون تغيير واجهة `AppPreferencesController`.
 
-3. **التنقل** في `lib/app/app_destination.dart` و`lib/app/app_router.dart` و`lib/app/app_shell.dart`:
+3. **التنقل** في `lib/app/app_destination.dart` و`lib/app/routing/app_router.dart` و`lib/app/app_shell.dart`:
    - `AppDestination` بأربع قيم مرتبة: `tree` ثم `people` ثم `trees` ثم `settings`؛ لا يوجد قسم ذكريات.
    - `AppRouter.buildPage` يعيد `SectionPlaceholder` للأقسام الثلاثة الأولى و`SettingsPage` للإعدادات. تستبدل البنود اللاحقة (N15–N23) الصفحات البديلة دون تغيير عقد التنقل.
    - `AppShell` يحتفظ بقسمه المحدد في حالته ويعرض الأقسام داخل `IndexedStack` للحفاظ على حالة كل قسم، مع `AppBar` يحمل اسم التطبيق و`NavigationBar` بأربعة أهداف لكل منها أيقونتان (عادية ومحددة) ونص محلي.
@@ -52,9 +52,9 @@
 
 ## الأثر
 
-- ملفات جديدة: `lib/app/{bootstrap,nasab_app,app_preferences,app_destination,app_router,app_shell,section_placeholder,settings_page}.dart` و`lib/app/theme/{app_colors,app_theme}.dart` و`assets/fonts/{Tajawal-Regular,Tajawal-Medium,Tajawal-Bold}.ttf` و`assets/fonts/OFL.txt` و`docs/decisions/0009-app-shell-localization-and-theme.md` واختبارات `test/app/`.
+- ملفات جديدة: `lib/app/{bootstrap,nasab_app,app_preferences,app_destination,app_shell,section_placeholder,settings_page}.dart` و`lib/app/routing/app_router.dart` و`lib/app/theme/{app_colors,app_theme}.dart` و`assets/fonts/{Tajawal-Regular,Tajawal-Medium,Tajawal-Bold}.ttf` و`assets/fonts/OFL.txt` و`docs/decisions/0009-app-shell-localization-and-theme.md` واختبارات `test/app/`.
 - ملفات معدلة: `lib/main.dart` (استبدال قالب العداد)، `lib/l10n/app_{ar,en}.arb` والملفات المولدة `lib/l10n/app_localizations*.dart`، و`pubspec.yaml` (قسم `fonts` فقط؛ لا تغيير في الاعتماديات أو `pubspec.lock`).
-- ملفات محذوفة: `test/widget_test.dart` (اختبار قالب العداد) و`assets/fonts/.gitkeep` بعد أول ملف متتبع.
+- ملفات محذوفة: `test/widget_test.dart` (اختبار قالب العداد) و`assets/fonts/.gitkeep` و`lib/app/routing/.gitkeep` و`lib/app/theme/.gitkeep` بعد أول ملف متتبع.
 - لم تُمس `lib/domain/` ولا `lib/shared/` ولا `android/` ولا `qa/` ولا الوثائق المرجعية. حالات `qa/checklist.json` تبقى `not_run` لأن التحقق الكامل على التطبيق والجهاز مؤجل إلى البنود اللاحقة.
 
 ## التراجع

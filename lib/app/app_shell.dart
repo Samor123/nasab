@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'app_destination.dart';
 import 'app_preferences.dart';
-import 'app_router.dart';
+import 'routing/app_router.dart';
 
 /// Application frame with the branded top bar and the four-section navigation.
 ///

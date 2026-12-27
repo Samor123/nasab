@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_destination.dart';
-import 'app_preferences.dart';
-import 'section_placeholder.dart';
-import 'settings_page.dart';
+import '../app_destination.dart';
+import '../app_preferences.dart';
+import '../section_placeholder.dart';
+import '../settings_page.dart';
 
 /// Maps shell destinations to their pages.
 ///
