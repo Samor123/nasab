@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nasab/domain/family/claim.dart';
+import 'package:nasab/domain/family/duplicate_suspicion.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/partial_date.dart';
@@ -46,6 +48,8 @@ FamilyTree _treeWith(
   List<Person> people, {
   List<ParentLink> links = const <ParentLink>[],
   List<UnionPeriod> unions = const <UnionPeriod>[],
+  List<RelationClaim> claims = const <RelationClaim>[],
+  List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
   PersonId? ownerId,
 }) => FamilyTree.fromParts(
   id: FamilyTreeId('tree'),
@@ -54,6 +58,8 @@ FamilyTree _treeWith(
   people: people,
   parentLinks: links,
   unions: unions,
+  claims: claims,
+  duplicateSuspicions: duplicateSuspicions,
 );
 
 FamilyTreeChanged _accepted(FamilyTreeChange change) {
@@ -720,5 +726,354 @@ void main() {
         GraphIssueCode.selfUnion,
       });
     });
+  });
+
+  group('claims, suspicions and evidence retraction', () {
+    test(
+      'adds claims without placeholder people and rejects invalid facts',
+      () {
+        final FamilyTree tree = _treeWith(<Person>[
+          _person('a', sex: PersonSex.male),
+          _person('b', sex: PersonSex.male),
+        ]);
+        final RelationClaim claim = RelationClaim(
+          id: ClaimId('c1'),
+          subjectId: PersonId('a'),
+          relativeId: PersonId('b'),
+          relation: ClaimRelation.maternalUncle,
+        );
+        final FamilyTree withClaim = _accepted(tree.tryAddClaim(claim)).tree;
+        expect(tree.claims, isEmpty);
+        expect(withClaim.claims, <RelationClaim>[claim]);
+        expect(withClaim.people, hasLength(2));
+        expect(withClaim.parentLinks, isEmpty);
+        expect(withClaim.unions, isEmpty);
+        expect(withClaim.claimById(ClaimId('c1')), claim);
+        expect(
+          withClaim.claimsBetween(PersonId('a'), PersonId('b')),
+          <RelationClaim>[claim],
+        );
+        expect(withClaim.claimsBetween(PersonId('b'), PersonId('a')), isEmpty);
+        expect(() => withClaim.claims.add(claim), throwsUnsupportedError);
+
+        final FamilyTreeRejected duplicateId = _rejected(
+          withClaim.tryAddClaim(
+            RelationClaim(
+              id: ClaimId('c1'),
+              subjectId: PersonId('a'),
+              relativeId: PersonId('b'),
+              relation: ClaimRelation.paternalUncle,
+            ),
+          ),
+        );
+        expect(_codes(duplicateId.issues), <GraphIssueCode>{
+          GraphIssueCode.duplicateClaimId,
+        });
+
+        final FamilyTreeRejected duplicateFact = _rejected(
+          withClaim.tryAddClaim(
+            RelationClaim(
+              id: ClaimId('c2'),
+              subjectId: PersonId('a'),
+              relativeId: PersonId('b'),
+              relation: ClaimRelation.maternalUncle,
+            ),
+          ),
+        );
+        expect(_codes(duplicateFact.issues), <GraphIssueCode>{
+          GraphIssueCode.duplicateClaim,
+        });
+
+        final FamilyTreeRejected self = _rejected(
+          tree.tryAddClaim(
+            RelationClaim(
+              id: ClaimId('c3'),
+              subjectId: PersonId('a'),
+              relativeId: PersonId('a'),
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+          ),
+        );
+        expect(_codes(self.issues), <GraphIssueCode>{
+          GraphIssueCode.claimSelfReference,
+        });
+
+        final FamilyTreeRejected unknown = _rejected(
+          tree.tryAddClaim(
+            RelationClaim(
+              id: ClaimId('c4'),
+              subjectId: PersonId('a'),
+              relativeId: PersonId('ghost'),
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+          ),
+        );
+        expect(_codes(unknown.issues), <GraphIssueCode>{
+          GraphIssueCode.unknownPerson,
+        });
+        expect(withClaim.claims, hasLength(1));
+      },
+    );
+
+    test('withdraws, confirms and rejects unknown claim ids', () {
+      final RelationClaim claim = RelationClaim(
+        id: ClaimId('c1'),
+        subjectId: PersonId('a'),
+        relativeId: PersonId('b'),
+        relation: ClaimRelation.brotherUnspecified,
+      );
+      final FamilyTree withClaim = _accepted(
+        _treeWith(<Person>[
+          _person('a', sex: PersonSex.male),
+          _person('b', sex: PersonSex.male),
+        ]).tryAddClaim(claim),
+      ).tree;
+
+      final FamilyTreeRejected unknownWithdraw = _rejected(
+        withClaim.tryWithdrawClaim(ClaimId('missing')),
+      );
+      expect(unknownWithdraw.issues.single.code, GraphIssueCode.unknownClaim);
+      final FamilyTreeRejected unknownConfirm = _rejected(
+        withClaim.tryConfirmClaim(ClaimId('missing')),
+      );
+      expect(unknownConfirm.issues.single.code, GraphIssueCode.unknownClaim);
+
+      final FamilyTree confirmed = _accepted(
+        withClaim.tryConfirmClaim(ClaimId('c1')),
+      ).tree;
+      expect(confirmed.claims.single.status, ClaimStatus.declared);
+      expect(withClaim.claims.single.status, ClaimStatus.declared);
+
+      final FamilyTree withdrawn = _accepted(
+        confirmed.tryWithdrawClaim(ClaimId('c1')),
+      ).tree;
+      expect(withdrawn.claims, isEmpty);
+      expect(withdrawn.people, hasLength(2));
+      expect(withClaim.claims, hasLength(1));
+    });
+
+    test('removes parent links and unions and rejects missing targets', () {
+      final ParentLink fatherToChild = _link(
+        'father',
+        'child',
+        ParentRole.father,
+      );
+      final ParentLink motherToChild = _link(
+        'mother',
+        'child',
+        ParentRole.mother,
+      );
+      final FamilyTree tree = _treeWith(
+        <Person>[
+          _person('father', sex: PersonSex.male),
+          _person('mother', sex: PersonSex.female),
+          _person('child', sex: PersonSex.male),
+          _person('other', sex: PersonSex.male),
+        ],
+        links: <ParentLink>[fatherToChild, motherToChild],
+        unions: <UnionPeriod>[_union('u1', 'father', 'mother')],
+      );
+
+      final FamilyTree withoutFather = _accepted(
+        tree.tryRemoveParentLink(fatherToChild),
+      ).tree;
+      expect(withoutFather.parentLinks, <ParentLink>[motherToChild]);
+      expect(withoutFather.people, hasLength(4));
+      expect(withoutFather.unions, hasLength(1));
+      expect(tree.parentLinks, hasLength(2));
+      expect(tree.parentLinks, contains(fatherToChild));
+
+      final FamilyTreeRejected missingLink = _rejected(
+        tree.tryRemoveParentLink(
+          _link(
+            'father',
+            'child',
+            ParentRole.father,
+            type: ParentLinkType.adoptive,
+          ),
+        ),
+      );
+      expect(missingLink.issues.single.code, GraphIssueCode.unknownParentLink);
+      expect(missingLink.issues.single.role, ParentRole.father);
+
+      final FamilyTree withoutUnion = _accepted(
+        tree.tryRemoveUnion(UnionId('u1')),
+      ).tree;
+      expect(withoutUnion.unions, isEmpty);
+      expect(withoutUnion.parentLinks, hasLength(2));
+      expect(withoutUnion.people, hasLength(4));
+      expect(tree.unions, hasLength(1));
+
+      final FamilyTreeRejected missingUnion = _rejected(
+        tree.tryRemoveUnion(UnionId('u9')),
+      );
+      expect(missingUnion.issues.single.code, GraphIssueCode.unknownUnion);
+    });
+
+    test('records duplicate suspicions without merging and validates them', () {
+      final FamilyTree tree = _treeWith(<Person>[
+        _person('a', sex: PersonSex.male),
+        _person('b', sex: PersonSex.male),
+        _person('c', sex: PersonSex.male),
+      ]);
+      final DuplicateSuspicion suspicion = DuplicateSuspicion(
+        id: SuspicionId('s1'),
+        firstPersonId: PersonId('a'),
+        secondPersonId: PersonId('b'),
+      );
+      final FamilyTree withSuspicion = _accepted(
+        tree.tryRaiseDuplicateSuspicion(suspicion),
+      ).tree;
+      expect(tree.duplicateSuspicions, isEmpty);
+      expect(withSuspicion.duplicateSuspicions, <DuplicateSuspicion>[
+        suspicion,
+      ]);
+      expect(withSuspicion.people, hasLength(3));
+      expect(withSuspicion.suspicionsOf(PersonId('a')), <DuplicateSuspicion>[
+        suspicion,
+      ]);
+      expect(withSuspicion.suspicionsOf(PersonId('c')), isEmpty);
+      expect(
+        () => withSuspicion.duplicateSuspicions.add(suspicion),
+        throwsUnsupportedError,
+      );
+
+      final FamilyTreeRejected duplicateId = _rejected(
+        withSuspicion.tryRaiseDuplicateSuspicion(
+          DuplicateSuspicion(
+            id: SuspicionId('s1'),
+            firstPersonId: PersonId('c'),
+            secondPersonId: PersonId('b'),
+          ),
+        ),
+      );
+      expect(_codes(duplicateId.issues), <GraphIssueCode>{
+        GraphIssueCode.duplicateSuspicionId,
+      });
+
+      final FamilyTreeRejected duplicatePair = _rejected(
+        withSuspicion.tryRaiseDuplicateSuspicion(
+          DuplicateSuspicion(
+            id: SuspicionId('s2'),
+            firstPersonId: PersonId('b'),
+            secondPersonId: PersonId('a'),
+          ),
+        ),
+      );
+      expect(_codes(duplicatePair.issues), <GraphIssueCode>{
+        GraphIssueCode.duplicateSuspicion,
+      });
+
+      final FamilyTreeRejected self = _rejected(
+        tree.tryRaiseDuplicateSuspicion(
+          DuplicateSuspicion(
+            id: SuspicionId('s3'),
+            firstPersonId: PersonId('a'),
+            secondPersonId: PersonId('a'),
+          ),
+        ),
+      );
+      expect(_codes(self.issues), <GraphIssueCode>{
+        GraphIssueCode.selfDuplicateSuspicion,
+      });
+
+      final FamilyTreeRejected unknown = _rejected(
+        tree.tryRaiseDuplicateSuspicion(
+          DuplicateSuspicion(
+            id: SuspicionId('s4'),
+            firstPersonId: PersonId('a'),
+            secondPersonId: PersonId('ghost'),
+          ),
+        ),
+      );
+      expect(_codes(unknown.issues), <GraphIssueCode>{
+        GraphIssueCode.unknownPerson,
+      });
+      expect(withSuspicion.duplicateSuspicions, hasLength(1));
+    });
+
+    test(
+      'merge rewrites claims and suspicions and resolves the duplicate pair',
+      () {
+        final FamilyTree tree = _treeWith(
+          <Person>[
+            _person('keep', sex: PersonSex.male),
+            _person('dup', sex: PersonSex.male),
+            _person('other', sex: PersonSex.male),
+            _person('third', sex: PersonSex.male),
+          ],
+          claims: <RelationClaim>[
+            RelationClaim(
+              id: ClaimId('c1'),
+              subjectId: PersonId('dup'),
+              relativeId: PersonId('other'),
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+            RelationClaim(
+              id: ClaimId('c2'),
+              subjectId: PersonId('keep'),
+              relativeId: PersonId('dup'),
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+            RelationClaim(
+              id: ClaimId('c3'),
+              subjectId: PersonId('keep'),
+              relativeId: PersonId('other'),
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+          ],
+          duplicateSuspicions: <DuplicateSuspicion>[
+            DuplicateSuspicion(
+              id: SuspicionId('s1'),
+              firstPersonId: PersonId('dup'),
+              secondPersonId: PersonId('third'),
+            ),
+            DuplicateSuspicion(
+              id: SuspicionId('s2'),
+              firstPersonId: PersonId('keep'),
+              secondPersonId: PersonId('dup'),
+            ),
+            DuplicateSuspicion(
+              id: SuspicionId('s3'),
+              firstPersonId: PersonId('third'),
+              secondPersonId: PersonId('other'),
+            ),
+          ],
+        );
+        final FamilyTree merged = _accepted(
+          tree.tryMergePeople(
+            keepId: PersonId('keep'),
+            duplicateId: PersonId('dup'),
+          ),
+        ).tree;
+        expect(
+          merged.people.map((Person person) => person.id).toSet(),
+          <PersonId>{PersonId('keep'), PersonId('other'), PersonId('third')},
+        );
+        expect(merged.claims.map((RelationClaim claim) => claim.id), <ClaimId>[
+          ClaimId('c1'),
+        ]);
+        expect(merged.claims.single.subjectId, PersonId('keep'));
+        expect(merged.claims.single.relativeId, PersonId('other'));
+        expect(merged.claims.single.status, ClaimStatus.declared);
+        expect(
+          merged.duplicateSuspicions.map(
+            (DuplicateSuspicion suspicion) => suspicion.id,
+          ),
+          <SuspicionId>[SuspicionId('s1'), SuspicionId('s3')],
+        );
+        expect(
+          merged.duplicateSuspicions.first.firstPersonId,
+          PersonId('keep'),
+        );
+        expect(
+          merged.duplicateSuspicions.first.secondPersonId,
+          PersonId('third'),
+        );
+        expect(tree.claims, hasLength(3));
+        expect(tree.duplicateSuspicions, hasLength(3));
+        expect(tree.claims.first.subjectId, PersonId('dup'));
+      },
+    );
   });
 }

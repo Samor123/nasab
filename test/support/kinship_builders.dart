@@ -1,3 +1,5 @@
+import 'package:nasab/domain/family/claim.dart';
+import 'package:nasab/domain/family/duplicate_suspicion.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/partial_date.dart';
@@ -68,17 +70,51 @@ UnionPeriod testUnion(
   end: end,
 );
 
+/// Builds a synthetic relation claim, declared by default.
+RelationClaim testClaim(
+  String id, {
+  required String subjectId,
+  required String relativeId,
+  required ClaimRelation relation,
+  ClaimSource source = ClaimSource.userEntered,
+  ClaimStatus status = ClaimStatus.declared,
+}) => RelationClaim(
+  id: ClaimId(id),
+  subjectId: PersonId(subjectId),
+  relativeId: PersonId(relativeId),
+  relation: relation,
+  source: source,
+  status: status,
+);
+
+/// Builds a synthetic duplicate-person suspicion.
+DuplicateSuspicion testSuspicion(
+  String id,
+  String firstPersonId,
+  String secondPersonId, {
+  SuspicionSource source = SuspicionSource.userReported,
+}) => DuplicateSuspicion(
+  id: SuspicionId(id),
+  firstPersonId: PersonId(firstPersonId),
+  secondPersonId: PersonId(secondPersonId),
+  source: source,
+);
+
 FamilyTree testTree({
   String id = 'synthetic',
   required List<Person> people,
   List<ParentLink> parentLinks = const <ParentLink>[],
   List<UnionPeriod> unions = const <UnionPeriod>[],
+  List<RelationClaim> claims = const <RelationClaim>[],
+  List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
 }) => FamilyTree.fromParts(
   id: FamilyTreeId(id),
   name: id,
   people: people,
   parentLinks: parentLinks,
   unions: unions,
+  claims: claims,
+  duplicateSuspicions: duplicateSuspicions,
 );
 
 /// Unwraps an accepted immutable edit or fails the test with the issues.

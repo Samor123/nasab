@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nasab/domain/family/claim.dart';
+import 'package:nasab/domain/family/duplicate_suspicion.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/partial_date.dart';
@@ -47,11 +49,15 @@ GraphValidationResult _validate({
   List<Person> people = const <Person>[],
   List<ParentLink> parentLinks = const <ParentLink>[],
   List<UnionPeriod> unions = const <UnionPeriod>[],
+  List<RelationClaim> claims = const <RelationClaim>[],
+  List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
 }) => const GraphValidator().validate(
   ownerId: ownerId,
   people: people,
   parentLinks: parentLinks,
   unions: unions,
+  claims: claims,
+  duplicateSuspicions: duplicateSuspicions,
 );
 
 void main() {
@@ -500,5 +506,162 @@ void main() {
         );
       },
     );
+  });
+
+  group('claims and duplicate suspicions', () {
+    final List<Person> people = <Person>[
+      _person('a', sex: PersonSex.male),
+      _person('b', sex: PersonSex.male),
+      _person('c', sex: PersonSex.male),
+    ];
+
+    RelationClaim claim(
+      String id,
+      String subject,
+      String relative, {
+      ClaimRelation relation = ClaimRelation.brotherUnspecified,
+    }) => RelationClaim(
+      id: ClaimId(id),
+      subjectId: PersonId(subject),
+      relativeId: PersonId(relative),
+      relation: relation,
+    );
+
+    DuplicateSuspicion suspicion(String id, String first, String second) =>
+        DuplicateSuspicion(
+          id: SuspicionId(id),
+          firstPersonId: PersonId(first),
+          secondPersonId: PersonId(second),
+        );
+
+    test('accepts valid claims and suspicions on persons in the tree', () {
+      final GraphValidationResult result = _validate(
+        people: people,
+        claims: <RelationClaim>[
+          claim('c1', 'a', 'b'),
+          claim('c2', 'a', 'c', relation: ClaimRelation.maternalUncle),
+          claim('c3', 'b', 'a', relation: ClaimRelation.paternalUncle),
+        ],
+        duplicateSuspicions: <DuplicateSuspicion>[
+          suspicion('s1', 'a', 'b'),
+          suspicion('s2', 'b', 'c'),
+        ],
+      );
+      expect(result.isValid, isTrue, reason: result.issues.join('\n'));
+
+      final FamilyGraphException? error = () {
+        try {
+          FamilyTree.fromParts(
+            id: FamilyTreeId('valid-claims'),
+            name: 'claims',
+            people: people,
+            claims: <RelationClaim>[claim('c1', 'a', 'b')],
+            duplicateSuspicions: <DuplicateSuspicion>[
+              suspicion('s1', 'a', 'c'),
+            ],
+          );
+        } on FamilyGraphException catch (exception) {
+          return exception;
+        }
+        return null;
+      }();
+      expect(error, isNull);
+    });
+
+    test('rejects duplicate ids, duplicate facts, self and unknown claims', () {
+      final GraphValidationResult duplicateId = _validate(
+        people: people,
+        claims: <RelationClaim>[claim('c1', 'a', 'b'), claim('c1', 'a', 'c')],
+      );
+      expect(
+        duplicateId.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.duplicateClaimId],
+      );
+
+      final GraphValidationResult duplicateFact = _validate(
+        people: people,
+        claims: <RelationClaim>[claim('c1', 'a', 'b'), claim('c2', 'a', 'b')],
+      );
+      expect(
+        duplicateFact.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.duplicateClaim],
+      );
+
+      final GraphValidationResult self = _validate(
+        people: people,
+        claims: <RelationClaim>[claim('c1', 'a', 'a')],
+      );
+      expect(
+        self.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.claimSelfReference],
+      );
+
+      final GraphValidationResult unknown = _validate(
+        people: people,
+        claims: <RelationClaim>[
+          claim('c1', 'a', 'ghost'),
+          claim('c2', 'missing', 'b'),
+        ],
+      );
+      expect(
+        unknown.issues.map((GraphIssue issue) => issue.code),
+        everyElement(GraphIssueCode.unknownPerson),
+      );
+      expect(
+        unknown.issues.expand((GraphIssue issue) => issue.personIds),
+        containsAll(<PersonId>[PersonId('ghost'), PersonId('missing')]),
+      );
+    });
+
+    test('rejects duplicate, reversed, self and unknown suspicions', () {
+      final GraphValidationResult duplicateId = _validate(
+        people: people,
+        duplicateSuspicions: <DuplicateSuspicion>[
+          suspicion('s1', 'a', 'b'),
+          suspicion('s1', 'b', 'c'),
+        ],
+      );
+      expect(
+        duplicateId.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.duplicateSuspicionId],
+      );
+
+      final GraphValidationResult duplicatePair = _validate(
+        people: people,
+        duplicateSuspicions: <DuplicateSuspicion>[
+          suspicion('s1', 'a', 'b'),
+          suspicion('s2', 'b', 'a'),
+        ],
+      );
+      expect(
+        duplicatePair.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.duplicateSuspicion],
+      );
+
+      final GraphValidationResult self = _validate(
+        people: people,
+        duplicateSuspicions: <DuplicateSuspicion>[suspicion('s1', 'a', 'a')],
+      );
+      expect(
+        self.issues.map((GraphIssue issue) => issue.code),
+        <GraphIssueCode>[GraphIssueCode.selfDuplicateSuspicion],
+      );
+
+      final GraphValidationResult unknown = _validate(
+        people: people,
+        duplicateSuspicions: <DuplicateSuspicion>[
+          suspicion('s1', 'a', 'ghost'),
+          suspicion('s2', 'missing', 'b'),
+        ],
+      );
+      expect(
+        unknown.issues.map((GraphIssue issue) => issue.code),
+        everyElement(GraphIssueCode.unknownPerson),
+      );
+      expect(
+        unknown.issues.expand((GraphIssue issue) => issue.personIds),
+        containsAll(<PersonId>[PersonId('ghost'), PersonId('missing')]),
+      );
+    });
   });
 }

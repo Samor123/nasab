@@ -7,6 +7,7 @@ import 'package:nasab/domain/kinship/relation_code.dart';
 import 'package:nasab/domain/kinship/relation_evidence.dart';
 import 'package:nasab/domain/kinship/relation_meaning.dart';
 
+import '../../support/kinship_builders.dart';
 import '../../support/qa_domain_tree.dart';
 import '../../support/qa_family.dart';
 
@@ -398,6 +399,183 @@ void main() {
           ),
         ),
         throwsArgumentError,
+      );
+    });
+  });
+
+  group('K09 evidence retraction and foster links', () {
+    late FamilyTree family;
+
+    setUpAll(() {
+      family = testTree(
+        id: 'k09',
+        people: <Person>[
+          testPerson('child', sex: PersonSex.male, name: 'الطفل'),
+          testPerson('father', sex: PersonSex.male, name: 'الأب'),
+          testPerson('mother', sex: PersonSex.female, name: 'الأم'),
+          testPerson('paternalUncle', sex: PersonSex.male, name: 'العم'),
+          testPerson('maternalUncle', sex: PersonSex.male, name: 'الخال'),
+          testPerson('gf', sex: PersonSex.male),
+          testPerson('gm', sex: PersonSex.female),
+          testPerson('mgf', sex: PersonSex.male),
+          testPerson('mgm', sex: PersonSex.female),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('father', 'child'),
+          motherLink('mother', 'child'),
+          fatherLink('gf', 'father'),
+          motherLink('gm', 'father'),
+          fatherLink('gf', 'paternalUncle'),
+          motherLink('gm', 'paternalUncle'),
+          fatherLink('mgf', 'mother'),
+          motherLink('mgm', 'mother'),
+          fatherLink('mgf', 'maternalUncle'),
+          motherLink('mgm', 'maternalUncle'),
+        ],
+      );
+    });
+
+    test(
+      'separating a biological parent removes only derived paternal lineage',
+      () {
+        expect(
+          _resolve(KinshipEngine(family), 'child', 'father').primaryCode,
+          RelationCode.father,
+        );
+        expect(
+          _resolve(KinshipEngine(family), 'child', 'paternalUncle').primaryCode,
+          RelationCode.paternalUncle,
+        );
+        expect(
+          _resolve(KinshipEngine(family), 'child', 'maternalUncle').primaryCode,
+          RelationCode.maternalUncle,
+        );
+
+        final ParentLink fatherToChild = fatherLink('father', 'child');
+        final FamilyTree separated = acceptedTree(
+          family.tryRemoveParentLink(fatherToChild),
+        );
+        expect(separated.parentLinks, hasLength(family.parentLinks.length - 1));
+        expect(separated.people, hasLength(family.people.length));
+        expect(family.parentLinks, contains(fatherToChild));
+
+        expect(
+          _resolve(KinshipEngine(separated), 'child', 'father').isUndetermined,
+          isTrue,
+        );
+        expect(
+          _resolve(KinshipEngine(separated), 'father', 'child').isUndetermined,
+          isTrue,
+        );
+        expect(
+          _resolve(
+            KinshipEngine(separated),
+            'child',
+            'paternalUncle',
+          ).isUndetermined,
+          isTrue,
+        );
+        // The maternal branch and direct mother relation remain untouched.
+        expect(
+          _resolve(KinshipEngine(separated), 'child', 'mother').primaryCode,
+          RelationCode.mother,
+        );
+        expect(
+          _resolve(
+            KinshipEngine(separated),
+            'child',
+            'maternalUncle',
+          ).primaryCode,
+          RelationCode.maternalUncle,
+        );
+      },
+    );
+
+    test('repeating the separation with a foster link never turns care into lineage', () {
+      final ParentLink fatherToChild = fatherLink('father', 'child');
+      final FamilyTree separated = acceptedTree(
+        family.tryRemoveParentLink(fatherToChild),
+      );
+      final ParentLink foster = fatherLink(
+        'father',
+        'child',
+        type: ParentLinkType.foster,
+      );
+      final FamilyTree withFoster = acceptedTree(
+        separated.tryAddParentLink(foster),
+      );
+      expect(withFoster.parentLinks, contains(foster));
+      expect(foster.establishesBiologicalLineage, isFalse);
+      expect(
+        _resolve(KinshipEngine(withFoster), 'child', 'father').isUndetermined,
+        isTrue,
+      );
+      expect(
+        _resolve(KinshipEngine(withFoster), 'father', 'child').isUndetermined,
+        isTrue,
+      );
+      expect(
+        _resolve(
+          KinshipEngine(withFoster),
+          'child',
+          'paternalUncle',
+        ).isUndetermined,
+        isTrue,
+      );
+      expect(
+        _resolve(KinshipEngine(withFoster), 'child', 'mother').primaryCode,
+        RelationCode.mother,
+      );
+      expect(
+        _resolve(
+          KinshipEngine(withFoster),
+          'child',
+          'maternalUncle',
+        ).primaryCode,
+        RelationCode.maternalUncle,
+      );
+
+      final FamilyTree withoutFoster = acceptedTree(
+        withFoster.tryRemoveParentLink(foster),
+      );
+      expect(
+        withoutFoster.parentLinks,
+        hasLength(separated.parentLinks.length),
+      );
+      expect(
+        _resolve(
+          KinshipEngine(withoutFoster),
+          'child',
+          'father',
+        ).isUndetermined,
+        isTrue,
+      );
+
+      final FamilyTree fosterOnly = testTree(
+        id: 'foster-only',
+        people: <Person>[
+          testPerson('fosterFather', sex: PersonSex.male),
+          testPerson('child', sex: PersonSex.male),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('fosterFather', 'child', type: ParentLinkType.foster),
+        ],
+      );
+      expect(
+        _resolve(
+          KinshipEngine(fosterOnly),
+          'child',
+          'fosterFather',
+        ).isUndetermined,
+        isTrue,
+      );
+      expect(
+        _resolve(
+          KinshipEngine(fosterOnly),
+          'fosterFather',
+          'child',
+        ).isUndetermined,
+        isTrue,
       );
     });
   });
