@@ -2,6 +2,7 @@ import '../family/family_tree.dart';
 import '../family/person.dart';
 import 'relation_code.dart';
 import 'relation_meaning.dart';
+import 'rules/affinity_rules.dart';
 import 'rules/lineage_path_rules.dart';
 import 'rules/lineage_rules.dart';
 import 'rules/sibling_rules.dart';
@@ -69,8 +70,10 @@ class KinshipResolution {
 /// siblings, grandparents and further ancestors, grandchildren and further
 /// descendants, siblings' descendants, paternal and maternal uncles and
 /// aunts, cousins and further blood branches across generations, each with
-/// role evidence. Spouses, in-laws, claims, conflict handling and ranking
-/// belong to later plan items.
+/// role evidence. Explicit union records resolve current spouses and in-laws
+/// and time-aware compound affinity (co-brothers-in-law, co-sisters-in-law
+/// and co-wives) with their own evidence. Claims, conflict handling and
+/// ranking belong to later plan items.
 class KinshipEngine {
   KinshipEngine(this.tree);
 
@@ -79,6 +82,7 @@ class KinshipEngine {
   static const LineageRules _lineageRules = LineageRules();
   static const SiblingRules _siblingRules = SiblingRules();
   static const LineagePathRules _pathRules = LineagePathRules();
+  static const AffinityRules _affinityRules = AffinityRules();
 
   /// Resolves the relation of [targetId] as seen from [centerId].
   ///
@@ -117,6 +121,13 @@ class KinshipEngine {
       ),
     );
     for (final RelationMeaning meaning in _pathRules.evaluateAll(
+      tree: tree,
+      centerId: centerId,
+      targetId: targetId,
+    )) {
+      meaningsByCode.putIfAbsent(meaning.code, () => meaning);
+    }
+    for (final RelationMeaning meaning in _affinityRules.evaluateAll(
       tree: tree,
       centerId: centerId,
       targetId: targetId,

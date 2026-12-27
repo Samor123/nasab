@@ -83,28 +83,12 @@ void main() {
     unknown = domainTreeFromFixture(dataset.treeById('unknown')!);
   });
 
-  group('base and unknown fixture expectations after N09', () {
+  group('base and unknown fixture expectations after N10', () {
     test(
-      'resolves every blood expectation in base and leaves only affinity',
+      'resolves all twelve base expectations including wife and in-laws',
       () {
-        const Set<String> affinityOnly = <String>{
-          'wife',
-          'brothers_wife',
-          'sisters_husband',
-          'wifes_sisters_husband',
-          'co_wife',
-        };
-        final List<QaExpectation> bloodExpectations = baseSource.expectations
-            .where(
-              (QaExpectation expectation) =>
-                  expectation.requiredMeanings.length == 1 &&
-                  !affinityOnly.contains(expectation.requiredMeanings.single),
-            )
-            .toList();
-
-        expect(bloodExpectations, hasLength(10));
-        expect(baseSource.expectations.length, bloodExpectations.length + 2);
-        for (final QaExpectation expectation in bloodExpectations) {
+        expect(baseSource.expectations, hasLength(12));
+        for (final QaExpectation expectation in baseSource.expectations) {
           final KinshipResolution resolution = _resolve(
             base,
             expectation.centerId,
@@ -124,26 +108,12 @@ void main() {
           expect(resolution.isUndetermined, isFalse);
         }
 
-        final Set<String> coveredByN09 = <String>{
-          for (final QaExpectation expectation in bloodExpectations)
-            if (const <String>{
-              'brothers_son',
-              'paternal_uncle',
-              'paternal_aunt',
-              'paternal_grandfather',
-            }.contains(expectation.requiredMeanings.single))
-              expectation.requiredMeanings.single,
-        };
-        expect(coveredByN09, <String>{
-          'brothers_son',
-          'paternal_uncle',
-          'paternal_aunt',
-          'paternal_grandfather',
-        });
-
-        // Marriages and in-laws are never inferred before the spouse stage.
-        expect(_resolve(base, 'p3', 'p6').isUndetermined, isTrue);
-        expect(_resolve(base, 'p4', 'p6').isUndetermined, isTrue);
+        expect(_codes(base, 'p3', 'p6'), <RelationCode>[RelationCode.wife]);
+        expect(_codes(base, 'p4', 'p6'), <RelationCode>[
+          RelationCode.brothersWife,
+        ]);
+        // Marriage is still never inferred from shared children alone.
+        expect(_resolve(base, 'p1', 'p2').isUndetermined, isTrue);
       },
     );
 
@@ -167,12 +137,13 @@ void main() {
   });
 
   group('A01-A05 kinship acceptance examples', () {
-    test('A01 Ahmad sees every blood relative while wife waits for N10', () {
+    test('A01 Ahmad sees every blood relative and his wife', () {
       const Map<String, RelationCode> expected = <String, RelationCode>{
         'p1': RelationCode.father,
         'p2': RelationCode.mother,
         'p4': RelationCode.fullBrother,
         'p5': RelationCode.fullSister,
+        'p6': RelationCode.wife,
         'p7': RelationCode.son,
         'p8': RelationCode.daughter,
       };
@@ -181,8 +152,7 @@ void main() {
         expect(resolution.meanings, hasLength(1), reason: entry.key);
         expect(resolution.primaryCode, entry.value, reason: entry.key);
       }
-      // Wife is an affinity meaning and belongs to N10.
-      expect(_resolve(base, 'p3', 'p6').isUndetermined, isTrue);
+      expect(_codes(base, 'p3', 'p6'), <RelationCode>[RelationCode.wife]);
     });
 
     test(
@@ -225,15 +195,17 @@ void main() {
     );
 
     test('A03 and A04 switch perspective between Khalid, Sara and Omar', () {
-      // A03: Khalid sees his brother's son and daughter. The brother's wife is
-      // an affinity meaning and is not guessed here.
+      // A03: Khalid sees his brother's son and daughter, and his brother's
+      // wife is his brothers_wife by explicit union.
       expect(_codes(base, 'p4', 'p7'), <RelationCode>[
         RelationCode.brothersSon,
       ]);
       expect(_codes(base, 'p4', 'p8'), <RelationCode>[
         RelationCode.brothersDaughter,
       ]);
-      expect(_resolve(base, 'p4', 'p6').isUndetermined, isTrue);
+      expect(_codes(base, 'p4', 'p6'), <RelationCode>[
+        RelationCode.brothersWife,
+      ]);
 
       // A04: from Sara, Omar is her brother's son; from Omar, Sara is his
       // paternal aunt. The brother's daughter follows the same sister branch.
@@ -443,7 +415,7 @@ void main() {
       final KinshipResolution cousins = _resolve(tree, 'p3', 'p6');
       expect(
         cousins.meanings.map((RelationMeaning m) => m.code).toList(),
-        <RelationCode>[RelationCode.paternalUncleDaughter],
+        <RelationCode>[RelationCode.paternalUncleDaughter, RelationCode.wife],
       );
       final LineagePathEvidence path =
           cousins.primary.evidence! as LineagePathEvidence;
@@ -458,13 +430,15 @@ void main() {
 
       expect(_codes(tree, 'p6', 'p3'), <RelationCode>[
         RelationCode.paternalUncleSon,
+        RelationCode.husband,
       ]);
       expect(_codes(tree, 'p3', 'p9'), <RelationCode>[
         RelationCode.paternalUncle,
       ]);
 
-      // The shared children do not add any relation between the parents.
-      expect(cousins.meanings, hasLength(1));
+      // The shared children add no third relation between the parents: they
+      // are cousins and spouses only.
+      expect(cousins.meanings, hasLength(2));
       // A child of a cousin marriage is both a direct child and, through the
       // other parent, a distant blood cousin; the direct meaning stays first.
       expect(_codes(tree, 'p3', 'p7'), <RelationCode>[

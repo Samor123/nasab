@@ -1,5 +1,6 @@
 import '../family/parent_link.dart';
 import '../family/person.dart';
+import '../family/union_period.dart';
 
 /// Direction of one confirmed biological parent-child link from the center.
 enum LineageDirection { targetIsParentOfCenter, targetIsChildOfCenter }
@@ -167,6 +168,161 @@ final class LineagePathEvidence extends RelationEvidence {
   @override
   String toString() =>
       'LineagePathEvidence(${steps.map((LineageStep step) => step.toString()).join(' -> ')})';
+}
+
+/// Evidence for a direct spouse meaning: one current union record between the
+/// center and the target.
+final class SpouseEvidence extends RelationEvidence {
+  const SpouseEvidence({required this.union});
+
+  final UnionPeriod union;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpouseEvidence && other.union == union;
+
+  @override
+  int get hashCode => union.hashCode;
+
+  @override
+  String toString() => 'SpouseEvidence(${union.id.value})';
+}
+
+/// Evidence that the target is the spouse of the center's sibling.
+///
+/// [siblingId] is the center's brother or sister, [siblingEvidence] is the
+/// confirmed biological sibling proof and [union] is the current union between
+/// that sibling and the target.
+final class SiblingSpouseEvidence extends RelationEvidence {
+  SiblingSpouseEvidence({
+    required this.siblingId,
+    required this.siblingEvidence,
+    required this.union,
+  });
+
+  final PersonId siblingId;
+  final SiblingEvidence siblingEvidence;
+  final UnionPeriod union;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SiblingSpouseEvidence &&
+      other.siblingId == siblingId &&
+      other.siblingEvidence == siblingEvidence &&
+      other.union == union;
+
+  @override
+  int get hashCode => Object.hash(siblingId, siblingEvidence, union);
+
+  @override
+  String toString() =>
+      'SiblingSpouseEvidence(${siblingId.value}, ${union.id.value})';
+}
+
+/// Evidence that the target is the spouse of the center's child.
+///
+/// [childId] is the center's confirmed biological daughter or son and
+/// [childLineage] is the direct lineage link proving that child. [union] is the
+/// current union between the child and the target.
+final class ChildSpouseEvidence extends RelationEvidence {
+  ChildSpouseEvidence({
+    required this.childId,
+    required this.childLineage,
+    required this.union,
+  });
+
+  final PersonId childId;
+  final DirectLineageEvidence childLineage;
+  final UnionPeriod union;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChildSpouseEvidence &&
+      other.childId == childId &&
+      other.childLineage == childLineage &&
+      other.union == union;
+
+  @override
+  int get hashCode => Object.hash(childId, childLineage, union);
+
+  @override
+  String toString() =>
+      'ChildSpouseEvidence(${childId.value}, ${union.id.value})';
+}
+
+/// Evidence for an in-law reached through two marriages joined by a sibling.
+///
+/// [centerUnion] is the center's marriage to [spouseId],
+/// [spouseSiblingEvidence] proves [spouseId] and [spouseSiblingId] are
+/// confirmed biological siblings, and [siblingUnion] is the marriage between
+/// [spouseSiblingId] and the target.
+final class SpousesSiblingSpouseEvidence extends RelationEvidence {
+  SpousesSiblingSpouseEvidence({
+    required this.centerUnion,
+    required this.spouseId,
+    required this.spouseSiblingId,
+    required this.spouseSiblingEvidence,
+    required this.siblingUnion,
+  });
+
+  final UnionPeriod centerUnion;
+  final PersonId spouseId;
+  final PersonId spouseSiblingId;
+  final SiblingEvidence spouseSiblingEvidence;
+  final UnionPeriod siblingUnion;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpousesSiblingSpouseEvidence &&
+      other.centerUnion == centerUnion &&
+      other.spouseId == spouseId &&
+      other.spouseSiblingId == spouseSiblingId &&
+      other.spouseSiblingEvidence == spouseSiblingEvidence &&
+      other.siblingUnion == siblingUnion;
+
+  @override
+  int get hashCode => Object.hash(
+    centerUnion,
+    spouseId,
+    spouseSiblingId,
+    spouseSiblingEvidence,
+    siblingUnion,
+  );
+
+  @override
+  String toString() =>
+      'SpousesSiblingSpouseEvidence(${centerUnion.id.value}, '
+      '${spouseId.value} -> ${spouseSiblingId.value}, '
+      '${siblingUnion.id.value})';
+}
+
+/// Evidence that the center and target are co-wives: both have a union with
+/// the same [sharedSpouseId] and the two marriages definitely overlapped.
+final class CoWifeEvidence extends RelationEvidence {
+  CoWifeEvidence({
+    required this.sharedSpouseId,
+    required this.centerUnion,
+    required this.targetUnion,
+  });
+
+  final PersonId sharedSpouseId;
+  final UnionPeriod centerUnion;
+  final UnionPeriod targetUnion;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CoWifeEvidence &&
+      other.sharedSpouseId == sharedSpouseId &&
+      other.centerUnion == centerUnion &&
+      other.targetUnion == targetUnion;
+
+  @override
+  int get hashCode => Object.hash(sharedSpouseId, centerUnion, targetUnion);
+
+  @override
+  String toString() =>
+      'CoWifeEvidence(${sharedSpouseId.value}, ${centerUnion.id.value}, '
+      '${targetUnion.id.value})';
 }
 
 bool _listEquals<T>(List<T> first, List<T> second) {

@@ -8,8 +8,8 @@
 ///
 /// Declaration order groups blood relations from the closest circle outward
 /// and is the deterministic tie-break order of the meanings returned for one
-/// pair until the dedicated ranking stage lands. Affinity codes stay in the
-/// vocabulary for N10, and [undetermined] always stays last.
+/// pair until the dedicated ranking stage lands. Affinity codes follow the
+/// blood groups and [undetermined] always stays last.
 enum RelationCode {
   // Direct lineage.
   father('father'),
@@ -110,11 +110,16 @@ enum RelationCode {
   maternalDistantCousinFemale('maternal_distant_cousin_female'),
   maternalDistantCousinUnspecified('maternal_distant_cousin_unspecified'),
 
-  // Affinity codes kept in the vocabulary for the spouse stage.
+  // Affinity: explicit spouses and in-laws derived from union records.
   wife('wife'),
+  husband('husband'),
+  spouseUnspecified('spouse_unspecified'),
   brothersWife('brothers_wife'),
   sistersHusband('sisters_husband'),
+  sonsWife('sons_wife'),
+  daughtersHusband('daughters_husband'),
   wifesSistersHusband('wifes_sisters_husband'),
+  husbandsBrothersWife('husbands_brothers_wife'),
   coWife('co_wife'),
 
   // Explicit absence of a derivable relation.
