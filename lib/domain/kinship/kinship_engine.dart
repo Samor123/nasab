@@ -2,15 +2,18 @@ import '../family/family_tree.dart';
 import '../family/person.dart';
 import 'relation_code.dart';
 import 'relation_meaning.dart';
+import 'rules/lineage_path_rules.dart';
 import 'rules/lineage_rules.dart';
 import 'rules/sibling_rules.dart';
 
 /// Result of resolving kinship meanings for one center/target pair.
 ///
-/// [meanings] is immutable and always non-empty. At this stage it contains
-/// exactly one proven meaning, or a single [RelationCode.undetermined] meaning
-/// with no evidence. Later resolution stages extend the list with additional
-/// distinct meanings without changing this contract.
+/// [meanings] is immutable and always non-empty. It contains one distinct
+/// proven meaning per relation code found for the pair, ordered by
+/// [RelationCode] declaration order, or a single [RelationCode.undetermined]
+/// meaning with no evidence when no relation follows from the recorded links.
+/// Later resolution stages attach ranking, merging and affinity without
+/// changing this contract.
 class KinshipResolution {
   KinshipResolution({
     required this.centerId,
@@ -62,9 +65,12 @@ class KinshipResolution {
 /// the same tree, and an unknown identifier is rejected instead of being
 /// guessed. Input order of people and links never affects the result.
 ///
-/// This stage covers confirmed biological direct lineage and siblings,
-/// including the reverse direction when the center changes. Spouses, claims,
-/// grandparents, uncles and in-laws belong to later plan items.
+/// Confirmed biological lineage resolves direct parents and children,
+/// siblings, grandparents and further ancestors, grandchildren and further
+/// descendants, siblings' descendants, paternal and maternal uncles and
+/// aunts, cousins and further blood branches across generations, each with
+/// role evidence. Spouses, in-laws, claims, conflict handling and ranking
+/// belong to later plan items.
 class KinshipEngine {
   KinshipEngine(this.tree);
 
@@ -72,6 +78,7 @@ class KinshipEngine {
 
   static const LineageRules _lineageRules = LineageRules();
   static const SiblingRules _siblingRules = SiblingRules();
+  static const LineagePathRules _pathRules = LineagePathRules();
 
   /// Resolves the relation of [targetId] as seen from [centerId].
   ///
@@ -87,25 +94,48 @@ class KinshipEngine {
       return _undetermined(centerId, targetId);
     }
 
-    final RelationMeaning? meaning =
-        _lineageRules.evaluate(
-          tree: tree,
-          centerId: centerId,
-          targetId: targetId,
-        ) ??
-        _siblingRules.evaluate(
-          tree: tree,
-          centerId: centerId,
-          targetId: targetId,
-        );
+    final Map<RelationCode, RelationMeaning> meaningsByCode =
+        <RelationCode, RelationMeaning>{};
+    void collect(RelationMeaning? meaning) {
+      if (meaning != null) {
+        meaningsByCode.putIfAbsent(meaning.code, () => meaning);
+      }
+    }
 
-    if (meaning == null) {
+    collect(
+      _lineageRules.evaluate(
+        tree: tree,
+        centerId: centerId,
+        targetId: targetId,
+      ),
+    );
+    collect(
+      _siblingRules.evaluate(
+        tree: tree,
+        centerId: centerId,
+        targetId: targetId,
+      ),
+    );
+    for (final RelationMeaning meaning in _pathRules.evaluateAll(
+      tree: tree,
+      centerId: centerId,
+      targetId: targetId,
+    )) {
+      meaningsByCode.putIfAbsent(meaning.code, () => meaning);
+    }
+
+    if (meaningsByCode.isEmpty) {
       return _undetermined(centerId, targetId);
     }
+    final List<RelationMeaning> ordered = meaningsByCode.values.toList()
+      ..sort(
+        (RelationMeaning first, RelationMeaning second) =>
+            first.code.index.compareTo(second.code.index),
+      );
     return KinshipResolution(
       centerId: centerId,
       targetId: targetId,
-      meanings: <RelationMeaning>[meaning],
+      meanings: ordered,
     );
   }
 

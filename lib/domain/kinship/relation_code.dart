@@ -5,12 +5,20 @@
 /// the center's display settings. Codes that are part of the synthetic fixture
 /// contract are kept even before their inference rules land in later plan
 /// items, so the vocabulary never shifts between layers.
+///
+/// Declaration order groups blood relations from the closest circle outward
+/// and is the deterministic tie-break order of the meanings returned for one
+/// pair until the dedicated ranking stage lands. Affinity codes stay in the
+/// vocabulary for N10, and [undetermined] always stays last.
 enum RelationCode {
+  // Direct lineage.
   father('father'),
   mother('mother'),
   son('son'),
   daughter('daughter'),
   childUnspecified('child_unspecified'),
+
+  // Siblings.
   fullBrother('full_brother'),
   fullSister('full_sister'),
   fullSiblingUnspecified('full_sibling_unspecified'),
@@ -23,15 +31,93 @@ enum RelationCode {
   brotherUnspecified('brother_unspecified'),
   sisterUnspecified('sister_unspecified'),
   siblingUnspecified('sibling_unspecified'),
+
+  // Ancestors above the parents.
   paternalGrandfather('paternal_grandfather'),
+  paternalGrandmother('paternal_grandmother'),
+  maternalGrandfather('maternal_grandfather'),
+  maternalGrandmother('maternal_grandmother'),
+  paternalGreatGrandfather('paternal_great_grandfather'),
+  paternalGreatGrandmother('paternal_great_grandmother'),
+  maternalGreatGrandfather('maternal_great_grandfather'),
+  maternalGreatGrandmother('maternal_great_grandmother'),
+
+  // Descendants below the children.
+  sonsSon('sons_son'),
+  sonsDaughter('sons_daughter'),
+  sonsChildUnspecified('sons_child_unspecified'),
+  daughtersSon('daughters_son'),
+  daughtersDaughter('daughters_daughter'),
+  daughtersChildUnspecified('daughters_child_unspecified'),
+  grandson('grandson'),
+  granddaughter('granddaughter'),
+  grandchildUnspecified('grandchild_unspecified'),
+  greatGrandson('great_grandson'),
+  greatGranddaughter('great_granddaughter'),
+  greatGrandchildUnspecified('great_grandchild_unspecified'),
+
+  // Descendants of siblings.
+  brothersSon('brothers_son'),
+  brothersDaughter('brothers_daughter'),
+  brothersChildUnspecified('brothers_child_unspecified'),
+  sistersSon('sisters_son'),
+  sistersDaughter('sisters_daughter'),
+  sistersChildUnspecified('sisters_child_unspecified'),
+  siblingsSon('siblings_son'),
+  siblingsDaughter('siblings_daughter'),
+  siblingsChildUnspecified('siblings_child_unspecified'),
+  siblingsDescendantMale('siblings_descendant_male'),
+  siblingsDescendantFemale('siblings_descendant_female'),
+  siblingsDescendantUnspecified('siblings_descendant_unspecified'),
+
+  // Uncles and aunts: siblings of a parent or of a higher ancestor.
   paternalUncle('paternal_uncle'),
   paternalAunt('paternal_aunt'),
+  fatherSiblingUnspecified('father_sibling_unspecified'),
+  maternalUncle('maternal_uncle'),
+  maternalAunt('maternal_aunt'),
+  motherSiblingUnspecified('mother_sibling_unspecified'),
+  paternalGreatUncle('paternal_great_uncle'),
+  paternalGreatAunt('paternal_great_aunt'),
+  paternalGreatSiblingUnspecified('paternal_great_sibling_unspecified'),
+  maternalGreatUncle('maternal_great_uncle'),
+  maternalGreatAunt('maternal_great_aunt'),
+  maternalGreatSiblingUnspecified('maternal_great_sibling_unspecified'),
+
+  // Cousins: children of uncles and aunts, and their further descendants.
+  paternalUncleSon('paternal_uncle_son'),
+  paternalUncleDaughter('paternal_uncle_daughter'),
+  paternalUncleChildUnspecified('paternal_uncle_child_unspecified'),
+  paternalAuntSon('paternal_aunt_son'),
+  paternalAuntDaughter('paternal_aunt_daughter'),
+  paternalAuntChildUnspecified('paternal_aunt_child_unspecified'),
+  maternalUncleSon('maternal_uncle_son'),
+  maternalUncleDaughter('maternal_uncle_daughter'),
+  maternalUncleChildUnspecified('maternal_uncle_child_unspecified'),
+  maternalAuntSon('maternal_aunt_son'),
+  maternalAuntDaughter('maternal_aunt_daughter'),
+  maternalAuntChildUnspecified('maternal_aunt_child_unspecified'),
+  paternalCousinMale('paternal_cousin_male'),
+  paternalCousinFemale('paternal_cousin_female'),
+  paternalCousinUnspecified('paternal_cousin_unspecified'),
+  maternalCousinMale('maternal_cousin_male'),
+  maternalCousinFemale('maternal_cousin_female'),
+  maternalCousinUnspecified('maternal_cousin_unspecified'),
+  paternalDistantCousinMale('paternal_distant_cousin_male'),
+  paternalDistantCousinFemale('paternal_distant_cousin_female'),
+  paternalDistantCousinUnspecified('paternal_distant_cousin_unspecified'),
+  maternalDistantCousinMale('maternal_distant_cousin_male'),
+  maternalDistantCousinFemale('maternal_distant_cousin_female'),
+  maternalDistantCousinUnspecified('maternal_distant_cousin_unspecified'),
+
+  // Affinity codes kept in the vocabulary for the spouse stage.
   wife('wife'),
   brothersWife('brothers_wife'),
-  brothersSon('brothers_son'),
   sistersHusband('sisters_husband'),
   wifesSistersHusband('wifes_sisters_husband'),
   coWife('co_wife'),
+
+  // Explicit absence of a derivable relation.
   undetermined('undetermined');
 
   const RelationCode(this.code);
