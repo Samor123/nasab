@@ -1,0 +1,144 @@
+{
+  "format": "nasab-test-contract-1",
+  "dataset": {
+    "path": "qa/family.json",
+    "format": "nasab-synthetic-test-1",
+    "columns": {
+      "people": [
+        "id",
+        "name",
+        "sex"
+      ],
+      "parents": [
+        "child",
+        "father",
+        "mother"
+      ],
+      "unions": [
+        "personA",
+        "personB",
+        "state"
+      ],
+      "expect": [
+        "center",
+        "target",
+        "requiredMeanings"
+      ]
+    },
+    "sexCodes": [
+      "M",
+      "F"
+    ],
+    "nullSexAllowed": true,
+    "identifierScope": "tree",
+    "identifierIsolation": "المعرّفات محلية لكل شجرة؛ p1 في base ليس p1 في affinity أو unknown.",
+    "noImplicitUnionFromParenthood": true,
+    "trees": [
+      {
+        "id": "base",
+        "people": 8,
+        "parents": 5,
+        "unions": 1,
+        "expect": 12
+      },
+      {
+        "id": "affinity",
+        "people": 7,
+        "parents": 4,
+        "unions": 3,
+        "expect": 2
+      },
+      {
+        "id": "unknown",
+        "people": 4,
+        "parents": 2,
+        "unions": 0,
+        "expect": 3
+      }
+    ],
+    "totalTrees": 3,
+    "totalExpectations": 17,
+    "meaningCodePattern": "^[a-z][a-z0-9_]*$",
+    "meaningCodes": [
+      "brother_unspecified",
+      "brothers_son",
+      "brothers_wife",
+      "co_wife",
+      "daughter",
+      "father",
+      "full_brother",
+      "full_sister",
+      "mother",
+      "paternal_aunt",
+      "paternal_grandfather",
+      "paternal_uncle",
+      "sibling_unspecified",
+      "sisters_husband",
+      "son",
+      "undetermined",
+      "wife",
+      "wifes_sisters_husband"
+    ],
+    "undeterminedMeaning": "undetermined"
+  },
+  "status": {
+    "baselineLabel": "لم يُنفذ على تطبيق",
+    "default": "not_run",
+    "values": {
+      "not_run": "لم يُنفذ على تطبيق",
+      "in_progress": "قيد التنفيذ",
+      "passed": "ناجح",
+      "failed": "فاشل",
+      "blocked": "محجوب"
+    }
+  },
+  "checklist": {
+    "path": "qa/checklist.json",
+    "format": "nasab-checklist-1",
+    "totalItems": 52,
+    "groups": [
+      {
+        "prefix": "A",
+        "source": "docs/Nasab.md",
+        "section": "اختبارات قبول محرك القرابة",
+        "count": 11
+      },
+      {
+        "prefix": "B",
+        "source": "docs/Nasab-Review.md",
+        "section": "اختبارات إضافية قبل الإطلاق",
+        "count": 14
+      },
+      {
+        "prefix": "K",
+        "source": "qa/checks.md",
+        "section": "دقة القرابة",
+        "count": 9
+      },
+      {
+        "prefix": "U",
+        "source": "qa/checks.md",
+        "section": "واجهة الهاتف",
+        "count": 7
+      },
+      {
+        "prefix": "D",
+        "source": "qa/checks.md",
+        "section": "البيانات والخصوصية",
+        "count": 6
+      },
+      {
+        "prefix": "P",
+        "source": "qa/checks.md",
+        "section": "الأداء وإعادة الإنتاج",
+        "count": 2
+      },
+      {
+        "prefix": "W",
+        "source": "qa/checks.md",
+        "section": "الأداء وإعادة الإنتاج",
+        "count": 3
+      }
+    ]
+  }
+}
