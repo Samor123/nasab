@@ -5,6 +5,8 @@ import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/routing/app_router.dart';
 import 'package:nasab/app/section_placeholder.dart';
 import 'package:nasab/app/settings_page.dart';
+import 'package:nasab/domain/layout/tree_layout.dart';
+import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
 
 void main() {
@@ -51,14 +53,35 @@ void main() {
   );
 
   test(
-    'router builds placeholders for the three sections and settings page',
+    'router builds the vertical tree view, remaining placeholders and settings',
     () {
       const AppRouter router = AppRouter();
       final AppPreferencesController preferences = AppPreferencesController();
       addTearDown(preferences.dispose);
 
+      final Widget treePage = router.buildPage(
+        destination: AppDestination.tree,
+        preferences: preferences,
+      );
+      expect(treePage, isA<TreeScreen>());
+      final TreeScreen treeScreen = treePage as TreeScreen;
+      expect(treeScreen.tree.people, hasLength(8));
+      final TreeLayout layout = TreeLayout.compute(treeScreen.tree);
+      expect(layout.nodes, hasLength(9));
+      expect(layout.registry.distinctPersonCount, 8);
+      expect(layout.registry.repeatedPersonIds, hasLength(1));
+      expect(layout.parentChildEdges, hasLength(8));
+      expect(layout.unionEdges, hasLength(3));
+      for (int first = 0; first < layout.nodes.length; first++) {
+        for (int second = first + 1; second < layout.nodes.length; second++) {
+          expect(
+            layout.nodes[first].bounds.overlaps(layout.nodes[second].bounds),
+            isFalse,
+          );
+        }
+      }
+
       for (final AppDestination destination in <AppDestination>[
-        AppDestination.tree,
         AppDestination.people,
         AppDestination.trees,
       ]) {
