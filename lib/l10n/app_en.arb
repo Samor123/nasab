@@ -1,0 +1,343 @@
+{
+  "@@locale": "en",
+  "relationFather": "My father",
+  "relationMother": "My mother",
+  "relationSon": "My son",
+  "relationDaughter": "My daughter",
+  "relationChildUnspecified": "My son or daughter",
+  "relationFullBrother": "My full brother",
+  "relationFullSister": "My full sister",
+  "relationFullSiblingUnspecified": "My full brother or sister",
+  "relationPaternalBrother": "My paternal half-brother",
+  "relationPaternalSister": "My paternal half-sister",
+  "relationPaternalSiblingUnspecified": "My paternal half-brother or sister",
+  "relationMaternalBrother": "My maternal half-brother",
+  "relationMaternalSister": "My maternal half-sister",
+  "relationMaternalSiblingUnspecified": "My maternal half-brother or sister",
+  "relationBrotherUnspecified": "My brother (sibling type unspecified)",
+  "relationSisterUnspecified": "My sister (sibling type unspecified)",
+  "relationSiblingUnspecified": "My brother or sister (sibling type unspecified)",
+  "relationPaternalGrandfather": "My paternal grandfather",
+  "relationPaternalGrandmother": "My paternal grandmother",
+  "relationMaternalGrandfather": "My maternal grandfather",
+  "relationMaternalGrandmother": "My maternal grandmother",
+  "relationPaternalGreatGrandfather": "My paternal great-grandfather",
+  "relationPaternalGreatGrandmother": "My paternal great-grandmother",
+  "relationMaternalGreatGrandfather": "My maternal great-grandfather",
+  "relationMaternalGreatGrandmother": "My maternal great-grandmother",
+  "relationSonsSon": "My son's son",
+  "relationSonsDaughter": "My son's daughter",
+  "relationSonsChildUnspecified": "My son's son or daughter",
+  "relationDaughtersSon": "My daughter's son",
+  "relationDaughtersDaughter": "My daughter's daughter",
+  "relationDaughtersChildUnspecified": "My daughter's son or daughter",
+  "relationGrandson": "My grandson",
+  "relationGranddaughter": "My granddaughter",
+  "relationGrandchildUnspecified": "My grandson or granddaughter",
+  "relationGreatGrandson": "My great-grandson",
+  "relationGreatGranddaughter": "My great-granddaughter",
+  "relationGreatGrandchildUnspecified": "My great-grandson or great-granddaughter",
+  "relationBrothersSon": "My brother's son",
+  "relationBrothersDaughter": "My brother's daughter",
+  "relationBrothersChildUnspecified": "My brother's son or daughter",
+  "relationSistersSon": "My sister's son",
+  "relationSistersDaughter": "My sister's daughter",
+  "relationSistersChildUnspecified": "My sister's son or daughter",
+  "relationSiblingsSon": "My sibling's son",
+  "relationSiblingsDaughter": "My sibling's daughter",
+  "relationSiblingsChildUnspecified": "My sibling's son or daughter",
+  "relationSiblingsDescendantMale": "My sibling's grandson",
+  "relationSiblingsDescendantFemale": "My sibling's granddaughter",
+  "relationSiblingsDescendantUnspecified": "My sibling's grandson or granddaughter",
+  "relationPaternalUncle": "My paternal uncle",
+  "relationPaternalAunt": "My paternal aunt",
+  "relationFatherSiblingUnspecified": "My father's brother or sister",
+  "relationMaternalUncle": "My maternal uncle",
+  "relationMaternalAunt": "My maternal aunt",
+  "relationMotherSiblingUnspecified": "My mother's brother or sister",
+  "relationPaternalGreatUncle": "My paternal great-uncle",
+  "relationPaternalGreatAunt": "My paternal great-aunt",
+  "relationPaternalGreatSiblingUnspecified": "My paternal great-uncle or great-aunt",
+  "relationMaternalGreatUncle": "My maternal great-uncle",
+  "relationMaternalGreatAunt": "My maternal great-aunt",
+  "relationMaternalGreatSiblingUnspecified": "My maternal great-uncle or great-aunt",
+  "relationPaternalUncleSon": "My paternal uncle's son",
+  "relationPaternalUncleDaughter": "My paternal uncle's daughter",
+  "relationPaternalUncleChildUnspecified": "My paternal uncle's son or daughter",
+  "relationPaternalAuntSon": "My paternal aunt's son",
+  "relationPaternalAuntDaughter": "My paternal aunt's daughter",
+  "relationPaternalAuntChildUnspecified": "My paternal aunt's son or daughter",
+  "relationMaternalUncleSon": "My maternal uncle's son",
+  "relationMaternalUncleDaughter": "My maternal uncle's daughter",
+  "relationMaternalUncleChildUnspecified": "My maternal uncle's son or daughter",
+  "relationMaternalAuntSon": "My maternal aunt's son",
+  "relationMaternalAuntDaughter": "My maternal aunt's daughter",
+  "relationMaternalAuntChildUnspecified": "My maternal aunt's son or daughter",
+  "relationPaternalCousinMale": "My father's sibling's son",
+  "relationPaternalCousinFemale": "My father's sibling's daughter",
+  "relationPaternalCousinUnspecified": "My father's sibling's son or daughter",
+  "relationMaternalCousinMale": "My mother's sibling's son",
+  "relationMaternalCousinFemale": "My mother's sibling's daughter",
+  "relationMaternalCousinUnspecified": "My mother's sibling's son or daughter",
+  "relationPaternalDistantCousinMale": "Distant paternal male cousin",
+  "relationPaternalDistantCousinFemale": "Distant paternal female cousin",
+  "relationPaternalDistantCousinUnspecified": "Distant paternal cousin",
+  "relationMaternalDistantCousinMale": "Distant maternal male cousin",
+  "relationMaternalDistantCousinFemale": "Distant maternal female cousin",
+  "relationMaternalDistantCousinUnspecified": "Distant maternal cousin",
+  "relationWife": "My wife",
+  "relationHusband": "My husband",
+  "relationSpouseUnspecified": "My husband or wife",
+  "relationBrothersWife": "My brother's wife",
+  "relationSistersHusband": "My sister's husband",
+  "relationSonsWife": "My son's wife",
+  "relationDaughtersHusband": "My daughter's husband",
+  "relationWifesSistersHusband": "My wife's sister's husband",
+  "relationHusbandsBrothersWife": "My husband's brother's wife",
+  "relationCoWife": "My co-wife",
+  "relationSearchIncomplete": "Kinship search did not complete",
+  "relationUndetermined": "Kinship could not be determined from the available data",
+  "relationSiblingPlainMale": "my brother",
+  "relationSiblingPlainFemale": "my sister",
+  "relationSiblingPlainUnspecified": "my brother or sister",
+  "relationMoreRelations": "Other relations",
+  "relationDeclaredOnlyNotice": "User-declared relation with no confirmed path",
+  "pathFatherOf": "father of {of}",
+  "@pathFatherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathFatherGenitiveOf": "father of {of}",
+  "@pathFatherGenitiveOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathMotherOf": "mother of {of}",
+  "@pathMotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathParentOfUnspecified": "parent of {of}",
+  "@pathParentOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathSonOf": "son of {of}",
+  "@pathSonOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathDaughterOf": "daughter of {of}",
+  "@pathDaughterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathChildOfUnspecified": "son or daughter of {of}",
+  "@pathChildOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathBrotherOf": "brother of {of}",
+  "@pathBrotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathBrotherGenitiveOf": "brother of {of}",
+  "@pathBrotherGenitiveOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathSisterOf": "sister of {of}",
+  "@pathSisterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathSiblingOfUnspecified": "brother or sister of {of}",
+  "@pathSiblingOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathHusbandOf": "husband of {of}",
+  "@pathHusbandOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathWifeOf": "wife of {of}",
+  "@pathWifeOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathSpouseOfUnspecified": "husband or wife of {of}",
+  "@pathSpouseOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathPaternalUncleOf": "paternal uncle of {of}",
+  "@pathPaternalUncleOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathPaternalAuntOf": "paternal aunt of {of}",
+  "@pathPaternalAuntOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathPaternalSiblingOfUnspecified": "paternal uncle or aunt of {of}",
+  "@pathPaternalSiblingOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathMaternalUncleOf": "maternal uncle of {of}",
+  "@pathMaternalUncleOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathMaternalAuntOf": "maternal aunt of {of}",
+  "@pathMaternalAuntOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "pathMaternalSiblingOfUnspecified": "maternal uncle or aunt of {of}",
+  "@pathMaternalSiblingOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryGroupFamily": "Family",
+  "dictionaryGroupAncestors": "Ancestors",
+  "dictionaryGroupBranches": "Branches",
+  "dictionaryGroupSiblings": "Siblings",
+  "dictionaryGroupBothSides": "Both sides",
+  "dictionaryGroupDistantGenerations": "Distant generations",
+  "dictionaryGroupAffinity": "Affinity",
+  "dictionaryGroupInLaws": "In-laws",
+  "dictionaryGroupOtherRelations": "Other relations",
+  "dictionaryGroupExtendedFamily": "Extended family",
+  "calendarGregorianEra": "CE",
+  "calendarHijriEra": "AH",
+  "dateDayMonthYear": "{day} {month} {year} {era}",
+  "@dateDayMonthYear": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      },
+      "era": {
+        "type": "String"
+      }
+    }
+  },
+  "dateMonthYear": "{month} {year} {era}",
+  "@dateMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      },
+      "era": {
+        "type": "String"
+      }
+    }
+  },
+  "dateYear": "{year} {era}",
+  "@dateYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "era": {
+        "type": "String"
+      }
+    }
+  },
+  "monthGregorian1": "January",
+  "monthGregorian2": "February",
+  "monthGregorian3": "March",
+  "monthGregorian4": "April",
+  "monthGregorian5": "May",
+  "monthGregorian6": "June",
+  "monthGregorian7": "July",
+  "monthGregorian8": "August",
+  "monthGregorian9": "September",
+  "monthGregorian10": "October",
+  "monthGregorian11": "November",
+  "monthGregorian12": "December",
+  "monthHijri1": "Muharram",
+  "monthHijri2": "Safar",
+  "monthHijri3": "Rabi al-Awwal",
+  "monthHijri4": "Rabi al-Thani",
+  "monthHijri5": "Jumada al-Ula",
+  "monthHijri6": "Jumada al-Akhirah",
+  "monthHijri7": "Rajab",
+  "monthHijri8": "Shaban",
+  "monthHijri9": "Ramadan",
+  "monthHijri10": "Shawwal",
+  "monthHijri11": "Dhu al-Qadah",
+  "monthHijri12": "Dhu al-Hijjah"
+}

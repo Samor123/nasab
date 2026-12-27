@@ -1,0 +1,399 @@
+import '../../domain/kinship/kinship_engine.dart';
+import '../../domain/kinship/relation_code.dart';
+import '../../domain/kinship/relation_evidence.dart';
+import '../../domain/kinship/relation_meaning.dart';
+import '../../l10n/app_localizations.dart';
+import 'localized_digits.dart';
+
+/// Groups of the Arabic kinship display dictionary in docs/Nasab.md.
+///
+/// Each proven [RelationCode] belongs to one primary group. Relations that are
+/// composed from documented role paths (for example a spouse's parent or an
+/// uncle's wife) use [KinshipPathLabelFormatter] and the same dictionary.
+enum KinshipDictionaryGroup {
+  family,
+  ancestors,
+  branches,
+  siblings,
+  bothSides,
+  distantGenerations,
+  affinity,
+  inLaws,
+  otherRelations,
+  extendedFamily,
+}
+
+/// Display-ready label for one completed kinship resolution.
+class KinshipDisplayLabel {
+  KinshipDisplayLabel({
+    required this.primaryCode,
+    required this.primary,
+    required Iterable<String> allLabels,
+    required this.additionalBadge,
+    required this.isUndetermined,
+    required this.isIncomplete,
+    required this.isDeclaredOnly,
+    required this.notice,
+  }) : allLabels = List<String>.unmodifiable(allLabels);
+
+  final RelationCode primaryCode;
+  final String primary;
+  final List<String> allLabels;
+
+  /// Arabic `+٢`-style badge when the count is exact, "other relations" when
+  /// the search is incomplete, or `null` when no additional indicator applies.
+  final String? additionalBadge;
+  final bool isUndetermined;
+  final bool isIncomplete;
+  final bool isDeclaredOnly;
+  final String? notice;
+}
+
+/// Formats kinship meanings and counters from the center's perspective.
+///
+/// The formatter only turns stable [RelationCode] values and resolution numbers
+/// into localized display text. It never derives a relation, guesses a sex or
+/// changes the ranked order produced by the domain layer. Missing evidence has
+/// an explicit fallback label instead of being presented as a relation.
+class KinshipLabelFormatter {
+  const KinshipLabelFormatter(this.localizations);
+
+  final AppLocalizations localizations;
+
+  static const Map<RelationCode, KinshipDictionaryGroup>
+  dictionaryGroups = <RelationCode, KinshipDictionaryGroup>{
+    RelationCode.father: KinshipDictionaryGroup.family,
+    RelationCode.mother: KinshipDictionaryGroup.family,
+    RelationCode.son: KinshipDictionaryGroup.family,
+    RelationCode.daughter: KinshipDictionaryGroup.family,
+    RelationCode.childUnspecified: KinshipDictionaryGroup.family,
+    RelationCode.wife: KinshipDictionaryGroup.family,
+    RelationCode.husband: KinshipDictionaryGroup.family,
+    RelationCode.spouseUnspecified: KinshipDictionaryGroup.family,
+    RelationCode.fullBrother: KinshipDictionaryGroup.siblings,
+    RelationCode.fullSister: KinshipDictionaryGroup.siblings,
+    RelationCode.fullSiblingUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.paternalBrother: KinshipDictionaryGroup.siblings,
+    RelationCode.paternalSister: KinshipDictionaryGroup.siblings,
+    RelationCode.paternalSiblingUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.maternalBrother: KinshipDictionaryGroup.siblings,
+    RelationCode.maternalSister: KinshipDictionaryGroup.siblings,
+    RelationCode.maternalSiblingUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.brotherUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.sisterUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.brothersSon: KinshipDictionaryGroup.siblings,
+    RelationCode.brothersDaughter: KinshipDictionaryGroup.siblings,
+    RelationCode.brothersChildUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.sistersSon: KinshipDictionaryGroup.siblings,
+    RelationCode.sistersDaughter: KinshipDictionaryGroup.siblings,
+    RelationCode.sistersChildUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsSon: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsDaughter: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsChildUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsDescendantMale: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsDescendantFemale: KinshipDictionaryGroup.siblings,
+    RelationCode.siblingsDescendantUnspecified: KinshipDictionaryGroup.siblings,
+    RelationCode.paternalGrandfather: KinshipDictionaryGroup.ancestors,
+    RelationCode.paternalGrandmother: KinshipDictionaryGroup.ancestors,
+    RelationCode.maternalGrandfather: KinshipDictionaryGroup.ancestors,
+    RelationCode.maternalGrandmother: KinshipDictionaryGroup.ancestors,
+    RelationCode.paternalGreatGrandfather: KinshipDictionaryGroup.ancestors,
+    RelationCode.paternalGreatGrandmother: KinshipDictionaryGroup.ancestors,
+    RelationCode.maternalGreatGrandfather: KinshipDictionaryGroup.ancestors,
+    RelationCode.maternalGreatGrandmother: KinshipDictionaryGroup.ancestors,
+    RelationCode.sonsSon: KinshipDictionaryGroup.branches,
+    RelationCode.sonsDaughter: KinshipDictionaryGroup.branches,
+    RelationCode.sonsChildUnspecified: KinshipDictionaryGroup.branches,
+    RelationCode.daughtersSon: KinshipDictionaryGroup.branches,
+    RelationCode.daughtersDaughter: KinshipDictionaryGroup.branches,
+    RelationCode.daughtersChildUnspecified: KinshipDictionaryGroup.branches,
+    RelationCode.grandson: KinshipDictionaryGroup.branches,
+    RelationCode.granddaughter: KinshipDictionaryGroup.branches,
+    RelationCode.grandchildUnspecified: KinshipDictionaryGroup.branches,
+    RelationCode.greatGrandson: KinshipDictionaryGroup.branches,
+    RelationCode.greatGranddaughter: KinshipDictionaryGroup.branches,
+    RelationCode.greatGrandchildUnspecified: KinshipDictionaryGroup.branches,
+    RelationCode.paternalUncle: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalAunt: KinshipDictionaryGroup.bothSides,
+    RelationCode.fatherSiblingUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalUncle: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalAunt: KinshipDictionaryGroup.bothSides,
+    RelationCode.motherSiblingUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalUncleSon: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalUncleDaughter: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalUncleChildUnspecified:
+        KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalAuntSon: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalAuntDaughter: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalAuntChildUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalUncleSon: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalUncleDaughter: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalUncleChildUnspecified:
+        KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalAuntSon: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalAuntDaughter: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalAuntChildUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalCousinMale: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalCousinFemale: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalCousinUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalCousinMale: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalCousinFemale: KinshipDictionaryGroup.bothSides,
+    RelationCode.maternalCousinUnspecified: KinshipDictionaryGroup.bothSides,
+    RelationCode.paternalGreatUncle: KinshipDictionaryGroup.distantGenerations,
+    RelationCode.paternalGreatAunt: KinshipDictionaryGroup.distantGenerations,
+    RelationCode.paternalGreatSiblingUnspecified:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalGreatUncle: KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalGreatAunt: KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalGreatSiblingUnspecified:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.paternalDistantCousinMale:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.paternalDistantCousinFemale:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.paternalDistantCousinUnspecified:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalDistantCousinMale:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalDistantCousinFemale:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.maternalDistantCousinUnspecified:
+        KinshipDictionaryGroup.distantGenerations,
+    RelationCode.sonsWife: KinshipDictionaryGroup.affinity,
+    RelationCode.sistersHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.daughtersHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesSistersHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsBrothersWife: KinshipDictionaryGroup.otherRelations,
+    RelationCode.coWife: KinshipDictionaryGroup.otherRelations,
+    RelationCode.brothersWife: KinshipDictionaryGroup.extendedFamily,
+  };
+
+  static Iterable<RelationCode> codesInGroup(KinshipDictionaryGroup group) =>
+      dictionaryGroups.entries
+          .where(
+            (MapEntry<RelationCode, KinshipDictionaryGroup> entry) =>
+                entry.value == group,
+          )
+          .map(
+            (MapEntry<RelationCode, KinshipDictionaryGroup> entry) => entry.key,
+          );
+
+  /// The Arabic or English display label for one stable relation code.
+  ///
+  /// Special meanings `search_incomplete` and `undetermined` never become a
+  /// guessed relation; they keep explicit fallback wording.
+  String labelForCode(RelationCode code) => switch (code) {
+    RelationCode.father => localizations.relationFather,
+    RelationCode.mother => localizations.relationMother,
+    RelationCode.son => localizations.relationSon,
+    RelationCode.daughter => localizations.relationDaughter,
+    RelationCode.childUnspecified => localizations.relationChildUnspecified,
+    RelationCode.fullBrother => localizations.relationFullBrother,
+    RelationCode.fullSister => localizations.relationFullSister,
+    RelationCode.fullSiblingUnspecified =>
+      localizations.relationFullSiblingUnspecified,
+    RelationCode.paternalBrother => localizations.relationPaternalBrother,
+    RelationCode.paternalSister => localizations.relationPaternalSister,
+    RelationCode.paternalSiblingUnspecified =>
+      localizations.relationPaternalSiblingUnspecified,
+    RelationCode.maternalBrother => localizations.relationMaternalBrother,
+    RelationCode.maternalSister => localizations.relationMaternalSister,
+    RelationCode.maternalSiblingUnspecified =>
+      localizations.relationMaternalSiblingUnspecified,
+    RelationCode.brotherUnspecified => localizations.relationBrotherUnspecified,
+    RelationCode.sisterUnspecified => localizations.relationSisterUnspecified,
+    RelationCode.siblingUnspecified => localizations.relationSiblingUnspecified,
+    RelationCode.paternalGrandfather =>
+      localizations.relationPaternalGrandfather,
+    RelationCode.paternalGrandmother =>
+      localizations.relationPaternalGrandmother,
+    RelationCode.maternalGrandfather =>
+      localizations.relationMaternalGrandfather,
+    RelationCode.maternalGrandmother =>
+      localizations.relationMaternalGrandmother,
+    RelationCode.paternalGreatGrandfather =>
+      localizations.relationPaternalGreatGrandfather,
+    RelationCode.paternalGreatGrandmother =>
+      localizations.relationPaternalGreatGrandmother,
+    RelationCode.maternalGreatGrandfather =>
+      localizations.relationMaternalGreatGrandfather,
+    RelationCode.maternalGreatGrandmother =>
+      localizations.relationMaternalGreatGrandmother,
+    RelationCode.sonsSon => localizations.relationSonsSon,
+    RelationCode.sonsDaughter => localizations.relationSonsDaughter,
+    RelationCode.sonsChildUnspecified =>
+      localizations.relationSonsChildUnspecified,
+    RelationCode.daughtersSon => localizations.relationDaughtersSon,
+    RelationCode.daughtersDaughter => localizations.relationDaughtersDaughter,
+    RelationCode.daughtersChildUnspecified =>
+      localizations.relationDaughtersChildUnspecified,
+    RelationCode.grandson => localizations.relationGrandson,
+    RelationCode.granddaughter => localizations.relationGranddaughter,
+    RelationCode.grandchildUnspecified =>
+      localizations.relationGrandchildUnspecified,
+    RelationCode.greatGrandson => localizations.relationGreatGrandson,
+    RelationCode.greatGranddaughter => localizations.relationGreatGranddaughter,
+    RelationCode.greatGrandchildUnspecified =>
+      localizations.relationGreatGrandchildUnspecified,
+    RelationCode.brothersSon => localizations.relationBrothersSon,
+    RelationCode.brothersDaughter => localizations.relationBrothersDaughter,
+    RelationCode.brothersChildUnspecified =>
+      localizations.relationBrothersChildUnspecified,
+    RelationCode.sistersSon => localizations.relationSistersSon,
+    RelationCode.sistersDaughter => localizations.relationSistersDaughter,
+    RelationCode.sistersChildUnspecified =>
+      localizations.relationSistersChildUnspecified,
+    RelationCode.siblingsSon => localizations.relationSiblingsSon,
+    RelationCode.siblingsDaughter => localizations.relationSiblingsDaughter,
+    RelationCode.siblingsChildUnspecified =>
+      localizations.relationSiblingsChildUnspecified,
+    RelationCode.siblingsDescendantMale =>
+      localizations.relationSiblingsDescendantMale,
+    RelationCode.siblingsDescendantFemale =>
+      localizations.relationSiblingsDescendantFemale,
+    RelationCode.siblingsDescendantUnspecified =>
+      localizations.relationSiblingsDescendantUnspecified,
+    RelationCode.paternalUncle => localizations.relationPaternalUncle,
+    RelationCode.paternalAunt => localizations.relationPaternalAunt,
+    RelationCode.fatherSiblingUnspecified =>
+      localizations.relationFatherSiblingUnspecified,
+    RelationCode.maternalUncle => localizations.relationMaternalUncle,
+    RelationCode.maternalAunt => localizations.relationMaternalAunt,
+    RelationCode.motherSiblingUnspecified =>
+      localizations.relationMotherSiblingUnspecified,
+    RelationCode.paternalGreatUncle => localizations.relationPaternalGreatUncle,
+    RelationCode.paternalGreatAunt => localizations.relationPaternalGreatAunt,
+    RelationCode.paternalGreatSiblingUnspecified =>
+      localizations.relationPaternalGreatSiblingUnspecified,
+    RelationCode.maternalGreatUncle => localizations.relationMaternalGreatUncle,
+    RelationCode.maternalGreatAunt => localizations.relationMaternalGreatAunt,
+    RelationCode.maternalGreatSiblingUnspecified =>
+      localizations.relationMaternalGreatSiblingUnspecified,
+    RelationCode.paternalUncleSon => localizations.relationPaternalUncleSon,
+    RelationCode.paternalUncleDaughter =>
+      localizations.relationPaternalUncleDaughter,
+    RelationCode.paternalUncleChildUnspecified =>
+      localizations.relationPaternalUncleChildUnspecified,
+    RelationCode.paternalAuntSon => localizations.relationPaternalAuntSon,
+    RelationCode.paternalAuntDaughter =>
+      localizations.relationPaternalAuntDaughter,
+    RelationCode.paternalAuntChildUnspecified =>
+      localizations.relationPaternalAuntChildUnspecified,
+    RelationCode.maternalUncleSon => localizations.relationMaternalUncleSon,
+    RelationCode.maternalUncleDaughter =>
+      localizations.relationMaternalUncleDaughter,
+    RelationCode.maternalUncleChildUnspecified =>
+      localizations.relationMaternalUncleChildUnspecified,
+    RelationCode.maternalAuntSon => localizations.relationMaternalAuntSon,
+    RelationCode.maternalAuntDaughter =>
+      localizations.relationMaternalAuntDaughter,
+    RelationCode.maternalAuntChildUnspecified =>
+      localizations.relationMaternalAuntChildUnspecified,
+    RelationCode.paternalCousinMale => localizations.relationPaternalCousinMale,
+    RelationCode.paternalCousinFemale =>
+      localizations.relationPaternalCousinFemale,
+    RelationCode.paternalCousinUnspecified =>
+      localizations.relationPaternalCousinUnspecified,
+    RelationCode.maternalCousinMale => localizations.relationMaternalCousinMale,
+    RelationCode.maternalCousinFemale =>
+      localizations.relationMaternalCousinFemale,
+    RelationCode.maternalCousinUnspecified =>
+      localizations.relationMaternalCousinUnspecified,
+    RelationCode.paternalDistantCousinMale =>
+      localizations.relationPaternalDistantCousinMale,
+    RelationCode.paternalDistantCousinFemale =>
+      localizations.relationPaternalDistantCousinFemale,
+    RelationCode.paternalDistantCousinUnspecified =>
+      localizations.relationPaternalDistantCousinUnspecified,
+    RelationCode.maternalDistantCousinMale =>
+      localizations.relationMaternalDistantCousinMale,
+    RelationCode.maternalDistantCousinFemale =>
+      localizations.relationMaternalDistantCousinFemale,
+    RelationCode.maternalDistantCousinUnspecified =>
+      localizations.relationMaternalDistantCousinUnspecified,
+    RelationCode.wife => localizations.relationWife,
+    RelationCode.husband => localizations.relationHusband,
+    RelationCode.spouseUnspecified => localizations.relationSpouseUnspecified,
+    RelationCode.brothersWife => localizations.relationBrothersWife,
+    RelationCode.sistersHusband => localizations.relationSistersHusband,
+    RelationCode.sonsWife => localizations.relationSonsWife,
+    RelationCode.daughtersHusband => localizations.relationDaughtersHusband,
+    RelationCode.wifesSistersHusband =>
+      localizations.relationWifesSistersHusband,
+    RelationCode.husbandsBrothersWife =>
+      localizations.relationHusbandsBrothersWife,
+    RelationCode.coWife => localizations.relationCoWife,
+    RelationCode.searchIncomplete => localizations.relationSearchIncomplete,
+    RelationCode.undetermined => localizations.relationUndetermined,
+  };
+
+  /// Formats one derived meaning; unproven meanings keep their fallback.
+  String labelForMeaning(RelationMeaning meaning) {
+    if (meaning.code == RelationCode.undetermined) {
+      return localizations.relationUndetermined;
+    }
+    if (meaning.code == RelationCode.searchIncomplete) {
+      return localizations.relationSearchIncomplete;
+    }
+    return labelForCode(meaning.code);
+  }
+
+  /// Formats the primary label, all proven labels and the exact/incomplete
+  /// additional-relation indicator of [resolution].
+  KinshipDisplayLabel formatResolution(KinshipResolution resolution) {
+    final RelationMeaning primary = resolution.primary;
+    final bool isDeclaredOnly =
+        primary.isProven && primary.evidence is ClaimEvidence;
+    final String? additionalBadge;
+    if (!resolution.isComplete) {
+      additionalBadge = localizations.relationMoreRelations;
+    } else {
+      final int count = resolution.additionalRelationCount ?? 0;
+      additionalBadge = count > 0 ? formatAdditionalCount(count) : null;
+    }
+    return KinshipDisplayLabel(
+      primaryCode: primary.code,
+      primary: labelForMeaning(primary),
+      allLabels: <String>[
+        for (final RelationMeaning meaning in resolution.meanings)
+          labelForMeaning(meaning),
+      ],
+      additionalBadge: additionalBadge,
+      isUndetermined: resolution.isUndetermined,
+      isIncomplete: resolution.isSearchIncomplete,
+      isDeclaredOnly: isDeclaredOnly,
+      notice: isDeclaredOnly ? localizations.relationDeclaredOnlyNotice : null,
+    );
+  }
+
+  /// Formats an exact positive count as `+٢` in Arabic or `+2` in English, and
+  /// returns an empty string when there is no additional relation to show.
+  String formatAdditionalCount(int count) {
+    if (count <= 0) {
+      return '';
+    }
+    final String digits = formatLocalizedDigits(
+      count,
+      useArabicIndicDigits: localizations.localeName.startsWith('ar'),
+    );
+    return '+$digits';
+  }
+
+  /// Localized title of one dictionary coverage group.
+  String groupLabel(KinshipDictionaryGroup group) => switch (group) {
+    KinshipDictionaryGroup.family => localizations.dictionaryGroupFamily,
+    KinshipDictionaryGroup.ancestors => localizations.dictionaryGroupAncestors,
+    KinshipDictionaryGroup.branches => localizations.dictionaryGroupBranches,
+    KinshipDictionaryGroup.siblings => localizations.dictionaryGroupSiblings,
+    KinshipDictionaryGroup.bothSides => localizations.dictionaryGroupBothSides,
+    KinshipDictionaryGroup.distantGenerations =>
+      localizations.dictionaryGroupDistantGenerations,
+    KinshipDictionaryGroup.affinity => localizations.dictionaryGroupAffinity,
+    KinshipDictionaryGroup.inLaws => localizations.dictionaryGroupInLaws,
+    KinshipDictionaryGroup.otherRelations =>
+      localizations.dictionaryGroupOtherRelations,
+    KinshipDictionaryGroup.extendedFamily =>
+      localizations.dictionaryGroupExtendedFamily,
+  };
+}

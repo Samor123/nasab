@@ -1,0 +1,572 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get relationFather => 'My father';
+
+  @override
+  String get relationMother => 'My mother';
+
+  @override
+  String get relationSon => 'My son';
+
+  @override
+  String get relationDaughter => 'My daughter';
+
+  @override
+  String get relationChildUnspecified => 'My son or daughter';
+
+  @override
+  String get relationFullBrother => 'My full brother';
+
+  @override
+  String get relationFullSister => 'My full sister';
+
+  @override
+  String get relationFullSiblingUnspecified => 'My full brother or sister';
+
+  @override
+  String get relationPaternalBrother => 'My paternal half-brother';
+
+  @override
+  String get relationPaternalSister => 'My paternal half-sister';
+
+  @override
+  String get relationPaternalSiblingUnspecified =>
+      'My paternal half-brother or sister';
+
+  @override
+  String get relationMaternalBrother => 'My maternal half-brother';
+
+  @override
+  String get relationMaternalSister => 'My maternal half-sister';
+
+  @override
+  String get relationMaternalSiblingUnspecified =>
+      'My maternal half-brother or sister';
+
+  @override
+  String get relationBrotherUnspecified =>
+      'My brother (sibling type unspecified)';
+
+  @override
+  String get relationSisterUnspecified =>
+      'My sister (sibling type unspecified)';
+
+  @override
+  String get relationSiblingUnspecified =>
+      'My brother or sister (sibling type unspecified)';
+
+  @override
+  String get relationPaternalGrandfather => 'My paternal grandfather';
+
+  @override
+  String get relationPaternalGrandmother => 'My paternal grandmother';
+
+  @override
+  String get relationMaternalGrandfather => 'My maternal grandfather';
+
+  @override
+  String get relationMaternalGrandmother => 'My maternal grandmother';
+
+  @override
+  String get relationPaternalGreatGrandfather =>
+      'My paternal great-grandfather';
+
+  @override
+  String get relationPaternalGreatGrandmother =>
+      'My paternal great-grandmother';
+
+  @override
+  String get relationMaternalGreatGrandfather =>
+      'My maternal great-grandfather';
+
+  @override
+  String get relationMaternalGreatGrandmother =>
+      'My maternal great-grandmother';
+
+  @override
+  String get relationSonsSon => 'My son\'s son';
+
+  @override
+  String get relationSonsDaughter => 'My son\'s daughter';
+
+  @override
+  String get relationSonsChildUnspecified => 'My son\'s son or daughter';
+
+  @override
+  String get relationDaughtersSon => 'My daughter\'s son';
+
+  @override
+  String get relationDaughtersDaughter => 'My daughter\'s daughter';
+
+  @override
+  String get relationDaughtersChildUnspecified =>
+      'My daughter\'s son or daughter';
+
+  @override
+  String get relationGrandson => 'My grandson';
+
+  @override
+  String get relationGranddaughter => 'My granddaughter';
+
+  @override
+  String get relationGrandchildUnspecified => 'My grandson or granddaughter';
+
+  @override
+  String get relationGreatGrandson => 'My great-grandson';
+
+  @override
+  String get relationGreatGranddaughter => 'My great-granddaughter';
+
+  @override
+  String get relationGreatGrandchildUnspecified =>
+      'My great-grandson or great-granddaughter';
+
+  @override
+  String get relationBrothersSon => 'My brother\'s son';
+
+  @override
+  String get relationBrothersDaughter => 'My brother\'s daughter';
+
+  @override
+  String get relationBrothersChildUnspecified =>
+      'My brother\'s son or daughter';
+
+  @override
+  String get relationSistersSon => 'My sister\'s son';
+
+  @override
+  String get relationSistersDaughter => 'My sister\'s daughter';
+
+  @override
+  String get relationSistersChildUnspecified => 'My sister\'s son or daughter';
+
+  @override
+  String get relationSiblingsSon => 'My sibling\'s son';
+
+  @override
+  String get relationSiblingsDaughter => 'My sibling\'s daughter';
+
+  @override
+  String get relationSiblingsChildUnspecified =>
+      'My sibling\'s son or daughter';
+
+  @override
+  String get relationSiblingsDescendantMale => 'My sibling\'s grandson';
+
+  @override
+  String get relationSiblingsDescendantFemale => 'My sibling\'s granddaughter';
+
+  @override
+  String get relationSiblingsDescendantUnspecified =>
+      'My sibling\'s grandson or granddaughter';
+
+  @override
+  String get relationPaternalUncle => 'My paternal uncle';
+
+  @override
+  String get relationPaternalAunt => 'My paternal aunt';
+
+  @override
+  String get relationFatherSiblingUnspecified =>
+      'My father\'s brother or sister';
+
+  @override
+  String get relationMaternalUncle => 'My maternal uncle';
+
+  @override
+  String get relationMaternalAunt => 'My maternal aunt';
+
+  @override
+  String get relationMotherSiblingUnspecified =>
+      'My mother\'s brother or sister';
+
+  @override
+  String get relationPaternalGreatUncle => 'My paternal great-uncle';
+
+  @override
+  String get relationPaternalGreatAunt => 'My paternal great-aunt';
+
+  @override
+  String get relationPaternalGreatSiblingUnspecified =>
+      'My paternal great-uncle or great-aunt';
+
+  @override
+  String get relationMaternalGreatUncle => 'My maternal great-uncle';
+
+  @override
+  String get relationMaternalGreatAunt => 'My maternal great-aunt';
+
+  @override
+  String get relationMaternalGreatSiblingUnspecified =>
+      'My maternal great-uncle or great-aunt';
+
+  @override
+  String get relationPaternalUncleSon => 'My paternal uncle\'s son';
+
+  @override
+  String get relationPaternalUncleDaughter => 'My paternal uncle\'s daughter';
+
+  @override
+  String get relationPaternalUncleChildUnspecified =>
+      'My paternal uncle\'s son or daughter';
+
+  @override
+  String get relationPaternalAuntSon => 'My paternal aunt\'s son';
+
+  @override
+  String get relationPaternalAuntDaughter => 'My paternal aunt\'s daughter';
+
+  @override
+  String get relationPaternalAuntChildUnspecified =>
+      'My paternal aunt\'s son or daughter';
+
+  @override
+  String get relationMaternalUncleSon => 'My maternal uncle\'s son';
+
+  @override
+  String get relationMaternalUncleDaughter => 'My maternal uncle\'s daughter';
+
+  @override
+  String get relationMaternalUncleChildUnspecified =>
+      'My maternal uncle\'s son or daughter';
+
+  @override
+  String get relationMaternalAuntSon => 'My maternal aunt\'s son';
+
+  @override
+  String get relationMaternalAuntDaughter => 'My maternal aunt\'s daughter';
+
+  @override
+  String get relationMaternalAuntChildUnspecified =>
+      'My maternal aunt\'s son or daughter';
+
+  @override
+  String get relationPaternalCousinMale => 'My father\'s sibling\'s son';
+
+  @override
+  String get relationPaternalCousinFemale => 'My father\'s sibling\'s daughter';
+
+  @override
+  String get relationPaternalCousinUnspecified =>
+      'My father\'s sibling\'s son or daughter';
+
+  @override
+  String get relationMaternalCousinMale => 'My mother\'s sibling\'s son';
+
+  @override
+  String get relationMaternalCousinFemale => 'My mother\'s sibling\'s daughter';
+
+  @override
+  String get relationMaternalCousinUnspecified =>
+      'My mother\'s sibling\'s son or daughter';
+
+  @override
+  String get relationPaternalDistantCousinMale =>
+      'Distant paternal male cousin';
+
+  @override
+  String get relationPaternalDistantCousinFemale =>
+      'Distant paternal female cousin';
+
+  @override
+  String get relationPaternalDistantCousinUnspecified =>
+      'Distant paternal cousin';
+
+  @override
+  String get relationMaternalDistantCousinMale =>
+      'Distant maternal male cousin';
+
+  @override
+  String get relationMaternalDistantCousinFemale =>
+      'Distant maternal female cousin';
+
+  @override
+  String get relationMaternalDistantCousinUnspecified =>
+      'Distant maternal cousin';
+
+  @override
+  String get relationWife => 'My wife';
+
+  @override
+  String get relationHusband => 'My husband';
+
+  @override
+  String get relationSpouseUnspecified => 'My husband or wife';
+
+  @override
+  String get relationBrothersWife => 'My brother\'s wife';
+
+  @override
+  String get relationSistersHusband => 'My sister\'s husband';
+
+  @override
+  String get relationSonsWife => 'My son\'s wife';
+
+  @override
+  String get relationDaughtersHusband => 'My daughter\'s husband';
+
+  @override
+  String get relationWifesSistersHusband => 'My wife\'s sister\'s husband';
+
+  @override
+  String get relationHusbandsBrothersWife => 'My husband\'s brother\'s wife';
+
+  @override
+  String get relationCoWife => 'My co-wife';
+
+  @override
+  String get relationSearchIncomplete => 'Kinship search did not complete';
+
+  @override
+  String get relationUndetermined =>
+      'Kinship could not be determined from the available data';
+
+  @override
+  String get relationSiblingPlainMale => 'my brother';
+
+  @override
+  String get relationSiblingPlainFemale => 'my sister';
+
+  @override
+  String get relationSiblingPlainUnspecified => 'my brother or sister';
+
+  @override
+  String get relationMoreRelations => 'Other relations';
+
+  @override
+  String get relationDeclaredOnlyNotice =>
+      'User-declared relation with no confirmed path';
+
+  @override
+  String pathFatherOf(String of) {
+    return 'father of $of';
+  }
+
+  @override
+  String pathFatherGenitiveOf(String of) {
+    return 'father of $of';
+  }
+
+  @override
+  String pathMotherOf(String of) {
+    return 'mother of $of';
+  }
+
+  @override
+  String pathParentOfUnspecified(String of) {
+    return 'parent of $of';
+  }
+
+  @override
+  String pathSonOf(String of) {
+    return 'son of $of';
+  }
+
+  @override
+  String pathDaughterOf(String of) {
+    return 'daughter of $of';
+  }
+
+  @override
+  String pathChildOfUnspecified(String of) {
+    return 'son or daughter of $of';
+  }
+
+  @override
+  String pathBrotherOf(String of) {
+    return 'brother of $of';
+  }
+
+  @override
+  String pathBrotherGenitiveOf(String of) {
+    return 'brother of $of';
+  }
+
+  @override
+  String pathSisterOf(String of) {
+    return 'sister of $of';
+  }
+
+  @override
+  String pathSiblingOfUnspecified(String of) {
+    return 'brother or sister of $of';
+  }
+
+  @override
+  String pathHusbandOf(String of) {
+    return 'husband of $of';
+  }
+
+  @override
+  String pathWifeOf(String of) {
+    return 'wife of $of';
+  }
+
+  @override
+  String pathSpouseOfUnspecified(String of) {
+    return 'husband or wife of $of';
+  }
+
+  @override
+  String pathPaternalUncleOf(String of) {
+    return 'paternal uncle of $of';
+  }
+
+  @override
+  String pathPaternalAuntOf(String of) {
+    return 'paternal aunt of $of';
+  }
+
+  @override
+  String pathPaternalSiblingOfUnspecified(String of) {
+    return 'paternal uncle or aunt of $of';
+  }
+
+  @override
+  String pathMaternalUncleOf(String of) {
+    return 'maternal uncle of $of';
+  }
+
+  @override
+  String pathMaternalAuntOf(String of) {
+    return 'maternal aunt of $of';
+  }
+
+  @override
+  String pathMaternalSiblingOfUnspecified(String of) {
+    return 'maternal uncle or aunt of $of';
+  }
+
+  @override
+  String get dictionaryGroupFamily => 'Family';
+
+  @override
+  String get dictionaryGroupAncestors => 'Ancestors';
+
+  @override
+  String get dictionaryGroupBranches => 'Branches';
+
+  @override
+  String get dictionaryGroupSiblings => 'Siblings';
+
+  @override
+  String get dictionaryGroupBothSides => 'Both sides';
+
+  @override
+  String get dictionaryGroupDistantGenerations => 'Distant generations';
+
+  @override
+  String get dictionaryGroupAffinity => 'Affinity';
+
+  @override
+  String get dictionaryGroupInLaws => 'In-laws';
+
+  @override
+  String get dictionaryGroupOtherRelations => 'Other relations';
+
+  @override
+  String get dictionaryGroupExtendedFamily => 'Extended family';
+
+  @override
+  String get calendarGregorianEra => 'CE';
+
+  @override
+  String get calendarHijriEra => 'AH';
+
+  @override
+  String dateDayMonthYear(String day, String month, String year, String era) {
+    return '$day $month $year $era';
+  }
+
+  @override
+  String dateMonthYear(String month, String year, String era) {
+    return '$month $year $era';
+  }
+
+  @override
+  String dateYear(String year, String era) {
+    return '$year $era';
+  }
+
+  @override
+  String get monthGregorian1 => 'January';
+
+  @override
+  String get monthGregorian2 => 'February';
+
+  @override
+  String get monthGregorian3 => 'March';
+
+  @override
+  String get monthGregorian4 => 'April';
+
+  @override
+  String get monthGregorian5 => 'May';
+
+  @override
+  String get monthGregorian6 => 'June';
+
+  @override
+  String get monthGregorian7 => 'July';
+
+  @override
+  String get monthGregorian8 => 'August';
+
+  @override
+  String get monthGregorian9 => 'September';
+
+  @override
+  String get monthGregorian10 => 'October';
+
+  @override
+  String get monthGregorian11 => 'November';
+
+  @override
+  String get monthGregorian12 => 'December';
+
+  @override
+  String get monthHijri1 => 'Muharram';
+
+  @override
+  String get monthHijri2 => 'Safar';
+
+  @override
+  String get monthHijri3 => 'Rabi al-Awwal';
+
+  @override
+  String get monthHijri4 => 'Rabi al-Thani';
+
+  @override
+  String get monthHijri5 => 'Jumada al-Ula';
+
+  @override
+  String get monthHijri6 => 'Jumada al-Akhirah';
+
+  @override
+  String get monthHijri7 => 'Rajab';
+
+  @override
+  String get monthHijri8 => 'Shaban';
+
+  @override
+  String get monthHijri9 => 'Ramadan';
+
+  @override
+  String get monthHijri10 => 'Shawwal';
+
+  @override
+  String get monthHijri11 => 'Dhu al-Qadah';
+
+  @override
+  String get monthHijri12 => 'Dhu al-Hijjah';
+}
