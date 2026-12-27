@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/nasab_app.dart';
 import 'package:nasab/app/theme/app_colors.dart';
+import 'package:nasab/domain/family/person.dart';
+import 'package:nasab/domain/layout/node_position.dart';
+import 'package:nasab/domain/layout/tree_layout.dart';
+import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/main.dart' as entrypoint;
 
 const List<String> _fontAssets = <String>[
@@ -462,4 +466,60 @@ void main() {
     );
     _expectNoOverflow(tester, 'entrypoint boot');
   });
+
+  testWidgets(
+    'production tree wiring opens how are we related without changing center',
+    (WidgetTester tester) async {
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller);
+
+      final TreeScreen screen = tester.widget<TreeScreen>(
+        find.byType(TreeScreen),
+      );
+      final TreeLayout layout = TreeLayout.compute(screen.tree);
+      final NodePosition occurrence = layout.registry.primaryOccurrenceOf(
+        PersonId('s4'),
+      )!;
+      final Finder explainButton = find.byKey(
+        ValueKey<String>('tree-card-explain-${occurrence.occurrenceId.value}'),
+      );
+      expect(explainButton, findsOneWidget);
+      await tester.ensureVisible(explainButton);
+      await tester.pumpAndSettle();
+      await tester.tap(explainButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور سالم',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsOneWidget,
+      );
+      expect(find.text('ابني فهد. إذن فهد ابني.'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('relation-explanation-close')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور سالم',
+      );
+      _expectNoOverflow(tester, 'production explanation panel');
+    },
+  );
 }

@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nasab/application/perspective/perspective_snapshot.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
+import 'package:nasab/domain/family/union_period.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
+import 'package:nasab/domain/kinship/resolution/relation_explainer.dart';
+import 'package:nasab/domain/layout/edge_route.dart';
 import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 import 'package:nasab/features/tree/state/tree_controller.dart';
@@ -664,4 +667,302 @@ void main() {
     await _drain();
     expect(disposedNotifications, 1);
   });
+
+  test('N17 opens an explanation without changing center and switches path highlights', () {
+    final TreeController controller = TreeController(
+      tree: base,
+      initialCenterId: PersonId('p7'),
+    );
+    addTearDown(controller.dispose);
+    final PerspectiveSnapshot snapshotBefore = controller.snapshot!;
+    final PerspectiveRequest requestBefore = controller.currentRequest!;
+    final TreeLayout layoutBefore = controller.layout;
+    int notifications = 0;
+    controller.addListener(() => notifications++);
+
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.explainedTargetId, isNull);
+    expect(controller.explainedResolution, isNull);
+    expect(controller.explanations, isEmpty);
+    expect(controller.selectedExplanation, isNull);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    expect(notifications, 1);
+    expect(controller.centerId, PersonId('p7'));
+    expect(controller.snapshot, same(snapshotBefore));
+    expect(controller.currentRequest, same(requestBefore));
+    expect(identical(controller.layout, layoutBefore), isTrue);
+    expect(controller.hasOpenExplanation, isTrue);
+    expect(controller.explainedTargetId, PersonId('p4'));
+    final selection = controller.explanationSelection!;
+    expect(selection.centerId, PersonId('p7'));
+    expect(selection.targetId, PersonId('p4'));
+    expect(selection.request, requestBefore);
+    expect(
+      controller.explainedResolution,
+      same(snapshotBefore.resolutionFor(PersonId('p4'))),
+    );
+    expect(controller.explanations, hasLength(2));
+    expect(controller.selectedExplanationIndex, 0);
+    expect(controller.selectedExplanation, same(controller.explanations[0]));
+    final firstHighlight = controller.pathHighlight;
+    expect(firstHighlight.personIds, <PersonId>{
+      PersonId('p7'),
+      PersonId('p3'),
+      PersonId('p1'),
+      PersonId('p4'),
+    });
+    expect(firstHighlight.edgeIds, hasLength(3));
+
+    controller.selectExplanation(1);
+    expect(notifications, 2);
+    expect(controller.selectedExplanationIndex, 1);
+    expect(controller.selectedExplanation, same(controller.explanations[1]));
+    expect(controller.centerId, PersonId('p7'));
+    expect(controller.snapshot, same(snapshotBefore));
+    final secondHighlight = controller.pathHighlight;
+    expect(secondHighlight.personIds, <PersonId>{
+      PersonId('p7'),
+      PersonId('p3'),
+      PersonId('p2'),
+      PersonId('p4'),
+    });
+    expect(secondHighlight, isNot(firstHighlight));
+    expect(notifications, 2);
+
+    controller.selectExplanation(1);
+    expect(notifications, 2);
+
+    controller.closeExplanation();
+    expect(notifications, 3);
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.explainedTargetId, isNull);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+    expect(controller.centerId, PersonId('p7'));
+    expect(controller.snapshot, same(snapshotBefore));
+    controller.closeExplanation();
+    expect(notifications, 3);
+  });
+
+  test(
+    'N17 explanation validates targets, indices and pending state',
+    () async {
+      final List<
+        ({
+          FamilyTree tree,
+          PerspectiveRequest request,
+          Completer<PerspectiveSnapshot> completer,
+        })
+      >
+      pending =
+          <
+            ({
+              FamilyTree tree,
+              PerspectiveRequest request,
+              Completer<PerspectiveSnapshot> completer,
+            })
+          >[];
+      FutureOr<PerspectiveSnapshot> resolver(
+        FamilyTree tree,
+        PerspectiveRequest request,
+      ) {
+        if (request.requestSequence == 1) {
+          return _computer.compute(tree, request);
+        }
+        final Completer<PerspectiveSnapshot> completer =
+            Completer<PerspectiveSnapshot>();
+        pending.add((tree: tree, request: request, completer: completer));
+        return completer.future;
+      }
+
+      final TreeController controller = TreeController(
+        tree: base,
+        initialCenterId: PersonId('p7'),
+        resolver: resolver,
+      );
+      addTearDown(controller.dispose);
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+
+      expect(
+        () => controller.openExplanation(PersonId('p7')),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.openExplanation(PersonId('missing')),
+        throwsArgumentError,
+      );
+      expect(() => controller.selectExplanation(0), throwsStateError);
+      expect(notifications, 0);
+
+      expect(controller.openExplanation(PersonId('p4')), isTrue);
+      expect(notifications, 1);
+      expect(controller.openExplanation(PersonId('p4')), isFalse);
+      expect(notifications, 1);
+      expect(() => controller.selectExplanation(-1), throwsRangeError);
+      expect(() => controller.selectExplanation(2), throwsRangeError);
+      expect(controller.explainedTargetId, PersonId('p4'));
+      expect(controller.selectedExplanationIndex, 0);
+
+      expect(controller.openExplanation(PersonId('p5')), isTrue);
+      expect(notifications, 2);
+      expect(controller.explainedTargetId, PersonId('p5'));
+      expect(controller.selectedExplanationIndex, 0);
+
+      controller.selectCenter(PersonId('p5'));
+      expect(notifications, 3);
+      expect(controller.isPending, isTrue);
+      expect(controller.hasOpenExplanation, isFalse);
+      expect(controller.explainedTargetId, isNull);
+      expect(controller.pathHighlight.isEmpty, isTrue);
+      expect(controller.openExplanation(PersonId('p4')), isFalse);
+      expect(controller.hasOpenExplanation, isFalse);
+      expect(notifications, 3);
+
+      pending[0].completer.complete(
+        _computer.compute(pending[0].tree, pending[0].request),
+      );
+      await _drain();
+      expect(notifications, 4);
+      expect(controller.isPending, isFalse);
+      expect(controller.openExplanation(PersonId('p4')), isTrue);
+      expect(controller.centerId, PersonId('p5'));
+      expect(controller.snapshot, isNotNull);
+    },
+  );
+
+  test('N17 center changes, edits, restores and replacements close the explanation', () {
+    final TreeController controller = TreeController(
+      tree: base,
+      initialCenterId: PersonId('p7'),
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    controller.selectCenter(PersonId('p5'));
+    expect(controller.centerId, PersonId('p5'));
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    expect(controller.explainedTargetId, PersonId('p4'));
+    final FamilyTree edited = acceptedTree(
+      base.tryAddPerson(testPerson('p9', sex: PersonSex.male, name: 'محمود')),
+    );
+    controller.editTree(edited);
+    expect(controller.dataRevision, 1);
+    expect(controller.centerId, PersonId('p5'));
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+    expect(controller.snapshot, isNotNull);
+
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    controller.restoreTree(edited, restoreGeneration: 1);
+    expect(controller.restoreGeneration, 1);
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+    expect(controller.snapshot, isNotNull);
+
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    controller.replaceTree(affinity);
+    expect(controller.tree.id, FamilyTreeId('affinity'));
+    expect(controller.centerId, PersonId('p1'));
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+
+    expect(controller.openExplanation(PersonId('p5')), isTrue);
+    expect(controller.centerId, PersonId('p1'));
+    expect(controller.explanations, hasLength(2));
+  });
+
+  test('N17 B02 explanation follows the remaining marriage after an edit', () {
+    final TreeController controller = TreeController(
+      tree: affinity,
+      initialCenterId: PersonId('p1'),
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.openExplanation(PersonId('p5')), isTrue);
+    expect(
+      controller.explanations.map((RelationExplanation e) => e.code).toList(),
+      <RelationCode>[
+        RelationCode.sistersHusband,
+        RelationCode.wifesSistersHusband,
+      ],
+    );
+    controller.selectExplanation(1);
+    final LayoutEdgeId u1 = controller.layout.unionEdges
+        .singleWhere((route) => route.union.id.value == 'u1')
+        .id;
+    final LayoutEdgeId u3 = controller.layout.unionEdges
+        .singleWhere((route) => route.union.id.value == 'u3')
+        .id;
+    expect(
+      controller.pathHighlight.edgeIds,
+      containsAll(<LayoutEdgeId>[u1, u3]),
+    );
+
+    final UnionPeriod hudaBasel = affinity.unions.singleWhere(
+      (UnionPeriod union) =>
+          union.involves(PersonId('p4')) && union.involves(PersonId('p5')),
+    );
+    final FamilyTree endedHuda = FamilyTree.fromParts(
+      id: affinity.id,
+      name: affinity.name,
+      people: affinity.people,
+      parentLinks: affinity.parentLinks,
+      unions: <UnionPeriod>[
+        for (final UnionPeriod union in affinity.unions)
+          if (union.id == hudaBasel.id)
+            UnionPeriod(
+              id: union.id,
+              personAId: union.personAId,
+              personBId: union.personBId,
+              state: UnionState.divorced,
+            )
+          else
+            union,
+      ],
+    );
+    controller.editTree(endedHuda);
+    expect(controller.hasOpenExplanation, isFalse);
+    expect(controller.pathHighlight.isEmpty, isTrue);
+    expect(controller.openExplanation(PersonId('p5')), isTrue);
+    expect(
+      controller.explanations.map((RelationExplanation e) => e.code).toList(),
+      <RelationCode>[RelationCode.sistersHusband],
+    );
+    expect(controller.selectedExplanationIndex, 0);
+    expect(controller.pathHighlight.edgeIds, isNot(contains(u3)));
+    expect(controller.pathHighlight.edgeIds, isNot(contains(u1)));
+    expect(() => controller.selectExplanation(1), throwsRangeError);
+    expect(controller.centerId, PersonId('p1'));
+    expect(controller.explainedTargetId, PersonId('p5'));
+  });
+
+  test('N17 undetermined result opens with endpoints only and no paths', () {
+    final TreeController controller = TreeController(
+      tree: unknownTree(),
+      initialCenterId: PersonId('p1'),
+    );
+    addTearDown(controller.dispose);
+    expect(controller.openExplanation(PersonId('p4')), isTrue);
+    expect(controller.explainedTargetId, PersonId('p4'));
+    expect(controller.explainedResolution!.isUndetermined, isTrue);
+    expect(controller.explanations, isEmpty);
+    expect(controller.selectedExplanation, isNull);
+    expect(controller.pathHighlight.personIds, <PersonId>{
+      PersonId('p1'),
+      PersonId('p4'),
+    });
+    expect(controller.pathHighlight.edgeIds, isEmpty);
+    expect(() => controller.selectExplanation(0), throwsRangeError);
+    controller.closeExplanation();
+    expect(controller.pathHighlight.isEmpty, isTrue);
+    expect(controller.centerId, PersonId('p1'));
+  });
 }
+
+FamilyTree unknownTree() =>
+    domainTreeFromFixture(QaFamilyDataset.load().treeById('unknown')!);

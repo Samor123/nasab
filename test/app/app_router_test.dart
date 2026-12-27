@@ -65,6 +65,7 @@ void main() {
       );
       expect(treePage, isA<TreeScreen>());
       final TreeScreen treeScreen = treePage as TreeScreen;
+      expect(treeScreen.explanationPanelBuilder, isNotNull);
       expect(treeScreen.tree.people, hasLength(8));
       final TreeLayout layout = TreeLayout.compute(treeScreen.tree);
       expect(layout.nodes, hasLength(9));

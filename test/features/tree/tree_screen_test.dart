@@ -5,11 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/theme/app_theme.dart';
 import 'package:nasab/application/perspective/perspective_snapshot.dart';
+import 'package:nasab/application/perspective/relation_explanation.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
+import 'package:nasab/domain/family/union_period.dart';
+import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/layout/edge_route.dart';
 import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
+import 'package:nasab/features/relationships/widgets/relationship_explanation_panel.dart';
 import 'package:nasab/features/tree/rendering/edge_painter.dart';
 import 'package:nasab/features/tree/state/tree_controller.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
@@ -155,6 +159,80 @@ Future<void> _tapPerson(
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+TreeScreen _explainableScreen({
+  required FamilyTree tree,
+  PersonId? initialCenterId,
+  PerspectiveResolver? resolver,
+  TreeController? controller,
+}) {
+  return TreeScreen(
+    tree: tree,
+    initialCenterId: initialCenterId,
+    resolver: resolver,
+    controller: controller,
+    explanationPanelBuilder: (
+      BuildContext context,
+      RelationExplanationViewData data,
+    ) => RelationshipExplanationPanel(data: data),
+  );
+}
+
+Finder _explainButton(TreeLayout layout, String personId) {
+  final NodePosition occurrence = layout.registry.primaryOccurrenceOf(
+    PersonId(personId),
+  )!;
+  return find.byKey(
+    ValueKey<String>('tree-card-explain-${occurrence.occurrenceId.value}'),
+  );
+}
+
+TreeEdgePainter _edgePainter(WidgetTester tester) {
+  final CustomPaint customPaint = tester.widget<CustomPaint>(
+    find.byKey(const ValueKey<String>('tree-edges')),
+  );
+  return customPaint.painter! as TreeEdgePainter;
+}
+
+Future<void> _tapExplain(
+  WidgetTester tester,
+  TreeLayout layout,
+  String personId,
+) async {
+  final Finder finder = _explainButton(layout, personId);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void _expectHighlight(
+  WidgetTester tester,
+  TreeLayout layout,
+  RelationPathHighlight expected,
+) {
+  final TreeEdgePainter painter = _edgePainter(tester);
+  expect(
+    painter.highlightedEdgeIds.length,
+    expected.edgeIds.length,
+    reason: 'highlighted edge count',
+  );
+  expect(
+    painter.highlightedEdgeIds,
+    containsAll(expected.edgeIds),
+    reason: 'highlighted edge ids',
+  );
+  for (final NodePosition node in layout.nodes) {
+    final TreePersonCard card = tester.widget<TreePersonCard>(
+      find.byKey(ValueKey<String>('tree-card-${node.occurrenceId.value}')),
+    );
+    expect(
+      card.isHighlighted,
+      expected.personIds.contains(node.personId),
+      reason: '${node.occurrenceId.value} ${node.personId.value}',
+    );
+  }
 }
 
 void main() {
@@ -952,6 +1030,583 @@ void main() {
       expect(_relationTextOf(tester, layout, 'p1'), 'المركز الحالي');
       expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 U05 explains Khalid from Omar, closes, then taps Khalid without changing center early',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final TreeLayout layout = TreeLayout.compute(base);
+      final KinshipResolution resolution = KinshipEngine(base)
+          .resolve(centerId: PersonId('p7'), targetId: PersonId('p4'));
+      final RelationPathHighlight firstPath =
+          RelationPathHighlight.forExplanation(
+            layout,
+            resolution.explanations[0],
+          );
+      final RelationPathHighlight secondPath =
+          RelationPathHighlight.forExplanation(
+            layout,
+            resolution.explanations[1],
+          );
+
+      await tester.pumpWidget(
+        _wrap(_explainableScreen(tree: base, initialCenterId: PersonId('p7'))),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(
+          ValueKey<String>(
+            'tree-card-explain-${layout.registry.primaryOccurrenceOf(PersonId('p7'))!.occurrenceId.value}',
+          ),
+        ),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.help_outline_rounded), findsNWidgets(7));
+      final Map<String, Offset> positionsBefore = <String, Offset>{
+        for (final NodePosition node in layout.nodes)
+          node.occurrenceId.value: tester.getTopLeft(
+            find.byKey(
+              ValueKey<String>('tree-card-${node.occurrenceId.value}'),
+            ),
+          ),
+      };
+
+      await _tapExplain(tester, layout, 'p4');
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور عمر',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-subtitle'),
+              ),
+            )
+            .data,
+        'خالد من منظور عمر',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-0'),
+              ),
+            )
+            .data,
+        'أبي أحمد، أبوه محمد، ابنه خالد. إذن خالد عمي.',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-1'),
+              ),
+            )
+            .data,
+        'أبي أحمد، أمه فاطمة، ابنها خالد. إذن خالد عمي.',
+      );
+      expect(_relationTextOf(tester, layout, 'p4'), 'عمي');
+      expect(_relationTextOf(tester, layout, 'p7'), 'المركز الحالي');
+      expect(_relationTextOf(tester, layout, 'p2'), 'جدتي لأبي');
+      _expectHighlight(tester, layout, firstPath);
+      expect(
+        tester.widget<TreePersonCard>(_cardFinder(layout, 'p1')).isHighlighted,
+        isTrue,
+      );
+      expect(
+        tester.widget<TreePersonCard>(_cardFinder(layout, 'p2')).isHighlighted,
+        isFalse,
+      );
+      final Map<String, Offset> positionsAfterOpen = <String, Offset>{
+        for (final NodePosition node in layout.nodes)
+          node.occurrenceId.value: tester.getTopLeft(
+            find.byKey(
+              ValueKey<String>('tree-card-${node.occurrenceId.value}'),
+            ),
+          ),
+      };
+      expect(positionsAfterOpen, positionsBefore);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('relation-explanation-path-1')),
+      );
+      await tester.pumpAndSettle();
+      _expectHighlight(tester, layout, secondPath);
+      expect(
+        tester.widget<TreePersonCard>(_cardFinder(layout, 'p1')).isHighlighted,
+        isFalse,
+      );
+      expect(
+        tester.widget<TreePersonCard>(_cardFinder(layout, 'p2')).isHighlighted,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور عمر',
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('relation-explanation-close')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      _expectHighlight(tester, layout, RelationPathHighlight.empty());
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور عمر',
+      );
+      expect(_relationTextOf(tester, layout, 'p4'), 'عمي');
+
+      await tester.tap(_cardFinder(layout, 'p4'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور خالد',
+      );
+      _expectPerspective(
+        tester: tester,
+        tree: base,
+        layout: layout,
+        centerId: 'p4',
+        expectedTitle: 'القرابة من منظور خالد',
+        centerBadge: 'المركز الحالي',
+        labels: _khalidLabels,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      _expectHighlight(tester, layout, RelationPathHighlight.empty());
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 B02 reveals both affinity relations with independent highlights',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final TreeLayout layout = TreeLayout.compute(affinity);
+      final KinshipResolution resolution = KinshipEngine(affinity)
+          .resolve(centerId: PersonId('p1'), targetId: PersonId('p5'));
+      final RelationPathHighlight firstPath =
+          RelationPathHighlight.forExplanation(
+            layout,
+            resolution.explanations[0],
+          );
+      final RelationPathHighlight secondPath =
+          RelationPathHighlight.forExplanation(
+            layout,
+            resolution.explanations[1],
+          );
+
+      await tester.pumpWidget(
+        _wrap(
+          _explainableScreen(tree: affinity, initialCenterId: PersonId('p1')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
+
+      await _tapExplain(tester, layout, 'p5');
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور أحمد',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('relation-explanation-panel')),
+          matching: find.text('صهري'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('relation-explanation-panel')),
+          matching: find.text('عديلي'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-0'),
+              ),
+            )
+            .data,
+        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-1'),
+              ),
+            )
+            .data,
+        'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي.',
+      );
+      _expectHighlight(tester, layout, firstPath);
+      expect(_edgePainter(tester).highlightedEdgeIds, isNotEmpty);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('relation-explanation-path-1')),
+      );
+      await tester.pumpAndSettle();
+      _expectHighlight(tester, layout, secondPath);
+      expect(secondPath.edgeIds, isNot(firstPath.edgeIds));
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور أحمد',
+      );
+      expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 ending one affinity marriage removes only its explanation after reopening',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final TreeController controller = TreeController(
+        tree: affinity,
+        initialCenterId: PersonId('p1'),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _wrap(_explainableScreen(tree: affinity, controller: controller)),
+      );
+      await tester.pumpAndSettle();
+      final TreeLayout layout = controller.layout;
+
+      await _tapExplain(tester, layout, 'p5');
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('relation-explanation-path-1')),
+      );
+      await tester.pumpAndSettle();
+
+      final UnionPeriod hudaBasel = affinity.unions.singleWhere(
+        (UnionPeriod union) =>
+            union.involves(PersonId('p4')) && union.involves(PersonId('p5')),
+      );
+      final FamilyTree endedHuda = FamilyTree.fromParts(
+        id: affinity.id,
+        name: affinity.name,
+        people: affinity.people,
+        parentLinks: affinity.parentLinks,
+        unions: <UnionPeriod>[
+          for (final UnionPeriod union in affinity.unions)
+            if (union.id == hudaBasel.id)
+              UnionPeriod(
+                id: union.id,
+                personAId: union.personAId,
+                personBId: union.personBId,
+                state: UnionState.divorced,
+              )
+            else
+              union,
+        ],
+      );
+      controller.editTree(endedHuda);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      final TreeLayout editedLayout = controller.layout;
+      _expectHighlight(tester, editedLayout, RelationPathHighlight.empty());
+      expect(_relationTextOf(tester, editedLayout, 'p5'), 'صهري');
+
+      await _tapExplain(tester, editedLayout, 'p5');
+      expect(
+        find.byKey(
+          const ValueKey<String>(
+            'relation-explanation-meaning-sisters_husband',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey<String>(
+            'relation-explanation-meaning-wifes_sisters_husband',
+          ),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-0'),
+              ),
+            )
+            .data,
+        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-sentence-1')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 center change clears explanation and highlight before async labels arrive',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final List<
+        ({
+          FamilyTree tree,
+          PerspectiveRequest request,
+          Completer<PerspectiveSnapshot> completer,
+        })
+      >
+      pending =
+          <
+            ({
+              FamilyTree tree,
+              PerspectiveRequest request,
+              Completer<PerspectiveSnapshot> completer,
+            })
+          >[];
+      FutureOr<PerspectiveSnapshot> resolver(
+        FamilyTree tree,
+        PerspectiveRequest request,
+      ) {
+        if (request.requestSequence == 1) {
+          return const PerspectiveComputer().compute(tree, request);
+        }
+        final Completer<PerspectiveSnapshot> completer =
+            Completer<PerspectiveSnapshot>();
+        pending.add((tree: tree, request: request, completer: completer));
+        return completer.future;
+      }
+
+      final TreeLayout layout = TreeLayout.compute(base);
+      await tester.pumpWidget(
+        _wrap(
+          _explainableScreen(
+            tree: base,
+            initialCenterId: PersonId('p7'),
+            resolver: resolver,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tapExplain(tester, layout, 'p4');
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsOneWidget,
+      );
+      expect(_edgePainter(tester).highlightedEdgeIds, isNotEmpty);
+
+      await tester.tap(_cardFinder(layout, 'p5'));
+      await tester.pump();
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور سارة',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('tree-perspective-pending')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
+      _expectHighlight(tester, layout, RelationPathHighlight.empty());
+      expect(_relationTextOf(tester, layout, 'p4'), isEmpty);
+
+      pending.single.completer.complete(
+        const PerspectiveComputer().compute(
+          pending.single.tree,
+          pending.single.request,
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectPerspective(
+        tester: tester,
+        tree: base,
+        layout: layout,
+        centerId: 'p5',
+        expectedTitle: 'القرابة من منظور سارة',
+        centerBadge: 'المركز الحالي',
+        labels: const <String, String>{
+          'p1': 'أبي',
+          'p2': 'أمي',
+          'p3': 'أخي الشقيق',
+          'p4': 'أخي الشقيق',
+          'p6': 'زوجة أخي',
+          'p7': 'ابن أخي',
+          'p8': 'ابنة أخي',
+        },
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      _expectHighlight(tester, layout, RelationPathHighlight.empty());
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 dragging a card scrolls without centering or opening the explanation',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(420, 320);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final TreeLayout layout = TreeLayout.compute(base);
+      await tester.pumpWidget(
+        _wrap(_explainableScreen(tree: base, initialCenterId: PersonId('p7'))),
+      );
+      await tester.pumpAndSettle();
+      final Finder card = _cardFinder(layout, 'p4');
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      final ScrollableState scrollable = Scrollable.of(tester.element(card));
+      expect(scrollable.position.maxScrollExtent, greaterThan(0));
+      final double before = scrollable.position.pixels;
+      final double direction = before > scrollable.position.maxScrollExtent / 2
+          ? 1
+          : -1;
+
+      await tester.drag(card, Offset(0, 120 * direction));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور عمر',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('relation-explanation-panel')),
+        findsNothing,
+      );
+      expect(scrollable.position.pixels, isNot(closeTo(before, 0.5)));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'N17 explanation panel fits a narrow screen at 200 percent text in both languages and themes',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final TreeLayout layout = TreeLayout.compute(base);
+
+      for (final ThemeMode mode in <ThemeMode>[
+        ThemeMode.light,
+        ThemeMode.dark,
+      ]) {
+        for (final Locale locale in <Locale>[
+          const Locale('ar'),
+          const Locale('en'),
+        ]) {
+          await tester.pumpWidget(
+            _wrap(
+              _explainableScreen(tree: base, initialCenterId: PersonId('p7')),
+              locale: locale,
+              themeMode: mode,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await _tapExplain(tester, layout, 'p4');
+          expect(tester.takeException(), isNull, reason: '$locale $mode');
+          expect(
+            find.byKey(const ValueKey<String>('relation-explanation-panel')),
+            findsOneWidget,
+            reason: '$locale $mode',
+          );
+          expect(
+            Directionality.of(
+              tester.element(
+                find.byKey(
+                  const ValueKey<String>('relation-explanation-panel'),
+                ),
+              ),
+            ),
+            locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          await tester.tap(
+            find.byKey(const ValueKey<String>('relation-explanation-close')),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey<String>('relation-explanation-panel')),
+            findsNothing,
+          );
+        }
+      }
     },
   );
 }

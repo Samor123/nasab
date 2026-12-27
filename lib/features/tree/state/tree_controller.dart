@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../application/perspective/change_center.dart';
 import '../../../application/perspective/perspective_snapshot.dart';
+import '../../../application/perspective/relation_explanation.dart';
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/kinship/kinship_engine.dart';
+import '../../../domain/kinship/resolution/relation_explainer.dart';
 import '../../../domain/layout/tree_layout.dart';
 
 /// Holds the tree layout and current perspective of one displayed tree.
@@ -43,6 +45,7 @@ class TreeController extends ChangeNotifier {
   final PerspectiveResolver _resolver;
   late final PerspectiveCoordinator _coordinator;
   TreeLayout _layout;
+  RelationExplanationSelection? _explanationSelection;
   Object? _resolutionError;
   bool _disposed = false;
 
@@ -68,16 +71,153 @@ class TreeController extends ChangeNotifier {
   KinshipResolution? resolutionFor(PersonId targetId) =>
       _coordinator.snapshot?.resolutionFor(targetId);
 
+  /// Valid open explanation selection bound to both endpoints, or `null`.
+  RelationExplanationSelection? get explanationSelection {
+    final RelationExplanationSelection? selection = _explanationSelection;
+    if (selection == null) {
+      return null;
+    }
+    final PerspectiveSnapshot? snapshot = this.snapshot;
+    final PerspectiveRequest? request = currentRequest;
+    if (snapshot == null ||
+        request == null ||
+        !selection.matches(request) ||
+        !snapshot.matches(selection.request)) {
+      return null;
+    }
+    if (selection.targetId == selection.centerId ||
+        !tree.hasPerson(selection.targetId)) {
+      return null;
+    }
+    if (snapshot.resolutionFor(selection.targetId) == null) {
+      return null;
+    }
+    return selection;
+  }
+
+  bool get hasOpenExplanation => explanationSelection != null;
+
+  PersonId? get explainedTargetId => explanationSelection?.targetId;
+
+  int get selectedExplanationIndex =>
+      explanationSelection?.selectedExplanationIndex ?? 0;
+
+  /// Resolution for the open explanation's target, or `null` when closed.
+  KinshipResolution? get explainedResolution =>
+      explanationSelection?.resolutionIn(snapshot);
+
+  /// Every independent explanation of the open target in ranked meaning order.
+  List<RelationExplanation> get explanations =>
+      explainedResolution?.explanations ?? const <RelationExplanation>[];
+
+  /// Explanation currently selected for path highlighting, or `null` when no
+  /// open result carries a traced explanation.
+  RelationExplanation? get selectedExplanation {
+    final List<RelationExplanation> entries = explanations;
+    if (entries.isEmpty) {
+      return null;
+    }
+    final int index = selectedExplanationIndex;
+    if (index < 0 || index >= entries.length) {
+      return entries.first;
+    }
+    return entries[index];
+  }
+
+  /// Persons and layout edges to highlight for the open explanation path.
+  RelationPathHighlight get pathHighlight {
+    final RelationExplanationSelection? selection = explanationSelection;
+    if (selection == null) {
+      return RelationPathHighlight.empty();
+    }
+    final RelationExplanation? explanation = selectedExplanation;
+    if (explanation != null) {
+      return RelationPathHighlight.forExplanation(_layout, explanation);
+    }
+    return RelationPathHighlight.endpoints(
+      selection.centerId,
+      selection.targetId,
+    );
+  }
+
+  /// Opens the "how are we related?" explanation for [targetId] against the
+  /// current snapshot without changing the center.
+  ///
+  /// Returns `false` while the current perspective is pending. Selecting the
+  /// center or an unknown person throws [ArgumentError].
+  bool openExplanation(PersonId targetId) {
+    if (!tree.hasPerson(targetId)) {
+      throw ArgumentError.value(
+        targetId.value,
+        'targetId',
+        'person is not in tree "${tree.id.value}"',
+      );
+    }
+    if (targetId == centerId) {
+      throw ArgumentError.value(
+        targetId.value,
+        'targetId',
+        'the center person has no relation to explain to itself',
+      );
+    }
+    final PerspectiveSnapshot? currentSnapshot = snapshot;
+    if (currentSnapshot == null) {
+      return false;
+    }
+    final RelationExplanationSelection selection =
+        RelationExplanationSelection.open(
+          snapshot: currentSnapshot,
+          targetId: targetId,
+        );
+    if (_explanationSelection == selection) {
+      return false;
+    }
+    _explanationSelection = selection;
+    _notify();
+    return true;
+  }
+
+  /// Selects one explanation index to highlight; the center stays unchanged.
+  ///
+  /// Throws [StateError] when no explanation is open and [RangeError] when
+  /// [index] is outside the target's explanations.
+  void selectExplanation(int index) {
+    final RelationExplanationSelection? selection = explanationSelection;
+    if (selection == null) {
+      throw StateError('No relation explanation is open');
+    }
+    final List<RelationExplanation> entries = explanations;
+    if (index < 0 || index >= entries.length) {
+      throw RangeError.index(index, entries, 'index');
+    }
+    if (selection.selectedExplanationIndex == index) {
+      return;
+    }
+    _explanationSelection = selection.copyWith(selectedExplanationIndex: index);
+    _notify();
+  }
+
+  /// Closes any open explanation and clears its path highlight.
+  void closeExplanation() {
+    if (_explanationSelection == null) {
+      return;
+    }
+    _explanationSelection = null;
+    _notify();
+  }
+
   /// Selects [personId] as the center and immediately invalidates old labels.
   ///
   /// Re-selecting the current center is a no-op; tapping another occurrence of
   /// the same person keeps one perspective. Selecting an unknown person throws
-  /// [ArgumentError] without changing state.
+  /// [ArgumentError] without changing state. Any open explanation is closed in
+  /// the same transition because its center or target perspective changed.
   void selectCenter(PersonId personId) {
     final PerspectiveRequest? request = _coordinator.changeCenter(personId);
     if (request == null) {
       return;
     }
+    _explanationSelection = null;
     _resolutionError = null;
     _resolveRequest(request, notifyPending: true);
   }
@@ -92,6 +232,7 @@ class TreeController extends ChangeNotifier {
       return;
     }
     final PerspectiveRequest? request = _coordinator.applyEdit(editedTree);
+    _explanationSelection = null;
     _layout = TreeLayout.compute(editedTree, metrics: _metrics);
     _resolutionError = null;
     if (request == null) {
@@ -111,6 +252,7 @@ class TreeController extends ChangeNotifier {
       restoredTree,
       restoreGeneration: restoreGeneration,
     );
+    _explanationSelection = null;
     _layout = TreeLayout.compute(restoredTree, metrics: _metrics);
     _resolutionError = null;
     if (request == null) {
@@ -126,6 +268,7 @@ class TreeController extends ChangeNotifier {
       replacement,
       initialCenterId: initialCenterId,
     );
+    _explanationSelection = null;
     _layout = TreeLayout.compute(replacement, metrics: _metrics);
     _resolutionError = null;
     if (request == null) {

@@ -9,8 +9,10 @@ import '../../../domain/layout/node_position.dart';
 ///
 /// Confirmed biological parenthood links use [parentColor], union records use
 /// [unionColor], and non-lineage links (adoptive, foster, provisional or under
-/// review) use [nonLineageColor] with a dashed stroke. The painter only draws
-/// the abstract routes supplied by the domain layout; it never computes
+/// review) use [nonLineageColor] with a dashed stroke. Edges whose ids are in
+/// [highlightedEdgeIds] are painted again on top with [highlightColor] and
+/// [highlightStrokeWidth] so one explained path stands out. The painter only
+/// draws the abstract routes supplied by the domain layout; it never computes
 /// positions or relationships.
 class TreeEdgePainter extends CustomPainter {
   const TreeEdgePainter({
@@ -19,6 +21,9 @@ class TreeEdgePainter extends CustomPainter {
     required this.unionColor,
     required this.nonLineageColor,
     this.strokeWidth = 2,
+    this.highlightedEdgeIds = const <LayoutEdgeId>{},
+    this.highlightColor,
+    this.highlightStrokeWidth = 4.5,
   });
 
   final List<LayoutEdgeRoute> edges;
@@ -26,6 +31,9 @@ class TreeEdgePainter extends CustomPainter {
   final Color unionColor;
   final Color nonLineageColor;
   final double strokeWidth;
+  final Set<LayoutEdgeId> highlightedEdgeIds;
+  final Color? highlightColor;
+  final double highlightStrokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -39,12 +47,22 @@ class TreeEdgePainter extends CustomPainter {
       if (_isDashed(edge)) {
         _drawDashedPolyline(canvas, edge.points, paint);
       } else {
-        final Path path = Path()
-          ..moveTo(edge.points.first.x, edge.points.first.y);
-        for (int index = 1; index < edge.points.length; index++) {
-          path.lineTo(edge.points[index].x, edge.points[index].y);
-        }
-        canvas.drawPath(path, paint);
+        _drawSolidPolyline(canvas, edge.points, paint);
+      }
+    }
+    final Color? highlight = highlightColor;
+    if (highlight == null || highlightedEdgeIds.isEmpty) {
+      return;
+    }
+    final Paint highlightPaint = Paint()
+      ..color = highlight
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = highlightStrokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final LayoutEdgeRoute edge in edges) {
+      if (highlightedEdgeIds.contains(edge.id)) {
+        _drawSolidPolyline(canvas, edge.points, highlightPaint);
       }
     }
   }
@@ -67,12 +85,29 @@ class TreeEdgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant TreeEdgePainter oldDelegate) =>
-      !identical(oldDelegate.edges, edges) ||
-      oldDelegate.parentColor != parentColor ||
-      oldDelegate.unionColor != unionColor ||
-      oldDelegate.nonLineageColor != nonLineageColor ||
-      oldDelegate.strokeWidth != strokeWidth;
+  bool shouldRepaint(covariant TreeEdgePainter oldDelegate) {
+    if (!identical(oldDelegate.edges, edges) ||
+        oldDelegate.parentColor != parentColor ||
+        oldDelegate.unionColor != unionColor ||
+        oldDelegate.nonLineageColor != nonLineageColor ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        !_setEquals(oldDelegate.highlightedEdgeIds, highlightedEdgeIds)) {
+      return true;
+    }
+    if (highlightedEdgeIds.isEmpty) {
+      return false;
+    }
+    return oldDelegate.highlightColor != highlightColor ||
+        oldDelegate.highlightStrokeWidth != highlightStrokeWidth;
+  }
+}
+
+void _drawSolidPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
+  final Path path = Path()..moveTo(points.first.x, points.first.y);
+  for (int index = 1; index < points.length; index++) {
+    path.lineTo(points[index].x, points[index].y);
+  }
+  canvas.drawPath(path, paint);
 }
 
 void _drawDashedPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
@@ -100,4 +135,19 @@ void _drawDashedPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
       progress += dashLength + gapLength;
     }
   }
+}
+
+bool _setEquals<T>(Set<T> first, Set<T> second) {
+  if (identical(first, second)) {
+    return true;
+  }
+  if (first.length != second.length) {
+    return false;
+  }
+  for (final T value in first) {
+    if (!second.contains(value)) {
+      return false;
+    }
+  }
+  return true;
 }

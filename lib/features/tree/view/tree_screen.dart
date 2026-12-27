@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../application/perspective/perspective_snapshot.dart';
+import '../../../application/perspective/relation_explanation.dart';
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/kinship/kinship_engine.dart';
@@ -11,6 +12,16 @@ import '../../../shared/formatters/kinship_label.dart';
 import '../state/tree_controller.dart';
 import '../widgets/tree_panel.dart';
 
+/// Builds the "how are we related?" panel from feature-neutral view data.
+///
+/// The app layer injects a builder from `features/relationships` so the tree
+/// feature never imports another feature and the explanation UI stays in its
+/// own feature folder.
+typedef TreeExplanationPanelBuilder = Widget Function(
+  BuildContext context,
+  RelationExplanationViewData data,
+);
+
 /// Tree section showing one vertical layout with tap-to-center perspective.
 ///
 /// Every card is a one-tap target. Its person becomes the center immediately
@@ -18,8 +29,11 @@ import '../widgets/tree_panel.dart';
 /// in one state change; while an asynchronous resolution is pending, old
 /// labels are already gone instead of being shown under the new center. The
 /// camera scrolls the tapped occurrence to the viewport center without moving
-/// any card or edge in the layout. Zoom, collapse and scene history belong to
-/// N18 and are not part of this screen yet.
+/// any card or edge in the layout. Each non-center card also has a separate
+/// explanation button that opens the localized "how are we related?" panel
+/// and lights the explained path while keeping the current center. Zoom,
+/// collapse and scene history belong to N18 and are not part of this screen
+/// yet.
 class TreeScreen extends StatefulWidget {
   const TreeScreen({
     super.key,
@@ -28,6 +42,7 @@ class TreeScreen extends StatefulWidget {
     this.initialCenterId,
     this.resolver,
     this.controller,
+    this.explanationPanelBuilder,
   });
 
   final FamilyTree tree;
@@ -38,6 +53,10 @@ class TreeScreen extends StatefulWidget {
   /// Optional externally owned controller, used by tests and future storage
   /// wiring. When supplied, the caller owns its lifecycle and tree updates.
   final TreeController? controller;
+
+  /// Optional explanation panel builder supplied by the app layer. When it
+  /// is absent the independent explanation buttons are not shown.
+  final TreeExplanationPanelBuilder? explanationPanelBuilder;
 
   @override
   State<TreeScreen> createState() => _TreeScreenState();
@@ -163,6 +182,27 @@ class _TreeScreenState extends State<TreeScreen> {
     _verticalScroll.jumpTo(targetY);
   }
 
+  RelationExplanationViewData? _buildExplanationData() {
+    if (widget.explanationPanelBuilder == null) {
+      return null;
+    }
+    final RelationExplanationSelection? selection =
+        _controller.explanationSelection;
+    final KinshipResolution? resolution = _controller.explainedResolution;
+    if (selection == null || resolution == null) {
+      return null;
+    }
+    return RelationExplanationViewData(
+      tree: _controller.tree,
+      centerId: selection.centerId,
+      targetId: selection.targetId,
+      resolution: resolution,
+      selectedExplanationIndex: _controller.selectedExplanationIndex,
+      onSelectExplanation: _controller.selectExplanation,
+      onClose: _controller.closeExplanation,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
@@ -190,6 +230,9 @@ class _TreeScreenState extends State<TreeScreen> {
       }
       labels = formatted;
     }
+    final RelationPathHighlight highlight = _controller.pathHighlight;
+    final RelationExplanationViewData? explanationData =
+        _buildExplanationData();
 
     return Column(
       key: const ValueKey<String>('page-tree'),
@@ -242,30 +285,70 @@ class _TreeScreenState extends State<TreeScreen> {
           ),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            key: const ValueKey<String>('tree-horizontal-scroll'),
-            controller: _horizontalScroll,
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(
-              _horizontalPadding,
-              _verticalTopPadding,
-              _horizontalPadding,
-              24,
-            ),
-            child: SingleChildScrollView(
-              key: const ValueKey<String>('tree-vertical-scroll'),
-              controller: _verticalScroll,
-              child: TreePanel(
-                key: const ValueKey<String>('tree-panel'),
-                tree: tree,
-                layout: layout,
-                centerId: centerId,
-                labels: labels,
-                samePersonLabel: localizations.treeSamePersonBadge,
-                centerBadgeLabel: localizations.treeCenterBadge,
-                onNodeTap: _handleNodeTap,
-              ),
-            ),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final Widget treeView = SingleChildScrollView(
+                key: const ValueKey<String>('tree-horizontal-scroll'),
+                controller: _horizontalScroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(
+                  _horizontalPadding,
+                  _verticalTopPadding,
+                  _horizontalPadding,
+                  24,
+                ),
+                child: SingleChildScrollView(
+                  key: const ValueKey<String>('tree-vertical-scroll'),
+                  controller: _verticalScroll,
+                  child: TreePanel(
+                    key: const ValueKey<String>('tree-panel'),
+                    tree: tree,
+                    layout: layout,
+                    centerId: centerId,
+                    labels: labels,
+                    samePersonLabel: localizations.treeSamePersonBadge,
+                    centerBadgeLabel: localizations.treeCenterBadge,
+                    onNodeTap: _handleNodeTap,
+                    highlightedPersonIds: highlight.personIds,
+                    highlightedEdgeIds: highlight.edgeIds,
+                    explainLabel: localizations.relationExplanationButton,
+                    onExplainTap: widget.explanationPanelBuilder == null
+                        ? null
+                        : (PersonId personId) {
+                            _controller.openExplanation(personId);
+                          },
+                  ),
+                ),
+              );
+              if (explanationData == null) {
+                return treeView;
+              }
+              final TreeExplanationPanelBuilder builder =
+                  widget.explanationPanelBuilder!;
+              final double maxPanelHeight = constraints.maxHeight.isFinite
+                  ? constraints.maxHeight * 0.7
+                  : 320;
+              return Stack(
+                children: <Widget>[
+                  Positioned.fill(child: treeView),
+                  Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 12,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: 520,
+                          maxHeight: maxPanelHeight,
+                        ),
+                        child: builder(context, explanationData),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],

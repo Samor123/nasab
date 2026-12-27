@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../application/perspective/relation_explanation.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/family/union_period.dart';
+import '../../features/relationships/widgets/relationship_explanation_panel.dart';
 import '../../features/tree/view/tree_screen.dart';
 import '../app_destination.dart';
 import '../app_preferences.dart';
@@ -13,9 +15,10 @@ import '../settings_page.dart';
 /// Maps shell destinations to their pages.
 ///
 /// N15 replaces the tree placeholder with the static vertical tree view driven
-/// by a small synthetic demo family. Later items replace the remaining
-/// placeholders and connect real local trees without changing the shell
-/// navigation contract.
+/// by a small synthetic demo family; N17 wires the relationships explanation
+/// panel builder into the tree screen without crossing feature imports. Later
+/// items replace the remaining placeholders and connect real local trees
+/// without changing the shell navigation contract.
 class AppRouter {
   const AppRouter();
 
@@ -28,7 +31,13 @@ class AppRouter {
     required AppPreferencesController preferences,
   }) {
     return switch (destination) {
-      AppDestination.tree => TreeScreen(tree: _sampleTree),
+      AppDestination.tree => TreeScreen(
+        tree: _sampleTree,
+        explanationPanelBuilder: (
+          BuildContext context,
+          RelationExplanationViewData data,
+        ) => RelationshipExplanationPanel(data: data),
+      ),
       AppDestination.settings => SettingsPage(preferences: preferences),
       _ => SectionPlaceholder(destination: destination),
     };
