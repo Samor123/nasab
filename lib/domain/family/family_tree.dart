@@ -1,4 +1,7 @@
+import '../kinship/rules/claim_rules.dart';
 import '../validation/graph_validator.dart';
+import 'claim.dart';
+import 'duplicate_suspicion.dart';
 import 'parent_link.dart';
 import 'person.dart';
 import 'union_period.dart';
@@ -40,12 +43,19 @@ final class FamilyTreeRejected extends FamilyTreeChange {
   final List<GraphIssue> issues;
 }
 
-/// One family tree aggregate: local identities, parent links and unions.
+/// One family tree aggregate: local identities, parent links, unions, claims
+/// and duplicate suspicions.
 ///
 /// A [FamilyTree] is immutable and is always valid. Edits return a
 /// [FamilyTreeChange]: either a new validated tree or the issues that rejected
 /// the change, leaving this tree untouched. There is no cross-tree reference:
-/// every [PersonId] and [UnionId] is resolved inside this tree only.
+/// every [PersonId], [UnionId], [ClaimId] and [SuspicionId] is resolved inside
+/// this tree only.
+///
+/// Claim verification states are reconciled against the confirmed facts after
+/// every accepted edit: contradicting evidence moves a claim under review,
+/// supporting evidence verifies it, and retracting evidence that previously
+/// supported a claim retains it as a declaration awaiting user confirmation.
 class FamilyTree {
   FamilyTree._({
     required this.id,
@@ -54,9 +64,15 @@ class FamilyTree {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    required List<RelationClaim> claims,
+    required List<DuplicateSuspicion> duplicateSuspicions,
   }) : people = List<Person>.unmodifiable(people),
        parentLinks = List<ParentLink>.unmodifiable(parentLinks),
        unions = List<UnionPeriod>.unmodifiable(unions),
+       claims = List<RelationClaim>.unmodifiable(claims),
+       duplicateSuspicions = List<DuplicateSuspicion>.unmodifiable(
+         duplicateSuspicions,
+       ),
        _peopleById = Map<PersonId, Person>.unmodifiable(<PersonId, Person>{
          for (final Person person in people) person.id: person,
        });
@@ -64,6 +80,7 @@ class FamilyTree {
   /// Builds a validated tree from stored parts.
   ///
   /// Throws [FamilyGraphException] when the parts violate any graph invariant.
+  /// Claim statuses are reconciled against the supplied confirmed facts.
   factory FamilyTree.fromParts({
     required FamilyTreeId id,
     required String name,
@@ -71,6 +88,8 @@ class FamilyTree {
     List<Person> people = const <Person>[],
     List<ParentLink> parentLinks = const <ParentLink>[],
     List<UnionPeriod> unions = const <UnionPeriod>[],
+    List<RelationClaim> claims = const <RelationClaim>[],
+    List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
   }) {
     final String checkedName = _validateTreeName(name);
     final GraphValidationResult result = const GraphValidator().validate(
@@ -78,10 +97,25 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
     );
     if (!result.isValid) {
       throw FamilyGraphException(result.issues);
     }
+    final FamilyTree candidate = FamilyTree._(
+      id: id,
+      name: checkedName,
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+    final List<RelationClaim> reconciled = const ClaimRules().reconcile(
+      candidate,
+    );
     return FamilyTree._(
       id: id,
       name: checkedName,
@@ -89,6 +123,8 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      claims: reconciled,
+      duplicateSuspicions: duplicateSuspicions,
     );
   }
 
@@ -112,11 +148,36 @@ class FamilyTree {
   final List<Person> people;
   final List<ParentLink> parentLinks;
   final List<UnionPeriod> unions;
+  final List<RelationClaim> claims;
+  final List<DuplicateSuspicion> duplicateSuspicions;
   final Map<PersonId, Person> _peopleById;
 
   Person? personById(PersonId personId) => _peopleById[personId];
 
   bool hasPerson(PersonId personId) => _peopleById.containsKey(personId);
+
+  RelationClaim? claimById(ClaimId claimId) {
+    for (final RelationClaim claim in claims) {
+      if (claim.id == claimId) {
+        return claim;
+      }
+    }
+    return null;
+  }
+
+  /// Claims asserted by [subjectId] about [relativeId] in that direction.
+  List<RelationClaim> claimsBetween(PersonId subjectId, PersonId relativeId) =>
+      claims
+          .where(
+            (RelationClaim claim) =>
+                claim.subjectId == subjectId && claim.relativeId == relativeId,
+          )
+          .toList(growable: false);
+
+  List<DuplicateSuspicion> suspicionsOf(PersonId personId) =>
+      duplicateSuspicions
+          .where((DuplicateSuspicion suspicion) => suspicion.involves(personId))
+          .toList(growable: false);
 
   List<ParentLink> parentLinksOfChild(PersonId childId) => parentLinks
       .where((ParentLink link) => link.childId == childId)
@@ -137,6 +198,8 @@ class FamilyTree {
       people: <Person>[...people, person],
       parentLinks: parentLinks,
       unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
     );
   }
 
@@ -151,6 +214,41 @@ class FamilyTree {
       people: people,
       parentLinks: <ParentLink>[...parentLinks, link],
       unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Removes an existing parent link and reconciles dependent claims.
+  ///
+  /// Rejects with [GraphIssueCode.unknownParentLink] when [link] is not an
+  /// exact link of this tree. Removing evidence never deletes a claim that
+  /// depended on it; the claim stays as a declaration needing confirmation.
+  FamilyTreeChange tryRemoveParentLink(ParentLink link) {
+    final int index = parentLinks.indexWhere(
+      (ParentLink existing) => existing == link,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownParentLink,
+          message:
+              'No exact ${link.role.name} link from "${link.parentId.value}" '
+              'to "${link.childId.value}" exists in this tree',
+          personIds: <PersonId>[link.parentId, link.childId],
+          role: link.role,
+        ),
+      ]);
+    }
+    final List<ParentLink> remaining = <ParentLink>[...parentLinks]
+      ..removeAt(index);
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: remaining,
+      unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
     );
   }
 
@@ -161,6 +259,126 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: <UnionPeriod>[...unions, union],
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Removes an existing union record, leaving people and lineage intact.
+  FamilyTreeChange tryRemoveUnion(UnionId unionId) {
+    final int index = unions.indexWhere(
+      (UnionPeriod union) => union.id == unionId,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownUnion,
+          message: 'No union "${unionId.value}" exists in this tree',
+        ),
+      ]);
+    }
+    final List<UnionPeriod> remaining = <UnionPeriod>[...unions]
+      ..removeAt(index);
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: remaining,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Adds a relation claim without creating placeholder people.
+  ///
+  /// The stored status is reconciled immediately: a supported claim becomes
+  /// verified, a contradicting one moves under review, and otherwise it stays
+  /// declared.
+  FamilyTreeChange tryAddClaim(RelationClaim claim) {
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: <RelationClaim>[...claims, claim],
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Withdraws a claim by removing it from the tree.
+  FamilyTreeChange tryWithdrawClaim(ClaimId claimId) {
+    final int index = claims.indexWhere(
+      (RelationClaim claim) => claim.id == claimId,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownClaim,
+          message: 'No claim "${claimId.value}" exists in this tree',
+        ),
+      ]);
+    }
+    final List<RelationClaim> remaining = <RelationClaim>[...claims]
+      ..removeAt(index);
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: remaining,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Confirms that a retained declaration is still true.
+  ///
+  /// A claim awaiting confirmation becomes a plain declaration again, or
+  /// immediately verified when supporting evidence exists. Conflict still
+  /// keeps it under review.
+  FamilyTreeChange tryConfirmClaim(ClaimId claimId) {
+    final int index = claims.indexWhere(
+      (RelationClaim claim) => claim.id == claimId,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownClaim,
+          message: 'No claim "${claimId.value}" exists in this tree',
+        ),
+      ]);
+    }
+    final List<RelationClaim> confirmed = <RelationClaim>[
+      for (final RelationClaim claim in claims)
+        if (claim.id == claimId)
+          claim.copyWith(status: ClaimStatus.declared)
+        else
+          claim,
+    ];
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: confirmed,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Records a suspicion that two person records are duplicates.
+  ///
+  /// The suspicion is only a review note: it never merges people or changes
+  /// which links are used. A correct [tryMergePeople] call resolves it.
+  FamilyTreeChange tryRaiseDuplicateSuspicion(DuplicateSuspicion suspicion) {
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: claims,
+      duplicateSuspicions: <DuplicateSuspicion>[
+        ...duplicateSuspicions,
+        suspicion,
+      ],
     );
   }
 
@@ -168,9 +386,14 @@ class FamilyTree {
   ///
   /// Links and unions that reference the duplicate are rewritten to the kept
   /// person, exact duplicate parent links are collapsed and the owner card is
-  /// moved when needed. The candidate graph is validated afterwards, so
-  /// merging an ancestor with a descendant, merging two parties of one union
-  /// or introducing a parent role conflict is rejected and this tree stays
+  /// moved when needed. Claims are rewritten to the surviving identifiers:
+  /// claims that become self-referential because both endpoints were the two
+  /// merged records are removed and duplicate facts collapse to the smallest
+  /// claim id. Duplicate suspicions touching the merged records are rewritten
+  /// and a suspicion between the two records disappears because the merge
+  /// resolves it. The candidate graph is validated afterwards, so merging an
+  /// ancestor with a descendant, merging two parties of one union or
+  /// introducing a parent role conflict is rejected and this tree stays
   /// unchanged. [mergedPerson] optionally supplies the surviving profile and
   /// must keep [keepId].
   FamilyTreeChange tryMergePeople({
@@ -252,11 +475,25 @@ class FamilyTree {
         _rewriteUnion(union, keepId, duplicateId),
     ];
 
+    final List<RelationClaim> rewrittenClaims = _rewriteClaims(
+      claims,
+      keepId: keepId,
+      duplicateId: duplicateId,
+    );
+
+    final List<DuplicateSuspicion> rewrittenSuspicions = _rewriteSuspicions(
+      duplicateSuspicions,
+      keepId: keepId,
+      duplicateId: duplicateId,
+    );
+
     return _apply(
       ownerId: ownerId == duplicateId ? keepId : ownerId,
       people: mergedPeople,
       parentLinks: rewrittenLinks,
       unions: rewrittenUnions,
+      claims: rewrittenClaims,
+      duplicateSuspicions: rewrittenSuspicions,
     );
   }
 
@@ -265,16 +502,33 @@ class FamilyTree {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    required List<RelationClaim> claims,
+    required List<DuplicateSuspicion> duplicateSuspicions,
   }) {
     final GraphValidationResult result = const GraphValidator().validate(
       ownerId: ownerId,
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
     );
     if (!result.isValid) {
       return FamilyTreeRejected(result.issues);
     }
+    final FamilyTree candidate = FamilyTree._(
+      id: id,
+      name: name,
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+    final List<RelationClaim> reconciled = const ClaimRules().reconcile(
+      candidate,
+    );
     return FamilyTreeChanged(
       FamilyTree._(
         id: id,
@@ -283,6 +537,8 @@ class FamilyTree {
         people: people,
         parentLinks: parentLinks,
         unions: unions,
+        claims: reconciled,
+        duplicateSuspicions: duplicateSuspicions,
       ),
     );
   }
@@ -310,6 +566,83 @@ UnionPeriod _rewriteUnion(
     start: union.start,
     end: union.end,
   );
+}
+
+List<RelationClaim> _rewriteClaims(
+  List<RelationClaim> source, {
+  required PersonId keepId,
+  required PersonId duplicateId,
+}) {
+  final List<RelationClaim> rewritten =
+      <RelationClaim>[
+        for (final RelationClaim claim in source)
+          claim.copyWith(
+            subjectId: claim.subjectId == duplicateId
+                ? keepId
+                : claim.subjectId,
+            relativeId: claim.relativeId == duplicateId
+                ? keepId
+                : claim.relativeId,
+          ),
+      ]..sort(
+        (RelationClaim first, RelationClaim second) =>
+            first.id.value.compareTo(second.id.value),
+      );
+  final List<RelationClaim> result = <RelationClaim>[];
+  final Set<(PersonId, PersonId, ClaimRelation)> seenFacts =
+      <(PersonId, PersonId, ClaimRelation)>{};
+  for (final RelationClaim claim in rewritten) {
+    if (claim.subjectId == claim.relativeId) {
+      continue;
+    }
+    final (PersonId, PersonId, ClaimRelation) factKey = (
+      claim.subjectId,
+      claim.relativeId,
+      claim.relation,
+    );
+    if (seenFacts.add(factKey)) {
+      result.add(claim);
+    }
+  }
+  return result;
+}
+
+List<DuplicateSuspicion> _rewriteSuspicions(
+  List<DuplicateSuspicion> source, {
+  required PersonId keepId,
+  required PersonId duplicateId,
+}) {
+  final List<DuplicateSuspicion> rewritten =
+      <DuplicateSuspicion>[
+        for (final DuplicateSuspicion suspicion in source)
+          suspicion.copyWith(
+            firstPersonId: suspicion.firstPersonId == duplicateId
+                ? keepId
+                : suspicion.firstPersonId,
+            secondPersonId: suspicion.secondPersonId == duplicateId
+                ? keepId
+                : suspicion.secondPersonId,
+          ),
+      ]..sort(
+        (DuplicateSuspicion first, DuplicateSuspicion second) =>
+            first.id.value.compareTo(second.id.value),
+      );
+  final List<DuplicateSuspicion> result = <DuplicateSuspicion>[];
+  final Set<(String, String)> seenPairs = <(String, String)>{};
+  for (final DuplicateSuspicion suspicion in rewritten) {
+    if (suspicion.firstPersonId == suspicion.secondPersonId) {
+      continue;
+    }
+    final String firstValue = suspicion.firstPersonId.value;
+    final String secondValue = suspicion.secondPersonId.value;
+    final (String, String) pairKey = firstValue.compareTo(secondValue) <= 0
+        ? (firstValue, secondValue)
+        : (secondValue, firstValue);
+    if (seenPairs.add(pairKey)) {
+      result.add(suspicion);
+    }
+  }
+  return result;
 }
 
 String _validateIdentifier(String value) {

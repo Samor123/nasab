@@ -1,3 +1,5 @@
+import '../family/claim.dart';
+import '../family/duplicate_suspicion.dart';
 import '../family/parent_link.dart';
 import '../family/person.dart';
 import '../family/union_period.dart';
@@ -18,6 +20,15 @@ enum GraphIssueCode {
   unionEndBeforeStart,
   currentUnionHasEndDate,
   selfMerge,
+  duplicateClaimId,
+  duplicateClaim,
+  claimSelfReference,
+  duplicateSuspicionId,
+  duplicateSuspicion,
+  selfDuplicateSuspicion,
+  unknownParentLink,
+  unknownClaim,
+  unknownUnion,
 }
 
 /// One integrity issue with the identifiers involved.
@@ -85,6 +96,8 @@ class FamilyGraphException implements Exception {
 ///   legal and never form a directed parenthood cycle.
 /// - A union needs two different people in the tree, a unique id and a
 ///   coherent date range.
+/// - Relation claims and duplicate suspicions reference people in the same
+///   tree only, have unique ids and never repeat the same fact or pair.
 class GraphValidator {
   const GraphValidator();
 
@@ -93,6 +106,8 @@ class GraphValidator {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    List<RelationClaim> claims = const <RelationClaim>[],
+    List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
   }) {
     final List<GraphIssue> issues = <GraphIssue>[];
     final Map<PersonId, Person> peopleById = <PersonId, Person>{};
@@ -312,6 +327,142 @@ class GraphValidator {
                 : GraphIssueCode.currentUnionHasEndDate,
             message: 'Union "${union.id.value}": ${dateIssue.message}',
             personIds: <PersonId>[union.personAId, union.personBId],
+          ),
+        );
+      }
+    }
+
+    final Set<ClaimId> seenClaimIds = <ClaimId>{};
+    final Set<(PersonId, PersonId, ClaimRelation)> seenClaimFacts =
+        <(PersonId, PersonId, ClaimRelation)>{};
+    for (final RelationClaim claim in claims) {
+      if (!seenClaimIds.add(claim.id)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.duplicateClaimId,
+            message: 'Duplicate claim id "${claim.id.value}"',
+            personIds: <PersonId>[claim.subjectId, claim.relativeId],
+          ),
+        );
+      }
+      if (!peopleById.containsKey(claim.subjectId)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.unknownPerson,
+            message:
+                'Claim "${claim.id.value}" references subject '
+                '"${claim.subjectId.value}" who is not a person in this tree',
+            personIds: <PersonId>[claim.subjectId],
+          ),
+        );
+      }
+      if (!peopleById.containsKey(claim.relativeId)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.unknownPerson,
+            message:
+                'Claim "${claim.id.value}" references relative '
+                '"${claim.relativeId.value}" who is not a person in this tree',
+            personIds: <PersonId>[claim.relativeId],
+          ),
+        );
+      }
+      if (claim.subjectId == claim.relativeId) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.claimSelfReference,
+            message:
+                'Claim "${claim.id.value}" cannot relate person '
+                '"${claim.subjectId.value}" to themselves',
+            personIds: <PersonId>[claim.subjectId],
+          ),
+        );
+      }
+      final (PersonId, PersonId, ClaimRelation) factKey = (
+        claim.subjectId,
+        claim.relativeId,
+        claim.relation,
+      );
+      if (!seenClaimFacts.add(factKey)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.duplicateClaim,
+            message:
+                'Duplicate claim of ${claim.relation.name} from '
+                '"${claim.subjectId.value}" to "${claim.relativeId.value}"',
+            personIds: <PersonId>[claim.subjectId, claim.relativeId],
+          ),
+        );
+      }
+    }
+
+    final Set<SuspicionId> seenSuspicionIds = <SuspicionId>{};
+    final Set<(String, String)> seenSuspicionPairs = <(String, String)>{};
+    for (final DuplicateSuspicion suspicion in duplicateSuspicions) {
+      if (!seenSuspicionIds.add(suspicion.id)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.duplicateSuspicionId,
+            message: 'Duplicate duplicate-suspicion id "${suspicion.id.value}"',
+            personIds: <PersonId>[
+              suspicion.firstPersonId,
+              suspicion.secondPersonId,
+            ],
+          ),
+        );
+      }
+      if (!peopleById.containsKey(suspicion.firstPersonId)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.unknownPerson,
+            message:
+                'Suspicion "${suspicion.id.value}" references '
+                '"${suspicion.firstPersonId.value}" who is not a person in '
+                'this tree',
+            personIds: <PersonId>[suspicion.firstPersonId],
+          ),
+        );
+      }
+      if (!peopleById.containsKey(suspicion.secondPersonId)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.unknownPerson,
+            message:
+                'Suspicion "${suspicion.id.value}" references '
+                '"${suspicion.secondPersonId.value}" who is not a person in '
+                'this tree',
+            personIds: <PersonId>[suspicion.secondPersonId],
+          ),
+        );
+      }
+      if (suspicion.firstPersonId == suspicion.secondPersonId) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.selfDuplicateSuspicion,
+            message:
+                'Suspicion "${suspicion.id.value}" cannot mark person '
+                '"${suspicion.firstPersonId.value}" as a duplicate of '
+                'themselves',
+            personIds: <PersonId>[suspicion.firstPersonId],
+          ),
+        );
+      }
+      final String firstValue = suspicion.firstPersonId.value;
+      final String secondValue = suspicion.secondPersonId.value;
+      final (String, String) pairKey = firstValue.compareTo(secondValue) <= 0
+          ? (firstValue, secondValue)
+          : (secondValue, firstValue);
+      if (!seenSuspicionPairs.add(pairKey)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.duplicateSuspicion,
+            message:
+                'Duplicate suspicion that "$firstValue" and '
+                '"$secondValue" are the same person',
+            personIds: <PersonId>[
+              suspicion.firstPersonId,
+              suspicion.secondPersonId,
+            ],
           ),
         );
       }
