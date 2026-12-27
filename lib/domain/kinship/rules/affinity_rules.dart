@@ -41,9 +41,10 @@ import 'sibling_rules.dart';
 /// Only confirmed biological parenthood from [SiblingRules] and
 /// `establishesBiologicalLineage` links create the sibling or child tie, so
 /// adoptive, foster, provisional and under-review links never create an
-/// in-law. Unions are visited in a deterministic order by [UnionId] and one
-/// meaning per code is returned, so the result never depends on the input
-/// order of people, links or unions.
+/// in-law. Unions are visited in a deterministic order by [UnionId]. Every
+/// distinct proof of the same code merges into one meaning in canonical
+/// evidence order, so the result never depends on the input order of people,
+/// links or unions.
 class AffinityRules {
   const AffinityRules();
 
@@ -59,13 +60,12 @@ class AffinityRules {
     }
     final List<UnionPeriod> unions = _sortedUnions(tree);
     final _SiblingLookup siblings = _SiblingLookup(tree);
-    final Map<RelationCode, RelationMeaning> meaningsByCode =
-        <RelationCode, RelationMeaning>{};
+    final Map<RelationCode, List<RelationEvidence>> evidencesByCode =
+        <RelationCode, List<RelationEvidence>>{};
     void collect(RelationCode code, RelationEvidence evidence) {
-      meaningsByCode.putIfAbsent(
-        code,
-        () => RelationMeaning.proven(code: code, evidence: evidence),
-      );
+      evidencesByCode
+          .putIfAbsent(code, () => <RelationEvidence>[])
+          .add(evidence);
     }
 
     _collectDirectSpouse(tree, unions, centerId, targetId, collect);
@@ -89,14 +89,21 @@ class AffinityRules {
     );
     _collectCoWife(tree, unions, centerId, targetId, collect);
 
-    if (meaningsByCode.isEmpty) {
+    if (evidencesByCode.isEmpty) {
       return const <RelationMeaning>[];
     }
-    final List<RelationMeaning> ordered = meaningsByCode.values.toList()
-      ..sort(
-        (RelationMeaning first, RelationMeaning second) =>
-            first.code.index.compareTo(second.code.index),
-      );
+    final List<RelationMeaning> ordered =
+        <RelationMeaning>[
+          for (final MapEntry<RelationCode, List<RelationEvidence>> entry
+              in evidencesByCode.entries)
+            RelationMeaning.merged(
+              code: entry.key,
+              evidences: _sortedUniqueEvidences(entry.value),
+            ),
+        ]..sort(
+          (RelationMeaning first, RelationMeaning second) =>
+              first.code.index.compareTo(second.code.index),
+        );
     return List<RelationMeaning>.unmodifiable(ordered);
   }
 }
@@ -106,6 +113,15 @@ List<UnionPeriod> _sortedUnions(FamilyTree tree) {
     (UnionPeriod first, UnionPeriod second) =>
         first.id.value.compareTo(second.id.value),
   );
+}
+
+List<RelationEvidence> _sortedUniqueEvidences(
+  Iterable<RelationEvidence> evidences,
+) {
+  final List<RelationEvidence> unique = <RelationEvidence>{
+    ...evidences,
+  }.toList()..sort(compareRelationEvidence);
+  return List<RelationEvidence>.unmodifiable(unique);
 }
 
 class _SiblingLookup {
@@ -153,7 +169,6 @@ void _collectDirectSpouse(
       null => RelationCode.spouseUnspecified,
     };
     collect(code, SpouseEvidence(union: union));
-    return;
   }
 }
 
@@ -295,7 +310,6 @@ void _collectWifesSistersHusband(
           siblingUnion: sisterUnion,
         ),
       );
-      return;
     }
   }
 }
@@ -349,7 +363,6 @@ void _collectHusbandsBrothersWife(
           siblingUnion: brotherUnion,
         ),
       );
-      return;
     }
   }
 }
@@ -391,7 +404,6 @@ void _collectCoWife(
           targetUnion: targetUnion,
         ),
       );
-      return;
     }
   }
 }

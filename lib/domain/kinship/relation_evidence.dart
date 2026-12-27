@@ -1,5 +1,6 @@
 import '../family/claim.dart';
 import '../family/parent_link.dart';
+import '../family/partial_date.dart';
 import '../family/person.dart';
 import '../family/union_period.dart';
 
@@ -347,6 +348,288 @@ final class ClaimEvidence extends RelationEvidence {
   @override
   String toString() =>
       'ClaimEvidence(${claim.id.value}, ${claim.relation.name})';
+}
+
+/// Deterministic canonical order of relation evidences.
+///
+/// Evidences are grouped by kind first (direct lineage, sibling, lineage path,
+/// spouse, sibling spouse, child spouse, compound affinity, co-wife, claim).
+/// Within one kind the underlying records are compared field by field, so
+/// sorting never depends on input order of people, links, unions or claims.
+/// This is the order used to merge repeated proofs of one meaning and to pick
+/// its primary evidence.
+int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
+  if (identical(first, second) || first == second) {
+    return 0;
+  }
+  final int typeOrder = _evidenceTypeOrder(first)
+      .compareTo(_evidenceTypeOrder(second));
+  if (typeOrder != 0) {
+    return typeOrder;
+  }
+  if (first is DirectLineageEvidence && second is DirectLineageEvidence) {
+    final int order = first.direction.index.compareTo(second.direction.index);
+    if (order != 0) {
+      return order;
+    }
+    return _compareParentLinks(first.link, second.link);
+  }
+  if (first is SiblingEvidence && second is SiblingEvidence) {
+    int order = first.kind.index.compareTo(second.kind.index);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIdLists(
+      first.sharedParentIds,
+      second.sharedParentIds,
+    );
+    if (order != 0) {
+      return order;
+    }
+    order = _compareParentLinkLists(
+      first.centerParentLinks,
+      second.centerParentLinks,
+    );
+    if (order != 0) {
+      return order;
+    }
+    return _compareParentLinkLists(
+      first.targetParentLinks,
+      second.targetParentLinks,
+    );
+  }
+  if (first is LineagePathEvidence && second is LineagePathEvidence) {
+    return _compareStepLists(first.steps, second.steps);
+  }
+  if (first is SpouseEvidence && second is SpouseEvidence) {
+    return _compareUnions(first.union, second.union);
+  }
+  if (first is SiblingSpouseEvidence && second is SiblingSpouseEvidence) {
+    int order = _compareUnions(first.union, second.union);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(first.siblingId, second.siblingId);
+    if (order != 0) {
+      return order;
+    }
+    return compareRelationEvidence(
+      first.siblingEvidence,
+      second.siblingEvidence,
+    );
+  }
+  if (first is ChildSpouseEvidence && second is ChildSpouseEvidence) {
+    int order = _compareUnions(first.union, second.union);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(first.childId, second.childId);
+    if (order != 0) {
+      return order;
+    }
+    return compareRelationEvidence(first.childLineage, second.childLineage);
+  }
+  if (first is SpousesSiblingSpouseEvidence &&
+      second is SpousesSiblingSpouseEvidence) {
+    int order = _compareUnions(first.centerUnion, second.centerUnion);
+    if (order != 0) {
+      return order;
+    }
+    order = _compareUnions(first.siblingUnion, second.siblingUnion);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(first.spouseId, second.spouseId);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(first.spouseSiblingId, second.spouseSiblingId);
+    if (order != 0) {
+      return order;
+    }
+    return compareRelationEvidence(
+      first.spouseSiblingEvidence,
+      second.spouseSiblingEvidence,
+    );
+  }
+  if (first is CoWifeEvidence && second is CoWifeEvidence) {
+    int order = _compareUnions(first.centerUnion, second.centerUnion);
+    if (order != 0) {
+      return order;
+    }
+    order = _compareUnions(first.targetUnion, second.targetUnion);
+    if (order != 0) {
+      return order;
+    }
+    return _comparePersonIds(first.sharedSpouseId, second.sharedSpouseId);
+  }
+  if (first is ClaimEvidence && second is ClaimEvidence) {
+    return _compareClaims(first.claim, second.claim);
+  }
+  return 0;
+}
+
+int _evidenceTypeOrder(RelationEvidence evidence) => switch (evidence) {
+  DirectLineageEvidence() => 0,
+  SiblingEvidence() => 1,
+  LineagePathEvidence() => 2,
+  SpouseEvidence() => 3,
+  SiblingSpouseEvidence() => 4,
+  ChildSpouseEvidence() => 5,
+  SpousesSiblingSpouseEvidence() => 6,
+  CoWifeEvidence() => 7,
+  ClaimEvidence() => 8,
+};
+
+int _comparePersonIds(PersonId first, PersonId second) =>
+    first.value.compareTo(second.value);
+
+int _comparePersonIdLists(List<PersonId> first, List<PersonId> second) {
+  final int shared = first.length < second.length
+      ? first.length
+      : second.length;
+  for (int index = 0; index < shared; index++) {
+    final int order = _comparePersonIds(first[index], second[index]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return first.length.compareTo(second.length);
+}
+
+int _compareParentLinks(ParentLink first, ParentLink second) {
+  int order = first.role.index.compareTo(second.role.index);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.parentId, second.parentId);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.childId, second.childId);
+  if (order != 0) {
+    return order;
+  }
+  order = first.type.index.compareTo(second.type.index);
+  if (order != 0) {
+    return order;
+  }
+  return first.status.index.compareTo(second.status.index);
+}
+
+int _compareParentLinkLists(List<ParentLink> first, List<ParentLink> second) {
+  final int shared = first.length < second.length
+      ? first.length
+      : second.length;
+  for (int index = 0; index < shared; index++) {
+    final int order = _compareParentLinks(first[index], second[index]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return first.length.compareTo(second.length);
+}
+
+int _compareSteps(LineageStep first, LineageStep second) {
+  int order = first.direction.index.compareTo(second.direction.index);
+  if (order != 0) {
+    return order;
+  }
+  return _compareParentLinks(first.link, second.link);
+}
+
+int _compareStepLists(List<LineageStep> first, List<LineageStep> second) {
+  final int shared = first.length < second.length
+      ? first.length
+      : second.length;
+  for (int index = 0; index < shared; index++) {
+    final int order = _compareSteps(first[index], second[index]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return first.length.compareTo(second.length);
+}
+
+int _compareUnions(UnionPeriod first, UnionPeriod second) {
+  int order = first.id.value.compareTo(second.id.value);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.personAId, second.personAId);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.personBId, second.personBId);
+  if (order != 0) {
+    return order;
+  }
+  order = first.state.index.compareTo(second.state.index);
+  if (order != 0) {
+    return order;
+  }
+  order = _compareDates(first.start, second.start);
+  if (order != 0) {
+    return order;
+  }
+  return _compareDates(first.end, second.end);
+}
+
+int _compareDates(PartialDate? first, PartialDate? second) {
+  if (first == null && second == null) {
+    return 0;
+  }
+  if (first == null) {
+    return -1;
+  }
+  if (second == null) {
+    return 1;
+  }
+  int order = first.calendar.index.compareTo(second.calendar.index);
+  if (order != 0) {
+    return order;
+  }
+  order = first.year.compareTo(second.year);
+  if (order != 0) {
+    return order;
+  }
+  order = (first.month ?? 0).compareTo(second.month ?? 0);
+  if (order != 0) {
+    return order;
+  }
+  order = (first.day ?? 0).compareTo(second.day ?? 0);
+  if (order != 0) {
+    return order;
+  }
+  order = (first.isApproximate ? 1 : 0).compareTo(second.isApproximate ? 1 : 0);
+  if (order != 0) {
+    return order;
+  }
+  return (first.rawValue ?? '').compareTo(second.rawValue ?? '');
+}
+
+int _compareClaims(RelationClaim first, RelationClaim second) {
+  int order = first.id.value.compareTo(second.id.value);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.subjectId, second.subjectId);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.relativeId, second.relativeId);
+  if (order != 0) {
+    return order;
+  }
+  order = first.relation.index.compareTo(second.relation.index);
+  if (order != 0) {
+    return order;
+  }
+  order = first.source.index.compareTo(second.source.index);
+  if (order != 0) {
+    return order;
+  }
+  return first.status.index.compareTo(second.status.index);
 }
 
 bool _listEquals<T>(List<T> first, List<T> second) {

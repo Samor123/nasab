@@ -415,10 +415,17 @@ void main() {
       final KinshipResolution cousins = _resolve(tree, 'p3', 'p6');
       expect(
         cousins.meanings.map((RelationMeaning m) => m.code).toList(),
-        <RelationCode>[RelationCode.paternalUncleDaughter, RelationCode.wife],
+        <RelationCode>[RelationCode.wife, RelationCode.paternalUncleDaughter],
+      );
+      // N12 ranking puts the current direct spouse before the blood cousin.
+      expect(cousins.primaryCode, RelationCode.wife);
+      expect(cousins.primary.evidence, isA<SpouseEvidence>());
+      final RelationMeaning cousinMeaning = cousins.meanings.singleWhere(
+        (RelationMeaning meaning) =>
+            meaning.code == RelationCode.paternalUncleDaughter,
       );
       final LineagePathEvidence path =
-          cousins.primary.evidence! as LineagePathEvidence;
+          cousinMeaning.evidence! as LineagePathEvidence;
       expect(path.steps, <LineageStep>[
         _up(fatherLink('p1', 'p3')),
         _up(fatherLink('p10', 'p1')),
@@ -429,16 +436,20 @@ void main() {
       expect(path.descentLength, 2);
 
       expect(_codes(tree, 'p6', 'p3'), <RelationCode>[
-        RelationCode.paternalUncleSon,
         RelationCode.husband,
+        RelationCode.paternalUncleSon,
       ]);
+      expect(_resolve(tree, 'p6', 'p3').primaryCode, RelationCode.husband);
       expect(_codes(tree, 'p3', 'p9'), <RelationCode>[
         RelationCode.paternalUncle,
       ]);
 
       // The shared children add no third relation between the parents: they
-      // are cousins and spouses only.
+      // are cousins and spouses only, so the counter shows one extra relation.
       expect(cousins.meanings, hasLength(2));
+      expect(cousins.provenRelationCount, 2);
+      expect(cousins.additionalRelationCount, 1);
+      expect(cousins.hasAdditionalRelations, isTrue);
       // A child of a cousin marriage is both a direct child and, through the
       // other parent, a distant blood cousin; the direct meaning stays first.
       expect(_codes(tree, 'p3', 'p7'), <RelationCode>[

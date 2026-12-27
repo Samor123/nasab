@@ -7,9 +7,9 @@
 /// items, so the vocabulary never shifts between layers.
 ///
 /// Declaration order groups blood relations from the closest circle outward
-/// and is the deterministic tie-break order of the meanings returned for one
-/// pair until the dedicated ranking stage lands. Affinity codes follow the
-/// blood groups and [undetermined] always stays last.
+/// and stays the stable tie-break order inside one ranking tier of
+/// `RelationRanker`. Affinity codes follow the blood groups, then
+/// [searchIncomplete], and [undetermined] always stays last.
 enum RelationCode {
   // Direct lineage.
   father('father'),

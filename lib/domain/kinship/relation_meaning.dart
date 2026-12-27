@@ -4,38 +4,67 @@ import 'relation_evidence.dart';
 
 /// One derived meaning for a center/target pair with its supporting evidence.
 ///
-/// A proven meaning always carries evidence and can never use
+/// A proven meaning always carries at least one evidence and can never use
 /// [RelationCode.undetermined] or [RelationCode.searchIncomplete]. Only
 /// [RelationMeaning.undetermined] and [RelationMeaning.searchIncomplete] have
-/// no evidence. [claims] keeps the user declarations that corroborate a
+/// no evidence. [evidences] keeps every distinct proof merged for the same
+/// meaning in deterministic primary-first order; [evidence] is the first
+/// (primary) proof. [claims] keeps the user declarations that corroborate a
 /// proven meaning (or, for a declaration-only meaning, the claim carried by
 /// [ClaimEvidence]) sorted by identifier, so sources survive merging without
-/// repeating the meaning. Later resolution stages may attach several distinct
-/// meanings to one pair; each meaning keeps its own evidence.
+/// repeating the meaning. Several distinct meanings may belong to one pair;
+/// each meaning keeps its own evidence and explanation chain.
 class RelationMeaning {
   const RelationMeaning._({
     required this.code,
-    required this.evidence,
+    required this.evidences,
     required this.claims,
   });
 
-  /// Creates a proven meaning with the records that prove it.
+  /// Creates a proven meaning whose primary proof is [evidence].
+  ///
+  /// [additionalEvidences] lists alternative independent proofs already in
+  /// deterministic order. Exact duplicate evidences are collapsed.
   factory RelationMeaning.proven({
     required RelationCode code,
     required RelationEvidence evidence,
+    Iterable<RelationEvidence> additionalEvidences = const <RelationEvidence>[],
     Iterable<RelationClaim> claims = const <RelationClaim>[],
   }) {
-    if (code == RelationCode.undetermined ||
-        code == RelationCode.searchIncomplete) {
+    _checkProvenCode(code);
+    final List<RelationEvidence> all = _uniqueEvidences(<RelationEvidence>[
+      evidence,
+      ...additionalEvidences,
+    ]);
+    return RelationMeaning._(
+      code: code,
+      evidences: List<RelationEvidence>.unmodifiable(all),
+      claims: _sortedClaims(claims),
+    );
+  }
+
+  /// Creates a proven meaning from a non-empty ordered evidence list.
+  ///
+  /// The caller supplies the canonical deterministic order (for example
+  /// [compareRelationEvidence]). Duplicate evidences are collapsed while
+  /// keeping the first occurrence, and the first item becomes [evidence].
+  factory RelationMeaning.merged({
+    required RelationCode code,
+    required Iterable<RelationEvidence> evidences,
+    Iterable<RelationClaim> claims = const <RelationClaim>[],
+  }) {
+    _checkProvenCode(code);
+    final List<RelationEvidence> all = _uniqueEvidences(evidences);
+    if (all.isEmpty) {
       throw ArgumentError.value(
-        code,
-        'code',
-        '${code.code} is not a proven meaning; use its named constructor',
+        evidences,
+        'evidences',
+        'a proven meaning needs at least one evidence',
       );
     }
     return RelationMeaning._(
       code: code,
-      evidence: evidence,
+      evidences: List<RelationEvidence>.unmodifiable(all),
       claims: _sortedClaims(claims),
     );
   }
@@ -43,32 +72,42 @@ class RelationMeaning {
   /// Creates the explicit no-relation meaning.
   const RelationMeaning.undetermined()
     : code = RelationCode.undetermined,
-      evidence = null,
+      evidences = const <RelationEvidence>[],
       claims = const <RelationClaim>[];
 
   /// Creates the explicit incomplete-search meaning.
   const RelationMeaning.searchIncomplete()
     : code = RelationCode.searchIncomplete,
-      evidence = null,
+      evidences = const <RelationEvidence>[],
       claims = const <RelationClaim>[];
 
   final RelationCode code;
-  final RelationEvidence? evidence;
+
+  /// Every distinct proof merged into this meaning; empty when unproven.
+  final List<RelationEvidence> evidences;
 
   /// Relation claims attached to this meaning as retained sources.
   final List<RelationClaim> claims;
+
+  /// Primary proof (first in [evidences]), or `null` when unproven.
+  RelationEvidence? get evidence => evidences.isEmpty ? null : evidences.first;
+
+  /// Whether this meaning is backed by at least one proof.
+  bool get isProven => evidences.isNotEmpty;
+
+  /// Number of independent proofs merged into this meaning.
+  int get evidenceCount => evidences.length;
 
   bool get hasClaimSources => claims.isNotEmpty;
 
   /// Returns a copy that also retains [claim] as a source.
   RelationMeaning withClaim(RelationClaim claim) {
-    final RelationEvidence? currentEvidence = evidence;
-    if (currentEvidence == null) {
+    if (!isProven) {
       throw StateError('Cannot attach a claim to ${code.code}');
     }
-    return RelationMeaning.proven(
+    return RelationMeaning.merged(
       code: code,
-      evidence: currentEvidence,
+      evidences: evidences,
       claims: <RelationClaim>[...claims, claim],
     );
   }
@@ -77,14 +116,37 @@ class RelationMeaning {
   bool operator ==(Object other) =>
       other is RelationMeaning &&
       other.code == code &&
-      other.evidence == evidence &&
+      _listEquals(other.evidences, evidences) &&
       _listEquals(other.claims, claims);
 
   @override
-  int get hashCode => Object.hash(code, evidence, Object.hashAll(claims));
+  int get hashCode =>
+      Object.hash(code, Object.hashAll(evidences), Object.hashAll(claims));
 
   @override
-  String toString() => 'RelationMeaning(${code.code}, $evidence)';
+  String toString() => 'RelationMeaning(${code.code}, $evidences)';
+}
+
+void _checkProvenCode(RelationCode code) {
+  if (code == RelationCode.undetermined ||
+      code == RelationCode.searchIncomplete) {
+    throw ArgumentError.value(
+      code,
+      'code',
+      '${code.code} is not a proven meaning; use its named constructor',
+    );
+  }
+}
+
+List<RelationEvidence> _uniqueEvidences(Iterable<RelationEvidence> evidences) {
+  final List<RelationEvidence> unique = <RelationEvidence>[];
+  final Set<RelationEvidence> seen = <RelationEvidence>{};
+  for (final RelationEvidence evidence in evidences) {
+    if (seen.add(evidence)) {
+      unique.add(evidence);
+    }
+  }
+  return unique;
 }
 
 List<RelationClaim> _sortedClaims(Iterable<RelationClaim> claims) {

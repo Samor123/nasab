@@ -35,10 +35,12 @@ class LineagePathRules {
   /// Returns one proven meaning per distinct relation code found between
   /// [centerId] and [targetId], sorted by [RelationCode] declaration order.
   ///
-  /// When several canonical paths yield the same code, the first path in the
-  /// deterministic path order supplies the evidence. The result never depends
-  /// on the input order of people, links or unions. This convenience entry
-  /// point uses the default search limits and returns the meanings found.
+  /// When several canonical paths yield the same code, they merge into one
+  /// meaning as distinct evidences in deterministic path order: the first
+  /// path supplies [RelationMeaning.evidence] and the rest stay in
+  /// [RelationMeaning.evidences]. The result never depends on the input order
+  /// of people, links or unions. This convenience entry point uses the default
+  /// search limits and returns the meanings found.
   List<RelationMeaning> evaluateAll({
     required FamilyTree tree,
     required PersonId centerId,
@@ -94,29 +96,37 @@ class LineagePathRules {
     }
 
     paths.sort(_comparePathSteps);
-    final Map<RelationCode, RelationMeaning> meaningsByCode =
-        <RelationCode, RelationMeaning>{};
+    final Map<RelationCode, List<LineagePathEvidence>> evidencesByCode =
+        <RelationCode, List<LineagePathEvidence>>{};
     for (final List<LineageStep> steps in paths) {
       final RelationCode? code = _classify(tree, steps);
-      if (code == null || meaningsByCode.containsKey(code)) {
+      if (code == null) {
         continue;
       }
-      meaningsByCode[code] = RelationMeaning.proven(
-        code: code,
-        evidence: LineagePathEvidence(steps: steps),
+      final List<LineagePathEvidence> evidences = evidencesByCode.putIfAbsent(
+        code,
+        () => <LineagePathEvidence>[],
       );
+      final LineagePathEvidence evidence = LineagePathEvidence(steps: steps);
+      if (!evidences.contains(evidence)) {
+        evidences.add(evidence);
+      }
     }
-    if (meaningsByCode.isEmpty) {
+    if (evidencesByCode.isEmpty) {
       return LineagePathEvaluation(
         meanings: const <RelationMeaning>[],
         isComplete: budget.isComplete,
       );
     }
-    final List<RelationMeaning> ordered = meaningsByCode.values.toList()
-      ..sort(
-        (RelationMeaning first, RelationMeaning second) =>
-            first.code.index.compareTo(second.code.index),
-      );
+    final List<RelationMeaning> ordered =
+        <RelationMeaning>[
+          for (final MapEntry<RelationCode, List<LineagePathEvidence>> entry
+              in evidencesByCode.entries)
+            RelationMeaning.merged(code: entry.key, evidences: entry.value),
+        ]..sort(
+          (RelationMeaning first, RelationMeaning second) =>
+              first.code.index.compareTo(second.code.index),
+        );
     return LineagePathEvaluation(
       meanings: List<RelationMeaning>.unmodifiable(ordered),
       isComplete: budget.isComplete,

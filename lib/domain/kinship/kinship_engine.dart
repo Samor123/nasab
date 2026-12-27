@@ -4,6 +4,9 @@ import '../family/person.dart';
 import 'relation_code.dart';
 import 'relation_evidence.dart';
 import 'relation_meaning.dart';
+import 'resolution/evidence_merger.dart';
+import 'resolution/relation_explainer.dart';
+import 'resolution/relation_ranker.dart';
 import 'rules/affinity_rules.dart';
 import 'rules/claim_rules.dart';
 import 'rules/lineage_path_rules.dart';
@@ -14,17 +17,19 @@ import 'search_limits.dart';
 /// Result of resolving kinship meanings for one center/target pair.
 ///
 /// [meanings] is immutable and always non-empty. It contains one distinct
-/// proven meaning per relation code found for the pair, ordered by
-/// [RelationCode] declaration order, or a single [RelationCode.undetermined]
-/// meaning with no evidence when no relation follows from the recorded links.
-/// When the bounded search hits its limits [isComplete] is `false`; if no
-/// meaning was proven in that incomplete search the single meaning is
-/// [RelationCode.searchIncomplete] instead of `undetermined`, so an unfinished
-/// search never asserts absence of kinship. [pendingClaims] lists claim
-/// declarations between the same two persons that contradict recorded facts
-/// and therefore stay under review without producing a meaning. Later
-/// resolution stages attach ranking, merging and counting without changing
-/// this contract.
+/// proven meaning per relation code found for the pair, merged and ranked by
+/// [RelationRanker] (current direct links, closest lineage, current affinity,
+/// current compound affinity, historical affinity, declaration-only claims),
+/// or a single [RelationCode.undetermined] meaning with no evidence when no
+/// relation follows from the recorded links. Each meaning keeps every merged
+/// proof in [RelationMeaning.evidences] and its retained claim sources in
+/// [RelationMeaning.claims]; [explanations] exposes one independent structured
+/// path per proof. When the bounded search hits its limits [isComplete] is
+/// `false`; if no meaning was proven in that incomplete search the single
+/// meaning is [RelationCode.searchIncomplete] instead of `undetermined`, so an
+/// unfinished search never asserts absence of kinship. [pendingClaims] lists
+/// claim declarations between the same two persons that contradict recorded
+/// facts and therefore stay under review without producing a meaning.
 class KinshipResolution {
   KinshipResolution({
     required this.centerId,
@@ -53,7 +58,21 @@ class KinshipResolution {
   /// Contradicting relation claims kept under review, sorted by claim id.
   final List<RelationClaim> pendingClaims;
 
-  /// First meaning in deterministic order; never throws for a valid result.
+  /// Independent structured explanations, one per evidence of every proven
+  /// meaning in [meanings] order. Undetermined and incomplete-only results
+  /// have no explanations.
+  late final List<RelationExplanation> explanations =
+      List<RelationExplanation>.unmodifiable(<RelationExplanation>[
+        for (final RelationMeaning meaning in meanings)
+          ...const RelationExplainer().explain(
+            meaning: meaning,
+            centerId: centerId,
+            targetId: targetId,
+          ),
+      ]);
+
+  /// First meaning in deterministic ranked order; never throws for a valid
+  /// result.
   RelationMeaning get primary => meanings.first;
 
   RelationCode get primaryCode => primary.code;
@@ -66,6 +85,31 @@ class KinshipResolution {
       isComplete &&
       meanings.length == 1 &&
       primary.code == RelationCode.undetermined;
+
+  /// Number of distinct proven relations between the pair. A single
+  /// [RelationCode.undetermined] or [RelationCode.searchIncomplete] meaning
+  /// counts zero.
+  int get provenRelationCount =>
+      meanings.where((RelationMeaning meaning) => meaning.isProven).length;
+
+  /// Exact number of additional relations beyond [primary], used for the
+  /// "+N" indicator (two relations give `1`, three give `2`). `null` when
+  /// [isComplete] is `false`, because an unfinished search must never show an
+  /// unverified number.
+  int? get additionalRelationCount {
+    if (!isComplete) {
+      return null;
+    }
+    final int proven = provenRelationCount;
+    return proven > 1 ? proven - 1 : 0;
+  }
+
+  /// Whether to indicate more relations than the primary label: `true` when a
+  /// complete result carries several proven meanings, or whenever the search
+  /// is incomplete and further relations cannot be ruled out. The UI shows an
+  /// exact counter from [additionalRelationCount] only when it is not `null`,
+  /// and an "other relations" indicator otherwise.
+  bool get hasAdditionalRelations => !isComplete || provenRelationCount > 1;
 
   @override
   bool operator ==(Object other) =>
@@ -112,8 +156,11 @@ class KinshipResolution {
 /// confirmed meaning when supported and never derive extra branches; claims
 /// under review are returned in [KinshipResolution.pendingClaims] and expose
 /// no relation. Cross-generation search obeys [searchLimits] and reports
-/// incompleteness instead of proving absence. Ranking and counting belong to
-/// later plan items.
+/// incompleteness instead of proving absence. Candidate meanings are merged by
+/// [EvidenceMerger] (one meaning per code, every distinct proof kept, claims
+/// retained as sources), ranked by [RelationRanker], and exposed with
+/// independent explanation chains per proof; [KinshipResolution] reports the
+/// verified extra-relation counter or marks an incomplete count.
 class KinshipEngine {
   KinshipEngine(this.tree, {this.searchLimits = const KinshipSearchLimits()});
 
@@ -139,44 +186,42 @@ class KinshipEngine {
       return _undetermined(centerId, targetId);
     }
 
-    final Map<RelationCode, RelationMeaning> meaningsByCode =
-        <RelationCode, RelationMeaning>{};
-    void collect(RelationMeaning? meaning) {
-      if (meaning != null) {
-        meaningsByCode.putIfAbsent(meaning.code, () => meaning);
-      }
-    }
-
-    collect(
-      _lineageRules.evaluate(
-        tree: tree,
-        centerId: centerId,
-        targetId: targetId,
-      ),
-    );
-    collect(
-      _siblingRules.evaluate(
-        tree: tree,
-        centerId: centerId,
-        targetId: targetId,
-      ),
-    );
     final LineagePathEvaluation pathEvaluation = _pathRules.evaluateWithLimits(
       tree: tree,
       centerId: centerId,
       targetId: targetId,
       limits: searchLimits,
     );
-    for (final RelationMeaning meaning in pathEvaluation.meanings) {
-      meaningsByCode.putIfAbsent(meaning.code, () => meaning);
-    }
-    for (final RelationMeaning meaning in _affinityRules.evaluateAll(
+    final RelationMeaning? lineage = _lineageRules.evaluate(
       tree: tree,
       centerId: centerId,
       targetId: targetId,
-    )) {
-      meaningsByCode.putIfAbsent(meaning.code, () => meaning);
-    }
+    );
+    final RelationMeaning? sibling = _siblingRules.evaluate(
+      tree: tree,
+      centerId: centerId,
+      targetId: targetId,
+    );
+    final List<RelationMeaning> derivedCandidates = <RelationMeaning>[
+      ?lineage,
+      ?sibling,
+      ...pathEvaluation.meanings,
+      ..._affinityRules.evaluateAll(
+        tree: tree,
+        centerId: centerId,
+        targetId: targetId,
+      ),
+    ];
+    const EvidenceMerger merger = EvidenceMerger();
+    final List<RelationMeaning> derivedMeanings = merger.merge(
+      derivedCandidates,
+    );
+    final Map<RelationCode, RelationMeaning> meaningsByCode =
+        <RelationCode, RelationMeaning>{
+          for (final RelationMeaning meaning in derivedMeanings)
+            meaning.code: meaning,
+        };
+    final List<RelationCode> derivedCodes = meaningsByCode.keys.toList();
 
     final List<RelationClaim> relevantClaims =
         tree.claimsBetween(centerId, targetId).toList()..sort(
@@ -192,7 +237,7 @@ class KinshipEngine {
       final RelationCode claimedCode = ClaimRules.codeFor(claim.relation);
       final RelationCode? supportingCode = ClaimRules.supportingCodeFor(
         claim,
-        meaningsByCode.keys,
+        derivedCodes,
       );
       if (supportingCode != null) {
         final RelationMeaning? supporting = meaningsByCode[supportingCode];
@@ -225,15 +270,13 @@ class KinshipEngine {
       }
       return _undetermined(centerId, targetId, pendingClaims: pendingClaims);
     }
-    final List<RelationMeaning> ordered = meaningsByCode.values.toList()
-      ..sort(
-        (RelationMeaning first, RelationMeaning second) =>
-            first.code.index.compareTo(second.code.index),
-      );
+    final List<RelationMeaning> ranked = const RelationRanker().rank(
+      meaningsByCode.values,
+    );
     return KinshipResolution(
       centerId: centerId,
       targetId: targetId,
-      meanings: ordered,
+      meanings: ranked,
       isComplete: pathEvaluation.isComplete,
       pendingClaims: pendingClaims,
     );
