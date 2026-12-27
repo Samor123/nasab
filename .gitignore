@@ -51,4 +51,25 @@ private/
 backups/
 secrets/
 *.bak
+# Additional Flutter template rules (merged from generated template)
+*.class
+*.pyc
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+*.ipr
+*.iws
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+/android/app/debug
+/android/app/profile
+/android/app/release
+.widget_preview/
+
 # Keep pubspec.lock and scaffold .gitkeep files tracked
