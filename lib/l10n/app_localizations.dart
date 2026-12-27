@@ -1060,6 +1060,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dhu al-Hijjah'**
   String get monthHijri12;
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nasab'**
+  String get appTitle;
+
+  /// No description provided for @appTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your family across generations'**
+  String get appTagline;
+
+  /// No description provided for @navTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree'**
+  String get navTree;
+
+  /// No description provided for @navPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get navPeople;
+
+  /// No description provided for @navTrees.
+  ///
+  /// In en, this message translates to:
+  /// **'My trees'**
+  String get navTrees;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @treeShellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family tree'**
+  String get treeShellTitle;
+
+  /// No description provided for @treeShellBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your family tree will appear here after you create the first tree.'**
+  String get treeShellBody;
+
+  /// No description provided for @peopleShellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get peopleShellTitle;
+
+  /// No description provided for @peopleShellBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of family members and search will appear here.'**
+  String get peopleShellBody;
+
+  /// No description provided for @treesShellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family trees'**
+  String get treesShellTitle;
+
+  /// No description provided for @treesShellBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will create and switch between family trees here.'**
+  String get treesShellBody;
+
+  /// No description provided for @settingsAppearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearanceSection;
+
+  /// No description provided for @settingsLanguageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguageSection;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @settingsLanguageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Device language'**
+  String get settingsLanguageSystem;
+
+  /// No description provided for @settingsLanguageArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get settingsLanguageArabic;
+
+  /// No description provided for @settingsLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// No description provided for @settingsAppearanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply immediately.'**
+  String get settingsAppearanceNote;
 }
 
 class _AppLocalizationsDelegate

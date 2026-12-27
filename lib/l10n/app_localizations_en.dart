@@ -569,4 +569,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthHijri12 => 'Dhu al-Hijjah';
+
+  @override
+  String get appTitle => 'Nasab';
+
+  @override
+  String get appTagline => 'Your family across generations';
+
+  @override
+  String get navTree => 'Tree';
+
+  @override
+  String get navPeople => 'People';
+
+  @override
+  String get navTrees => 'My trees';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get treeShellTitle => 'Family tree';
+
+  @override
+  String get treeShellBody =>
+      'Your family tree will appear here after you create the first tree.';
+
+  @override
+  String get peopleShellTitle => 'Family members';
+
+  @override
+  String get peopleShellBody =>
+      'The list of family members and search will appear here.';
+
+  @override
+  String get treesShellTitle => 'Family trees';
+
+  @override
+  String get treesShellBody =>
+      'You will create and switch between family trees here.';
+
+  @override
+  String get settingsAppearanceSection => 'Appearance';
+
+  @override
+  String get settingsLanguageSection => 'Language';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsLanguageSystem => 'Device language';
+
+  @override
+  String get settingsLanguageArabic => 'Arabic';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsAppearanceNote => 'Changes apply immediately.';
 }

@@ -544,4 +544,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get monthHijri12 => 'ذو الحجة';
+
+  @override
+  String get appTitle => 'نَسَب';
+
+  @override
+  String get appTagline => 'عائلتك عبر الأجيال';
+
+  @override
+  String get navTree => 'الشجرة';
+
+  @override
+  String get navPeople => 'الأفراد';
+
+  @override
+  String get navTrees => 'أشجاري';
+
+  @override
+  String get navSettings => 'الإعدادات';
+
+  @override
+  String get treeShellTitle => 'شجرة العائلة';
+
+  @override
+  String get treeShellBody => 'ستظهر شجرة عائلتك هنا بعد إنشاء الشجرة الأولى.';
+
+  @override
+  String get peopleShellTitle => 'أفراد العائلة';
+
+  @override
+  String get peopleShellBody => 'ستجد هنا قائمة أفراد العائلة والبحث بينهم.';
+
+  @override
+  String get treesShellTitle => 'أشجار العائلة';
+
+  @override
+  String get treesShellBody =>
+      'ستتمكن هنا من إنشاء أشجار العائلة والتبديل بينها.';
+
+  @override
+  String get settingsAppearanceSection => 'المظهر';
+
+  @override
+  String get settingsLanguageSection => 'اللغة';
+
+  @override
+  String get settingsThemeSystem => 'حسب النظام';
+
+  @override
+  String get settingsThemeLight => 'فاتح';
+
+  @override
+  String get settingsThemeDark => 'داكن';
+
+  @override
+  String get settingsLanguageSystem => 'لغة الجهاز';
+
+  @override
+  String get settingsLanguageArabic => 'العربية';
+
+  @override
+  String get settingsLanguageEnglish => 'الإنجليزية';
+
+  @override
+  String get settingsAppearanceNote => 'تُطبَّق التغييرات فورًا.';
 }
