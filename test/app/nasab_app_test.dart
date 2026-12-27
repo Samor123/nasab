@@ -1,0 +1,465 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nasab/app/app_preferences.dart';
+import 'package:nasab/app/nasab_app.dart';
+import 'package:nasab/app/theme/app_colors.dart';
+import 'package:nasab/main.dart' as entrypoint;
+
+const List<String> _fontAssets = <String>[
+  'assets/fonts/Tajawal-Regular.ttf',
+  'assets/fonts/Tajawal-Medium.ttf',
+  'assets/fonts/Tajawal-Bold.ttf',
+];
+
+AppPreferencesController _controller({
+  AppLanguage language = AppLanguage.arabic,
+  ThemeMode themeMode = ThemeMode.light,
+}) {
+  final AppPreferencesController controller = AppPreferencesController(
+    initial: AppPreferences(language: language, themeMode: themeMode),
+  );
+  addTearDown(controller.dispose);
+  return controller;
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  required AppPreferencesController controller,
+}) async {
+  await tester.pumpWidget(NasabApp(preferences: controller));
+  await tester.pumpAndSettle();
+}
+
+Finder _navDestination(String name) =>
+    find.byKey(ValueKey<String>('nav-$name'));
+
+Finder _navLabel(String label) => find.descendant(
+  of: find.byKey(const ValueKey<String>('app-navigation')),
+  matching: find.text(label),
+);
+
+Future<void> _tapSetting(WidgetTester tester, String key) async {
+  final Finder finder = find.byKey(ValueKey<String>(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+TextDirection _pageDirection(WidgetTester tester, String pageName) =>
+    Directionality.of(
+      tester.element(find.byKey(ValueKey<String>('page-$pageName'))),
+    );
+
+void _expectNoOverflow(WidgetTester tester, String context) {
+  expect(tester.takeException(), isNull, reason: context);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    final FontLoader loader = FontLoader('Tajawal');
+    for (final String asset in _fontAssets) {
+      final ByteData data = await rootBundle.load(asset);
+      expect(data.lengthInBytes, greaterThan(50000), reason: asset);
+      loader.addFont(Future<ByteData>.value(data));
+    }
+    await loader.load();
+  });
+
+  testWidgets('boots on the tree section in Arabic with four destinations', (
+    WidgetTester tester,
+  ) async {
+    final AppPreferencesController controller = _controller();
+
+    await _pumpApp(tester, controller: controller);
+
+    expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('page-title-tree')),
+      findsOneWidget,
+    );
+    expect(find.text('شجرة العائلة'), findsOneWidget);
+    expect(_pageDirection(tester, 'tree'), TextDirection.rtl);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey<String>('app-bar-title')))
+          .data,
+      'نَسَب',
+    );
+
+    final NavigationBar navigation = tester.widget<NavigationBar>(
+      find.byKey(const ValueKey<String>('app-navigation')),
+    );
+    expect(navigation.selectedIndex, 0);
+    expect(navigation.destinations, hasLength(4));
+    for (final String label in <String>[
+      'الشجرة',
+      'الأفراد',
+      'أشجاري',
+      'الإعدادات',
+    ]) {
+      expect(_navLabel(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('الذكريات'), findsNothing);
+    expect(find.text('Memories'), findsNothing);
+    _expectNoOverflow(tester, 'Arabic tree shell');
+  });
+
+  testWidgets('follows an English device locale when language is system', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = <Locale>[
+      const Locale('en', 'US'),
+    ];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final AppPreferencesController controller = _controller(
+      language: AppLanguage.system,
+    );
+
+    await _pumpApp(tester, controller: controller);
+
+    expect(find.text('Family tree'), findsOneWidget);
+    expect(_pageDirection(tester, 'tree'), TextDirection.ltr);
+    expect(_navLabel('Tree'), findsOneWidget);
+    expect(_navLabel('People'), findsOneWidget);
+    expect(_navLabel('My trees'), findsOneWidget);
+    expect(_navLabel('Settings'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey<String>('app-bar-title')))
+          .data,
+      'Nasab',
+    );
+    _expectNoOverflow(tester, 'English system locale');
+  });
+
+  testWidgets('falls back to Arabic when the device locale is unsupported', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = <Locale>[
+      const Locale('fr', 'FR'),
+    ];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final AppPreferencesController controller = _controller(
+      language: AppLanguage.system,
+    );
+
+    await _pumpApp(tester, controller: controller);
+
+    expect(find.text('شجرة العائلة'), findsOneWidget);
+    expect(_pageDirection(tester, 'tree'), TextDirection.rtl);
+    expect(_navLabel('الشجرة'), findsOneWidget);
+    _expectNoOverflow(tester, 'unsupported locale fallback');
+  });
+
+  testWidgets('navigates across the four sections and back to the tree', (
+    WidgetTester tester,
+  ) async {
+    final AppPreferencesController controller = _controller();
+    await _pumpApp(tester, controller: controller);
+
+    await tester.tap(_navDestination('people'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('page-people')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('page-tree')), findsNothing);
+    expect(find.text('أفراد العائلة'), findsOneWidget);
+    expect(
+      tester
+          .widget<NavigationBar>(
+            find.byKey(const ValueKey<String>('app-navigation')),
+          )
+          .selectedIndex,
+      1,
+    );
+
+    await tester.tap(_navDestination('trees'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('page-trees')), findsOneWidget);
+    expect(find.text('أشجار العائلة'), findsOneWidget);
+
+    await tester.tap(_navDestination('settings'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('page-settings')), findsOneWidget);
+    expect(find.text('المظهر'), findsOneWidget);
+    expect(find.text('اللغة'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('theme-system')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('theme-light')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('theme-dark')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('language-system')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('language-arabic')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('language-english')),
+      findsOneWidget,
+    );
+
+    await tester.tap(_navDestination('tree'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+    expect(find.text('شجرة العائلة'), findsOneWidget);
+    expect(
+      tester
+          .widget<NavigationBar>(
+            find.byKey(const ValueKey<String>('app-navigation')),
+          )
+          .selectedIndex,
+      0,
+    );
+    _expectNoOverflow(tester, 'section navigation');
+  });
+
+  testWidgets('mirrors navigation order for RTL and LTR layouts', (
+    WidgetTester tester,
+  ) async {
+    final AppPreferencesController controller = _controller();
+    await _pumpApp(tester, controller: controller);
+
+    final double arabicTree = tester.getCenter(_navDestination('tree')).dx;
+    final double arabicSettings = tester
+        .getCenter(_navDestination('settings'))
+        .dx;
+    expect(arabicTree, greaterThan(arabicSettings));
+
+    await tester.tap(_navDestination('settings'));
+    await tester.pumpAndSettle();
+    await _tapSetting(tester, 'language-english');
+
+    expect(_pageDirection(tester, 'settings'), TextDirection.ltr);
+    final double englishTree = tester.getCenter(_navDestination('tree')).dx;
+    final double englishSettings = tester
+        .getCenter(_navDestination('settings'))
+        .dx;
+    expect(englishTree, lessThan(englishSettings));
+    _expectNoOverflow(tester, 'direction mirroring');
+  });
+
+  testWidgets(
+    'switches language from settings and updates all labels at once',
+    (WidgetTester tester) async {
+      tester.platformDispatcher.localesTestValue = <Locale>[
+        const Locale('en', 'US'),
+      ];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller);
+
+      expect(_pageDirection(tester, 'tree'), TextDirection.rtl);
+      await tester.tap(_navDestination('settings'));
+      await tester.pumpAndSettle();
+
+      await _tapSetting(tester, 'language-english');
+
+      expect(controller.language, AppLanguage.english);
+      expect(controller.locale, const Locale('en'));
+      expect(_pageDirection(tester, 'settings'), TextDirection.ltr);
+      expect(_navLabel('Tree'), findsOneWidget);
+      expect(_navLabel('Settings'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Language'), findsOneWidget);
+      expect(find.text('Device language'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('page-settings')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+        const Locale('en'),
+      );
+
+      await _tapSetting(tester, 'language-arabic');
+
+      expect(controller.language, AppLanguage.arabic);
+      expect(_pageDirection(tester, 'settings'), TextDirection.rtl);
+      expect(_navLabel('الشجرة'), findsOneWidget);
+      expect(find.text('المظهر'), findsOneWidget);
+      expect(find.text('اللغة'), findsOneWidget);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+        const Locale('ar'),
+      );
+
+      await _tapSetting(tester, 'language-system');
+
+      expect(controller.language, AppLanguage.system);
+      expect(controller.locale, isNull);
+      expect(_pageDirection(tester, 'settings'), TextDirection.ltr);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(_navLabel('Settings'), findsOneWidget);
+      _expectNoOverflow(tester, 'language switching');
+    },
+  );
+
+  testWidgets('switches theme mode and follows system brightness', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final AppPreferencesController controller = _controller(
+      themeMode: ThemeMode.system,
+    );
+    await _pumpApp(tester, controller: controller);
+
+    BuildContext page = tester.element(
+      find.byKey(const ValueKey<String>('page-tree')),
+    );
+    expect(Theme.of(page).brightness, Brightness.dark);
+    expect(Theme.of(page).colorScheme.surface, AppColors.night);
+    expect(Theme.of(page).scaffoldBackgroundColor, AppColors.night);
+
+    await tester.tap(_navDestination('settings'));
+    await tester.pumpAndSettle();
+    await _tapSetting(tester, 'theme-light');
+
+    page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
+    expect(controller.themeMode, ThemeMode.light);
+    expect(Theme.of(page).brightness, Brightness.light);
+    expect(Theme.of(page).colorScheme.surface, AppColors.paper);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.light,
+    );
+
+    await _tapSetting(tester, 'theme-dark');
+
+    page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
+    expect(controller.themeMode, ThemeMode.dark);
+    expect(Theme.of(page).brightness, Brightness.dark);
+    expect(Theme.of(page).colorScheme.surface, AppColors.night);
+
+    await _tapSetting(tester, 'theme-system');
+    expect(controller.themeMode, ThemeMode.system);
+    expect(
+      Theme.of(
+        tester.element(find.byKey(const ValueKey<String>('page-settings'))),
+      ).brightness,
+      Brightness.dark,
+    );
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
+    expect(Theme.of(page).brightness, Brightness.light);
+    expect(Theme.of(page).colorScheme.surface, AppColors.paper);
+    _expectNoOverflow(tester, 'theme switching');
+  });
+
+  testWidgets('applies the bundled Tajawal font in rendered text', (
+    WidgetTester tester,
+  ) async {
+    final AppPreferencesController controller = _controller();
+    await _pumpApp(tester, controller: controller);
+
+    final BuildContext page = tester.element(
+      find.byKey(const ValueKey<String>('page-tree')),
+    );
+    expect(Theme.of(page).textTheme.bodyLarge?.fontFamily, 'Tajawal');
+    expect(
+      DefaultTextStyle.of(
+        tester.element(find.byKey(const ValueKey<String>('app-bar-title'))),
+      ).style.fontFamily,
+      'Tajawal',
+    );
+    final Text title = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('page-title-tree')),
+    );
+    expect(title.style?.fontFamily, 'Tajawal');
+    final Text navLabel = tester.widget<Text>(_navLabel('الشجرة'));
+    expect(navLabel.style?.fontFamily, 'Tajawal');
+    for (final String asset in _fontAssets) {
+      expect(await rootBundle.load(asset), isNotNull, reason: asset);
+    }
+    _expectNoOverflow(tester, 'Tajawal rendering');
+  });
+
+  testWidgets(
+    'renders all sections in Arabic and English on a narrow screen at 200% text',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller);
+
+      for (final String destination in <String>[
+        'tree',
+        'people',
+        'trees',
+        'settings',
+      ]) {
+        final Size size = tester.getSize(_navDestination(destination));
+        expect(
+          size.width,
+          greaterThanOrEqualTo(48),
+          reason: '$destination touch width',
+        );
+        expect(
+          size.height,
+          greaterThanOrEqualTo(48),
+          reason: '$destination touch height',
+        );
+        await tester.tap(_navDestination(destination));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(ValueKey<String>('page-$destination')),
+          findsOneWidget,
+        );
+        _expectNoOverflow(tester, 'narrow Arabic $destination');
+      }
+
+      await _tapSetting(tester, 'language-english');
+      for (final String destination in <String>[
+        'tree',
+        'people',
+        'trees',
+        'settings',
+      ]) {
+        await tester.tap(_navDestination(destination));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(ValueKey<String>('page-$destination')),
+          findsOneWidget,
+        );
+        expect(_pageDirection(tester, destination), TextDirection.ltr);
+        _expectNoOverflow(tester, 'narrow English $destination');
+      }
+
+      await tester.tap(_navDestination('settings'));
+      await tester.pumpAndSettle();
+      await _tapSetting(tester, 'theme-dark');
+      expect(
+        Theme.of(
+          tester.element(find.byKey(const ValueKey<String>('page-settings'))),
+        ).brightness,
+        Brightness.dark,
+      );
+      _expectNoOverflow(tester, 'narrow dark settings');
+    },
+  );
+
+  testWidgets('application entrypoint starts the Nasab shell', (
+    WidgetTester tester,
+  ) async {
+    entrypoint.main();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NasabApp), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('app-navigation')),
+      findsOneWidget,
+    );
+    _expectNoOverflow(tester, 'entrypoint boot');
+  });
+}

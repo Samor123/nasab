@@ -1,0 +1,113 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nasab/l10n/app_localizations.dart';
+
+const List<String> _shellKeys = <String>[
+  'appTitle',
+  'appTagline',
+  'navTree',
+  'navPeople',
+  'navTrees',
+  'navSettings',
+  'treeShellTitle',
+  'treeShellBody',
+  'peopleShellTitle',
+  'peopleShellBody',
+  'treesShellTitle',
+  'treesShellBody',
+  'settingsAppearanceSection',
+  'settingsLanguageSection',
+  'settingsThemeSystem',
+  'settingsThemeLight',
+  'settingsThemeDark',
+  'settingsLanguageSystem',
+  'settingsLanguageArabic',
+  'settingsLanguageEnglish',
+  'settingsAppearanceNote',
+];
+
+Map<String, dynamic> _readArb(String path) {
+  final Object? decoded = jsonDecode(File(path).readAsStringSync());
+  expect(decoded, isA<Map<String, dynamic>>(), reason: path);
+  return decoded! as Map<String, dynamic>;
+}
+
+void main() {
+  test('Arabic and English ARB files keep the same non-empty keys', () {
+    final Map<String, dynamic> english = _readArb('lib/l10n/app_en.arb');
+    final Map<String, dynamic> arabic = _readArb('lib/l10n/app_ar.arb');
+
+    final Set<String> englishKeys = english.keys
+        .where((String key) => !key.startsWith('@'))
+        .toSet();
+    final Set<String> arabicKeys = arabic.keys
+        .where((String key) => !key.startsWith('@'))
+        .toSet();
+
+    expect(englishKeys, arabicKeys);
+    expect(englishKeys, containsAll(_shellKeys));
+    for (final String key in englishKeys) {
+      expect(english[key], isA<String>(), reason: 'en $key');
+      expect(arabic[key], isA<String>(), reason: 'ar $key');
+      expect((english[key] as String).trim(), isNotEmpty, reason: 'en $key');
+      expect((arabic[key] as String).trim(), isNotEmpty, reason: 'ar $key');
+    }
+    for (final String key in english.keys.where(
+      (String key) => key.startsWith('@') && key != '@@locale',
+    )) {
+      expect(englishKeys, contains(key.substring(1)), reason: key);
+    }
+    for (final String key in arabic.keys.where(
+      (String key) => key.startsWith('@') && key != '@@locale',
+    )) {
+      expect(arabicKeys, contains(key.substring(1)), reason: key);
+    }
+  });
+
+  test('generated localizations expose shell strings in both languages', () {
+    final AppLocalizations arabic = lookupAppLocalizations(const Locale('ar'));
+    final AppLocalizations english = lookupAppLocalizations(const Locale('en'));
+
+    expect(AppLocalizations.supportedLocales, const <Locale>[
+      Locale('ar'),
+      Locale('en'),
+    ]);
+    expect(arabic.appTitle, 'نَسَب');
+    expect(english.appTitle, 'Nasab');
+    expect(arabic.navTree, 'الشجرة');
+    expect(arabic.navPeople, 'الأفراد');
+    expect(arabic.navTrees, 'أشجاري');
+    expect(arabic.navSettings, 'الإعدادات');
+    expect(english.navTree, 'Tree');
+    expect(english.navPeople, 'People');
+    expect(english.navTrees, 'My trees');
+    expect(english.navSettings, 'Settings');
+    expect(arabic.settingsLanguageArabic, 'العربية');
+    expect(arabic.settingsLanguageEnglish, 'الإنجليزية');
+    expect(english.settingsLanguageArabic, 'Arabic');
+    expect(english.settingsLanguageEnglish, 'English');
+    expect(arabic.settingsThemeDark, 'داكن');
+    expect(english.settingsThemeDark, 'Dark');
+    expect(
+      <String>{
+        arabic.navTree,
+        arabic.navPeople,
+        arabic.navTrees,
+        arabic.navSettings,
+      }.length,
+      4,
+    );
+    expect(
+      <String>{
+        english.navTree,
+        english.navPeople,
+        english.navTrees,
+        english.navSettings,
+      }.length,
+      4,
+    );
+  });
+}
