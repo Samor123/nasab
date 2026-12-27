@@ -122,6 +122,9 @@ enum RelationCode {
   husbandsBrothersWife('husbands_brothers_wife'),
   coWife('co_wife'),
 
+  // Bounded search did not finish, so no conclusion about absence is valid.
+  searchIncomplete('search_incomplete'),
+
   // Explicit absence of a derivable relation.
   undetermined('undetermined');
 

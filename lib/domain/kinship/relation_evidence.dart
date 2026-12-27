@@ -1,3 +1,4 @@
+import '../family/claim.dart';
 import '../family/parent_link.dart';
 import '../family/person.dart';
 import '../family/union_period.dart';
@@ -323,6 +324,29 @@ final class CoWifeEvidence extends RelationEvidence {
   String toString() =>
       'CoWifeEvidence(${sharedSpouseId.value}, ${centerUnion.id.value}, '
       '${targetUnion.id.value})';
+}
+
+/// Evidence for a relation currently carried only by a user declaration.
+///
+/// The claim itself keeps the perspective owner, relative, relation type,
+/// source and verification status. No intermediate person or path is invented;
+/// when confirmed evidence later supports the claim the derived evidence is
+/// kept and the claim is retained in [RelationMeaning.claims] as a source.
+final class ClaimEvidence extends RelationEvidence {
+  const ClaimEvidence({required this.claim});
+
+  final RelationClaim claim;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClaimEvidence && other.claim == claim;
+
+  @override
+  int get hashCode => claim.hashCode;
+
+  @override
+  String toString() =>
+      'ClaimEvidence(${claim.id.value}, ${claim.relation.name})';
 }
 
 bool _listEquals<T>(List<T> first, List<T> second) {

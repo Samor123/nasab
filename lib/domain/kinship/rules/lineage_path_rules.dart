@@ -4,6 +4,7 @@ import '../../family/person.dart';
 import '../relation_code.dart';
 import '../relation_evidence.dart';
 import '../relation_meaning.dart';
+import '../search_limits.dart';
 
 /// Derives blood relations beyond direct lineage and siblings by walking
 /// confirmed biological ancestry paths across generations.
@@ -36,24 +37,60 @@ class LineagePathRules {
   ///
   /// When several canonical paths yield the same code, the first path in the
   /// deterministic path order supplies the evidence. The result never depends
-  /// on the input order of people, links or unions.
+  /// on the input order of people, links or unions. This convenience entry
+  /// point uses the default search limits and returns the meanings found.
   List<RelationMeaning> evaluateAll({
     required FamilyTree tree,
     required PersonId centerId,
     required PersonId targetId,
   }) {
+    return evaluateWithLimits(
+      tree: tree,
+      centerId: centerId,
+      targetId: targetId,
+      limits: const KinshipSearchLimits(),
+    ).meanings;
+  }
+
+  /// Evaluates lineage paths under explicit [limits].
+  ///
+  /// [LineagePathEvaluation.isComplete] is `false` whenever the generation,
+  /// node-expansion or candidate-path bound was hit before the search could
+  /// finish, so callers never treat an incomplete search as proof that no
+  /// relation exists. Search order is deterministic, so the meanings found
+  /// before a bound is hit are stable as well.
+  LineagePathEvaluation evaluateWithLimits({
+    required FamilyTree tree,
+    required PersonId centerId,
+    required PersonId targetId,
+    required KinshipSearchLimits limits,
+  }) {
     if (centerId == targetId) {
-      return const <RelationMeaning>[];
+      return LineagePathEvaluation(
+        meanings: const <RelationMeaning>[],
+        isComplete: true,
+      );
     }
 
     final _LineageIndex index = _LineageIndex(tree);
+    final _SearchBudget budget = _SearchBudget(limits);
+    final Set<PersonId> targetAncestors = _strictAncestors(
+      targetId,
+      index,
+      budget,
+    );
     final List<List<LineageStep>> paths = _canonicalPaths(
       index,
       centerId,
       targetId,
+      targetAncestors,
+      budget,
     );
     if (paths.isEmpty) {
-      return const <RelationMeaning>[];
+      return LineagePathEvaluation(
+        meanings: const <RelationMeaning>[],
+        isComplete: budget.isComplete,
+      );
     }
 
     paths.sort(_comparePathSteps);
@@ -70,14 +107,69 @@ class LineagePathRules {
       );
     }
     if (meaningsByCode.isEmpty) {
-      return const <RelationMeaning>[];
+      return LineagePathEvaluation(
+        meanings: const <RelationMeaning>[],
+        isComplete: budget.isComplete,
+      );
     }
     final List<RelationMeaning> ordered = meaningsByCode.values.toList()
       ..sort(
         (RelationMeaning first, RelationMeaning second) =>
             first.code.index.compareTo(second.code.index),
       );
-    return List<RelationMeaning>.unmodifiable(ordered);
+    return LineagePathEvaluation(
+      meanings: List<RelationMeaning>.unmodifiable(ordered),
+      isComplete: budget.isComplete,
+    );
+  }
+}
+
+/// Result of one bounded lineage path search.
+class LineagePathEvaluation {
+  LineagePathEvaluation({
+    required Iterable<RelationMeaning> meanings,
+    required this.isComplete,
+  }) : meanings = List<RelationMeaning>.unmodifiable(meanings);
+
+  final List<RelationMeaning> meanings;
+
+  /// Whether the complete search finished within the configured limits.
+  final bool isComplete;
+}
+
+class _SearchBudget {
+  _SearchBudget(this.limits);
+
+  final KinshipSearchLimits limits;
+  int visitedNodes = 0;
+  bool isComplete = true;
+
+  bool spendNode() {
+    if (!isComplete) {
+      return false;
+    }
+    if (visitedNodes >= limits.maxVisitedNodes) {
+      isComplete = false;
+      return false;
+    }
+    visitedNodes++;
+    return true;
+  }
+
+  bool addPath(List<List<LineageStep>> paths, List<LineageStep> path) {
+    if (!isComplete) {
+      return false;
+    }
+    if (paths.length >= limits.maxCandidatePaths) {
+      isComplete = false;
+      return false;
+    }
+    paths.add(path);
+    return true;
+  }
+
+  void markIncomplete() {
+    isComplete = false;
   }
 }
 
@@ -114,18 +206,31 @@ class _LineageIndex {
 }
 
 /// Every node reachable upward from [start] through confirmed biological
-/// parent links. Used to prune descents that can never reach the target.
-Set<PersonId> _strictAncestors(PersonId start, _LineageIndex index) {
+/// parent links within the generation bound of [budget]. Used to prune
+/// descents that can never reach the target. Deeper ancestors cannot take part
+/// in a path within the same generation bound, so truncating this index is not
+/// by itself an incomplete search; exhausting the node budget is.
+Set<PersonId> _strictAncestors(
+  PersonId start,
+  _LineageIndex index,
+  _SearchBudget budget,
+) {
   final Set<PersonId> ancestors = <PersonId>{};
   final Set<PersonId> seen = <PersonId>{start};
-  final List<PersonId> stack = <PersonId>[start];
+  final List<(PersonId, int)> stack = <(PersonId, int)>[(start, 0)];
   while (stack.isNotEmpty) {
-    final PersonId current = stack.removeLast();
-    for (final ParentLink link in index.parentsOf(current)) {
+    final (PersonId current, int depth) = stack.removeLast();
+    if (!budget.spendNode()) {
+      break;
+    }
+    if (depth >= budget.limits.maxGenerations) {
+      continue;
+    }
+    for (final ParentLink link in index.parentsOf(current).reversed) {
       final PersonId parent = link.parentId;
       ancestors.add(parent);
       if (seen.add(parent)) {
-        stack.add(parent);
+        stack.add((parent, depth + 1));
       }
     }
   }
@@ -133,14 +238,15 @@ Set<PersonId> _strictAncestors(PersonId start, _LineageIndex index) {
 }
 
 /// Enumerates every simple canonical lineage path from [centerId] to
-/// [targetId]: an optionally empty ascent followed by an optionally empty
-/// descent, never revisiting a person.
+/// [targetId] within [budget]: an optionally empty ascent followed by an
+/// optionally empty descent, never revisiting a person.
 List<List<LineageStep>> _canonicalPaths(
   _LineageIndex index,
   PersonId centerId,
   PersonId targetId,
+  Set<PersonId> targetAncestors,
+  _SearchBudget budget,
 ) {
-  final Set<PersonId> targetAncestors = _strictAncestors(targetId, index);
   final List<List<LineageStep>> paths = <List<LineageStep>>[];
 
   void descend(
@@ -148,20 +254,47 @@ List<List<LineageStep>> _canonicalPaths(
     List<LineageStep> prefix,
     Set<PersonId> visited,
   ) {
+    if (!budget.isComplete) {
+      return;
+    }
+    final int depth = prefix.length;
+    if (depth >= budget.limits.maxGenerations) {
+      for (final ParentLink link in index.childrenOf(current)) {
+        final PersonId child = link.childId;
+        if (visited.contains(child)) {
+          continue;
+        }
+        if (child == targetId || targetAncestors.contains(child)) {
+          budget.markIncomplete();
+          break;
+        }
+      }
+      return;
+    }
     for (final ParentLink link in index.childrenOf(current)) {
+      if (!budget.isComplete) {
+        return;
+      }
       final PersonId child = link.childId;
       if (visited.contains(child)) {
         continue;
+      }
+      if (!budget.spendNode()) {
+        return;
       }
       final List<LineageStep> next = <LineageStep>[
         ...prefix,
         LineageStep(link: link, direction: LineageStepDirection.toChild),
       ];
       if (child == targetId) {
-        paths.add(next);
+        budget.addPath(paths, next);
         continue;
       }
       if (!targetAncestors.contains(child)) {
+        continue;
+      }
+      if (depth + 1 >= budget.limits.maxGenerations) {
+        budget.markIncomplete();
         continue;
       }
       visited.add(child);
@@ -175,14 +308,28 @@ List<List<LineageStep>> _canonicalPaths(
     List<LineageStep> prefix,
     Set<PersonId> visited,
   ) {
+    if (!budget.isComplete || !budget.spendNode()) {
+      return;
+    }
     if (current == targetId) {
-      // Pure ancestor path from the center to the target.
-      paths.add(prefix);
-    } else if (targetAncestors.contains(current) &&
-        !visited.contains(targetId)) {
+      budget.addPath(paths, prefix);
+      return;
+    }
+    if (targetAncestors.contains(current) && !visited.contains(targetId)) {
       descend(current, prefix, visited);
     }
-    for (final ParentLink link in index.parentsOf(current)) {
+    final int depth = prefix.length;
+    final List<ParentLink> parents = index.parentsOf(current);
+    if (depth >= budget.limits.maxGenerations) {
+      if (parents.any((ParentLink link) => !visited.contains(link.parentId))) {
+        budget.markIncomplete();
+      }
+      return;
+    }
+    for (final ParentLink link in parents) {
+      if (!budget.isComplete) {
+        return;
+      }
       final PersonId parent = link.parentId;
       if (!visited.add(parent)) {
         continue;
