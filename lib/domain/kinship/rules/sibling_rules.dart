@@ -130,13 +130,13 @@ class SiblingRules {
     return switch ((kind, targetSex)) {
       (SiblingKind.full, PersonSex.male) => RelationCode.fullBrother,
       (SiblingKind.full, PersonSex.female) => RelationCode.fullSister,
-      (SiblingKind.full, null) => RelationCode.siblingUnspecified,
+      (SiblingKind.full, null) => RelationCode.fullSiblingUnspecified,
       (SiblingKind.paternal, PersonSex.male) => RelationCode.paternalBrother,
       (SiblingKind.paternal, PersonSex.female) => RelationCode.paternalSister,
-      (SiblingKind.paternal, null) => RelationCode.siblingUnspecified,
+      (SiblingKind.paternal, null) => RelationCode.paternalSiblingUnspecified,
       (SiblingKind.maternal, PersonSex.male) => RelationCode.maternalBrother,
       (SiblingKind.maternal, PersonSex.female) => RelationCode.maternalSister,
-      (SiblingKind.maternal, null) => RelationCode.siblingUnspecified,
+      (SiblingKind.maternal, null) => RelationCode.maternalSiblingUnspecified,
       (SiblingKind.unspecified, PersonSex.male) =>
         RelationCode.brotherUnspecified,
       (SiblingKind.unspecified, PersonSex.female) =>

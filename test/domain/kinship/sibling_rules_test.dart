@@ -108,10 +108,17 @@ void main() {
     test('full siblings require both confirmed shared parents', () {
       expect(_code(engine, 'fullM', 'fullF'), RelationCode.fullSister);
       expect(_code(engine, 'fullF', 'fullM'), RelationCode.fullBrother);
-      expect(_code(engine, 'fullM', 'fullU'), RelationCode.siblingUnspecified);
-      expect(_code(engine, 'fullF', 'fullU'), RelationCode.siblingUnspecified);
+      expect(
+        _code(engine, 'fullM', 'fullU'),
+        RelationCode.fullSiblingUnspecified,
+      );
+      expect(
+        _code(engine, 'fullF', 'fullU'),
+        RelationCode.fullSiblingUnspecified,
+      );
       expect(_code(engine, 'fullU', 'fullM'), RelationCode.fullBrother);
       expect(_code(engine, 'fullU', 'fullF'), RelationCode.fullSister);
+      expect(_siblingEvidence(engine, 'fullM', 'fullU').kind, SiblingKind.full);
 
       final SiblingEvidence evidence = _siblingEvidence(
         engine,
@@ -140,7 +147,11 @@ void main() {
         expect(_code(engine, 'fullM', 'patF'), RelationCode.paternalSister);
         expect(
           _resolve(engine, 'fullM', 'patU').primaryCode,
-          RelationCode.siblingUnspecified,
+          RelationCode.paternalSiblingUnspecified,
+        );
+        expect(
+          _siblingEvidence(engine, 'fullM', 'patU').kind,
+          SiblingKind.paternal,
         );
         expect(_code(engine, 'patF', 'fullF'), RelationCode.paternalSister);
         expect(_code(engine, 'patM', 'fullM'), RelationCode.paternalBrother);
@@ -173,7 +184,11 @@ void main() {
         expect(_code(engine, 'fullM', 'matF'), RelationCode.maternalSister);
         expect(
           _resolve(engine, 'fullM', 'matU').primaryCode,
-          RelationCode.siblingUnspecified,
+          RelationCode.maternalSiblingUnspecified,
+        );
+        expect(
+          _siblingEvidence(engine, 'fullM', 'matU').kind,
+          SiblingKind.maternal,
         );
         expect(_code(engine, 'matF', 'fullF'), RelationCode.maternalSister);
         expect(_code(engine, 'matU', 'fullF'), RelationCode.maternalSister);

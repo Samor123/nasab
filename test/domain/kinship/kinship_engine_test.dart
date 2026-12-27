@@ -298,7 +298,11 @@ void main() {
       ]);
 
       final KinshipResolution samerToNoor = _resolve(engine, 'p2', 'p1');
-      expect(samerToNoor.primaryCode, RelationCode.siblingUnspecified);
+      expect(samerToNoor.primaryCode, RelationCode.fullSiblingUnspecified);
+      expect(
+        samerToNoor.primaryCode,
+        isNot(anyOf(RelationCode.fullBrother, RelationCode.fullSister)),
+      );
       expect(
         (samerToNoor.primary.evidence! as SiblingEvidence).kind,
         SiblingKind.full,
