@@ -1186,6 +1186,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes apply immediately.'**
   String get settingsAppearanceNote;
+
+  /// No description provided for @treeDemoNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo view with synthetic data'**
+  String get treeDemoNotice;
+
+  /// No description provided for @treeSamePersonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Same person'**
+  String get treeSamePersonBadge;
 }
 
 class _AppLocalizationsDelegate

@@ -635,4 +635,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppearanceNote => 'Changes apply immediately.';
+
+  @override
+  String get treeDemoNotice => 'Demo view with synthetic data';
+
+  @override
+  String get treeSamePersonBadge => 'Same person';
 }

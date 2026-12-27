@@ -360,5 +360,7 @@
   "settingsLanguageSystem": "Device language",
   "settingsLanguageArabic": "Arabic",
   "settingsLanguageEnglish": "English",
-  "settingsAppearanceNote": "Changes apply immediately."
+  "settingsAppearanceNote": "Changes apply immediately.",
+  "treeDemoNotice": "Demo view with synthetic data",
+  "treeSamePersonBadge": "Same person"
 }

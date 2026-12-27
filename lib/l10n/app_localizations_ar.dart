@@ -608,4 +608,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsAppearanceNote => 'تُطبَّق التغييرات فورًا.';
+
+  @override
+  String get treeDemoNotice => 'عرض تجريبي ببيانات اصطناعية';
+
+  @override
+  String get treeSamePersonBadge => 'نفس الشخص';
 }

@@ -181,5 +181,7 @@
   "settingsLanguageSystem": "لغة الجهاز",
   "settingsLanguageArabic": "العربية",
   "settingsLanguageEnglish": "الإنجليزية",
-  "settingsAppearanceNote": "تُطبَّق التغييرات فورًا."
+  "settingsAppearanceNote": "تُطبَّق التغييرات فورًا.",
+  "treeDemoNotice": "عرض تجريبي ببيانات اصطناعية",
+  "treeSamePersonBadge": "نفس الشخص"
 }
