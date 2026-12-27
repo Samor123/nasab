@@ -652,4 +652,145 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treePerspectivePending => 'Updating labels…';
+
+  @override
+  String get relationExplanationButton => 'How are we related?';
+
+  @override
+  String get relationExplanationTitle => 'How are we related?';
+
+  @override
+  String get relationExplanationClose => 'Close explanation';
+
+  @override
+  String relationExplanationSubtitle(String target, String center) {
+    return '$target from $center\'s perspective';
+  }
+
+  @override
+  String relationExplanationSentence(
+    String steps,
+    String name,
+    String relation,
+  ) {
+    return '$steps. So $name is $relation.';
+  }
+
+  @override
+  String get relationExplanationListSeparator => ',';
+
+  @override
+  String get explainFatherHis => 'his father';
+
+  @override
+  String get explainFatherHer => 'her father';
+
+  @override
+  String explainFatherOf(String of) {
+    return 'father of $of';
+  }
+
+  @override
+  String get explainMotherHis => 'his mother';
+
+  @override
+  String get explainMotherHer => 'her mother';
+
+  @override
+  String explainMotherOf(String of) {
+    return 'mother of $of';
+  }
+
+  @override
+  String get explainSonHis => 'his son';
+
+  @override
+  String get explainSonHer => 'her son';
+
+  @override
+  String explainSonOf(String of) {
+    return 'son of $of';
+  }
+
+  @override
+  String get explainDaughterHis => 'his daughter';
+
+  @override
+  String get explainDaughterHer => 'her daughter';
+
+  @override
+  String explainDaughterOf(String of) {
+    return 'daughter of $of';
+  }
+
+  @override
+  String get explainChildHis => 'his son or daughter';
+
+  @override
+  String get explainChildHer => 'her son or daughter';
+
+  @override
+  String explainChildOf(String of) {
+    return 'son or daughter of $of';
+  }
+
+  @override
+  String get explainBrotherHis => 'his brother';
+
+  @override
+  String get explainBrotherHer => 'her brother';
+
+  @override
+  String explainBrotherOf(String of) {
+    return 'brother of $of';
+  }
+
+  @override
+  String get explainSisterHis => 'his sister';
+
+  @override
+  String get explainSisterHer => 'her sister';
+
+  @override
+  String explainSisterOf(String of) {
+    return 'sister of $of';
+  }
+
+  @override
+  String get explainSiblingHis => 'his brother or sister';
+
+  @override
+  String get explainSiblingHer => 'her brother or sister';
+
+  @override
+  String explainSiblingOf(String of) {
+    return 'brother or sister of $of';
+  }
+
+  @override
+  String get explainHusbandHer => 'her husband';
+
+  @override
+  String explainHusbandOf(String of) {
+    return 'husband of $of';
+  }
+
+  @override
+  String get explainWifeHis => 'his wife';
+
+  @override
+  String explainWifeOf(String of) {
+    return 'wife of $of';
+  }
+
+  @override
+  String get explainSpouseHis => 'his spouse';
+
+  @override
+  String get explainSpouseHer => 'her spouse';
+
+  @override
+  String explainSpouseOf(String of) {
+    return 'spouse of $of';
+  }
 }

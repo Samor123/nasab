@@ -1216,6 +1216,232 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updating labels…'**
   String get treePerspectivePending;
+
+  /// No description provided for @relationExplanationButton.
+  ///
+  /// In en, this message translates to:
+  /// **'How are we related?'**
+  String get relationExplanationButton;
+
+  /// No description provided for @relationExplanationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How are we related?'**
+  String get relationExplanationTitle;
+
+  /// No description provided for @relationExplanationClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close explanation'**
+  String get relationExplanationClose;
+
+  /// No description provided for @relationExplanationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{target} from {center}\'s perspective'**
+  String relationExplanationSubtitle(String target, String center);
+
+  /// No description provided for @relationExplanationSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{steps}. So {name} is {relation}.'**
+  String relationExplanationSentence(
+    String steps,
+    String name,
+    String relation,
+  );
+
+  /// No description provided for @relationExplanationListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **','**
+  String get relationExplanationListSeparator;
+
+  /// No description provided for @explainFatherHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his father'**
+  String get explainFatherHis;
+
+  /// No description provided for @explainFatherHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her father'**
+  String get explainFatherHer;
+
+  /// No description provided for @explainFatherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'father of {of}'**
+  String explainFatherOf(String of);
+
+  /// No description provided for @explainMotherHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his mother'**
+  String get explainMotherHis;
+
+  /// No description provided for @explainMotherHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her mother'**
+  String get explainMotherHer;
+
+  /// No description provided for @explainMotherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'mother of {of}'**
+  String explainMotherOf(String of);
+
+  /// No description provided for @explainSonHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his son'**
+  String get explainSonHis;
+
+  /// No description provided for @explainSonHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her son'**
+  String get explainSonHer;
+
+  /// No description provided for @explainSonOf.
+  ///
+  /// In en, this message translates to:
+  /// **'son of {of}'**
+  String explainSonOf(String of);
+
+  /// No description provided for @explainDaughterHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his daughter'**
+  String get explainDaughterHis;
+
+  /// No description provided for @explainDaughterHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her daughter'**
+  String get explainDaughterHer;
+
+  /// No description provided for @explainDaughterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'daughter of {of}'**
+  String explainDaughterOf(String of);
+
+  /// No description provided for @explainChildHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his son or daughter'**
+  String get explainChildHis;
+
+  /// No description provided for @explainChildHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her son or daughter'**
+  String get explainChildHer;
+
+  /// No description provided for @explainChildOf.
+  ///
+  /// In en, this message translates to:
+  /// **'son or daughter of {of}'**
+  String explainChildOf(String of);
+
+  /// No description provided for @explainBrotherHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his brother'**
+  String get explainBrotherHis;
+
+  /// No description provided for @explainBrotherHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her brother'**
+  String get explainBrotherHer;
+
+  /// No description provided for @explainBrotherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'brother of {of}'**
+  String explainBrotherOf(String of);
+
+  /// No description provided for @explainSisterHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his sister'**
+  String get explainSisterHis;
+
+  /// No description provided for @explainSisterHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her sister'**
+  String get explainSisterHer;
+
+  /// No description provided for @explainSisterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'sister of {of}'**
+  String explainSisterOf(String of);
+
+  /// No description provided for @explainSiblingHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his brother or sister'**
+  String get explainSiblingHis;
+
+  /// No description provided for @explainSiblingHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her brother or sister'**
+  String get explainSiblingHer;
+
+  /// No description provided for @explainSiblingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'brother or sister of {of}'**
+  String explainSiblingOf(String of);
+
+  /// No description provided for @explainHusbandHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her husband'**
+  String get explainHusbandHer;
+
+  /// No description provided for @explainHusbandOf.
+  ///
+  /// In en, this message translates to:
+  /// **'husband of {of}'**
+  String explainHusbandOf(String of);
+
+  /// No description provided for @explainWifeHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his wife'**
+  String get explainWifeHis;
+
+  /// No description provided for @explainWifeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'wife of {of}'**
+  String explainWifeOf(String of);
+
+  /// No description provided for @explainSpouseHis.
+  ///
+  /// In en, this message translates to:
+  /// **'his spouse'**
+  String get explainSpouseHis;
+
+  /// No description provided for @explainSpouseHer.
+  ///
+  /// In en, this message translates to:
+  /// **'her spouse'**
+  String get explainSpouseHer;
+
+  /// No description provided for @explainSpouseOf.
+  ///
+  /// In en, this message translates to:
+  /// **'spouse of {of}'**
+  String explainSpouseOf(String of);
 }
 
 class _AppLocalizationsDelegate

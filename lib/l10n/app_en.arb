@@ -372,5 +372,142 @@
     }
   },
   "treeCenterBadge": "Current center",
-  "treePerspectivePending": "Updating labels…"
+  "treePerspectivePending": "Updating labels…",
+  "relationExplanationButton": "How are we related?",
+  "relationExplanationTitle": "How are we related?",
+  "relationExplanationClose": "Close explanation",
+  "relationExplanationSubtitle": "{target} from {center}'s perspective",
+  "@relationExplanationSubtitle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "center": {
+        "type": "String"
+      }
+    }
+  },
+  "relationExplanationSentence": "{steps}. So {name} is {relation}.",
+  "@relationExplanationSentence": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "relation": {
+        "type": "String"
+      }
+    }
+  },
+  "relationExplanationListSeparator": ",",
+  "explainFatherHis": "his father",
+  "explainFatherHer": "her father",
+  "explainFatherOf": "father of {of}",
+  "@explainFatherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainMotherHis": "his mother",
+  "explainMotherHer": "her mother",
+  "explainMotherOf": "mother of {of}",
+  "@explainMotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainSonHis": "his son",
+  "explainSonHer": "her son",
+  "explainSonOf": "son of {of}",
+  "@explainSonOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainDaughterHis": "his daughter",
+  "explainDaughterHer": "her daughter",
+  "explainDaughterOf": "daughter of {of}",
+  "@explainDaughterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainChildHis": "his son or daughter",
+  "explainChildHer": "her son or daughter",
+  "explainChildOf": "son or daughter of {of}",
+  "@explainChildOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainBrotherHis": "his brother",
+  "explainBrotherHer": "her brother",
+  "explainBrotherOf": "brother of {of}",
+  "@explainBrotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainSisterHis": "his sister",
+  "explainSisterHer": "her sister",
+  "explainSisterOf": "sister of {of}",
+  "@explainSisterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainSiblingHis": "his brother or sister",
+  "explainSiblingHer": "her brother or sister",
+  "explainSiblingOf": "brother or sister of {of}",
+  "@explainSiblingOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainHusbandHer": "her husband",
+  "explainHusbandOf": "husband of {of}",
+  "@explainHusbandOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainWifeHis": "his wife",
+  "explainWifeOf": "wife of {of}",
+  "@explainWifeOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "explainSpouseHis": "his spouse",
+  "explainSpouseHer": "her spouse",
+  "explainSpouseOf": "spouse of {of}",
+  "@explainSpouseOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  }
 }
