@@ -6,6 +6,7 @@ import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
 import '../../../shared/formatters/kinship_label.dart';
+import '../navigation/branch_visibility.dart';
 import '../rendering/edge_painter.dart';
 
 /// Paints one vertical tree layout with edge routes and positioned cards.
@@ -19,7 +20,11 @@ import '../rendering/edge_painter.dart';
 /// button invokes [onExplainTap] with the card's person without selecting it
 /// as center. When [highlightedPersonIds] and [highlightedEdgeIds] are
 /// supplied, the explained path cards and routes are emphasized without
-/// changing any text or position.
+/// changing any text or position. When [visibility] is supplied, hidden
+/// descendant occurrences and their touching routes are omitted without
+/// moving any remaining card; cards with children receive a separate branch
+/// collapse/expand control and a collapsed-branch indicator that never changes
+/// the center on its own.
 class TreePanel extends StatelessWidget {
   const TreePanel({
     super.key,
@@ -34,6 +39,13 @@ class TreePanel extends StatelessWidget {
     this.highlightedEdgeIds = const <LayoutEdgeId>{},
     this.onExplainTap,
     this.explainLabel = '',
+    this.visibility,
+    this.collapsedPersonIds = const <PersonId>{},
+    this.onToggleBranch,
+    this.collapseBranchLabel = '',
+    this.expandBranchLabel = '',
+    this.collapsedBranchLabel = '',
+    this.detailOpacity = 1.0,
   });
 
   final FamilyTree tree;
@@ -58,11 +70,36 @@ class TreePanel extends StatelessWidget {
   /// Localized accessible label and tooltip for the explanation button.
   final String explainLabel;
 
+  /// Resolved branch visibility; `null` shows the full layout without controls.
+  final BranchVisibility? visibility;
+
+  /// Collapsed branch roots, used to show the collapsed indicator.
+  final Set<PersonId> collapsedPersonIds;
+
+  /// Called with the tapped card occurrence to toggle its person's branch.
+  final ValueChanged<NodePosition>? onToggleBranch;
+
+  /// Localized labels for the collapse and expand controls and indicator.
+  final String collapseBranchLabel;
+  final String expandBranchLabel;
+  final String collapsedBranchLabel;
+
+  /// Opacity of secondary card details (relation text and identity badge).
+  ///
+  /// The tree screen lowers it when zoomed out so names stay readable while
+  /// details fade; at normal or zoomed-in levels it stays at full opacity.
+  final double detailOpacity;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
     final bool canExplain = onExplainTap != null && labels != null;
+    final BranchVisibility? branch = visibility;
+    final List<LayoutEdgeRoute> visibleEdges =
+        branch == null || branch.hiddenOccurrenceIds.isEmpty
+        ? layout.edges
+        : layout.edges.where(branch.isEdgeVisible).toList(growable: false);
     return SizedBox(
       width: layout.canvasWidth,
       height: layout.canvasHeight,
@@ -73,7 +110,7 @@ class TreePanel extends StatelessWidget {
             child: CustomPaint(
               key: const ValueKey<String>('tree-edges'),
               painter: TreeEdgePainter(
-                edges: layout.edges,
+                edges: visibleEdges,
                 parentColor: colors.primary,
                 unionColor: colors.secondary,
                 nonLineageColor: colors.outline,
@@ -83,29 +120,41 @@ class TreePanel extends StatelessWidget {
             ),
           ),
           for (final NodePosition node in layout.nodes)
-            Positioned(
-              left: node.bounds.left,
-              top: node.bounds.top,
-              width: node.bounds.width,
-              height: node.bounds.height,
-              child: TreePersonCard(
-                key: ValueKey<String>('tree-card-${node.occurrenceId.value}'),
-                person: tree.personById(node.personId)!,
-                node: node,
-                isRepeatedPerson: layout.isRepeated(node.personId),
-                samePersonLabel: samePersonLabel,
-                isCenter: node.personId == centerId,
-                isHighlighted: highlightedPersonIds.contains(node.personId),
-                relationText: node.personId == centerId
-                    ? centerBadgeLabel
-                    : _formatLabel(labels?[node.personId]),
-                onTap: () => onNodeTap(node),
-                explainLabel: explainLabel,
-                onExplain: canExplain && node.personId != centerId
-                    ? () => onExplainTap!(node.personId)
-                    : null,
+            if (branch == null || branch.isOccurrenceVisible(node.occurrenceId))
+              Positioned(
+                left: node.bounds.left,
+                top: node.bounds.top,
+                width: node.bounds.width,
+                height: node.bounds.height,
+                child: TreePersonCard(
+                  key: ValueKey<String>('tree-card-${node.occurrenceId.value}'),
+                  person: tree.personById(node.personId)!,
+                  node: node,
+                  isRepeatedPerson: layout.isRepeated(node.personId),
+                  samePersonLabel: samePersonLabel,
+                  isCenter: node.personId == centerId,
+                  isHighlighted: highlightedPersonIds.contains(node.personId),
+                  relationText: node.personId == centerId
+                      ? centerBadgeLabel
+                      : _formatLabel(labels?[node.personId]),
+                  onTap: () => onNodeTap(node),
+                  explainLabel: explainLabel,
+                  onExplain: canExplain && node.personId != centerId
+                      ? () => onExplainTap!(node.personId)
+                      : null,
+                  onToggleBranch:
+                      onToggleBranch != null &&
+                          branch != null &&
+                          branch.hasChildren(node.personId)
+                      ? () => onToggleBranch!(node)
+                      : null,
+                  isBranchCollapsed: collapsedPersonIds.contains(node.personId),
+                  collapseBranchLabel: collapseBranchLabel,
+                  expandBranchLabel: expandBranchLabel,
+                  collapsedBranchLabel: collapsedBranchLabel,
+                  detailOpacity: detailOpacity,
+                ),
               ),
-            ),
         ],
       ),
     );
@@ -146,6 +195,12 @@ class TreePersonCard extends StatelessWidget {
     this.isHighlighted = false,
     this.onExplain,
     this.explainLabel = '',
+    this.onToggleBranch,
+    this.isBranchCollapsed = false,
+    this.collapseBranchLabel = '',
+    this.expandBranchLabel = '',
+    this.collapsedBranchLabel = '',
+    this.detailOpacity = 1.0,
   });
 
   final Person person;
@@ -159,6 +214,14 @@ class TreePersonCard extends StatelessWidget {
   final VoidCallback? onExplain;
   final String explainLabel;
 
+  /// Toggles this person's branch; shown only on cards with children.
+  final VoidCallback? onToggleBranch;
+  final bool isBranchCollapsed;
+  final String collapseBranchLabel;
+  final String expandBranchLabel;
+  final String collapsedBranchLabel;
+  final double detailOpacity;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -167,6 +230,7 @@ class TreePersonCard extends StatelessWidget {
       person.displayName,
       ?relationText,
       if (isRepeatedPerson) samePersonLabel,
+      if (isBranchCollapsed) collapsedBranchLabel,
     ].join(' — ');
     final bool lit = isHighlighted && !isCenter;
     final Color borderColor = isCenter
@@ -205,7 +269,7 @@ class TreePersonCard extends StatelessWidget {
                   onTap: onTap,
                   child: Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(
-                      6,
+                      onToggleBranch == null ? 6 : 28,
                       4,
                       onExplain == null ? 6 : 28,
                       4,
@@ -237,60 +301,75 @@ class TreePersonCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(
-                          height: 16,
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                relationText ?? '',
-                                key: ValueKey<String>(
-                                  'tree-card-relation-${node.occurrenceId.value}',
-                                ),
-                                maxLines: 1,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: isCenter || lit
-                                      ? contentColor
-                                      : colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
+                        Opacity(
+                          key: ValueKey<String>(
+                            'tree-card-detail-${node.occurrenceId.value}',
                           ),
-                        ),
-                        if (isRepeatedPerson)
-                          SizedBox(
-                            height: 13,
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: DecoratedBox(
-                                  key: ValueKey<String>(
-                                    'same-person-${person.id.value}',
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.secondaryContainer,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
+                          opacity: detailOpacity.clamp(0.0, 1.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              SizedBox(
+                                height: 16,
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
                                     child: Text(
-                                      samePersonLabel,
+                                      relationText ?? '',
+                                      key: ValueKey<String>(
+                                        'tree-card-relation-${node.occurrenceId.value}',
+                                      ),
                                       maxLines: 1,
-                                      style: theme.textTheme.labelSmall
+                                      style: theme.textTheme.labelMedium
                                           ?.copyWith(
-                                            color: colors.onSecondaryContainer,
                                             fontWeight: FontWeight.w600,
+                                            color: isCenter || lit
+                                                ? contentColor
+                                                : colors.onSurfaceVariant,
                                           ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
+                              if (isRepeatedPerson)
+                                SizedBox(
+                                  height: 13,
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: DecoratedBox(
+                                        key: ValueKey<String>(
+                                          'same-person-${person.id.value}',
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.secondaryContainer,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          child: Text(
+                                            samePersonLabel,
+                                            maxLines: 1,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  color: colors
+                                                      .onSecondaryContainer,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
                       ],
                     ),
                   ),
@@ -321,6 +400,71 @@ class TreePersonCard extends StatelessWidget {
                         Icons.help_outline_rounded,
                         size: 17,
                         color: isCenter
+                            ? contentColor
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (isBranchCollapsed)
+            PositionedDirectional(
+              bottom: 1,
+              end: 1,
+              child: Semantics(
+                label: collapsedBranchLabel,
+                child: DecoratedBox(
+                  key: ValueKey<String>(
+                    'tree-collapsed-indicator-${node.occurrenceId.value}',
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.secondary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.account_tree_rounded,
+                      size: 11,
+                      color: colors.onSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (onToggleBranch != null)
+            PositionedDirectional(
+              top: 1,
+              start: 1,
+              child: Semantics(
+                button: true,
+                toggled: isBranchCollapsed,
+                label: isBranchCollapsed
+                    ? expandBranchLabel
+                    : collapseBranchLabel,
+                child: Tooltip(
+                  message: isBranchCollapsed
+                      ? expandBranchLabel
+                      : collapseBranchLabel,
+                  excludeFromSemantics: true,
+                  child: InkResponse(
+                    key: ValueKey<String>(
+                      'tree-card-collapse-${node.occurrenceId.value}',
+                    ),
+                    onTap: onToggleBranch,
+                    radius: 16,
+                    child: SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Icon(
+                        isBranchCollapsed
+                            ? Icons.unfold_more_rounded
+                            : Icons.unfold_less_rounded,
+                        size: 17,
+                        color: isBranchCollapsed
+                            ? colors.secondary
+                            : isCenter
                             ? contentColor
                             : colors.onSurfaceVariant,
                       ),

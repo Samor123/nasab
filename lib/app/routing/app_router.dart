@@ -16,8 +16,9 @@ import '../settings_page.dart';
 ///
 /// N15 replaces the tree placeholder with the static vertical tree view driven
 /// by a small synthetic demo family; N17 wires the relationships explanation
-/// panel builder into the tree screen without crossing feature imports. Later
-/// items replace the remaining placeholders and connect real local trees
+/// panel builder into the tree screen without crossing feature imports; N18
+/// gives the synthetic demo an owner card so "return to me" has a real target.
+/// Later items replace the remaining placeholders and connect real local trees
 /// without changing the shell navigation contract.
 class AppRouter {
   const AppRouter();
@@ -55,6 +56,7 @@ FamilyTree _buildSampleTree() {
   return FamilyTree.fromParts(
     id: FamilyTreeId('synthetic-demo'),
     name: 'synthetic-demo',
+    ownerId: PersonId('s1'),
     people: <Person>[
       Person(id: PersonId('s1'), displayName: 'سالم', sex: PersonSex.male),
       Person(id: PersonId('s2'), displayName: 'جوهرة', sex: PersonSex.female),

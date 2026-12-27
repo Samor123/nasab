@@ -5,6 +5,7 @@ import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/routing/app_router.dart';
 import 'package:nasab/app/section_placeholder.dart';
 import 'package:nasab/app/settings_page.dart';
+import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
@@ -66,6 +67,7 @@ void main() {
       expect(treePage, isA<TreeScreen>());
       final TreeScreen treeScreen = treePage as TreeScreen;
       expect(treeScreen.explanationPanelBuilder, isNotNull);
+      expect(treeScreen.tree.ownerId, PersonId('s1'));
       expect(treeScreen.tree.people, hasLength(8));
       final TreeLayout layout = TreeLayout.compute(treeScreen.tree);
       expect(layout.nodes, hasLength(9));

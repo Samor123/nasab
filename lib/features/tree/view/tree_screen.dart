@@ -9,6 +9,7 @@ import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/formatters/kinship_label.dart';
+import '../../../shared/formatters/localized_digits.dart';
 import '../state/tree_controller.dart';
 import '../widgets/tree_panel.dart';
 
@@ -31,9 +32,14 @@ typedef TreeExplanationPanelBuilder = Widget Function(
 /// camera scrolls the tapped occurrence to the viewport center without moving
 /// any card or edge in the layout. Each non-center card also has a separate
 /// explanation button that opens the localized "how are we related?" panel
-/// and lights the explained path while keeping the current center. Zoom,
-/// collapse and scene history belong to N18 and are not part of this screen
-/// yet.
+/// and lights the explained path while keeping the current center. N18 adds
+/// bounded zoom (buttons and two-finger pinch) that keeps the layout geometry
+/// fixed, a separate branch collapse/expand control with a collapsed marker,
+/// a per-tree back action that closes an open explanation before restoring a
+/// previous valid scene, and a return-to-me action for the tree owner card.
+/// Dragging scrolls the viewport without selecting a card or opening the
+/// explanation; reduced-motion settings replace camera animation with an
+/// immediate move.
 class TreeScreen extends StatefulWidget {
   const TreeScreen({
     super.key,
@@ -65,11 +71,23 @@ class TreeScreen extends StatefulWidget {
 class _TreeScreenState extends State<TreeScreen> {
   static const double _horizontalPadding = 12;
   static const double _verticalTopPadding = 8;
+  static const Duration _cameraDuration = Duration(milliseconds: 220);
 
   late TreeController _controller;
   late bool _ownsController;
   late final ScrollController _horizontalScroll;
   late final ScrollController _verticalScroll;
+  PersonId? _lastObservedCenterId;
+  bool _suppressAutoCenter = false;
+
+  final Map<int, Offset> _activePointers = <int, Offset>{};
+  double? _pinchStartDistance;
+  double? _pinchStartZoom;
+
+  bool _zoomAnchorPending = false;
+  double _builtZoom = 1.0;
+  double? _zoomFocusPanelX;
+  double? _zoomFocusPanelY;
 
   @override
   void initState() {
@@ -91,6 +109,11 @@ class _TreeScreenState extends State<TreeScreen> {
   void _attachController(TreeController controller, {required bool owned}) {
     _controller = controller;
     _ownsController = owned;
+    _lastObservedCenterId = _controller.centerId;
+    _builtZoom = _controller.zoom;
+    _zoomAnchorPending = false;
+    _zoomFocusPanelX = null;
+    _zoomFocusPanelY = null;
     _controller.addListener(_onControllerChanged);
   }
 
@@ -122,20 +145,7 @@ class _TreeScreenState extends State<TreeScreen> {
       return;
     }
     if (oldWidget.metrics != widget.metrics) {
-      final PersonId? centerId = _controller.centerId;
-      final int restoreGeneration = _controller.restoreGeneration;
-      _detachController();
-      _attachController(
-        TreeController(
-          tree: widget.tree,
-          initialCenterId: centerId,
-          metrics: widget.metrics,
-          resolver: widget.resolver,
-          restoreGeneration: restoreGeneration,
-        ),
-        owned: true,
-      );
-      return;
+      _controller.updateMetrics(widget.metrics);
     }
     if (!identical(oldWidget.tree, widget.tree)) {
       _controller.updateTree(widget.tree);
@@ -143,8 +153,29 @@ class _TreeScreenState extends State<TreeScreen> {
   }
 
   void _onControllerChanged() {
+    final PersonId? nextCenter = _controller.centerId;
+    final bool centerChanged = nextCenter != _lastObservedCenterId;
+    _lastObservedCenterId = nextCenter;
+    if (!_zoomAnchorPending) {
+      _builtZoom = _controller.zoom;
+    }
     if (mounted) {
       setState(() {});
+    }
+    if (centerChanged && !_suppressAutoCenter) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final PersonId? center = _controller.centerId;
+        if (center == null || center != nextCenter) {
+          return;
+        }
+        final NodePosition? occurrence = _visiblePrimaryOccurrence(center);
+        if (occurrence != null) {
+          _moveCameraToOccurrence(occurrence, animate: _shouldAnimateCamera());
+        }
+      });
     }
   }
 
@@ -156,30 +187,227 @@ class _TreeScreenState extends State<TreeScreen> {
     super.dispose();
   }
 
+  bool _shouldAnimateCamera() {
+    final MediaQueryData? media = MediaQuery.maybeOf(context);
+    if (media == null) {
+      return true;
+    }
+    return !media.disableAnimations && !media.accessibleNavigation;
+  }
+
+  void _runSuppressed(VoidCallback action) {
+    _suppressAutoCenter = true;
+    try {
+      action();
+    } finally {
+      _suppressAutoCenter = false;
+    }
+  }
+
   void _handleNodeTap(NodePosition node) {
-    _controller.selectCenter(node.personId);
+    _runSuppressed(() => _controller.selectCenter(node.personId));
+    _scheduleCenterOnOccurrence(node);
+  }
+
+  void _handleBranchToggle(NodePosition node) {
+    final bool wasCollapsed = _controller.collapsedPersonIds.contains(
+      node.personId,
+    );
+    _runSuppressed(() => _controller.toggleBranch(node.personId));
+    if (!wasCollapsed && _controller.centerId == node.personId) {
+      _scheduleCenterOnOccurrence(node);
+    }
+  }
+
+  void _handleBack() {
+    if (_controller.hasOpenExplanation) {
+      _controller.closeExplanation();
+      return;
+    }
+    _controller.goBack();
+  }
+
+  void _handleReturnToMe() {
+    if (!_controller.canReturnToMe) {
+      return;
+    }
+    _runSuppressed(() => _controller.returnToMe());
+    final PersonId? owner = _controller.ownerId;
+    if (owner == null) {
+      return;
+    }
+    final NodePosition? occurrence = _visiblePrimaryOccurrence(owner);
+    if (occurrence != null) {
+      _scheduleCenterOnOccurrence(occurrence);
+    }
+  }
+
+  NodePosition? _visiblePrimaryOccurrence(PersonId personId) {
+    final List<NodePosition> occurrences = _controller.layout.registry
+        .occurrencesOf(personId);
+    for (final NodePosition occurrence in occurrences) {
+      if (_controller.visibility.isOccurrenceVisible(occurrence.occurrenceId)) {
+        return occurrence;
+      }
+    }
+    return null;
+  }
+
+  void _scheduleCenterOnOccurrence(NodePosition node) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
-      _centerOnOccurrence(node);
+      if (!_controller.visibility.isOccurrenceVisible(node.occurrenceId)) {
+        return;
+      }
+      _moveCameraToOccurrence(node, animate: _shouldAnimateCamera());
     });
   }
 
-  void _centerOnOccurrence(NodePosition node) {
+  void _moveCameraToOccurrence(NodePosition node, {required bool animate}) {
     if (!_horizontalScroll.hasClients || !_verticalScroll.hasClients) {
       return;
     }
+    final double zoom = _controller.zoom;
     final double targetX = _centeredOffset(
       position: _horizontalScroll.position,
-      contentCenter: _horizontalPadding + node.bounds.centerX,
+      contentCenter: _horizontalPadding + node.bounds.centerX * zoom,
     );
     final double targetY = _centeredOffset(
       position: _verticalScroll.position,
-      contentCenter: node.bounds.centerY,
+      contentCenter: node.bounds.centerY * zoom,
     );
-    _horizontalScroll.jumpTo(targetX);
-    _verticalScroll.jumpTo(targetY);
+    final bool unchanged =
+        (targetX - _horizontalScroll.position.pixels).abs() < 0.5 &&
+        (targetY - _verticalScroll.position.pixels).abs() < 0.5;
+    if (!animate || unchanged) {
+      _horizontalScroll.jumpTo(targetX);
+      _verticalScroll.jumpTo(targetY);
+      return;
+    }
+    _horizontalScroll.animateTo(
+      targetX,
+      duration: _cameraDuration,
+      curve: Curves.easeOutCubic,
+    );
+    _verticalScroll.animateTo(
+      targetY,
+      duration: _cameraDuration,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _applyZoom(double requested) {
+    final double oldZoom = _controller.zoom;
+    final bool canAnchor =
+        _horizontalScroll.hasClients && _verticalScroll.hasClients;
+    if (!_zoomAnchorPending && canAnchor) {
+      final ScrollPosition horizontal = _horizontalScroll.position;
+      final ScrollPosition vertical = _verticalScroll.position;
+      final double horizontalContent = _contentCenterAtOffset(
+        horizontal,
+        horizontal.pixels + horizontal.viewportDimension / 2,
+      );
+      final double verticalContent = _contentCenterAtOffset(
+        vertical,
+        vertical.pixels + vertical.viewportDimension / 2,
+      );
+      _zoomFocusPanelX = (horizontalContent - _horizontalPadding) / _builtZoom;
+      _zoomFocusPanelY = verticalContent / _builtZoom;
+    }
+    final double applied = _controller.setZoom(requested);
+    if (applied == oldZoom) {
+      return;
+    }
+    if (!canAnchor) {
+      _builtZoom = applied;
+      _zoomAnchorPending = false;
+      _zoomFocusPanelX = null;
+      _zoomFocusPanelY = null;
+      return;
+    }
+    if (_zoomAnchorPending) {
+      return;
+    }
+    _zoomAnchorPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final double? panelX = _zoomFocusPanelX;
+      final double? panelY = _zoomFocusPanelY;
+      _zoomAnchorPending = false;
+      _zoomFocusPanelX = null;
+      _zoomFocusPanelY = null;
+      if (!mounted ||
+          !_horizontalScroll.hasClients ||
+          !_verticalScroll.hasClients) {
+        if (mounted) {
+          _builtZoom = _controller.zoom;
+        }
+        return;
+      }
+      final double zoom = _controller.zoom;
+      _builtZoom = zoom;
+      if (panelX == null || panelY == null) {
+        return;
+      }
+      final double targetX = _centeredOffset(
+        position: _horizontalScroll.position,
+        contentCenter: _horizontalPadding + panelX * zoom,
+      );
+      final double targetY = _centeredOffset(
+        position: _verticalScroll.position,
+        contentCenter: panelY * zoom,
+      );
+      _horizontalScroll.jumpTo(targetX);
+      _verticalScroll.jumpTo(targetY);
+    });
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _activePointers[event.pointer] = event.localPosition;
+    if (_activePointers.length == 2) {
+      _beginPinch();
+    }
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (!_activePointers.containsKey(event.pointer)) {
+      return;
+    }
+    _activePointers[event.pointer] = event.localPosition;
+    if (_activePointers.length < 2) {
+      return;
+    }
+    final double? startDistance = _pinchStartDistance;
+    final double? startZoom = _pinchStartZoom;
+    if (startDistance == null || startZoom == null || startDistance <= 0) {
+      return;
+    }
+    final List<Offset> points = _activePointers.values
+        .take(2)
+        .toList(growable: false);
+    final double distance = (points[0] - points[1]).distance;
+    if (distance <= 0) {
+      return;
+    }
+    _applyZoom(startZoom * (distance / startDistance));
+  }
+
+  void _handlePointerEnd(int pointer) {
+    _activePointers.remove(pointer);
+    _pinchStartDistance = null;
+    _pinchStartZoom = null;
+    if (_activePointers.length >= 2) {
+      _beginPinch();
+    }
+  }
+
+  void _beginPinch() {
+    final List<Offset> points = _activePointers.values
+        .take(2)
+        .toList(growable: false);
+    _pinchStartDistance = (points[0] - points[1]).distance;
+    _pinchStartZoom = _controller.zoom;
   }
 
   RelationExplanationViewData? _buildExplanationData() {
@@ -233,73 +461,83 @@ class _TreeScreenState extends State<TreeScreen> {
     final RelationPathHighlight highlight = _controller.pathHighlight;
     final RelationExplanationViewData? explanationData =
         _buildExplanationData();
+    final int zoomPercent = (_controller.zoom * 100).round();
+    final String zoomText = localizations.treeZoomLevel(
+      formatLocalizedDigits(
+        zoomPercent,
+        useArabicIndicDigits: localizations.localeName.startsWith('ar'),
+      ),
+    );
+    final bool canGoBack =
+        _controller.canGoBack || _controller.hasOpenExplanation;
+    final bool hasOwner = _controller.canReturnToMe;
+    final double detailOpacity = _detailOpacityForZoom(_controller.zoom);
 
-    return Column(
-      key: const ValueKey<String>('page-tree'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                localizations.treeShellTitle,
-                key: const ValueKey<String>('page-title-tree'),
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 4),
-              if (centerPerson != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    localizations.treePerspectiveTitle(
-                      centerPerson.displayName,
-                    ),
-                    key: const ValueKey<String>('tree-perspective-title'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+    return PopScope(
+      canPop: !canGoBack,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) {
+          return;
+        }
+        _handleBack();
+      },
+      child: Column(
+        key: const ValueKey<String>('page-tree'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  localizations.treeShellTitle,
+                  key: const ValueKey<String>('page-title-tree'),
+                  style: theme.textTheme.headlineSmall,
                 ),
-              if (_controller.isPending)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    localizations.treePerspectivePending,
-                    key: const ValueKey<String>('tree-perspective-pending'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                const SizedBox(height: 4),
+                if (centerPerson != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      localizations.treePerspectiveTitle(
+                        centerPerson.displayName,
+                      ),
+                      key: const ValueKey<String>('tree-perspective-title'),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
+                if (_controller.isPending)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      localizations.treePerspectivePending,
+                      key: const ValueKey<String>('tree-perspective-pending'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  localizations.treeDemoNotice,
+                  key: const ValueKey<String>('tree-demo-notice'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              const SizedBox(height: 4),
-              Text(
-                localizations.treeDemoNotice,
-                key: const ValueKey<String>('tree-demo-notice'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final Widget treeView = SingleChildScrollView(
-                key: const ValueKey<String>('tree-horizontal-scroll'),
-                controller: _horizontalScroll,
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(
-                  _horizontalPadding,
-                  _verticalTopPadding,
-                  _horizontalPadding,
-                  24,
-                ),
-                child: SingleChildScrollView(
-                  key: const ValueKey<String>('tree-vertical-scroll'),
-                  controller: _verticalScroll,
+          Expanded(
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double zoom = _controller.zoom;
+                final Widget panel = SizedBox(
+                  width: layout.canvasWidth,
+                  height: layout.canvasHeight,
                   child: TreePanel(
                     key: const ValueKey<String>('tree-panel'),
                     tree: tree,
@@ -317,43 +555,201 @@ class _TreeScreenState extends State<TreeScreen> {
                         : (PersonId personId) {
                             _controller.openExplanation(personId);
                           },
+                    visibility: _controller.visibility,
+                    collapsedPersonIds: _controller.collapsedPersonIds,
+                    onToggleBranch: _handleBranchToggle,
+                    collapseBranchLabel: localizations.treeCollapseBranch,
+                    expandBranchLabel: localizations.treeExpandBranch,
+                    collapsedBranchLabel: localizations.treeCollapsedBranch,
+                    detailOpacity: detailOpacity,
                   ),
-                ),
-              );
-              if (explanationData == null) {
-                return treeView;
-              }
-              final TreeExplanationPanelBuilder builder =
-                  widget.explanationPanelBuilder!;
-              final double maxPanelHeight = constraints.maxHeight.isFinite
-                  ? constraints.maxHeight * 0.7
-                  : 320;
-              return Stack(
-                children: <Widget>[
-                  Positioned.fill(child: treeView),
-                  Positioned(
+                );
+                final Widget zoomedPanel = SizedBox(
+                  width: layout.canvasWidth * zoom,
+                  height: layout.canvasHeight * zoom,
+                  child: FittedBox(
+                    fit: BoxFit.fill,
+                    alignment: Alignment.topLeft,
+                    child: panel,
+                  ),
+                );
+                final Widget treeView = Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: _handlePointerDown,
+                  onPointerMove: _handlePointerMove,
+                  onPointerUp: (PointerUpEvent event) {
+                    _handlePointerEnd(event.pointer);
+                  },
+                  onPointerCancel: (PointerCancelEvent event) {
+                    _handlePointerEnd(event.pointer);
+                  },
+                  child: SingleChildScrollView(
+                    key: const ValueKey<String>('tree-horizontal-scroll'),
+                    controller: _horizontalScroll,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(
+                      _horizontalPadding,
+                      _verticalTopPadding,
+                      _horizontalPadding,
+                      24,
+                    ),
+                    child: SingleChildScrollView(
+                      key: const ValueKey<String>('tree-vertical-scroll'),
+                      controller: _verticalScroll,
+                      child: Padding(
+                        // Let bottom cards scroll clear of the overlay toolbar.
+                        padding: const EdgeInsets.only(bottom: 48),
+                        child: zoomedPanel,
+                      ),
+                    ),
+                  ),
+                );
+                final Widget toolbar = Material(
+                  color: colors.surface.withValues(alpha: 0.94),
+                  elevation: 1,
+                  borderRadius: BorderRadius.circular(22),
+                  clipBehavior: Clip.antiAlias,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        IconButton(
+                          key: const ValueKey<String>('tree-back'),
+                          tooltip: localizations.treeBack,
+                          onPressed: canGoBack ? _handleBack : null,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          visualDensity: VisualDensity.standard,
+                          iconSize: 20,
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        IconButton(
+                          key: const ValueKey<String>('tree-zoom-out'),
+                          tooltip: localizations.treeZoomOut,
+                          onPressed: _controller.canZoomOut
+                              ? () => _applyZoom(
+                                  _controller.zoom - _controller.zoomStep,
+                                )
+                              : null,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          visualDensity: VisualDensity.standard,
+                          iconSize: 20,
+                          icon: const Icon(Icons.zoom_out_rounded),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            zoomText,
+                            key: const ValueKey<String>('tree-zoom-level'),
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey<String>('tree-zoom-in'),
+                          tooltip: localizations.treeZoomIn,
+                          onPressed: _controller.canZoomIn
+                              ? () => _applyZoom(
+                                  _controller.zoom + _controller.zoomStep,
+                                )
+                              : null,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          visualDensity: VisualDensity.standard,
+                          iconSize: 20,
+                          icon: const Icon(Icons.zoom_in_rounded),
+                        ),
+                        TextButton.icon(
+                          key: const ValueKey<String>('tree-return-to-me'),
+                          onPressed: hasOwner ? _handleReturnToMe : null,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            visualDensity: VisualDensity.standard,
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                          ),
+                          icon: const Icon(
+                            Icons.person_pin_circle_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            hasOwner
+                                ? localizations.treeReturnToMe
+                                : localizations.treeSetMyCard,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+                final Widget? explanationPanel;
+                if (explanationData == null) {
+                  explanationPanel = null;
+                } else {
+                  final TreeExplanationPanelBuilder builder =
+                      widget.explanationPanelBuilder!;
+                  final double availableHeight = constraints.maxHeight.isFinite
+                      ? (constraints.maxHeight - 56).clamp(0.0, 10000.0)
+                      : 320.0;
+                  explanationPanel = Positioned(
                     left: 12,
                     right: 12,
-                    bottom: 12,
+                    bottom: 56,
                     child: Align(
                       alignment: Alignment.bottomCenter,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           maxWidth: 520,
-                          maxHeight: maxPanelHeight,
+                          maxHeight: availableHeight * 0.7,
                         ),
                         child: builder(context, explanationData),
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  );
+                }
+                // The tree view stays at the same element slot whether or not
+                // the explanation panel is open so scroll offsets never reset.
+                // The 48px toolbar overlays the bottom edge of the viewport
+                // (the vertical scroll keeps clearance for its cards).
+                return Stack(
+                  children: <Widget>[
+                    Positioned.fill(child: treeView),
+                    ?explanationPanel,
+                    Positioned(left: 8, right: 8, bottom: 0, child: toolbar),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+double _detailOpacityForZoom(double zoom) {
+  const double fadeStart = 1.0;
+  const double fadedZoom = 0.5;
+  const double minimumOpacity = 0.4;
+  if (zoom >= fadeStart) {
+    return 1.0;
+  }
+  if (zoom <= fadedZoom) {
+    return minimumOpacity;
+  }
+  final double progress = (zoom - fadedZoom) / (fadeStart - fadedZoom);
+  return minimumOpacity + (1.0 - minimumOpacity) * progress;
 }
 
 double _centeredOffset({
@@ -368,4 +764,13 @@ double _centeredOffset({
     AxisDirection.up => extent - contentCenter - position.viewportDimension / 2,
   };
   return desired.clamp(0.0, position.maxScrollExtent);
+}
+
+double _contentCenterAtOffset(ScrollPosition position, double offset) {
+  final double extent = position.maxScrollExtent + position.viewportDimension;
+  final double value = switch (position.axisDirection) {
+    AxisDirection.right || AxisDirection.down => offset,
+    AxisDirection.left || AxisDirection.up => extent - offset,
+  };
+  return value;
 }
