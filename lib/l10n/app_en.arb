@@ -373,6 +373,22 @@
   },
   "treeCenterBadge": "Current center",
   "treePerspectivePending": "Updating labels…",
+  "treeBack": "Back",
+  "treeReturnToMe": "Return to me",
+  "treeSetMyCard": "Set my card",
+  "treeZoomIn": "Zoom in",
+  "treeZoomOut": "Zoom out",
+  "treeZoomLevel": "{percent}%",
+  "@treeZoomLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCollapseBranch": "Collapse branch",
+  "treeExpandBranch": "Expand branch",
+  "treeCollapsedBranch": "Collapsed branch",
   "relationExplanationButton": "How are we related?",
   "relationExplanationTitle": "How are we related?",
   "relationExplanationClose": "Close explanation",

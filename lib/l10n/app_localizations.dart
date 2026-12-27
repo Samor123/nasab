@@ -1217,6 +1217,60 @@ abstract class AppLocalizations {
   /// **'Updating labels…'**
   String get treePerspectivePending;
 
+  /// No description provided for @treeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get treeBack;
+
+  /// No description provided for @treeReturnToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to me'**
+  String get treeReturnToMe;
+
+  /// No description provided for @treeSetMyCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Set my card'**
+  String get treeSetMyCard;
+
+  /// No description provided for @treeZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get treeZoomIn;
+
+  /// No description provided for @treeZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get treeZoomOut;
+
+  /// No description provided for @treeZoomLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String treeZoomLevel(String percent);
+
+  /// No description provided for @treeCollapseBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse branch'**
+  String get treeCollapseBranch;
+
+  /// No description provided for @treeExpandBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand branch'**
+  String get treeExpandBranch;
+
+  /// No description provided for @treeCollapsedBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapsed branch'**
+  String get treeCollapsedBranch;
+
   /// No description provided for @relationExplanationButton.
   ///
   /// In en, this message translates to:

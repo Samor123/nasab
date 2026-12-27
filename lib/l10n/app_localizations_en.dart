@@ -654,6 +654,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treePerspectivePending => 'Updating labels…';
 
   @override
+  String get treeBack => 'Back';
+
+  @override
+  String get treeReturnToMe => 'Return to me';
+
+  @override
+  String get treeSetMyCard => 'Set my card';
+
+  @override
+  String get treeZoomIn => 'Zoom in';
+
+  @override
+  String get treeZoomOut => 'Zoom out';
+
+  @override
+  String treeZoomLevel(String percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get treeCollapseBranch => 'Collapse branch';
+
+  @override
+  String get treeExpandBranch => 'Expand branch';
+
+  @override
+  String get treeCollapsedBranch => 'Collapsed branch';
+
+  @override
   String get relationExplanationButton => 'How are we related?';
 
   @override

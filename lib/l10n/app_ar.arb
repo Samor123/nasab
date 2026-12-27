@@ -194,6 +194,22 @@
   },
   "treeCenterBadge": "المركز الحالي",
   "treePerspectivePending": "جارٍ تحديث المسميات…",
+  "treeBack": "رجوع",
+  "treeReturnToMe": "العودة إليّ",
+  "treeSetMyCard": "حدّد بطاقتي",
+  "treeZoomIn": "تكبير",
+  "treeZoomOut": "تصغير",
+  "treeZoomLevel": "{percent}٪",
+  "@treeZoomLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCollapseBranch": "طي الفرع",
+  "treeExpandBranch": "فتح الفرع",
+  "treeCollapsedBranch": "فرع مطوي",
   "relationExplanationButton": "كيف نرتبط؟",
   "relationExplanationTitle": "كيف نرتبط؟",
   "relationExplanationClose": "إغلاق الشرح",

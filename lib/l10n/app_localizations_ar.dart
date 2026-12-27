@@ -627,6 +627,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treePerspectivePending => 'جارٍ تحديث المسميات…';
 
   @override
+  String get treeBack => 'رجوع';
+
+  @override
+  String get treeReturnToMe => 'العودة إليّ';
+
+  @override
+  String get treeSetMyCard => 'حدّد بطاقتي';
+
+  @override
+  String get treeZoomIn => 'تكبير';
+
+  @override
+  String get treeZoomOut => 'تصغير';
+
+  @override
+  String treeZoomLevel(String percent) {
+    return '$percent٪';
+  }
+
+  @override
+  String get treeCollapseBranch => 'طي الفرع';
+
+  @override
+  String get treeExpandBranch => 'فتح الفرع';
+
+  @override
+  String get treeCollapsedBranch => 'فرع مطوي';
+
+  @override
   String get relationExplanationButton => 'كيف نرتبط؟';
 
   @override
