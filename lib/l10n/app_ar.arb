@@ -261,5 +261,88 @@
   "treesEmpty": "لا توجد أشجار محلية بعد.",
   "treesPeopleCount": "الأفراد: {count}",
   "treesDialogCancel": "إلغاء",
-  "treesDialogCreate": "إنشاء"
+  "treesDialogCreate": "إنشاء",
+  "peopleSearchLabel": "ابحث بالاسم",
+  "peopleSearchHint": "اكتب اسمًا للبحث",
+  "peopleSearchClear": "مسح البحث",
+  "peopleTotalCount": "إجمالي الأفراد: {count}",
+  "@peopleTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleResultCount": "النتائج: {count}",
+  "@peopleResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleSeparatedCount": "المنفصلون: {count}",
+  "@peopleSeparatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleEmpty": "لا يوجد أفراد في هذه الشجرة بعد.",
+  "peopleNoResults": "لا يوجد أفراد يطابقون البحث.",
+  "peopleIdLabel": "المعرّف: {id}",
+  "@peopleIdLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleFatherLabel": "الأب: {name}",
+  "@peopleFatherLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleMotherLabel": "الأم: {name}",
+  "@peopleMotherLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleKinshipLabel": "القرابة من المركز: {relation}",
+  "@peopleKinshipLabel": {
+    "placeholders": {
+      "relation": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleCenterBadge": "المركز الحالي",
+  "peopleSeparatedBadge": "منفصل",
+  "peopleCollapsedBadge": "في فرع مطوي",
+  "peopleSimilarNameBadge": "اسم مشابه",
+  "peopleDuplicateSuspicionBadge": "اشتباه تكرار",
+  "peopleDuplicateSuspicionNote": "اشتباه تشابه مع: {names}",
+  "@peopleDuplicateSuspicionNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleListSeparator": "، ",
+  "peopleOpenInTree": "فتح {name} في الشجرة",
+  "@peopleOpenInTree": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

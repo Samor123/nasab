@@ -843,4 +843,82 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get treesDialogCreate => 'إنشاء';
+
+  @override
+  String get peopleSearchLabel => 'ابحث بالاسم';
+
+  @override
+  String get peopleSearchHint => 'اكتب اسمًا للبحث';
+
+  @override
+  String get peopleSearchClear => 'مسح البحث';
+
+  @override
+  String peopleTotalCount(String count) {
+    return 'إجمالي الأفراد: $count';
+  }
+
+  @override
+  String peopleResultCount(String count) {
+    return 'النتائج: $count';
+  }
+
+  @override
+  String peopleSeparatedCount(String count) {
+    return 'المنفصلون: $count';
+  }
+
+  @override
+  String get peopleEmpty => 'لا يوجد أفراد في هذه الشجرة بعد.';
+
+  @override
+  String get peopleNoResults => 'لا يوجد أفراد يطابقون البحث.';
+
+  @override
+  String peopleIdLabel(String id) {
+    return 'المعرّف: $id';
+  }
+
+  @override
+  String peopleFatherLabel(String name) {
+    return 'الأب: $name';
+  }
+
+  @override
+  String peopleMotherLabel(String name) {
+    return 'الأم: $name';
+  }
+
+  @override
+  String peopleKinshipLabel(String relation) {
+    return 'القرابة من المركز: $relation';
+  }
+
+  @override
+  String get peopleCenterBadge => 'المركز الحالي';
+
+  @override
+  String get peopleSeparatedBadge => 'منفصل';
+
+  @override
+  String get peopleCollapsedBadge => 'في فرع مطوي';
+
+  @override
+  String get peopleSimilarNameBadge => 'اسم مشابه';
+
+  @override
+  String get peopleDuplicateSuspicionBadge => 'اشتباه تكرار';
+
+  @override
+  String peopleDuplicateSuspicionNote(String names) {
+    return 'اشتباه تشابه مع: $names';
+  }
+
+  @override
+  String get peopleListSeparator => '، ';
+
+  @override
+  String peopleOpenInTree(String name) {
+    return 'فتح $name في الشجرة';
+  }
 }

@@ -870,4 +870,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treesDialogCreate => 'Create';
+
+  @override
+  String get peopleSearchLabel => 'Search by name';
+
+  @override
+  String get peopleSearchHint => 'Type a name to search';
+
+  @override
+  String get peopleSearchClear => 'Clear search';
+
+  @override
+  String peopleTotalCount(String count) {
+    return 'Total people: $count';
+  }
+
+  @override
+  String peopleResultCount(String count) {
+    return 'Results: $count';
+  }
+
+  @override
+  String peopleSeparatedCount(String count) {
+    return 'Separated: $count';
+  }
+
+  @override
+  String get peopleEmpty => 'No people in this tree yet.';
+
+  @override
+  String get peopleNoResults => 'No people match the search.';
+
+  @override
+  String peopleIdLabel(String id) {
+    return 'ID: $id';
+  }
+
+  @override
+  String peopleFatherLabel(String name) {
+    return 'Father: $name';
+  }
+
+  @override
+  String peopleMotherLabel(String name) {
+    return 'Mother: $name';
+  }
+
+  @override
+  String peopleKinshipLabel(String relation) {
+    return 'Relation to center: $relation';
+  }
+
+  @override
+  String get peopleCenterBadge => 'Current center';
+
+  @override
+  String get peopleSeparatedBadge => 'Separated';
+
+  @override
+  String get peopleCollapsedBadge => 'In collapsed branch';
+
+  @override
+  String get peopleSimilarNameBadge => 'Similar name';
+
+  @override
+  String get peopleDuplicateSuspicionBadge => 'Possible duplicate';
+
+  @override
+  String peopleDuplicateSuspicionNote(String names) {
+    return 'Possible duplicate of: $names';
+  }
+
+  @override
+  String get peopleListSeparator => ', ';
+
+  @override
+  String peopleOpenInTree(String name) {
+    return 'Open $name in the tree';
+  }
 }

@@ -1586,6 +1586,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create'**
   String get treesDialogCreate;
+
+  /// No description provided for @peopleSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get peopleSearchLabel;
+
+  /// No description provided for @peopleSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name to search'**
+  String get peopleSearchHint;
+
+  /// No description provided for @peopleSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get peopleSearchClear;
+
+  /// No description provided for @peopleTotalCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total people: {count}'**
+  String peopleTotalCount(String count);
+
+  /// No description provided for @peopleResultCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Results: {count}'**
+  String peopleResultCount(String count);
+
+  /// No description provided for @peopleSeparatedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated: {count}'**
+  String peopleSeparatedCount(String count);
+
+  /// No description provided for @peopleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No people in this tree yet.'**
+  String get peopleEmpty;
+
+  /// No description provided for @peopleNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No people match the search.'**
+  String get peopleNoResults;
+
+  /// No description provided for @peopleIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ID: {id}'**
+  String peopleIdLabel(String id);
+
+  /// No description provided for @peopleFatherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Father: {name}'**
+  String peopleFatherLabel(String name);
+
+  /// No description provided for @peopleMotherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother: {name}'**
+  String peopleMotherLabel(String name);
+
+  /// No description provided for @peopleKinshipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation to center: {relation}'**
+  String peopleKinshipLabel(String relation);
+
+  /// No description provided for @peopleCenterBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Current center'**
+  String get peopleCenterBadge;
+
+  /// No description provided for @peopleSeparatedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated'**
+  String get peopleSeparatedBadge;
+
+  /// No description provided for @peopleCollapsedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'In collapsed branch'**
+  String get peopleCollapsedBadge;
+
+  /// No description provided for @peopleSimilarNameBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar name'**
+  String get peopleSimilarNameBadge;
+
+  /// No description provided for @peopleDuplicateSuspicionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate'**
+  String get peopleDuplicateSuspicionBadge;
+
+  /// No description provided for @peopleDuplicateSuspicionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible duplicate of: {names}'**
+  String peopleDuplicateSuspicionNote(String names);
+
+  /// No description provided for @peopleListSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get peopleListSeparator;
+
+  /// No description provided for @peopleOpenInTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name} in the tree'**
+  String peopleOpenInTree(String name);
 }
 
 class _AppLocalizationsDelegate

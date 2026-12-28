@@ -547,5 +547,88 @@
     }
   },
   "treesDialogCancel": "Cancel",
-  "treesDialogCreate": "Create"
+  "treesDialogCreate": "Create",
+  "peopleSearchLabel": "Search by name",
+  "peopleSearchHint": "Type a name to search",
+  "peopleSearchClear": "Clear search",
+  "peopleTotalCount": "Total people: {count}",
+  "@peopleTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleResultCount": "Results: {count}",
+  "@peopleResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleSeparatedCount": "Separated: {count}",
+  "@peopleSeparatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleEmpty": "No people in this tree yet.",
+  "peopleNoResults": "No people match the search.",
+  "peopleIdLabel": "ID: {id}",
+  "@peopleIdLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleFatherLabel": "Father: {name}",
+  "@peopleFatherLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleMotherLabel": "Mother: {name}",
+  "@peopleMotherLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleKinshipLabel": "Relation to center: {relation}",
+  "@peopleKinshipLabel": {
+    "placeholders": {
+      "relation": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleCenterBadge": "Current center",
+  "peopleSeparatedBadge": "Separated",
+  "peopleCollapsedBadge": "In collapsed branch",
+  "peopleSimilarNameBadge": "Similar name",
+  "peopleDuplicateSuspicionBadge": "Possible duplicate",
+  "peopleDuplicateSuspicionNote": "Possible duplicate of: {names}",
+  "@peopleDuplicateSuspicionNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleListSeparator": ", ",
+  "peopleOpenInTree": "Open {name} in the tree",
+  "@peopleOpenInTree": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
