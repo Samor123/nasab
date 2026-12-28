@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/ports/family_repository.dart';
 import '../features/trees/state/trees_controller.dart';
 import '../features/trees/view/start_screen.dart';
 import '../l10n/app_localizations.dart';
@@ -14,10 +15,11 @@ import 'theme/app_theme.dart';
 /// themselves. With no local tree the app shows the start screen; creating one
 /// by name swaps in the shell on the tree section.
 class NasabApp extends StatefulWidget {
-  const NasabApp({super.key, this.preferences, this.trees});
+  const NasabApp({super.key, this.preferences, this.trees, this.repository});
 
   final AppPreferencesController? preferences;
   final LocalTreesController? trees;
+  final FamilyRepository? repository;
 
   @override
   State<NasabApp> createState() => _NasabAppState();
@@ -26,16 +28,25 @@ class NasabApp extends StatefulWidget {
 class _NasabAppState extends State<NasabApp> {
   late final AppPreferencesController _preferences;
   late final bool _ownsPreferences;
-  late final LocalTreesController _trees;
+  LocalTreesController? _trees;
   late final bool _ownsTrees;
+  Future<LocalTreesController>? _loadFuture;
 
   @override
   void initState() {
     super.initState();
     _ownsPreferences = widget.preferences == null;
     _preferences = widget.preferences ?? AppPreferencesController();
-    _ownsTrees = widget.trees == null;
-    _trees = widget.trees ?? LocalTreesController();
+    if (widget.trees != null) {
+      _trees = widget.trees;
+      _ownsTrees = false;
+    } else if (widget.repository != null) {
+      _ownsTrees = true;
+      _loadFuture = LocalTreesController.load(repository: widget.repository!);
+    } else {
+      _trees = LocalTreesController();
+      _ownsTrees = true;
+    }
   }
 
   @override
@@ -44,13 +55,34 @@ class _NasabAppState extends State<NasabApp> {
       _preferences.dispose();
     }
     if (_ownsTrees) {
-      _trees.dispose();
+      _trees?.dispose();
     }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_loadFuture != null && _trees == null) {
+      return FutureBuilder<LocalTreesController>(
+        future: _loadFuture,
+        builder: (BuildContext context, AsyncSnapshot<LocalTreesController> snapshot) {
+          if (snapshot.hasData) {
+            _trees = snapshot.data;
+            _loadFuture = null;
+          }
+          if (_trees == null) {
+            return const MaterialApp(
+              home: Scaffold(body: Center(child: CircularProgressIndicator())),
+            );
+          }
+          return _buildApp(context);
+        },
+      );
+    }
+    return _buildApp(context);
+  }
+
+  Widget _buildApp(BuildContext context) {
     return ListenableBuilder(
       listenable: _preferences,
       builder: (BuildContext context, Widget? child) {
@@ -64,7 +96,7 @@ class _NasabAppState extends State<NasabApp> {
           locale: _preferences.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: _NasabHome(preferences: _preferences, trees: _trees),
+          home: _NasabHome(preferences: _preferences, trees: _trees!),
         );
       },
     );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../application/family/local_tree_catalog.dart';
 import '../../../domain/family/family_tree.dart';
+import '../../../domain/ports/family_repository.dart';
 
 /// Notifies the app shell when the local tree catalog changes.
 ///
@@ -9,8 +10,28 @@ import '../../../domain/family/family_tree.dart';
 /// session and exposes creating a tree by name only, switching the active tree
 /// by identity and replacing tree data without touching any other tree.
 class LocalTreesController extends ChangeNotifier {
-  LocalTreesController({LocalTreeCatalog? initial})
+  final FamilyRepository? _repository;
+  final List<Future<void>> _pendingSaves = <Future<void>>[];
+
+  LocalTreesController({LocalTreeCatalog? initial, this._repository})
     : _catalog = initial ?? LocalTreeCatalog.empty();
+
+  static Future<LocalTreesController> load({
+    required FamilyRepository repository,
+  }) async {
+    final List<FamilyTreeId> ids = await repository.listTreeIds();
+    final List<FamilyTree> trees = <FamilyTree>[];
+    for (final FamilyTreeId id in ids) {
+      final FamilyTree? tree = await repository.loadTree(id);
+      if (tree != null) {
+        trees.add(tree);
+      }
+    }
+    final LocalTreeCatalog catalog = trees.isEmpty
+        ? LocalTreeCatalog.empty()
+        : LocalTreeCatalog.fromTrees(trees);
+    return LocalTreesController(initial: catalog, repository: repository);
+  }
 
   LocalTreeCatalog _catalog;
 
@@ -29,6 +50,16 @@ class LocalTreesController extends ChangeNotifier {
 
   FamilyTree? treeById(FamilyTreeId id) => _catalog.treeById(id);
 
+  /// Futures for repository writes scheduled by this controller.
+  List<Future<void>> get pendingSaves => List<Future<void>>.unmodifiable(_pendingSaves);
+
+  /// Waits for all scheduled repository writes to finish.
+  Future<void> flush() async {
+    final List<Future<void>> pending = List<Future<void>>.from(_pendingSaves);
+    _pendingSaves.clear();
+    await Future.wait(pending);
+  }
+
   /// Creates a new tree from [name] only and makes it active.
   ///
   /// Notifies listeners after the catalog changed and returns the new tree.
@@ -37,6 +68,10 @@ class LocalTreesController extends ChangeNotifier {
     final LocalTreeCreation creation = _catalog.createTree(name: name);
     _catalog = creation.catalog;
     notifyListeners();
+    final FamilyRepository? repository = _repository;
+    if (repository != null) {
+      _pendingSaves.add(repository.saveTree(creation.tree));
+    }
     return creation.tree;
   }
 
@@ -66,6 +101,10 @@ class LocalTreesController extends ChangeNotifier {
     }
     _catalog = next;
     notifyListeners();
+    final FamilyRepository? repository = _repository;
+    if (repository != null) {
+      _pendingSaves.add(repository.saveTree(tree));
+    }
     return true;
   }
 }
