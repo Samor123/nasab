@@ -2,6 +2,7 @@ import '../../domain/kinship/kinship_engine.dart';
 import '../../domain/kinship/relation_code.dart';
 import '../../domain/kinship/relation_evidence.dart';
 import '../../domain/kinship/relation_meaning.dart';
+import '../../domain/kinship/resolution/relation_ranker.dart';
 import '../../l10n/app_localizations.dart';
 import 'localized_digits.dart';
 
@@ -29,16 +30,22 @@ class KinshipDisplayLabel {
     required this.primaryCode,
     required this.primary,
     required Iterable<String> allLabels,
+    Iterable<String> historicalLabels = const <String>[],
     required this.additionalBadge,
     required this.isUndetermined,
     required this.isIncomplete,
     required this.isDeclaredOnly,
     required this.notice,
-  }) : allLabels = List<String>.unmodifiable(allLabels);
+  })  : allLabels = List<String>.unmodifiable(allLabels),
+        historicalLabels = List<String>.unmodifiable(historicalLabels);
 
   final RelationCode primaryCode;
   final String primary;
   final List<String> allLabels;
+
+  /// Labels of relations that are proven only through historical/ended unions.
+  /// They stay out of the current card but remain available in details.
+  final List<String> historicalLabels;
 
   /// Arabic `+٢`-style badge when the count is exact, "other relations" when
   /// the search is incomplete, or `null` when no additional indicator applies.
@@ -167,6 +174,25 @@ class KinshipLabelFormatter {
     RelationCode.husbandsBrothersWife: KinshipDictionaryGroup.otherRelations,
     RelationCode.coWife: KinshipDictionaryGroup.otherRelations,
     RelationCode.brothersWife: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.wifesFather: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesMother: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsFather: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsMother: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesBrother: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesSister: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsBrother: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsSister: KinshipDictionaryGroup.inLaws,
+    RelationCode.fathersWife: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.mothersHusband: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.stepson: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.stepdaughter: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.paternalUncleWife: KinshipDictionaryGroup.inLaws,
+    RelationCode.maternalUncleWife: KinshipDictionaryGroup.inLaws,
+    RelationCode.paternalAuntHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.maternalAuntHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsSistersHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesBrothersWife: KinshipDictionaryGroup.inLaws,
+    RelationCode.grandsonsWife: KinshipDictionaryGroup.inLaws,
   };
 
   static Iterable<RelationCode> codesInGroup(KinshipDictionaryGroup group) =>
@@ -324,9 +350,28 @@ class KinshipLabelFormatter {
     RelationCode.husbandsBrothersWife =>
       localizations.relationHusbandsBrothersWife,
     RelationCode.coWife => localizations.relationCoWife,
+    RelationCode.wifesFather => localizations.relationWifesFather,
+    RelationCode.wifesMother => localizations.relationWifesMother,
+    RelationCode.husbandsFather => localizations.relationHusbandsFather,
+    RelationCode.husbandsMother => localizations.relationHusbandsMother,
+    RelationCode.wifesBrother => localizations.relationWifesBrother,
+    RelationCode.wifesSister => localizations.relationWifesSister,
+    RelationCode.husbandsBrother => localizations.relationHusbandsBrother,
+    RelationCode.husbandsSister => localizations.relationHusbandsSister,
+    RelationCode.fathersWife => localizations.relationFathersWife,
+    RelationCode.mothersHusband => localizations.relationMothersHusband,
+    RelationCode.stepson => localizations.relationStepson,
+    RelationCode.stepdaughter => localizations.relationStepdaughter,
+    RelationCode.paternalUncleWife => localizations.relationPaternalUncleWife,
+    RelationCode.maternalUncleWife => localizations.relationMaternalUncleWife,
+    RelationCode.paternalAuntHusband => localizations.relationPaternalAuntHusband,
+    RelationCode.maternalAuntHusband => localizations.relationMaternalAuntHusband,
+    RelationCode.husbandsSistersHusband =>
+      localizations.relationHusbandsSistersHusband,
+    RelationCode.wifesBrothersWife => localizations.relationWifesBrothersWife,
+    RelationCode.grandsonsWife => localizations.relationGrandsonsWife,
     RelationCode.searchIncomplete => localizations.relationSearchIncomplete,
     RelationCode.undetermined => localizations.relationUndetermined,
-    _ => localizations.relationUndetermined,
   };
 
   /// Formats one derived meaning; unproven meanings keep their fallback.
@@ -353,13 +398,32 @@ class KinshipLabelFormatter {
       final int count = resolution.additionalRelationCount ?? 0;
       additionalBadge = count > 0 ? formatAdditionalCount(count) : null;
     }
+    final RelationRanker ranker = const RelationRanker();
+    final List<String> currentLabels = <String>[];
+    final List<String> historicalLabels = <String>[];
+    for (final RelationMeaning meaning in resolution.meanings) {
+      if (!meaning.isProven) {
+        currentLabels.add(labelForMeaning(meaning));
+        continue;
+      }
+      bool isHistorical;
+      try {
+        isHistorical =
+            ranker.priorityOf(meaning).tier == RelationTier.historical;
+      } on ArgumentError {
+        isHistorical = false;
+      }
+      if (isHistorical) {
+        historicalLabels.add(labelForMeaning(meaning));
+      } else {
+        currentLabels.add(labelForMeaning(meaning));
+      }
+    }
     return KinshipDisplayLabel(
       primaryCode: primary.code,
       primary: labelForMeaning(primary),
-      allLabels: <String>[
-        for (final RelationMeaning meaning in resolution.meanings)
-          labelForMeaning(meaning),
-      ],
+      allLabels: currentLabels,
+      historicalLabels: historicalLabels,
       additionalBadge: additionalBadge,
       isUndetermined: resolution.isUndetermined,
       isIncomplete: resolution.isSearchIncomplete,

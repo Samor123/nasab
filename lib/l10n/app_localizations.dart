@@ -665,6 +665,120 @@ abstract class AppLocalizations {
   /// **'My co-wife'**
   String get relationCoWife;
 
+  /// No description provided for @relationWifesFather.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s father'**
+  String get relationWifesFather;
+
+  /// No description provided for @relationWifesMother.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s mother'**
+  String get relationWifesMother;
+
+  /// No description provided for @relationHusbandsFather.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s father'**
+  String get relationHusbandsFather;
+
+  /// No description provided for @relationHusbandsMother.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s mother'**
+  String get relationHusbandsMother;
+
+  /// No description provided for @relationWifesBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s brother'**
+  String get relationWifesBrother;
+
+  /// No description provided for @relationWifesSister.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s sister'**
+  String get relationWifesSister;
+
+  /// No description provided for @relationHusbandsBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s brother'**
+  String get relationHusbandsBrother;
+
+  /// No description provided for @relationHusbandsSister.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s sister'**
+  String get relationHusbandsSister;
+
+  /// No description provided for @relationFathersWife.
+  ///
+  /// In en, this message translates to:
+  /// **'My father\'s wife'**
+  String get relationFathersWife;
+
+  /// No description provided for @relationMothersHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'My mother\'s husband'**
+  String get relationMothersHusband;
+
+  /// No description provided for @relationStepson.
+  ///
+  /// In en, this message translates to:
+  /// **'My stepson'**
+  String get relationStepson;
+
+  /// No description provided for @relationStepdaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'My stepdaughter'**
+  String get relationStepdaughter;
+
+  /// No description provided for @relationPaternalUncleWife.
+  ///
+  /// In en, this message translates to:
+  /// **'My paternal uncle\'s wife'**
+  String get relationPaternalUncleWife;
+
+  /// No description provided for @relationMaternalUncleWife.
+  ///
+  /// In en, this message translates to:
+  /// **'My maternal uncle\'s wife'**
+  String get relationMaternalUncleWife;
+
+  /// No description provided for @relationPaternalAuntHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'My paternal aunt\'s husband'**
+  String get relationPaternalAuntHusband;
+
+  /// No description provided for @relationMaternalAuntHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'My maternal aunt\'s husband'**
+  String get relationMaternalAuntHusband;
+
+  /// No description provided for @relationHusbandsSistersHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s sister\'s husband'**
+  String get relationHusbandsSistersHusband;
+
+  /// No description provided for @relationWifesBrothersWife.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s brother\'s wife'**
+  String get relationWifesBrothersWife;
+
+  /// No description provided for @relationGrandsonsWife.
+  ///
+  /// In en, this message translates to:
+  /// **'My grandson\'s wife'**
+  String get relationGrandsonsWife;
+
   /// No description provided for @relationSearchIncomplete.
   ///
   /// In en, this message translates to:

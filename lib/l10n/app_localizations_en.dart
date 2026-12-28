@@ -325,6 +325,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get relationCoWife => 'My co-wife';
 
   @override
+  String get relationWifesFather => 'My wife\'s father';
+
+  @override
+  String get relationWifesMother => 'My wife\'s mother';
+
+  @override
+  String get relationHusbandsFather => 'My husband\'s father';
+
+  @override
+  String get relationHusbandsMother => 'My husband\'s mother';
+
+  @override
+  String get relationWifesBrother => 'My wife\'s brother';
+
+  @override
+  String get relationWifesSister => 'My wife\'s sister';
+
+  @override
+  String get relationHusbandsBrother => 'My husband\'s brother';
+
+  @override
+  String get relationHusbandsSister => 'My husband\'s sister';
+
+  @override
+  String get relationFathersWife => 'My father\'s wife';
+
+  @override
+  String get relationMothersHusband => 'My mother\'s husband';
+
+  @override
+  String get relationStepson => 'My stepson';
+
+  @override
+  String get relationStepdaughter => 'My stepdaughter';
+
+  @override
+  String get relationPaternalUncleWife => 'My paternal uncle\'s wife';
+
+  @override
+  String get relationMaternalUncleWife => 'My maternal uncle\'s wife';
+
+  @override
+  String get relationPaternalAuntHusband => 'My paternal aunt\'s husband';
+
+  @override
+  String get relationMaternalAuntHusband => 'My maternal aunt\'s husband';
+
+  @override
+  String get relationHusbandsSistersHusband =>
+      'My husband\'s sister\'s husband';
+
+  @override
+  String get relationWifesBrothersWife => 'My wife\'s brother\'s wife';
+
+  @override
+  String get relationGrandsonsWife => 'My grandson\'s wife';
+
+  @override
   String get relationSearchIncomplete => 'Kinship search did not complete';
 
   @override

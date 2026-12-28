@@ -301,6 +301,63 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationCoWife => 'ضرّتي';
 
   @override
+  String get relationWifesFather => 'حماي';
+
+  @override
+  String get relationWifesMother => 'حماتي';
+
+  @override
+  String get relationHusbandsFather => 'حماي';
+
+  @override
+  String get relationHusbandsMother => 'حماتي';
+
+  @override
+  String get relationWifesBrother => 'نسيبي (أخو زوجتي)';
+
+  @override
+  String get relationWifesSister => 'نسيبتي (أخت زوجتي)';
+
+  @override
+  String get relationHusbandsBrother => 'أخو زوجي';
+
+  @override
+  String get relationHusbandsSister => 'أخت زوجي';
+
+  @override
+  String get relationFathersWife => 'زوجة أبي';
+
+  @override
+  String get relationMothersHusband => 'زوج أمي';
+
+  @override
+  String get relationStepson => 'ربيبي';
+
+  @override
+  String get relationStepdaughter => 'ربيبتي';
+
+  @override
+  String get relationPaternalUncleWife => 'زوجة عمي';
+
+  @override
+  String get relationMaternalUncleWife => 'زوجة خالي';
+
+  @override
+  String get relationPaternalAuntHusband => 'زوج عمتي';
+
+  @override
+  String get relationMaternalAuntHusband => 'زوج خالتي';
+
+  @override
+  String get relationHusbandsSistersHusband => 'زوج أخت زوجي';
+
+  @override
+  String get relationWifesBrothersWife => 'زوجة أخ زوجتي';
+
+  @override
+  String get relationGrandsonsWife => 'كنّتي (زوجة حفيدي)';
+
+  @override
   String get relationSearchIncomplete => 'لم يكتمل تحديد القرابة';
 
   @override
