@@ -1175,4 +1175,292 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addErrorRejected => 'تعذر حفظ التعديل بسبب تعارض في البيانات.';
+
+  @override
+  String personProfileTitle(String name) {
+    return 'ملف $name';
+  }
+
+  @override
+  String get personProfileSubtitle =>
+      'عدّل بيانات الفرد وتواريخه الجزئية. الحقول الاختيارية تبقى فارغة إن لم تُعرف.';
+
+  @override
+  String get personProfileClose => 'إغلاق';
+
+  @override
+  String get personProfileSave => 'حفظ';
+
+  @override
+  String get personProfileSavedBanner => 'تم حفظ بيانات الفرد.';
+
+  @override
+  String get personProfileProblemsTitle => 'تعذر الحفظ';
+
+  @override
+  String get personProfileDetailsSection => 'البيانات الأساسية';
+
+  @override
+  String get personProfileDatesSection => 'التواريخ والأماكن';
+
+  @override
+  String get personProfileOtherSection => 'بيانات إضافية';
+
+  @override
+  String get personProfileNameLabel => 'الاسم المعروض';
+
+  @override
+  String get personProfileNameHint => 'اكتب الاسم كما تريد عرضه';
+
+  @override
+  String get personProfileSexLabel => 'الجنس (اختياري)';
+
+  @override
+  String get personProfileSexUnknown => 'غير معروف';
+
+  @override
+  String get personProfileSexMale => 'ذكر';
+
+  @override
+  String get personProfileSexFemale => 'أنثى';
+
+  @override
+  String get personProfileSexNote =>
+      'لا يُستنتج الجنس من الاسم؛ يبقى غير معروف حتى تختاره.';
+
+  @override
+  String get personProfileLifeStatusLabel => 'حالة الحياة';
+
+  @override
+  String get personProfileLifeUnknown => 'غير معروفة';
+
+  @override
+  String get personProfileLifeAlive => 'على قيد الحياة';
+
+  @override
+  String get personProfileLifeDeceased => 'متوفى';
+
+  @override
+  String get personProfileBirthSection => 'تاريخ الميلاد (جزئي)';
+
+  @override
+  String get personProfileDeathSection => 'تاريخ الوفاة (جزئي)';
+
+  @override
+  String get personProfileDateNone => 'بدون تاريخ';
+
+  @override
+  String get personProfilePrecisionYear => 'السنة فقط';
+
+  @override
+  String get personProfilePrecisionMonth => 'شهر وسنة';
+
+  @override
+  String get personProfilePrecisionDay => 'يوم وشهر وسنة';
+
+  @override
+  String get personProfileCalendarLabel => 'التقويم';
+
+  @override
+  String get personProfileCalendarGregorian => 'ميلادي';
+
+  @override
+  String get personProfileCalendarHijri => 'هجري';
+
+  @override
+  String get personProfileApproximate => 'تاريخ تقريبي';
+
+  @override
+  String get personProfileApproximateRawLabel => 'القيمة الأصلية كما أُدخلت';
+
+  @override
+  String get personProfileApproximateRawHint => 'مثال: أوائل الخمسينيات';
+
+  @override
+  String get personProfileYearLabel => 'السنة';
+
+  @override
+  String get personProfileMonthLabel => 'الشهر (١–١٢)';
+
+  @override
+  String get personProfileDayLabel => 'اليوم';
+
+  @override
+  String get personProfileBirthPlaceLabel => 'مكان الميلاد';
+
+  @override
+  String get personProfileDeathPlaceLabel => 'مكان الوفاة';
+
+  @override
+  String get personProfileOccupationLabel => 'المهنة';
+
+  @override
+  String get personProfileEducationLabel => 'التعليم';
+
+  @override
+  String get personProfileResidenceLabel => 'الإقامة';
+
+  @override
+  String get personProfileBioLabel => 'السيرة';
+
+  @override
+  String get personProfileNotesLabel => 'ملاحظات';
+
+  @override
+  String get personProfilePhotoSection => 'الصورة';
+
+  @override
+  String get personProfilePhotoNone => 'بدون صورة';
+
+  @override
+  String get personProfilePhotoSynthetic => 'صورة تجريبية';
+
+  @override
+  String get personProfilePhotoRemove => 'إزالة الصورة';
+
+  @override
+  String get personProfilePhotoNote =>
+      'الصورة التجريبية رمز اصطناعي فقط؛ لا تُحفظ صور عائلية حقيقية.';
+
+  @override
+  String get personProfileSummaryTitle => 'البيانات المحفوظة';
+
+  @override
+  String get personProfileSummaryEmpty => 'لا توجد بيانات شخصية محفوظة بعد.';
+
+  @override
+  String personProfileBirthValue(String value) {
+    return 'الميلاد: $value';
+  }
+
+  @override
+  String personProfileDeathValue(String value) {
+    return 'الوفاة: $value';
+  }
+
+  @override
+  String personProfileBirthPlaceValue(String value) {
+    return 'مكان الميلاد: $value';
+  }
+
+  @override
+  String personProfileDeathPlaceValue(String value) {
+    return 'مكان الوفاة: $value';
+  }
+
+  @override
+  String personProfileOccupationValue(String value) {
+    return 'المهنة: $value';
+  }
+
+  @override
+  String personProfileEducationValue(String value) {
+    return 'التعليم: $value';
+  }
+
+  @override
+  String personProfileResidenceValue(String value) {
+    return 'الإقامة: $value';
+  }
+
+  @override
+  String personProfileBioValue(String value) {
+    return 'السيرة: $value';
+  }
+
+  @override
+  String personProfileNotesValue(String value) {
+    return 'الملاحظات: $value';
+  }
+
+  @override
+  String personProfileSexValue(String value) {
+    return 'الجنس: $value';
+  }
+
+  @override
+  String personProfileLifeStatusValue(String value) {
+    return 'حالة الحياة: $value';
+  }
+
+  @override
+  String personProfilePhotoValue(String value) {
+    return 'الصورة: $value';
+  }
+
+  @override
+  String treePersonProfile(String name) {
+    return 'ملف $name';
+  }
+
+  @override
+  String treePersonProfileButton(String name) {
+    return 'افتح ملف $name';
+  }
+
+  @override
+  String get personErrorTreeMismatch =>
+      'تغيّرت هوية الشجرة؛ أعد فتح ملف الفرد.';
+
+  @override
+  String get personErrorPersonMissing =>
+      'الشخص لم يعد في الشجرة؛ توقف التعديل ولم يُعد توجيهه.';
+
+  @override
+  String get personErrorNameRequired => 'أدخل اسمًا معروضًا.';
+
+  @override
+  String get personErrorBirthRawRequired =>
+      'أدخل القيمة الأصلية للتاريخ التقريبي للميلاد.';
+
+  @override
+  String get personErrorBirthYearRequired => 'أدخل سنة الميلاد.';
+
+  @override
+  String get personErrorBirthYearInvalid => 'سنة الميلاد غير صالحة.';
+
+  @override
+  String get personErrorBirthMonthRequired => 'أدخل شهر الميلاد.';
+
+  @override
+  String get personErrorBirthMonthInvalid =>
+      'شهر الميلاد يجب أن يكون بين ١ و١٢.';
+
+  @override
+  String get personErrorBirthDayRequired => 'أدخل يوم الميلاد.';
+
+  @override
+  String get personErrorBirthDayInvalid =>
+      'يوم الميلاد غير صالح لهذا الشهر والتقويم.';
+
+  @override
+  String get personErrorDeathRawRequired =>
+      'أدخل القيمة الأصلية للتاريخ التقريبي للوفاة.';
+
+  @override
+  String get personErrorDeathYearRequired => 'أدخل سنة الوفاة.';
+
+  @override
+  String get personErrorDeathYearInvalid => 'سنة الوفاة غير صالحة.';
+
+  @override
+  String get personErrorDeathMonthRequired => 'أدخل شهر الوفاة.';
+
+  @override
+  String get personErrorDeathMonthInvalid =>
+      'شهر الوفاة يجب أن يكون بين ١ و١٢.';
+
+  @override
+  String get personErrorDeathDayRequired => 'أدخل يوم الوفاة.';
+
+  @override
+  String get personErrorDeathDayInvalid =>
+      'يوم الوفاة غير صالح لهذا الشهر والتقويم.';
+
+  @override
+  String get personErrorDeathBeforeBirth =>
+      'تاريخ الوفاة يسبق تاريخ الميلاد قطعًا؛ صحّح التاريخين.';
+
+  @override
+  String get personErrorRejected => 'تعذر حفظ التعديل بسبب تعارض في البيانات.';
 }

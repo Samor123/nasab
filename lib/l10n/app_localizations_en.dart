@@ -1210,4 +1210,293 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get addErrorRejected =>
       'The edit could not be saved because of a data conflict.';
+
+  @override
+  String personProfileTitle(String name) {
+    return '$name\'s profile';
+  }
+
+  @override
+  String get personProfileSubtitle =>
+      'Edit the person\'s details and partial dates. Optional fields stay empty when unknown.';
+
+  @override
+  String get personProfileClose => 'Close';
+
+  @override
+  String get personProfileSave => 'Save';
+
+  @override
+  String get personProfileSavedBanner => 'Person details saved.';
+
+  @override
+  String get personProfileProblemsTitle => 'Cannot save';
+
+  @override
+  String get personProfileDetailsSection => 'Basic details';
+
+  @override
+  String get personProfileDatesSection => 'Dates and places';
+
+  @override
+  String get personProfileOtherSection => 'Additional details';
+
+  @override
+  String get personProfileNameLabel => 'Display name';
+
+  @override
+  String get personProfileNameHint => 'Enter the name as you want it shown';
+
+  @override
+  String get personProfileSexLabel => 'Sex (optional)';
+
+  @override
+  String get personProfileSexUnknown => 'Unknown';
+
+  @override
+  String get personProfileSexMale => 'Male';
+
+  @override
+  String get personProfileSexFemale => 'Female';
+
+  @override
+  String get personProfileSexNote =>
+      'Sex is never inferred from the name; it stays unknown until you choose it.';
+
+  @override
+  String get personProfileLifeStatusLabel => 'Life status';
+
+  @override
+  String get personProfileLifeUnknown => 'Unknown';
+
+  @override
+  String get personProfileLifeAlive => 'Alive';
+
+  @override
+  String get personProfileLifeDeceased => 'Deceased';
+
+  @override
+  String get personProfileBirthSection => 'Birth date (partial)';
+
+  @override
+  String get personProfileDeathSection => 'Death date (partial)';
+
+  @override
+  String get personProfileDateNone => 'No date';
+
+  @override
+  String get personProfilePrecisionYear => 'Year only';
+
+  @override
+  String get personProfilePrecisionMonth => 'Month and year';
+
+  @override
+  String get personProfilePrecisionDay => 'Day, month and year';
+
+  @override
+  String get personProfileCalendarLabel => 'Calendar';
+
+  @override
+  String get personProfileCalendarGregorian => 'Gregorian';
+
+  @override
+  String get personProfileCalendarHijri => 'Hijri';
+
+  @override
+  String get personProfileApproximate => 'Approximate date';
+
+  @override
+  String get personProfileApproximateRawLabel => 'Original value as entered';
+
+  @override
+  String get personProfileApproximateRawHint => 'For example: early 1950s';
+
+  @override
+  String get personProfileYearLabel => 'Year';
+
+  @override
+  String get personProfileMonthLabel => 'Month (1–12)';
+
+  @override
+  String get personProfileDayLabel => 'Day';
+
+  @override
+  String get personProfileBirthPlaceLabel => 'Birth place';
+
+  @override
+  String get personProfileDeathPlaceLabel => 'Death place';
+
+  @override
+  String get personProfileOccupationLabel => 'Occupation';
+
+  @override
+  String get personProfileEducationLabel => 'Education';
+
+  @override
+  String get personProfileResidenceLabel => 'Residence';
+
+  @override
+  String get personProfileBioLabel => 'Bio';
+
+  @override
+  String get personProfileNotesLabel => 'Notes';
+
+  @override
+  String get personProfilePhotoSection => 'Photo';
+
+  @override
+  String get personProfilePhotoNone => 'No photo';
+
+  @override
+  String get personProfilePhotoSynthetic => 'Synthetic demo photo';
+
+  @override
+  String get personProfilePhotoRemove => 'Remove photo';
+
+  @override
+  String get personProfilePhotoNote =>
+      'The demo photo is a synthetic placeholder only; no real family photos are stored.';
+
+  @override
+  String get personProfileSummaryTitle => 'Saved details';
+
+  @override
+  String get personProfileSummaryEmpty => 'No profile details saved yet.';
+
+  @override
+  String personProfileBirthValue(String value) {
+    return 'Birth: $value';
+  }
+
+  @override
+  String personProfileDeathValue(String value) {
+    return 'Death: $value';
+  }
+
+  @override
+  String personProfileBirthPlaceValue(String value) {
+    return 'Birth place: $value';
+  }
+
+  @override
+  String personProfileDeathPlaceValue(String value) {
+    return 'Death place: $value';
+  }
+
+  @override
+  String personProfileOccupationValue(String value) {
+    return 'Occupation: $value';
+  }
+
+  @override
+  String personProfileEducationValue(String value) {
+    return 'Education: $value';
+  }
+
+  @override
+  String personProfileResidenceValue(String value) {
+    return 'Residence: $value';
+  }
+
+  @override
+  String personProfileBioValue(String value) {
+    return 'Bio: $value';
+  }
+
+  @override
+  String personProfileNotesValue(String value) {
+    return 'Notes: $value';
+  }
+
+  @override
+  String personProfileSexValue(String value) {
+    return 'Sex: $value';
+  }
+
+  @override
+  String personProfileLifeStatusValue(String value) {
+    return 'Life status: $value';
+  }
+
+  @override
+  String personProfilePhotoValue(String value) {
+    return 'Photo: $value';
+  }
+
+  @override
+  String treePersonProfile(String name) {
+    return '$name\'s profile';
+  }
+
+  @override
+  String treePersonProfileButton(String name) {
+    return 'Open $name\'s profile';
+  }
+
+  @override
+  String get personErrorTreeMismatch =>
+      'The tree identity changed; reopen the person profile.';
+
+  @override
+  String get personErrorPersonMissing =>
+      'The person is no longer in the tree; the edit stopped and was not redirected.';
+
+  @override
+  String get personErrorNameRequired => 'Enter a display name.';
+
+  @override
+  String get personErrorBirthRawRequired =>
+      'Enter the original value of the approximate birth date.';
+
+  @override
+  String get personErrorBirthYearRequired => 'Enter the birth year.';
+
+  @override
+  String get personErrorBirthYearInvalid => 'The birth year is invalid.';
+
+  @override
+  String get personErrorBirthMonthRequired => 'Enter the birth month.';
+
+  @override
+  String get personErrorBirthMonthInvalid =>
+      'The birth month must be between 1 and 12.';
+
+  @override
+  String get personErrorBirthDayRequired => 'Enter the birth day.';
+
+  @override
+  String get personErrorBirthDayInvalid =>
+      'The birth day is invalid for this month and calendar.';
+
+  @override
+  String get personErrorDeathRawRequired =>
+      'Enter the original value of the approximate death date.';
+
+  @override
+  String get personErrorDeathYearRequired => 'Enter the death year.';
+
+  @override
+  String get personErrorDeathYearInvalid => 'The death year is invalid.';
+
+  @override
+  String get personErrorDeathMonthRequired => 'Enter the death month.';
+
+  @override
+  String get personErrorDeathMonthInvalid =>
+      'The death month must be between 1 and 12.';
+
+  @override
+  String get personErrorDeathDayRequired => 'Enter the death day.';
+
+  @override
+  String get personErrorDeathDayInvalid =>
+      'The death day is invalid for this month and calendar.';
+
+  @override
+  String get personErrorDeathBeforeBirth =>
+      'The death date is definitely before the birth date; correct the dates.';
+
+  @override
+  String get personErrorRejected =>
+      'The edit could not be saved because of a data conflict.';
 }

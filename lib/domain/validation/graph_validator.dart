@@ -29,6 +29,7 @@ enum GraphIssueCode {
   unknownParentLink,
   unknownClaim,
   unknownUnion,
+  deathBeforeBirth,
 }
 
 /// One integrity issue with the identifiers involved.
@@ -125,6 +126,18 @@ class GraphValidator {
         }
       } else {
         peopleById[person.id] = person;
+      }
+      for (final DateIssue dateIssue in const DateValidator().validateRange(
+        person.birthDate,
+        person.deathDate,
+      )) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.deathBeforeBirth,
+            message: 'Person "${person.id.value}": ${dateIssue.message}',
+            personIds: <PersonId>[person.id],
+          ),
+        );
       }
     }
 

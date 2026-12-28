@@ -203,6 +203,38 @@ class FamilyTree {
     );
   }
 
+  /// Replaces the stored profile of an existing person.
+  ///
+  /// The identity [Person.id] must already be in this tree; an id from another
+  /// tree is rejected with [GraphIssueCode.unknownPerson]. Every other person,
+  /// parent link, union, claim and duplicate suspicion stays unchanged and the
+  /// candidate graph is revalidated afterwards. Reversed definite dates are
+  /// rejected with [GraphIssueCode.deathBeforeBirth] while partial, approximate
+  /// and cross-calendar ranges that may overlap are accepted.
+  FamilyTreeChange tryUpdatePerson(Person updated) {
+    if (!hasPerson(updated.id)) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownPerson,
+          message: 'Person "${updated.id.value}" is not in this tree',
+          personIds: <PersonId>[updated.id],
+        ),
+      ]);
+    }
+    final List<Person> updatedPeople = <Person>[
+      for (final Person person in people)
+        if (person.id == updated.id) updated else person,
+    ];
+    return _apply(
+      ownerId: ownerId,
+      people: updatedPeople,
+      parentLinks: parentLinks,
+      unions: unions,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
   /// Adds a parent link if it keeps the graph valid.
   ///
   /// A conflicting second confirmed biological parent for the same role is

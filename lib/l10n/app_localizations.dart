@@ -2161,6 +2161,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The edit could not be saved because of a data conflict.'**
   String get addErrorRejected;
+
+  /// No description provided for @personProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s profile'**
+  String personProfileTitle(String name);
+
+  /// No description provided for @personProfileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the person\'s details and partial dates. Optional fields stay empty when unknown.'**
+  String get personProfileSubtitle;
+
+  /// No description provided for @personProfileClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get personProfileClose;
+
+  /// No description provided for @personProfileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get personProfileSave;
+
+  /// No description provided for @personProfileSavedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Person details saved.'**
+  String get personProfileSavedBanner;
+
+  /// No description provided for @personProfileProblemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save'**
+  String get personProfileProblemsTitle;
+
+  /// No description provided for @personProfileDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic details'**
+  String get personProfileDetailsSection;
+
+  /// No description provided for @personProfileDatesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates and places'**
+  String get personProfileDatesSection;
+
+  /// No description provided for @personProfileOtherSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional details'**
+  String get personProfileOtherSection;
+
+  /// No description provided for @personProfileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get personProfileNameLabel;
+
+  /// No description provided for @personProfileNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name as you want it shown'**
+  String get personProfileNameHint;
+
+  /// No description provided for @personProfileSexLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex (optional)'**
+  String get personProfileSexLabel;
+
+  /// No description provided for @personProfileSexUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get personProfileSexUnknown;
+
+  /// No description provided for @personProfileSexMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get personProfileSexMale;
+
+  /// No description provided for @personProfileSexFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get personProfileSexFemale;
+
+  /// No description provided for @personProfileSexNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex is never inferred from the name; it stays unknown until you choose it.'**
+  String get personProfileSexNote;
+
+  /// No description provided for @personProfileLifeStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Life status'**
+  String get personProfileLifeStatusLabel;
+
+  /// No description provided for @personProfileLifeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get personProfileLifeUnknown;
+
+  /// No description provided for @personProfileLifeAlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Alive'**
+  String get personProfileLifeAlive;
+
+  /// No description provided for @personProfileLifeDeceased.
+  ///
+  /// In en, this message translates to:
+  /// **'Deceased'**
+  String get personProfileLifeDeceased;
+
+  /// No description provided for @personProfileBirthSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth date (partial)'**
+  String get personProfileBirthSection;
+
+  /// No description provided for @personProfileDeathSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Death date (partial)'**
+  String get personProfileDeathSection;
+
+  /// No description provided for @personProfileDateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get personProfileDateNone;
+
+  /// No description provided for @personProfilePrecisionYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year only'**
+  String get personProfilePrecisionYear;
+
+  /// No description provided for @personProfilePrecisionMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month and year'**
+  String get personProfilePrecisionMonth;
+
+  /// No description provided for @personProfilePrecisionDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day, month and year'**
+  String get personProfilePrecisionDay;
+
+  /// No description provided for @personProfileCalendarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get personProfileCalendarLabel;
+
+  /// No description provided for @personProfileCalendarGregorian.
+  ///
+  /// In en, this message translates to:
+  /// **'Gregorian'**
+  String get personProfileCalendarGregorian;
+
+  /// No description provided for @personProfileCalendarHijri.
+  ///
+  /// In en, this message translates to:
+  /// **'Hijri'**
+  String get personProfileCalendarHijri;
+
+  /// No description provided for @personProfileApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate date'**
+  String get personProfileApproximate;
+
+  /// No description provided for @personProfileApproximateRawLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Original value as entered'**
+  String get personProfileApproximateRawLabel;
+
+  /// No description provided for @personProfileApproximateRawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: early 1950s'**
+  String get personProfileApproximateRawHint;
+
+  /// No description provided for @personProfileYearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get personProfileYearLabel;
+
+  /// No description provided for @personProfileMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Month (1–12)'**
+  String get personProfileMonthLabel;
+
+  /// No description provided for @personProfileDayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get personProfileDayLabel;
+
+  /// No description provided for @personProfileBirthPlaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth place'**
+  String get personProfileBirthPlaceLabel;
+
+  /// No description provided for @personProfileDeathPlaceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Death place'**
+  String get personProfileDeathPlaceLabel;
+
+  /// No description provided for @personProfileOccupationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation'**
+  String get personProfileOccupationLabel;
+
+  /// No description provided for @personProfileEducationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get personProfileEducationLabel;
+
+  /// No description provided for @personProfileResidenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Residence'**
+  String get personProfileResidenceLabel;
+
+  /// No description provided for @personProfileBioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get personProfileBioLabel;
+
+  /// No description provided for @personProfileNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get personProfileNotesLabel;
+
+  /// No description provided for @personProfilePhotoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get personProfilePhotoSection;
+
+  /// No description provided for @personProfilePhotoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get personProfilePhotoNone;
+
+  /// No description provided for @personProfilePhotoSynthetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Synthetic demo photo'**
+  String get personProfilePhotoSynthetic;
+
+  /// No description provided for @personProfilePhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get personProfilePhotoRemove;
+
+  /// No description provided for @personProfilePhotoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The demo photo is a synthetic placeholder only; no real family photos are stored.'**
+  String get personProfilePhotoNote;
+
+  /// No description provided for @personProfileSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved details'**
+  String get personProfileSummaryTitle;
+
+  /// No description provided for @personProfileSummaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile details saved yet.'**
+  String get personProfileSummaryEmpty;
+
+  /// No description provided for @personProfileBirthValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth: {value}'**
+  String personProfileBirthValue(String value);
+
+  /// No description provided for @personProfileDeathValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Death: {value}'**
+  String personProfileDeathValue(String value);
+
+  /// No description provided for @personProfileBirthPlaceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth place: {value}'**
+  String personProfileBirthPlaceValue(String value);
+
+  /// No description provided for @personProfileDeathPlaceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Death place: {value}'**
+  String personProfileDeathPlaceValue(String value);
+
+  /// No description provided for @personProfileOccupationValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation: {value}'**
+  String personProfileOccupationValue(String value);
+
+  /// No description provided for @personProfileEducationValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Education: {value}'**
+  String personProfileEducationValue(String value);
+
+  /// No description provided for @personProfileResidenceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Residence: {value}'**
+  String personProfileResidenceValue(String value);
+
+  /// No description provided for @personProfileBioValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio: {value}'**
+  String personProfileBioValue(String value);
+
+  /// No description provided for @personProfileNotesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes: {value}'**
+  String personProfileNotesValue(String value);
+
+  /// No description provided for @personProfileSexValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex: {value}'**
+  String personProfileSexValue(String value);
+
+  /// No description provided for @personProfileLifeStatusValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Life status: {value}'**
+  String personProfileLifeStatusValue(String value);
+
+  /// No description provided for @personProfilePhotoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo: {value}'**
+  String personProfilePhotoValue(String value);
+
+  /// No description provided for @treePersonProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s profile'**
+  String treePersonProfile(String name);
+
+  /// No description provided for @treePersonProfileButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}\'s profile'**
+  String treePersonProfileButton(String name);
+
+  /// No description provided for @personErrorTreeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The tree identity changed; reopen the person profile.'**
+  String get personErrorTreeMismatch;
+
+  /// No description provided for @personErrorPersonMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The person is no longer in the tree; the edit stopped and was not redirected.'**
+  String get personErrorPersonMissing;
+
+  /// No description provided for @personErrorNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a display name.'**
+  String get personErrorNameRequired;
+
+  /// No description provided for @personErrorBirthRawRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the original value of the approximate birth date.'**
+  String get personErrorBirthRawRequired;
+
+  /// No description provided for @personErrorBirthYearRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the birth year.'**
+  String get personErrorBirthYearRequired;
+
+  /// No description provided for @personErrorBirthYearInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The birth year is invalid.'**
+  String get personErrorBirthYearInvalid;
+
+  /// No description provided for @personErrorBirthMonthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the birth month.'**
+  String get personErrorBirthMonthRequired;
+
+  /// No description provided for @personErrorBirthMonthInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The birth month must be between 1 and 12.'**
+  String get personErrorBirthMonthInvalid;
+
+  /// No description provided for @personErrorBirthDayRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the birth day.'**
+  String get personErrorBirthDayRequired;
+
+  /// No description provided for @personErrorBirthDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The birth day is invalid for this month and calendar.'**
+  String get personErrorBirthDayInvalid;
+
+  /// No description provided for @personErrorDeathRawRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the original value of the approximate death date.'**
+  String get personErrorDeathRawRequired;
+
+  /// No description provided for @personErrorDeathYearRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the death year.'**
+  String get personErrorDeathYearRequired;
+
+  /// No description provided for @personErrorDeathYearInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The death year is invalid.'**
+  String get personErrorDeathYearInvalid;
+
+  /// No description provided for @personErrorDeathMonthRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the death month.'**
+  String get personErrorDeathMonthRequired;
+
+  /// No description provided for @personErrorDeathMonthInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The death month must be between 1 and 12.'**
+  String get personErrorDeathMonthInvalid;
+
+  /// No description provided for @personErrorDeathDayRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the death day.'**
+  String get personErrorDeathDayRequired;
+
+  /// No description provided for @personErrorDeathDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The death day is invalid for this month and calendar.'**
+  String get personErrorDeathDayInvalid;
+
+  /// No description provided for @personErrorDeathBeforeBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'The death date is definitely before the birth date; correct the dates.'**
+  String get personErrorDeathBeforeBirth;
+
+  /// No description provided for @personErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The edit could not be saved because of a data conflict.'**
+  String get personErrorRejected;
 }
 
 class _AppLocalizationsDelegate
