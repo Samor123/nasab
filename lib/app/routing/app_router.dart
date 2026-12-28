@@ -33,6 +33,12 @@ class AppRouter {
     required TreeController treeController,
     required ValueChanged<FamilyTreeId> onOpenTree,
     required ValueChanged<PersonId> onOpenPerson,
+    Future<void> Function(
+      BuildContext context,
+      TreeController controller,
+      PersonId? subjectId,
+    )?
+    onAddRelative,
   }) {
     return switch (destination) {
       AppDestination.tree => TreeScreen(
@@ -45,6 +51,10 @@ class AppRouter {
           BuildContext context,
           RelationExplanationViewData data,
         ) => RelationshipExplanationPanel(data: data),
+        onAddRelative: onAddRelative == null
+            ? null
+            : (BuildContext context, PersonId? subjectId) =>
+                  onAddRelative(context, treeController, subjectId),
       ),
       AppDestination.people => _PeoplePage(
         controller: treeController,

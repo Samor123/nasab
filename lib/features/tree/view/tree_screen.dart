@@ -23,6 +23,13 @@ typedef TreeExplanationPanelBuilder = Widget Function(
   RelationExplanationViewData data,
 );
 
+/// Opens the quick-add relative flow for the current center, or for the first
+/// person when the tree has no center yet.
+typedef TreeAddRelativeLauncher = Future<void> Function(
+  BuildContext context,
+  PersonId? subjectId,
+);
+
 /// Tree section showing one vertical layout with tap-to-center perspective.
 ///
 /// Every card is a one-tap target. Its person becomes the center immediately
@@ -49,6 +56,7 @@ class TreeScreen extends StatefulWidget {
     this.resolver,
     this.controller,
     this.explanationPanelBuilder,
+    this.onAddRelative,
     this.showDemoNotice = true,
     this.showTreeName = false,
   });
@@ -65,6 +73,10 @@ class TreeScreen extends StatefulWidget {
   /// Optional explanation panel builder supplied by the app layer. When it
   /// is absent the independent explanation buttons are not shown.
   final TreeExplanationPanelBuilder? explanationPanelBuilder;
+
+  /// Optional launcher for the quick-add relative flow supplied by the app
+  /// layer. When it is absent the add button is hidden.
+  final TreeAddRelativeLauncher? onAddRelative;
 
   /// Whether the synthetic demo notice is shown above the viewport.
   ///
@@ -713,6 +725,29 @@ class _TreeScreenState extends State<TreeScreen> {
                                 : localizations.treeSetMyCard,
                           ),
                         ),
+                        if (widget.onAddRelative != null)
+                          TextButton.icon(
+                            key: const ValueKey<String>('tree-add-relative'),
+                            onPressed: () =>
+                                widget.onAddRelative!(context, centerId),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              visualDensity: VisualDensity.standard,
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            icon: const Icon(
+                              Icons.person_add_alt_1_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              centerId == null
+                                  ? localizations.addFirstPersonButton
+                                  : localizations.addRelativeButton,
+                            ),
+                          ),
                       ],
                     ),
                   ),
