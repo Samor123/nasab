@@ -89,6 +89,11 @@ void main() {
           TreeController controller,
           PersonId? subjectId,
         ) async {},
+        onOpenPersonProfile: (
+          BuildContext context,
+          TreeController controller,
+          PersonId personId,
+        ) async {},
       );
 
       final Widget treePage = buildPage(AppDestination.tree);
@@ -96,6 +101,7 @@ void main() {
       final TreeScreen treeScreen = treePage as TreeScreen;
       expect(treeScreen.explanationPanelBuilder, isNotNull);
       expect(treeScreen.onAddRelative, isNotNull);
+      expect(treeScreen.onOpenPersonProfile, isNotNull);
       expect(treeScreen.controller, same(treeController));
       expect(treeScreen.showDemoNotice, isFalse);
       expect(treeScreen.showTreeName, isTrue);
