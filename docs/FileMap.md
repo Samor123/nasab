@@ -16,7 +16,7 @@
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
 | `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |
-| `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_relative.dart`، `unlink_person.dart`، `undo_edit.dart` |
+| `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_relative.dart`، `person_profile.dart`، `unlink_person.dart`، `undo_edit.dart` |
 | `lib/application/perspective/` | تحديث المنظور وتجاهل النتائج القديمة | `change_center.dart`، `perspective_snapshot.dart` |
 | `lib/application/backup/` | تدفق النسخ والاستعادة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_tree.dart` |
 | `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
@@ -29,7 +29,7 @@
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
 | `lib/shared/widgets/` | مكونات عرض تستخدمها أكثر من ميزة | `person_avatar.dart`، `empty_state.dart` |
-| `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `partial_date_label.dart` |
+| `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `partial_date_label.dart`، `person_lifespan_formatter.dart` |
 | `lib/features/tree/rendering/` | رسم الخطوط وانتقاء العناصر الظاهرة | `edge_painter.dart`، `viewport_culler.dart` |
 | `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `branch_visibility.dart`، `scene_history.dart` |
 | `lib/features/tree/view/` | شاشة الشجرة | `tree_screen.dart` |
