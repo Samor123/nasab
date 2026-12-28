@@ -19,6 +19,8 @@ enum GraphIssueCode {
   selfUnion,
   unionEndBeforeStart,
   currentUnionHasEndDate,
+  forbiddenUnion,
+  parentSexMismatch,
   selfMerge,
   duplicateClaimId,
   duplicateClaim,
@@ -343,9 +345,46 @@ class GraphValidator {
           ),
         );
       }
+
+       // Skip mahram checks when the parenthood graph already has a cycle;
+       // the cycle issue is reported separately and ancestry is unreliable.
+       final bool smallTree = peopleById.length <= 100;
+       final bool acyclic = !_hasAncestryCycle(
+         personIds: peopleById.keys.toList(),
+         parentsByChild: parentsByChild,
+       );
+       final bool aKnown = peopleById.containsKey(union.personAId);
+       final bool bKnown = peopleById.containsKey(union.personBId);
+       if (smallTree && acyclic && aKnown &&
+           bKnown &&
+           union.personAId != union.personBId &&
+           !(peopleById[union.personAId]!.lifeStatus == PersonLifeStatus.deceased ||
+               peopleById[union.personBId]!.lifeStatus ==
+                   PersonLifeStatus.deceased)) {
+         final List<String> reasons = _unionForbiddenReasons(
+           peopleById: peopleById,
+           parentLinks: parentLinks,
+           unions: unions,
+           personAId: union.personAId,
+           personBId: union.personBId,
+           candidateUnion: union,
+         );
+         for (final String reason in reasons) {
+           issues.add(
+             GraphIssue(
+               code: GraphIssueCode.forbiddenUnion,
+               message:
+                   'Union "${union.id.value}" between '
+                   '"${union.personAId.value}" and "${union.personBId.value}" '
+                   'is forbidden: $reason',
+               personIds: <PersonId>[union.personAId, union.personBId],
+             ),
+           );
+         }
+       }
     }
 
-    final Set<ClaimId> seenClaimIds = <ClaimId>{};
+     final Set<ClaimId> seenClaimIds = <ClaimId>{};
     final Set<(PersonId, PersonId, ClaimRelation)> seenClaimFacts =
         <(PersonId, PersonId, ClaimRelation)>{};
     for (final RelationClaim claim in claims) {
@@ -573,4 +612,135 @@ String _canonicalCycleKey(List<PersonId> cycle) {
       body[(firstIndex + offset) % body.length].value,
   ];
   return ids.join('\u0000');
+}
+
+
+/// Returns the reasons a union between [personAId] and [personBId] is forbidden
+/// (mahram or impossible) in [peopleById], or an empty list when allowed.
+List<String> _unionForbiddenReasons({
+  required Map<PersonId, Person> peopleById,
+  required List<ParentLink> parentLinks,
+  required List<UnionPeriod> unions,
+  required PersonId personAId,
+  required PersonId personBId,
+  required UnionPeriod candidateUnion,
+}) {
+  final List<String> reasons = <String>[];
+
+  if (_isAncestor(peopleById, parentLinks, personAId, personBId) ||
+      _isAncestor(peopleById, parentLinks, personBId, personAId)) {
+    reasons.add('direct ancestry (mahram)');
+  }
+
+  if (_shareParent(parentLinks, personAId, personBId)) {
+    reasons.add('siblings (mahram)');
+  }
+
+  // Stepchild (in-law) mahram: consummated union makes spouse's child mahram.
+  for (final UnionPeriod u in unions.where((UnionPeriod u) => u.involves(personAId))) {
+    final PersonId spouse = u.partnerOf(personAId)!;
+    if (spouse == personBId) continue;
+    final bool consummated = u.state != UnionState.contracted;
+    if (consummated &&
+        parentLinks.any((ParentLink l) =>
+            l.parentId == spouse && l.childId == personBId)) {
+      reasons.add('stepchild (mahram)');
+    }
+  }
+  for (final UnionPeriod u in unions.where((UnionPeriod u) => u.involves(personBId))) {
+    final PersonId spouse = u.partnerOf(personBId)!;
+    if (spouse == personAId) continue;
+    final bool consummated = u.state != UnionState.contracted;
+    if (consummated &&
+        parentLinks.any((ParentLink l) =>
+            l.parentId == spouse && l.childId == personAId)) {
+      reasons.add('stepchild (mahram)');
+    }
+  }
+
+  final Set<String> unique = <String>{...reasons};
+  return unique.toList();
+}
+
+bool _isAncestor(
+  Map<PersonId, Person> peopleById,
+  List<ParentLink> parentLinks,
+  PersonId ancestor,
+  PersonId descendant,
+) {
+  final Set<PersonId> visited = <PersonId>{};
+  final List<PersonId> queue = <PersonId>[descendant];
+  while (queue.isNotEmpty) {
+    final PersonId cur = queue.removeAt(0);
+    if (cur == ancestor && cur != descendant) return true;
+    if (!visited.add(cur)) continue;
+    for (final ParentLink l in parentLinks) {
+      if (l.childId == cur &&
+          l.type == ParentLinkType.biological &&
+          l.status == ParentLinkStatus.confirmed) {
+        if (!visited.contains(l.parentId)) queue.add(l.parentId);
+      }
+    }
+  }
+  return false;
+}
+
+bool _shareParent(List<ParentLink> parentLinks, PersonId a, PersonId b) {
+  final Set<PersonId> parentsA = <PersonId>{};
+  final Set<PersonId> parentsB = <PersonId>{};
+  for (final ParentLink l in parentLinks) {
+    if (l.childId == a &&
+        l.type == ParentLinkType.biological &&
+        l.status == ParentLinkStatus.confirmed) {
+      parentsA.add(l.parentId);
+    }
+    if (l.childId == b &&
+        l.type == ParentLinkType.biological &&
+        l.status == ParentLinkStatus.confirmed) {
+      parentsB.add(l.parentId);
+    }
+  }
+  return parentsA.intersection(parentsB).isNotEmpty;
+}
+
+bool _hasAncestryCycle({
+  required List<PersonId> personIds,
+  required Map<PersonId, Set<PersonId>> parentsByChild,
+}) {
+  final Map<PersonId, List<PersonId>> sortedParents =
+      <PersonId, List<PersonId>>{
+        for (final MapEntry<PersonId, Set<PersonId>> entry
+            in parentsByChild.entries)
+          entry.key: entry.value.toList()
+            ..sort((a, b) => a.value.compareTo(b.value)),
+      };
+  final Map<PersonId, int> state = <PersonId, int>{};
+  for (final PersonId root in personIds) {
+    if (state.containsKey(root)) continue;
+    final List<PersonId> path = <PersonId>[root];
+    final List<_DfsFrame> stack = <_DfsFrame>[
+      _DfsFrame(root, sortedParents[root] ?? const <PersonId>[]),
+    ];
+    state[root] = 1;
+    while (stack.isNotEmpty) {
+      final _DfsFrame frame = stack.last;
+      if (frame.nextIndex < frame.parents.length) {
+        final PersonId next = frame.parents[frame.nextIndex++];
+        final int? nextState = state[next];
+        if (nextState == 1) return true;
+        if (nextState == null) {
+          state[next] = 1;
+          path.add(next);
+          stack.add(
+            _DfsFrame(next, sortedParents[next] ?? const <PersonId>[]),
+          );
+        }
+      } else {
+        stack.removeLast();
+        path.removeLast();
+        state[frame.node] = 2;
+      }
+    }
+  }
+  return false;
 }
