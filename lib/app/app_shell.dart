@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/family/family_tree.dart';
+import '../domain/family/person.dart';
 import '../features/tree/state/tree_controller.dart';
 import '../features/trees/state/trees_controller.dart';
 import '../l10n/app_localizations.dart';
@@ -111,6 +112,24 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  /// Opens one exact person identity in the tree section.
+  ///
+  /// Selecting the center expands any collapsed branch hiding that person and
+  /// records the previous scene for the tree back action, so returning from a
+  /// search result restores the earlier center, zoom and collapsed branches.
+  void _openPerson(TreeController controller, PersonId personId) {
+    if (!controller.tree.hasPerson(personId)) {
+      return;
+    }
+    controller.selectCenter(personId);
+    if (!mounted || _destination == AppDestination.tree) {
+      return;
+    }
+    setState(() {
+      _destination = AppDestination.tree;
+    });
+  }
+
   void _selectDestination(int index) {
     final AppDestination next = widget.router.destinations[index];
     if (next == _destination) {
@@ -152,6 +171,8 @@ class _AppShellState extends State<AppShell> {
                 activeTree: activeTree,
                 treeController: activeController,
                 onOpenTree: _openTree,
+                onOpenPerson: (PersonId personId) =>
+                    _openPerson(activeController, personId),
               ),
           ],
         ),
