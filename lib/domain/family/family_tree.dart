@@ -284,6 +284,55 @@ class FamilyTree {
     );
   }
 
+  /// Removes one person and every link, union, claim or suspicion that
+  /// references them.
+  ///
+  /// The owner card becomes `null` when the removed person was the owner. A
+  /// person that is not in this tree is rejected with
+  /// [GraphIssueCode.unknownPerson] and the tree stays unchanged. The
+  /// candidate graph is revalidated afterwards, so removing a person can never
+  /// leave dangling references behind.
+  FamilyTreeChange tryRemovePerson(PersonId personId) {
+    if (!hasPerson(personId)) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownPerson,
+          message: 'Person "${personId.value}" is not in this tree',
+          personIds: <PersonId>[personId],
+        ),
+      ]);
+    }
+    final List<Person> remainingPeople = <Person>[
+      for (final Person person in people)
+        if (person.id != personId) person,
+    ];
+    final List<ParentLink> remainingLinks = <ParentLink>[
+      for (final ParentLink link in parentLinks)
+        if (link.parentId != personId && link.childId != personId) link,
+    ];
+    final List<UnionPeriod> remainingUnions = <UnionPeriod>[
+      for (final UnionPeriod union in unions)
+        if (!union.involves(personId)) union,
+    ];
+    final List<RelationClaim> remainingClaims = <RelationClaim>[
+      for (final RelationClaim claim in claims)
+        if (claim.subjectId != personId && claim.relativeId != personId) claim,
+    ];
+    final List<DuplicateSuspicion> remainingSuspicions =
+        <DuplicateSuspicion>[
+          for (final DuplicateSuspicion suspicion in duplicateSuspicions)
+            if (!suspicion.involves(personId)) suspicion,
+        ];
+    return _apply(
+      ownerId: ownerId == personId ? null : ownerId,
+      people: remainingPeople,
+      parentLinks: remainingLinks,
+      unions: remainingUnions,
+      claims: remainingClaims,
+      duplicateSuspicions: remainingSuspicions,
+    );
+  }
+
   /// Adds a union record if both parties are in this tree and it is valid.
   FamilyTreeChange tryAddUnion(UnionPeriod union) {
     return _apply(

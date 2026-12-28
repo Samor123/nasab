@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../application/family/undo_edit.dart';
 import '../../../application/perspective/change_center.dart';
 import '../../../application/perspective/perspective_snapshot.dart';
 import '../../../application/perspective/relation_explanation.dart';
@@ -61,6 +62,8 @@ class TreeController extends ChangeNotifier {
   RelationExplanationSelection? _explanationSelection;
   Object? _resolutionError;
   bool _disposed = false;
+  final UndoEdit<FamilyTree> _undoHistory = UndoEdit<FamilyTree>();
+  bool _isUndoing = false;
 
   FamilyTree get tree => _coordinator.tree;
   TreeLayout get layout => _layout;
@@ -85,6 +88,9 @@ class TreeController extends ChangeNotifier {
 
   /// Owner ("me") card when present in the current tree.
   PersonId? get ownerId => tree.ownerId;
+
+  /// Whether the last edit can be undone.
+  bool get canUndo => _undoHistory.canUndo;
 
   /// Whether the return-to-me action can select a valid owner card.
   bool get canReturnToMe {
@@ -495,6 +501,9 @@ class TreeController extends ChangeNotifier {
     if (identical(editedTree, _coordinator.tree)) {
       return;
     }
+    if (!_isUndoing) {
+      _undoHistory.push(_coordinator.tree);
+    }
     final PerspectiveRequest? request = _coordinator.applyEdit(editedTree);
     _explanationSelection = null;
     _layout = TreeLayout.compute(editedTree, metrics: _metrics);
@@ -505,6 +514,39 @@ class TreeController extends ChangeNotifier {
       return;
     }
     _resolveRequest(request, notifyPending: true);
+  }
+
+  /// Undoes the last edit by restoring the previous tree snapshot.
+  ///
+  /// Returns `false` when there is nothing to undo. The restored edit is kept
+  /// on the redo stack and can be reapplied with [redo].
+  bool undo() {
+    final FamilyTree? previous = _undoHistory.undo();
+    if (previous == null) {
+      return false;
+    }
+    _isUndoing = true;
+    try {
+      editTree(previous);
+    } finally {
+      _isUndoing = false;
+    }
+    return true;
+  }
+
+  /// Reapplies the last undone edit.
+  bool redo() {
+    final FamilyTree? next = _undoHistory.redo();
+    if (next == null) {
+      return false;
+    }
+    _isUndoing = true;
+    try {
+      editTree(next);
+    } finally {
+      _isUndoing = false;
+    }
+    return true;
   }
 
   /// Restores data into the same tree with a new restore generation.

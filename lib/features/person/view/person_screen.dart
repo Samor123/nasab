@@ -161,6 +161,20 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
     }
   }
 
+  void _delete() {
+    final FamilyTree? latest = widget.readLatestTree();
+    if (latest == null || !latest.hasPerson(widget.personId)) {
+      return;
+    }
+    final FamilyTreeChange change = latest.tryRemovePerson(widget.personId);
+    if (change is FamilyTreeChanged) {
+      widget.onTreeChanged(change.tree);
+      _close();
+    }
+  }
+
+
+
   String _problemLabel(AppLocalizations l10n, PersonProfileProblem problem) {
     return switch (problem.code) {
       PersonProfileProblemCode.treeMismatch => l10n.personErrorTreeMismatch,
@@ -888,6 +902,18 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
                   ),
                   icon: const Icon(Icons.save_rounded),
                   label: Text(l10n.personProfileSave),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  key: const ValueKey<String>('person-profile-delete'),
+                  onPressed: _delete,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    foregroundColor: colors.error,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Delete person'),
                 ),
               ],
             ),
