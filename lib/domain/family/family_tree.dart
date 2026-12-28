@@ -318,11 +318,10 @@ class FamilyTree {
       for (final RelationClaim claim in claims)
         if (claim.subjectId != personId && claim.relativeId != personId) claim,
     ];
-    final List<DuplicateSuspicion> remainingSuspicions =
-        <DuplicateSuspicion>[
-          for (final DuplicateSuspicion suspicion in duplicateSuspicions)
-            if (!suspicion.involves(personId)) suspicion,
-        ];
+    final List<DuplicateSuspicion> remainingSuspicions = <DuplicateSuspicion>[
+      for (final DuplicateSuspicion suspicion in duplicateSuspicions)
+        if (!suspicion.involves(personId)) suspicion,
+    ];
     return _apply(
       ownerId: ownerId == personId ? null : ownerId,
       people: remainingPeople,

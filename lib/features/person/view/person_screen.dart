@@ -173,8 +173,6 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
     }
   }
 
-
-
   String _problemLabel(AppLocalizations l10n, PersonProfileProblem problem) {
     return switch (problem.code) {
       PersonProfileProblemCode.treeMismatch => l10n.personErrorTreeMismatch,

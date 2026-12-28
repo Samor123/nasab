@@ -59,8 +59,7 @@ class UnlinkPersonPlanner {
 
   Set<PersonId> _componentOnChildSide(FamilyTree tree, ParentLink link) {
     // Build adjacency without the removed link.
-    final Map<PersonId, Set<PersonId>> adjacency =
-        <PersonId, Set<PersonId>>{};
+    final Map<PersonId, Set<PersonId>> adjacency = <PersonId, Set<PersonId>>{};
     for (final Person person in tree.people) {
       adjacency.putIfAbsent(person.id, () => <PersonId>{});
     }
@@ -81,7 +80,8 @@ class UnlinkPersonPlanner {
       if (!visited.add(current)) {
         continue;
       }
-      for (final PersonId neighbour in adjacency[current] ?? const <PersonId>{}) {
+      for (final PersonId neighbour
+          in adjacency[current] ?? const <PersonId>{}) {
         if (!visited.contains(neighbour)) {
           stack.add(neighbour);
         }
@@ -93,10 +93,7 @@ class UnlinkPersonPlanner {
 
 /// Convenience result type used by screens that show the separated count.
 final class UnlinkPersonResult {
-  const UnlinkPersonResult({
-    required this.preview,
-    required this.change,
-  });
+  const UnlinkPersonResult({required this.preview, required this.change});
 
   final UnlinkPersonPreview? preview;
   final FamilyTreeChange change;
