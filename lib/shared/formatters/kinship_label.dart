@@ -326,6 +326,7 @@ class KinshipLabelFormatter {
     RelationCode.coWife => localizations.relationCoWife,
     RelationCode.searchIncomplete => localizations.relationSearchIncomplete,
     RelationCode.undetermined => localizations.relationUndetermined,
+    _ => localizations.relationUndetermined,
   };
 
   /// Formats one derived meaning; unproven meanings keep their fallback.

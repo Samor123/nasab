@@ -327,6 +327,154 @@ final class CoWifeEvidence extends RelationEvidence {
       '${targetUnion.id.value})';
 }
 
+/// Evidence that the target is the spouse's parent (father or mother): a
+/// current union between the center and the spouse, plus the confirmed
+/// biological link proving the spouse's parent is the target.
+final class SpouseParentEvidence extends RelationEvidence {
+  SpouseParentEvidence({
+    required this.spouseId,
+    required this.union,
+    required this.parentLink,
+  });
+
+  final PersonId spouseId;
+  final UnionPeriod union;
+  final ParentLink parentLink;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpouseParentEvidence &&
+      other.spouseId == spouseId &&
+      other.union == union &&
+      other.parentLink == parentLink;
+
+  @override
+  int get hashCode => Object.hash(spouseId, union, parentLink);
+
+  @override
+  String toString() =>
+      'SpouseParentEvidence(${spouseId.value}, ${union.id.value})';
+}
+
+/// Evidence that the target is a confirmed biological sibling of the center's
+/// spouse: a current union between the center and the spouse, plus the sibling
+/// proof between the spouse and the target.
+final class SpouseSiblingEvidence extends RelationEvidence {
+  SpouseSiblingEvidence({
+    required this.spouseId,
+    required this.union,
+    required this.siblingId,
+    required this.siblingEvidence,
+  });
+
+  final PersonId spouseId;
+  final UnionPeriod union;
+  final PersonId siblingId;
+  final SiblingEvidence siblingEvidence;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpouseSiblingEvidence &&
+      other.spouseId == spouseId &&
+      other.union == union &&
+      other.siblingId == siblingId &&
+      other.siblingEvidence == siblingEvidence;
+
+  @override
+  int get hashCode => Object.hash(spouseId, union, siblingId, siblingEvidence);
+
+  @override
+  String toString() =>
+      'SpouseSiblingEvidence(${spouseId.value}, ${siblingId.value}, ${union.id.value})';
+}
+
+/// Evidence that the target is the spouse of the center's confirmed parent: the
+/// parent link proving the center's parent, plus the union between that parent
+/// and the target.
+final class ParentSpouseEvidence extends RelationEvidence {
+  ParentSpouseEvidence({
+    required this.parentId,
+    required this.parentLink,
+    required this.union,
+  });
+
+  final PersonId parentId;
+  final ParentLink parentLink;
+  final UnionPeriod union;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ParentSpouseEvidence &&
+      other.parentId == parentId &&
+      other.parentLink == parentLink &&
+      other.union == union;
+
+  @override
+  int get hashCode => Object.hash(parentId, parentLink, union);
+
+  @override
+  String toString() =>
+      'ParentSpouseEvidence(${parentId.value}, ${union.id.value})';
+}
+
+/// Evidence that the target is a step-child of the center: the center's current
+/// union with the target's confirmed parent, plus the parent link proving that
+/// parent-child tie.
+final class StepChildEvidence extends RelationEvidence {
+  StepChildEvidence({
+    required this.spouseId,
+    required this.union,
+    required this.childLink,
+  });
+
+  final PersonId spouseId;
+  final UnionPeriod union;
+  final ParentLink childLink;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StepChildEvidence &&
+      other.spouseId == spouseId &&
+      other.union == union &&
+      other.childLink == childLink;
+
+  @override
+  int get hashCode => Object.hash(spouseId, union, childLink);
+
+  @override
+  String toString() =>
+      'StepChildEvidence(${spouseId.value}, ${union.id.value})';
+}
+
+/// Evidence that the target is the spouse of the center's grandchild: the
+/// lineage path proving the grandchild, plus the current union between that
+/// grandchild and the target.
+final class GrandchildSpouseEvidence extends RelationEvidence {
+  GrandchildSpouseEvidence({
+    required this.grandchildId,
+    required this.lineage,
+    required this.union,
+  });
+
+  final PersonId grandchildId;
+  final LineagePathEvidence lineage;
+  final UnionPeriod union;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GrandchildSpouseEvidence &&
+      other.grandchildId == grandchildId &&
+      other.lineage == lineage &&
+      other.union == union;
+
+  @override
+  int get hashCode => Object.hash(grandchildId, lineage, union);
+
+  @override
+  String toString() =>
+      'GrandchildSpouseEvidence(${grandchildId.value}, ${union.id.value})';
+}
+
 /// Evidence for a relation currently carried only by a user declaration.
 ///
 /// The claim itself keeps the perspective owner, relative, relation type,
@@ -463,6 +611,43 @@ int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
     }
     return _comparePersonIds(first.sharedSpouseId, second.sharedSpouseId);
   }
+  if (first is SpouseParentEvidence && second is SpouseParentEvidence) {
+    int order = _comparePersonIds(first.spouseId, second.spouseId);
+    if (order != 0) return order;
+    order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    return _compareParentLinks(first.parentLink, second.parentLink);
+  }
+  if (first is SpouseSiblingEvidence && second is SpouseSiblingEvidence) {
+    int order = _comparePersonIds(first.spouseId, second.spouseId);
+    if (order != 0) return order;
+    order = _comparePersonIds(first.siblingId, second.siblingId);
+    if (order != 0) return order;
+    order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    return compareRelationEvidence(first.siblingEvidence, second.siblingEvidence);
+  }
+  if (first is ParentSpouseEvidence && second is ParentSpouseEvidence) {
+    int order = _comparePersonIds(first.parentId, second.parentId);
+    if (order != 0) return order;
+    order = _compareParentLinks(first.parentLink, second.parentLink);
+    if (order != 0) return order;
+    return _compareUnions(first.union, second.union);
+  }
+  if (first is StepChildEvidence && second is StepChildEvidence) {
+    int order = _comparePersonIds(first.spouseId, second.spouseId);
+    if (order != 0) return order;
+    order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    return _compareParentLinks(first.childLink, second.childLink);
+  }
+  if (first is GrandchildSpouseEvidence && second is GrandchildSpouseEvidence) {
+    int order = _comparePersonIds(first.grandchildId, second.grandchildId);
+    if (order != 0) return order;
+    order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    return _compareStepLists(first.lineage.steps, second.lineage.steps);
+  }
   if (first is ClaimEvidence && second is ClaimEvidence) {
     return _compareClaims(first.claim, second.claim);
   }
@@ -478,7 +663,12 @@ int _evidenceTypeOrder(RelationEvidence evidence) => switch (evidence) {
   ChildSpouseEvidence() => 5,
   SpousesSiblingSpouseEvidence() => 6,
   CoWifeEvidence() => 7,
-  ClaimEvidence() => 8,
+  SpouseParentEvidence() => 8,
+  SpouseSiblingEvidence() => 9,
+  ParentSpouseEvidence() => 10,
+  StepChildEvidence() => 11,
+  GrandchildSpouseEvidence() => 12,
+  ClaimEvidence() => 13,
 };
 
 int _comparePersonIds(PersonId first, PersonId second) =>

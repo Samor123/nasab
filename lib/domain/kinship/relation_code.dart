@@ -122,6 +122,27 @@ enum RelationCode {
   husbandsBrothersWife('husbands_brothers_wife'),
   coWife('co_wife'),
 
+  // General symmetric affinity (R07).
+  wifesFather('wifes_father'),
+  wifesMother('wifes_mother'),
+  husbandsFather('husbands_father'),
+  husbandsMother('husbands_mother'),
+  wifesBrother('wifes_brother'),
+  wifesSister('wifes_sister'),
+  husbandsBrother('husbands_brother'),
+  husbandsSister('husbands_sister'),
+  fathersWife('fathers_wife'),
+  mothersHusband('mothers_husband'),
+  stepson('stepson'),
+  stepdaughter('stepdaughter'),
+  paternalUncleWife('paternal_uncle_wife'),
+  maternalUncleWife('maternal_uncle_wife'),
+  paternalAuntHusband('paternal_aunt_husband'),
+  maternalAuntHusband('maternal_aunt_husband'),
+  husbandsSistersHusband('husbands_sisters_husband'),
+  wifesBrothersWife('wifes_brothers_wife'),
+  grandsonsWife('grandsons_wife'),
+
   // Bounded search did not finish, so no conclusion about absence is valid.
   searchIncomplete('search_incomplete'),
 
