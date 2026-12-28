@@ -45,7 +45,8 @@ class ExportRedactionPolicy {
       other.redactNotes == redactNotes;
 
   @override
-  int get hashCode => Object.hash(mode, redactPhotos, redactPlaces, redactNotes);
+  int get hashCode =>
+      Object.hash(mode, redactPhotos, redactPlaces, redactNotes);
 }
 
 /// A family tree whose private profile fields have been removed for sharing.

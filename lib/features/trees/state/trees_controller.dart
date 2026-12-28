@@ -51,7 +51,8 @@ class LocalTreesController extends ChangeNotifier {
   FamilyTree? treeById(FamilyTreeId id) => _catalog.treeById(id);
 
   /// Futures for repository writes scheduled by this controller.
-  List<Future<void>> get pendingSaves => List<Future<void>>.unmodifiable(_pendingSaves);
+  List<Future<void>> get pendingSaves =>
+      List<Future<void>>.unmodifiable(_pendingSaves);
 
   /// Waits for all scheduled repository writes to finish.
   Future<void> flush() async {

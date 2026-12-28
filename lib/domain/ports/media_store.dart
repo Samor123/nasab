@@ -9,11 +9,7 @@ import 'dart:typed_data';
 abstract class MediaStore {
   /// Stores [bytes] and returns an opaque reference that can be persisted in a
   /// person profile ([Person.photoRef]).
-  Future<String> store(
-    Uint8List bytes, {
-    String? mimeType,
-    String? fileName,
-  });
+  Future<String> store(Uint8List bytes, {String? mimeType, String? fileName});
 
   /// Loads the stored bytes for [ref], or null when the reference is unknown.
   Future<Uint8List?> load(String ref);

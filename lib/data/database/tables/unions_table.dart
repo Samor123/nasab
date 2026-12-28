@@ -10,7 +10,8 @@ class Unions extends Table {
 
   TextColumn get personBId => text()();
 
-  TextColumn get state => text()(); // current / divorced / widowed / ended / unknown
+  TextColumn get state =>
+      text()(); // current / divorced / widowed / ended / unknown
 
   IntColumn get startYear => integer().nullable()();
 

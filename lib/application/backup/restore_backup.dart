@@ -38,9 +38,9 @@ class RestoreBackup {
     MediaStore? mediaStore,
     MediaStore? media,
     BackupReader? readerAlias,
-  })  : _reader = (reader ?? backupReader ?? backupReaderStore ?? readerAlias)!,
-        _repository = (repository ?? familyRepository)!,
-        _mediaStore = (mediaStore ?? media)!;
+  }) : _reader = (reader ?? backupReader ?? backupReaderStore ?? readerAlias)!,
+       _repository = (repository ?? familyRepository)!,
+       _mediaStore = (mediaStore ?? media)!;
 
   final BackupReader _reader;
   final FamilyRepository _repository;

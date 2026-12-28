@@ -14,7 +14,8 @@ class Claims extends Table {
 
   TextColumn get source => text()(); // userEntered / imported
 
-  TextColumn get status => text()(); // declared / verified / underReview / needsConfirmation
+  TextColumn get status =>
+      text()(); // declared / verified / underReview / needsConfirmation
 
   @override
   Set<Column> get primaryKey => {treeId, id};

@@ -26,12 +26,15 @@ class _FakeRepo implements FamilyRepository {
     }
     return null;
   }
+
   @override
   Future<void> saveTree(FamilyTree tree) async {
     saved.add(tree);
   }
+
   @override
-  Future<List<FamilyTreeId>> listTreeIds() async => trees.map((t) => t.id).toList();
+  Future<List<FamilyTreeId>> listTreeIds() async =>
+      trees.map((t) => t.id).toList();
   @override
   Future<void> deleteTree(FamilyTreeId id) async {}
 }
@@ -39,10 +42,15 @@ class _FakeRepo implements FamilyRepository {
 class _FakeMedia implements MediaStore {
   final List<Uint8List> stored = <Uint8List>[];
   @override
-  Future<String> store(Uint8List bytes, {String? mimeType, String? fileName}) async {
+  Future<String> store(
+    Uint8List bytes, {
+    String? mimeType,
+    String? fileName,
+  }) async {
     stored.add(bytes);
     return 'newref_${stored.length}';
   }
+
   @override
   Future<Uint8List?> load(String ref) async => null;
   @override
@@ -61,15 +69,26 @@ class _FakeReader implements BackupReader {
   _FakeReader(this.snapshot);
   final BackupSnapshot snapshot;
   @override
-  Future<BackupSnapshot> readBackup({required String sourcePath, required String password}) async {
+  Future<BackupSnapshot> readBackup({
+    required String sourcePath,
+    required String password,
+  }) async {
     return snapshot;
   }
 }
 
 void main() {
   test('restores trees and media from a snapshot', () async {
-    final Person p = Person(id: PersonId('p1'), displayName: 'P', photoRef: 'photo1');
-    final FamilyTree tree = FamilyTree.fromParts(id: FamilyTreeId('t1'), name: 'T', people: [p]);
+    final Person p = Person(
+      id: PersonId('p1'),
+      displayName: 'P',
+      photoRef: 'photo1',
+    );
+    final FamilyTree tree = FamilyTree.fromParts(
+      id: FamilyTreeId('t1'),
+      name: 'T',
+      people: [p],
+    );
     final Uint8List originalBytes = Uint8List.fromList(List<int>.filled(8, 1));
     final BackupSnapshot snapshot = BackupSnapshot(
       formatVersion: 1,
@@ -87,7 +106,10 @@ void main() {
       mediaStore: media,
     );
     final ioDir = await Directory.systemTemp.createTemp('nasab_restore_');
-    final result = await useCase.restore(sourcePath: '${ioDir.path}/x.zip', password: 'pw');
+    final result = await useCase.restore(
+      sourcePath: '${ioDir.path}/x.zip',
+      password: 'pw',
+    );
     expect(result.treeCount, 1);
     expect(result.mediaCount, 1);
     expect(repo.saved.length, 1);
@@ -96,7 +118,11 @@ void main() {
   });
 
   test('collision throws before writing', () async {
-    final FamilyTree tree = FamilyTree.fromParts(id: FamilyTreeId('t1'), name: 'T', people: []);
+    final FamilyTree tree = FamilyTree.fromParts(
+      id: FamilyTreeId('t1'),
+      name: 'T',
+      people: [],
+    );
     final BackupSnapshot snapshot = BackupSnapshot(
       formatVersion: 1,
       treeIds: ['t1'],
@@ -124,14 +150,16 @@ void main() {
 
   test('empty password throws', () async {
     final RestoreBackup useCase = RestoreBackup(
-      backupReader: _FakeReader(BackupSnapshot(
-        formatVersion: 1,
-        treeIds: const [],
-        treeNames: const {},
-        trees: const [],
-        media: const {},
-        mediaSizes: const {},
-      )),
+      backupReader: _FakeReader(
+        BackupSnapshot(
+          formatVersion: 1,
+          treeIds: const [],
+          treeNames: const {},
+          trees: const [],
+          media: const {},
+          mediaSizes: const {},
+        ),
+      ),
       repository: _FakeRepo(),
       mediaStore: _FakeMedia(),
     );

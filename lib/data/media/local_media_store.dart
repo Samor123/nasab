@@ -23,13 +23,13 @@ class LocalMediaStore implements MediaStore {
     Directory? rootDir,
     String? basePath,
     String? path,
-  })  : _root = _resolveRoot(
-          root,
-          rootDirectory: rootDirectory,
-          directory: directory,
-          rootDir: rootDir,
-          basePath: basePath ?? path,
-        ) {
+  }) : _root = _resolveRoot(
+         root,
+         rootDirectory: rootDirectory,
+         directory: directory,
+         rootDir: rootDir,
+         basePath: basePath ?? path,
+       ) {
     _root.createSync(recursive: true);
   }
 
@@ -246,40 +246,26 @@ class LocalMediaStore implements MediaStore {
 
   // ---------- aliases for compatibility with alternate naming ----------
 
-  Future<String> save(
-    Uint8List bytes, {
-    String? mimeType,
-    String? fileName,
-  }) =>
+  Future<String> save(Uint8List bytes, {String? mimeType, String? fileName}) =>
       store(bytes, mimeType: mimeType, fileName: fileName);
 
   Future<String> saveImage(
     Uint8List bytes, {
     String? mimeType,
     String? fileName,
-  }) =>
+  }) => store(bytes, mimeType: mimeType, fileName: fileName);
+
+  Future<String> add(Uint8List bytes, {String? mimeType, String? fileName}) =>
       store(bytes, mimeType: mimeType, fileName: fileName);
 
-  Future<String> add(
-    Uint8List bytes, {
-    String? mimeType,
-    String? fileName,
-  }) =>
-      store(bytes, mimeType: mimeType, fileName: fileName);
-
-  Future<String> put(
-    Uint8List bytes, {
-    String? mimeType,
-    String? fileName,
-  }) =>
+  Future<String> put(Uint8List bytes, {String? mimeType, String? fileName}) =>
       store(bytes, mimeType: mimeType, fileName: fileName);
 
   Future<String> insert(
     Uint8List bytes, {
     String? mimeType,
     String? fileName,
-  }) =>
-      store(bytes, mimeType: mimeType, fileName: fileName);
+  }) => store(bytes, mimeType: mimeType, fileName: fileName);
 
   Future<Uint8List?> read(String ref) => load(ref);
 
@@ -326,16 +312,14 @@ class LocalMediaStore implements MediaStore {
     Uint8List bytes, {
     String? mimeType,
     String? fileName,
-  }) =>
-      replace(ref, bytes, mimeType: mimeType, fileName: fileName);
+  }) => replace(ref, bytes, mimeType: mimeType, fileName: fileName);
 
   Future<String> update(
     String ref,
     Uint8List bytes, {
     String? mimeType,
     String? fileName,
-  }) =>
-      replace(ref, bytes, mimeType: mimeType, fileName: fileName);
+  }) => replace(ref, bytes, mimeType: mimeType, fileName: fileName);
 
   Future<bool> exists(String ref) async => _originalFile(ref).exists();
 

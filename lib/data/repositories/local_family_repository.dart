@@ -18,36 +18,36 @@ class LocalFamilyRepository implements FamilyRepository {
 
   @override
   Future<FamilyTree?> loadTree(FamilyTreeId id) async {
-    final db.Tree? treeRow = await (_db.select(_db.trees)
-          ..where((t) => t.id.equals(id.value)))
-        .getSingleOrNull();
+    final db.Tree? treeRow = await (_db.select(
+      _db.trees,
+    )..where((t) => t.id.equals(id.value))).getSingleOrNull();
     if (treeRow == null) {
       return null;
     }
 
-    final List<db.PeopleData> personRows = await (_db.select(_db.people)
-          ..where((t) => t.treeId.equals(id.value)))
-        .get();
-    final List<db.ParentLink> linkRows = await (_db.select(_db.parentLinks)
-          ..where((t) => t.treeId.equals(id.value)))
-        .get();
-    final List<db.Union> unionRows = await (_db.select(_db.unions)
-          ..where((t) => t.treeId.equals(id.value)))
-        .get();
-    final List<db.Claim> claimRows = await (_db.select(_db.claims)
-          ..where((t) => t.treeId.equals(id.value)))
-        .get();
-    final List<db.DuplicateSuspicion> suspicionRows =
-        await (_db.select(_db.duplicateSuspicions)
-              ..where((t) => t.treeId.equals(id.value)))
-            .get();
+    final List<db.PeopleData> personRows = await (_db.select(
+      _db.people,
+    )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.ParentLink> linkRows = await (_db.select(
+      _db.parentLinks,
+    )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.Union> unionRows = await (_db.select(
+      _db.unions,
+    )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.Claim> claimRows = await (_db.select(
+      _db.claims,
+    )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.DuplicateSuspicion> suspicionRows = await (_db.select(
+      _db.duplicateSuspicions,
+    )..where((t) => t.treeId.equals(id.value))).get();
 
     final List<Person> people = personRows.map(_personFromRow).toList();
     final List<ParentLink> links = linkRows.map(_linkFromRow).toList();
     final List<UnionPeriod> unions = unionRows.map(_unionFromRow).toList();
     final List<RelationClaim> claims = claimRows.map(_claimFromRow).toList();
-    final List<DuplicateSuspicion> suspicions =
-        suspicionRows.map(_suspicionFromRow).toList();
+    final List<DuplicateSuspicion> suspicions = suspicionRows
+        .map(_suspicionFromRow)
+        .toList();
 
     // fromParts validates integrity (links, cycles, values) and throws on
     // corruption, so a malformed persisted tree never becomes a usable aggregate.
@@ -67,23 +67,29 @@ class LocalFamilyRepository implements FamilyRepository {
   Future<void> saveTree(FamilyTree tree) async {
     await _db.transaction(() async {
       // Replace: delete existing rows for this tree, then insert fresh.
-      await (_db.delete(_db.duplicateSuspicions)
-            ..where((t) => t.treeId.equals(tree.id.value)))
-          .go();
-      await (_db.delete(_db.claims)..where((t) => t.treeId.equals(tree.id.value)))
-          .go();
-      await (_db.delete(_db.unions)..where((t) => t.treeId.equals(tree.id.value)))
-          .go();
-      await (_db.delete(_db.parentLinks)
-            ..where((t) => t.treeId.equals(tree.id.value)))
-          .go();
-      await (_db.delete(_db.people)..where((t) => t.treeId.equals(tree.id.value)))
-          .go();
-      await (_db.delete(_db.trees)..where((t) => t.id.equals(tree.id.value)))
-          .go();
+      await (_db.delete(
+        _db.duplicateSuspicions,
+      )..where((t) => t.treeId.equals(tree.id.value))).go();
+      await (_db.delete(
+        _db.claims,
+      )..where((t) => t.treeId.equals(tree.id.value))).go();
+      await (_db.delete(
+        _db.unions,
+      )..where((t) => t.treeId.equals(tree.id.value))).go();
+      await (_db.delete(
+        _db.parentLinks,
+      )..where((t) => t.treeId.equals(tree.id.value))).go();
+      await (_db.delete(
+        _db.people,
+      )..where((t) => t.treeId.equals(tree.id.value))).go();
+      await (_db.delete(
+        _db.trees,
+      )..where((t) => t.id.equals(tree.id.value))).go();
 
       final int now = DateTime.now().millisecondsSinceEpoch;
-      await _db.into(_db.trees).insert(
+      await _db
+          .into(_db.trees)
+          .insert(
             db.TreesCompanion.insert(
               id: tree.id.value,
               name: Value(tree.name),
@@ -94,10 +100,14 @@ class LocalFamilyRepository implements FamilyRepository {
           );
 
       for (final Person person in tree.people) {
-        await _db.into(_db.people).insert(_personToCompanion(tree.id.value, person));
+        await _db
+            .into(_db.people)
+            .insert(_personToCompanion(tree.id.value, person));
       }
       for (final ParentLink link in tree.parentLinks) {
-        await _db.into(_db.parentLinks).insert(
+        await _db
+            .into(_db.parentLinks)
+            .insert(
               db.ParentLinksCompanion.insert(
                 treeId: tree.id.value,
                 parentId: link.parentId.value,
@@ -109,10 +119,14 @@ class LocalFamilyRepository implements FamilyRepository {
             );
       }
       for (final UnionPeriod union in tree.unions) {
-        await _db.into(_db.unions).insert(_unionToCompanion(tree.id.value, union));
+        await _db
+            .into(_db.unions)
+            .insert(_unionToCompanion(tree.id.value, union));
       }
       for (final RelationClaim claim in tree.claims) {
-        await _db.into(_db.claims).insert(
+        await _db
+            .into(_db.claims)
+            .insert(
               db.ClaimsCompanion.insert(
                 treeId: tree.id.value,
                 id: claim.id.value,
@@ -125,7 +139,9 @@ class LocalFamilyRepository implements FamilyRepository {
             );
       }
       for (final DuplicateSuspicion suspicion in tree.duplicateSuspicions) {
-        await _db.into(_db.duplicateSuspicions).insert(
+        await _db
+            .into(_db.duplicateSuspicions)
+            .insert(
               db.DuplicateSuspicionsCompanion.insert(
                 treeId: tree.id.value,
                 id: suspicion.id.value,
@@ -147,18 +163,21 @@ class LocalFamilyRepository implements FamilyRepository {
   @override
   Future<void> deleteTree(FamilyTreeId id) async {
     await _db.transaction(() async {
-      await (_db.delete(_db.duplicateSuspicions)
-            ..where((t) => t.treeId.equals(id.value)))
-          .go();
-      await (_db.delete(_db.claims)..where((t) => t.treeId.equals(id.value)))
-          .go();
-      await (_db.delete(_db.unions)..where((t) => t.treeId.equals(id.value)))
-          .go();
-      await (_db.delete(_db.parentLinks)
-            ..where((t) => t.treeId.equals(id.value)))
-          .go();
-      await (_db.delete(_db.people)..where((t) => t.treeId.equals(id.value)))
-          .go();
+      await (_db.delete(
+        _db.duplicateSuspicions,
+      )..where((t) => t.treeId.equals(id.value))).go();
+      await (_db.delete(
+        _db.claims,
+      )..where((t) => t.treeId.equals(id.value))).go();
+      await (_db.delete(
+        _db.unions,
+      )..where((t) => t.treeId.equals(id.value))).go();
+      await (_db.delete(
+        _db.parentLinks,
+      )..where((t) => t.treeId.equals(id.value))).go();
+      await (_db.delete(
+        _db.people,
+      )..where((t) => t.treeId.equals(id.value))).go();
       await (_db.delete(_db.trees)..where((t) => t.id.equals(id.value))).go();
     });
   }
@@ -170,7 +189,9 @@ class LocalFamilyRepository implements FamilyRepository {
       treeId: treeId,
       id: person.id.value,
       displayName: person.displayName,
-      sex: Value(person.sex == null ? null : (person.sex == PersonSex.male ? 'M' : 'F')),
+      sex: Value(
+        person.sex == null ? null : (person.sex == PersonSex.male ? 'M' : 'F'),
+      ),
       lifeStatus: Value(person.lifeStatus.name),
       birthYear: Value(person.birthDate?.year),
       birthMonth: Value(person.birthDate?.month),

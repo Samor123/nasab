@@ -30,14 +30,7 @@ class DatabaseSchemaVersionException implements Exception {
 }
 
 @DriftDatabase(
-  tables: [
-    Trees,
-    People,
-    ParentLinks,
-    Unions,
-    Claims,
-    DuplicateSuspicions,
-  ],
+  tables: [Trees, People, ParentLinks, Unions, Claims, DuplicateSuspicions],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -47,20 +40,20 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          await const MigrationRegistry().migrate(m, from, to);
-        },
-        beforeOpen: (details) async {
-          if (details.versionBefore != null &&
-              details.versionBefore! > schemaVersion) {
-            throw DatabaseSchemaVersionException(
-              details.versionBefore!,
-              schemaVersion,
-            );
-          }
-          await customStatement('PRAGMA foreign_keys = ON;');
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      await const MigrationRegistry().migrate(m, from, to);
+    },
+    beforeOpen: (details) async {
+      if (details.versionBefore != null &&
+          details.versionBefore! > schemaVersion) {
+        throw DatabaseSchemaVersionException(
+          details.versionBefore!,
+          schemaVersion,
+        );
+      }
+      await customStatement('PRAGMA foreign_keys = ON;');
+    },
+  );
 }
 
 /// Opens (or creates) an encrypted database file at [fileName] under the app

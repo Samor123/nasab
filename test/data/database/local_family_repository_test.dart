@@ -35,10 +35,7 @@ void main() {
     );
     expect(db, isNotNull);
     final repo = LocalFamilyRepository(db!);
-    final tree = FamilyTree.create(
-      id: FamilyTreeId('tree-1'),
-      name: 'Test',
-    );
+    final tree = FamilyTree.create(id: FamilyTreeId('tree-1'), name: 'Test');
     final withPerson = tree.tryAddPerson(
       Person(id: PersonId('p1'), displayName: 'أحمد'),
     );
@@ -65,15 +62,15 @@ void main() {
     final repo = LocalFamilyRepository(db!);
 
     final t1 = FamilyTree.create(id: FamilyTreeId('tree-1'), name: 'A');
-    final t1p = (t1.tryAddPerson(Person(id: PersonId('p1'), displayName: 'X'))
-            as FamilyTreeChanged)
-        .tree;
+    final t1p = (t1.tryAddPerson(
+      Person(id: PersonId('p1'), displayName: 'X'),
+    ) as FamilyTreeChanged).tree;
     await repo.saveTree(t1p);
 
     final t2 = FamilyTree.create(id: FamilyTreeId('tree-2'), name: 'B');
-    final t2p = (t2.tryAddPerson(Person(id: PersonId('p1'), displayName: 'Y'))
-            as FamilyTreeChanged)
-        .tree;
+    final t2p = (t2.tryAddPerson(
+      Person(id: PersonId('p1'), displayName: 'Y'),
+    ) as FamilyTreeChanged).tree;
     await repo.saveTree(t2p);
 
     final ids = await repo.listTreeIds();
@@ -95,25 +92,37 @@ void main() {
     expect(db, isNotNull);
     // Insert a tree and a person, plus a parent link referencing a missing
     // parent directly into the database to simulate corruption.
-    await db!.into(db.trees).insert(TreesCompanion.insert(
-          id: 'tree-1',
-          name: const Value('T'),
-          createdAt: DateTime.now().millisecondsSinceEpoch,
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-        ));
-    await db.into(db.people).insert(PeopleCompanion.insert(
-          treeId: 'tree-1',
-          id: 'child',
-          displayName: 'child',
-        ));
-    await db.into(db.parentLinks).insert(ParentLinksCompanion.insert(
-          treeId: 'tree-1',
-          parentId: 'missing-parent',
-          childId: 'child',
-          role: 'father',
-          type: 'biological',
-          status: 'confirmed',
-        ));
+    await db!
+        .into(db.trees)
+        .insert(
+          TreesCompanion.insert(
+            id: 'tree-1',
+            name: const Value('T'),
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+    await db
+        .into(db.people)
+        .insert(
+          PeopleCompanion.insert(
+            treeId: 'tree-1',
+            id: 'child',
+            displayName: 'child',
+          ),
+        );
+    await db
+        .into(db.parentLinks)
+        .insert(
+          ParentLinksCompanion.insert(
+            treeId: 'tree-1',
+            parentId: 'missing-parent',
+            childId: 'child',
+            role: 'father',
+            type: 'biological',
+            status: 'confirmed',
+          ),
+        );
     await db.close();
 
     final db2 = await openAppDatabase(

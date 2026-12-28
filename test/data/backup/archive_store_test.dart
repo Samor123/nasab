@@ -36,7 +36,9 @@ void main() {
     final LocalBackupArchiveStore store = LocalBackupArchiveStore();
     final FamilyTree t = makeTree('t1', 'Tree One');
     final String path = '${outDir.path}/backup.zip';
-    final Map<String, Uint8List> media = <String, Uint8List>{'ref1': bytes(1, 16)};
+    final Map<String, Uint8List> media = <String, Uint8List>{
+      'ref1': bytes(1, 16),
+    };
 
     await store.writeBackup(
       trees: [t],
@@ -47,16 +49,21 @@ void main() {
 
     expect(File(path).existsSync(), isTrue);
     final Uint8List zipBytes = await File(path).readAsBytes();
-    final Archive archive = ZipDecoder().decodeBytes(zipBytes, password: 'secret');
+    final Archive archive = ZipDecoder().decodeBytes(
+      zipBytes,
+      password: 'secret',
+    );
     final List<String> names = archive.files.map((f) => f.name).toList();
     expect(names, contains('manifest.json'));
     expect(names, contains('trees/t1.json'));
     expect(names, contains('media/ref1.bin'));
 
-    final ArchiveFile manifestFile =
-        archive.files.firstWhere((f) => f.name == 'manifest.json');
-    final BackupManifest manifest =
-        BackupManifest.decode(utf8.decode(manifestFile.content as List<int>));
+    final ArchiveFile manifestFile = archive.files.firstWhere(
+      (f) => f.name == 'manifest.json',
+    );
+    final BackupManifest manifest = BackupManifest.decode(
+      utf8.decode(manifestFile.content as List<int>),
+    );
     expect(manifest.treeIds, ['t1']);
     expect(manifest.treeNames['t1'], 'Tree One');
     expect(manifest.mediaRefs, contains('ref1'));
@@ -75,14 +82,11 @@ void main() {
     );
 
     final Uint8List zipBytes = await File(path).readAsBytes();
-    expect(
-      () {
-        final Archive a = ZipDecoder().decodeBytes(zipBytes, password: 'wrong');
-        // Force decryption/decompression of an entry.
-        return a.files.first.content;
-      },
-      throwsA(anything),
-    );
+    expect(() {
+      final Archive a = ZipDecoder().decodeBytes(zipBytes, password: 'wrong');
+      // Force decryption/decompression of an entry.
+      return a.files.first.content;
+    }, throwsA(anything));
   });
 
   test('empty password is rejected', () async {
@@ -108,9 +112,13 @@ void main() {
       password: 'pw',
       destinationPath: path,
     );
-    final Archive archive =
-        ZipDecoder().decodeBytes(await File(path).readAsBytes(), password: 'pw');
-    final ArchiveFile mediaFile = archive.files.firstWhere((f) => f.name == 'media/r.bin');
+    final Archive archive = ZipDecoder().decodeBytes(
+      await File(path).readAsBytes(),
+      password: 'pw',
+    );
+    final ArchiveFile mediaFile = archive.files.firstWhere(
+      (f) => f.name == 'media/r.bin',
+    );
     expect(mediaFile.content, payload);
   });
 

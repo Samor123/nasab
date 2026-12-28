@@ -28,14 +28,15 @@ class ExportMetadata {
   final DateTime? generatedAt;
 
   Map<String, String> toMap() => <String, String>{
-        'title': title,
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'privacyMode': privacyMode.name,
-        'redactedPersonCount': '$redactedPersonCount',
-        'personCount': '$personCount',
-        if (generatedAt != null) 'generatedAt': generatedAt!.toUtc().toIso8601String(),
-      };
+    'title': title,
+    'fileName': fileName,
+    'mimeType': mimeType,
+    'privacyMode': privacyMode.name,
+    'redactedPersonCount': '$redactedPersonCount',
+    'personCount': '$personCount',
+    if (generatedAt != null)
+      'generatedAt': generatedAt!.toUtc().toIso8601String(),
+  };
 }
 
 /// A frozen, privacy-safe description of one exported tree image.
@@ -54,17 +55,18 @@ class ExportSnapshot {
     DateTime? generatedAt,
     this.previewBytes,
     ExportMetadata? metadata,
-  })  : generatedAt = generatedAt ?? DateTime.now().toUtc(),
-        metadata = metadata ??
-            ExportMetadata(
-              title: title,
-              fileName: fileName,
-              mimeType: 'image/png',
-              privacyMode: policy.mode,
-              redactedPersonCount: _countRedacted(sourceTree, redactedTree),
-              personCount: sourceTree.people.length,
-              generatedAt: generatedAt ?? DateTime.now().toUtc(),
-            );
+  }) : generatedAt = generatedAt ?? DateTime.now().toUtc(),
+       metadata =
+           metadata ??
+           ExportMetadata(
+             title: title,
+             fileName: fileName,
+             mimeType: 'image/png',
+             privacyMode: policy.mode,
+             redactedPersonCount: _countRedacted(sourceTree, redactedTree),
+             personCount: sourceTree.people.length,
+             generatedAt: generatedAt ?? DateTime.now().toUtc(),
+           );
 
   final FamilyTree sourceTree;
   final FamilyTree redactedTree;
@@ -82,16 +84,16 @@ class ExportSnapshot {
 
   /// Returns a copy with rendered preview bytes attached.
   ExportSnapshot withPreview(Uint8List bytes) => ExportSnapshot(
-        sourceTree: sourceTree,
-        redactedTree: redactedTree,
-        title: title,
-        fileName: fileName,
-        policy: policy,
-        centerId: centerId,
-        generatedAt: generatedAt,
-        previewBytes: bytes,
-        metadata: metadata,
-      );
+    sourceTree: sourceTree,
+    redactedTree: redactedTree,
+    title: title,
+    fileName: fileName,
+    policy: policy,
+    centerId: centerId,
+    generatedAt: generatedAt,
+    previewBytes: bytes,
+    metadata: metadata,
+  );
 
   /// Builds a privacy-safe snapshot from [tree].
   ///

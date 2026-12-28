@@ -49,8 +49,7 @@ class CreateBackup {
     }
 
     // 1. Resolve the set of trees to back up.
-    final List<FamilyTreeId> ids =
-        treeIds ?? await _repository.listTreeIds();
+    final List<FamilyTreeId> ids = treeIds ?? await _repository.listTreeIds();
 
     // 2. Load every tree first (no writes yet).
     final List<FamilyTree> trees = <FamilyTree>[];

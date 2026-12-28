@@ -54,7 +54,8 @@ class LocalBackupArchiveStore implements BackupStore {
       treeNames: treeNames,
       mediaRefs: media.keys.toList(),
       mediaSizes: <String, int>{
-        for (final MapEntry<String, Uint8List> e in media.entries) e.key: e.value.length,
+        for (final MapEntry<String, Uint8List> e in media.entries)
+          e.key: e.value.length,
       },
       personCount: personCount,
       linkCount: linkCount,
@@ -63,24 +64,26 @@ class LocalBackupArchiveStore implements BackupStore {
     );
 
     final Archive archive = Archive();
-    archive.addFile(ArchiveFile(
-      'manifest.json',
-      utf8.encode(manifest.encode()).length,
-      utf8.encode(manifest.encode()),
-    ));
+    archive.addFile(
+      ArchiveFile(
+        'manifest.json',
+        utf8.encode(manifest.encode()).length,
+        utf8.encode(manifest.encode()),
+      ),
+    );
 
     for (final FamilyTree tree in trees) {
       final String json = jsonEncode(_serializer.serializeTree(tree));
       final List<int> bytes = utf8.encode(json);
-      archive.addFile(ArchiveFile('trees/${tree.id.value}.json', bytes.length, bytes));
+      archive.addFile(
+        ArchiveFile('trees/${tree.id.value}.json', bytes.length, bytes),
+      );
     }
 
     for (final MapEntry<String, Uint8List> entry in media.entries) {
-      archive.addFile(ArchiveFile(
-        'media/${entry.key}.bin',
-        entry.value.length,
-        entry.value,
-      ));
+      archive.addFile(
+        ArchiveFile('media/${entry.key}.bin', entry.value.length, entry.value),
+      );
     }
 
     final ZipEncoder encoder = ZipEncoder(password: password);

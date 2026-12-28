@@ -65,18 +65,24 @@ class _NasabAppState extends State<NasabApp> {
     if (_loadFuture != null && _trees == null) {
       return FutureBuilder<LocalTreesController>(
         future: _loadFuture,
-        builder: (BuildContext context, AsyncSnapshot<LocalTreesController> snapshot) {
-          if (snapshot.hasData) {
-            _trees = snapshot.data;
-            _loadFuture = null;
-          }
-          if (_trees == null) {
-            return const MaterialApp(
-              home: Scaffold(body: Center(child: CircularProgressIndicator())),
-            );
-          }
-          return _buildApp(context);
-        },
+        builder:
+            (
+              BuildContext context,
+              AsyncSnapshot<LocalTreesController> snapshot,
+            ) {
+              if (snapshot.hasData) {
+                _trees = snapshot.data;
+                _loadFuture = null;
+              }
+              if (_trees == null) {
+                return const MaterialApp(
+                  home: Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  ),
+                );
+              }
+              return _buildApp(context);
+            },
       );
     }
     return _buildApp(context);

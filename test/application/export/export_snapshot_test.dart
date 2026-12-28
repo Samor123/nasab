@@ -11,14 +11,24 @@ void main() {
       id: FamilyTreeId('t'),
       name: 'Secret Family',
       people: [
-        Person(id: PersonId('p'), displayName: 'Secret Person', lifeStatus: PersonLifeStatus.alive),
+        Person(
+          id: PersonId('p'),
+          displayName: 'Secret Person',
+          lifeStatus: PersonLifeStatus.alive,
+        ),
       ],
     );
     final snapshot = ExportSnapshot.create(tree: tree);
     expect(snapshot.title, 'Family tree');
     expect(snapshot.fileName, 'nasab-tree-export.png');
-    expect(snapshot.metadata.toMap().values.join(' '), isNot(contains('Secret')));
-    expect(snapshot.redactedTree.people.single.displayName, redactedPersonLabel);
+    expect(
+      snapshot.metadata.toMap().values.join(' '),
+      isNot(contains('Secret')),
+    );
+    expect(
+      snapshot.redactedTree.people.single.displayName,
+      redactedPersonLabel,
+    );
   });
 
   test('sanitizes caller supplied file name', () {
@@ -27,7 +37,10 @@ void main() {
       name: 'Family',
       people: const [],
     );
-    final snapshot = ExportSnapshot.create(tree: tree, fileName: 'my family?.png');
+    final snapshot = ExportSnapshot.create(
+      tree: tree,
+      fileName: 'my family?.png',
+    );
     expect(snapshot.fileName, 'myfamily.png');
   });
 }

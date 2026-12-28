@@ -91,8 +91,9 @@ class LocalBackupArchiveReader implements BackupReader {
       }
       Map<String, dynamic> json;
       try {
-        json = jsonDecode(utf8.decode(treeEntry.content as List<int>))
-            as Map<String, dynamic>;
+        json = jsonDecode(
+          utf8.decode(treeEntry.content as List<int>),
+        ) as Map<String, dynamic>;
       } catch (error) {
         throw FormatException('invalid tree payload for $treeId: $error');
       }
@@ -115,7 +116,9 @@ class LocalBackupArchiveReader implements BackupReader {
       } catch (_) {
         throw FormatException('missing media entry: $entryName');
       }
-      final Uint8List bytes = Uint8List.fromList(mediaEntry.content as List<int>);
+      final Uint8List bytes = Uint8List.fromList(
+        mediaEntry.content as List<int>,
+      );
       final int? expected = manifest.mediaSizes[ref];
       if (expected != null && expected != bytes.length) {
         throw FormatException(

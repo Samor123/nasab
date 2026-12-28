@@ -56,7 +56,10 @@ void main() {
   test('reads a password-protected archive', () async {
     final String path = await writeArchive(password: 'secret');
     final reader = LocalBackupArchiveReader();
-    final snapshot = await reader.readBackup(sourcePath: path, password: 'secret');
+    final snapshot = await reader.readBackup(
+      sourcePath: path,
+      password: 'secret',
+    );
     expect(snapshot.trees.length, 1);
     expect(snapshot.trees.first.id.value, 't1');
     expect(snapshot.media['ref1'], bytes(1, 16));
@@ -75,7 +78,10 @@ void main() {
   test('missing file throws', () async {
     final reader = LocalBackupArchiveReader();
     expect(
-      () => reader.readBackup(sourcePath: '${outDir.path}/nope.zip', password: 'pw'),
+      () => reader.readBackup(
+        sourcePath: '${outDir.path}/nope.zip',
+        password: 'pw',
+      ),
       throwsA(anything),
     );
   });
@@ -102,8 +108,12 @@ void main() {
     final Uint8List zipBytes = await File(path).readAsBytes();
     final Archive archive = ZipDecoder().decodeBytes(zipBytes, password: 'pw');
     // modify manifest
-    final ArchiveFile mf = archive.files.firstWhere((f) => f.name == 'manifest.json');
-    final BackupManifest m = BackupManifest.decode(utf8.decode(mf.content as List<int>));
+    final ArchiveFile mf = archive.files.firstWhere(
+      (f) => f.name == 'manifest.json',
+    );
+    final BackupManifest m = BackupManifest.decode(
+      utf8.decode(mf.content as List<int>),
+    );
     final BackupManifest tampered = BackupManifest(
       formatVersion: m.formatVersion,
       createdAtIso: m.createdAtIso,

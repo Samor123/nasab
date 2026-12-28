@@ -23,7 +23,8 @@ class People extends Table {
 
   TextColumn get birthRaw => text().nullable()();
 
-  BoolColumn get birthIsApproximate => boolean().withDefault(const Constant(false))();
+  BoolColumn get birthIsApproximate =>
+      boolean().withDefault(const Constant(false))();
 
   IntColumn get deathYear => integer().nullable()();
 
@@ -35,7 +36,8 @@ class People extends Table {
 
   TextColumn get deathRaw => text().nullable()();
 
-  BoolColumn get deathIsApproximate => boolean().withDefault(const Constant(false))();
+  BoolColumn get deathIsApproximate =>
+      boolean().withDefault(const Constant(false))();
 
   TextColumn get birthPlace => text().nullable()();
 

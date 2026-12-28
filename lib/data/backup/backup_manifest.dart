@@ -32,34 +32,36 @@ class BackupManifest {
   final int claimCount;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'formatVersion': formatVersion,
-        'createdAt': createdAtIso,
-        'appVersion': appVersion,
-        'treeIds': treeIds,
-        'treeNames': treeNames,
-        'mediaRefs': mediaRefs,
-        'mediaSizes': mediaSizes,
-        'personCount': personCount,
-        'linkCount': linkCount,
-        'unionCount': unionCount,
-        'claimCount': claimCount,
-      };
+    'formatVersion': formatVersion,
+    'createdAt': createdAtIso,
+    'appVersion': appVersion,
+    'treeIds': treeIds,
+    'treeNames': treeNames,
+    'mediaRefs': mediaRefs,
+    'mediaSizes': mediaSizes,
+    'personCount': personCount,
+    'linkCount': linkCount,
+    'unionCount': unionCount,
+    'claimCount': claimCount,
+  };
 
   factory BackupManifest.fromJson(Map<String, dynamic> json) => BackupManifest(
-        formatVersion: json['formatVersion'] as int,
-        createdAtIso: json['createdAt'] as String,
-        appVersion: json['appVersion'] as String,
-        treeIds: (json['treeIds'] as List<dynamic>).cast<String>(),
-        treeNames: (json['treeNames'] as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, v as String)),
-        mediaRefs: (json['mediaRefs'] as List<dynamic>).cast<String>(),
-        mediaSizes: (json['mediaSizes'] as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, v as int)),
-        personCount: json['personCount'] as int,
-        linkCount: json['linkCount'] as int,
-        unionCount: json['unionCount'] as int,
-        claimCount: json['claimCount'] as int,
-      );
+    formatVersion: json['formatVersion'] as int,
+    createdAtIso: json['createdAt'] as String,
+    appVersion: json['appVersion'] as String,
+    treeIds: (json['treeIds'] as List<dynamic>).cast<String>(),
+    treeNames: (json['treeNames'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(k, v as String),
+    ),
+    mediaRefs: (json['mediaRefs'] as List<dynamic>).cast<String>(),
+    mediaSizes: (json['mediaSizes'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(k, v as int),
+    ),
+    personCount: json['personCount'] as int,
+    linkCount: json['linkCount'] as int,
+    unionCount: json['unionCount'] as int,
+    claimCount: json['claimCount'] as int,
+  );
 
   String encode() => jsonEncode(toJson());
 

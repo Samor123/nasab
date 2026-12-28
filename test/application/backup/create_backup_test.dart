@@ -21,10 +21,12 @@ class _FakeRepo implements FamilyRepository {
     }
     return null;
   }
+
   @override
   Future<void> saveTree(FamilyTree tree) async {}
   @override
-  Future<List<FamilyTreeId>> listTreeIds() async => trees.map((t) => t.id).toList();
+  Future<List<FamilyTreeId>> listTreeIds() async =>
+      trees.map((t) => t.id).toList();
   @override
   Future<void> deleteTree(FamilyTreeId id) async {}
 }
@@ -34,12 +36,17 @@ class _FakeMedia implements MediaStore {
   final Map<String, Uint8List> bytesByRef;
   int loadCount = 0;
   @override
-  Future<String> store(Uint8List bytes, {String? mimeType, String? fileName}) async => 'x';
+  Future<String> store(
+    Uint8List bytes, {
+    String? mimeType,
+    String? fileName,
+  }) async => 'x';
   @override
   Future<Uint8List?> load(String ref) async {
     loadCount++;
     return bytesByRef[ref];
   }
+
   @override
   Future<Uint8List?> thumbnail(String ref, {int size = 128}) async => null;
   @override
@@ -53,38 +60,57 @@ class _FakeMedia implements MediaStore {
 }
 
 void main() {
-  test('creates a consistent snapshot even if media changes afterwards', () async {
-    final Person p = Person(id: PersonId('p1'), displayName: 'P', photoRef: 'photo1');
-    final FamilyTree tree = FamilyTree.fromParts(id: FamilyTreeId('t1'), name: 'T', people: [p]);
-    final Uint8List originalBytes = Uint8List.fromList(List<int>.filled(8, 1));
-    final Map<String, Uint8List> mediaMap = <String, Uint8List>{'photo1': originalBytes};
-    final _FakeMedia media = _FakeMedia(mediaMap);
-    final _FakeRepo repo = _FakeRepo([tree]);
-    final LocalBackupArchiveStore archive = LocalBackupArchiveStore();
-    final CreateBackup useCase = CreateBackup(
-      repository: repo,
-      mediaStore: media,
-      backupStore: archive,
-    );
+  test(
+    'creates a consistent snapshot even if media changes afterwards',
+    () async {
+      final Person p = Person(
+        id: PersonId('p1'),
+        displayName: 'P',
+        photoRef: 'photo1',
+      );
+      final FamilyTree tree = FamilyTree.fromParts(
+        id: FamilyTreeId('t1'),
+        name: 'T',
+        people: [p],
+      );
+      final Uint8List originalBytes = Uint8List.fromList(
+        List<int>.filled(8, 1),
+      );
+      final Map<String, Uint8List> mediaMap = <String, Uint8List>{
+        'photo1': originalBytes,
+      };
+      final _FakeMedia media = _FakeMedia(mediaMap);
+      final _FakeRepo repo = _FakeRepo([tree]);
+      final LocalBackupArchiveStore archive = LocalBackupArchiveStore();
+      final CreateBackup useCase = CreateBackup(
+        repository: repo,
+        mediaStore: media,
+        backupStore: archive,
+      );
 
-    final ioDir = await Directory.systemTemp.createTemp('nasab_cb_');
-    final String path = '${ioDir.path}/backup.zip';
-    final CreateBackupResult result = await useCase.create(
-      password: 'pw',
-      destinationPath: path,
-    );
-    expect(result.treeCount, 1);
-    expect(result.mediaCount, 1);
+      final ioDir = await Directory.systemTemp.createTemp('nasab_cb_');
+      final String path = '${ioDir.path}/backup.zip';
+      final CreateBackupResult result = await useCase.create(
+        password: 'pw',
+        destinationPath: path,
+      );
+      expect(result.treeCount, 1);
+      expect(result.mediaCount, 1);
 
-    // Simulate image edit after snapshot: change underlying bytes.
-    mediaMap['photo1'] = Uint8List.fromList(List<int>.filled(8, 9));
+      // Simulate image edit after snapshot: change underlying bytes.
+      mediaMap['photo1'] = Uint8List.fromList(List<int>.filled(8, 9));
 
-    // Verify archive still has original bytes.
-    final Uint8List zipBytes = await File(path).readAsBytes();
-    final Archive archiveObj = ZipDecoder().decodeBytes(zipBytes, password: 'pw');
-    final ArchiveFile mediaFile =
-        archiveObj.files.firstWhere((f) => f.name == 'media/photo1.bin');
-    expect(mediaFile.content, originalBytes);
-    await ioDir.delete(recursive: true);
-  });
+      // Verify archive still has original bytes.
+      final Uint8List zipBytes = await File(path).readAsBytes();
+      final Archive archiveObj = ZipDecoder().decodeBytes(
+        zipBytes,
+        password: 'pw',
+      );
+      final ArchiveFile mediaFile = archiveObj.files.firstWhere(
+        (f) => f.name == 'media/photo1.bin',
+      );
+      expect(mediaFile.content, originalBytes);
+      await ioDir.delete(recursive: true);
+    },
+  );
 }
