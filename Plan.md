@@ -130,7 +130,7 @@
 | N30 | ✅ مكتمل | الاستعادة المرحلية لشجرة مستقلة | D01–D04 على جهاز ثانٍ مع انقطاع ومساحة ناقصة وكلمة خاطئة |
 | N31 | ✅ مكتمل | تصدير صورة مع معاينة وحماية الخصوصية | D05 بما فيها العنوان والملف والبطاقات المكررة |
 | N32 | ✅ مكتمل | اختبار الإتاحة وإصلاح مشكلات العرض | U06 مع TalkBack وتكبير الخط والقائمة البديلة |
-| N33 | متوقف | قياس الأداء وإصلاح الاختناقات | حالتا الأداء P01 وP02 في qa/checks.md على هاتف فعلي في Profile |
+| N33 | جارٍ | قياس الأداء وإصلاح الاختناقات | حالتا الأداء P01 وP02 في qa/checks.md على هاتف فعلي في Profile |
 | N34 | لم يبدأ | تجربة الاستخدام الموجّهة | U07 مع نتائج بشرية فعلية، لا محاكاة بدل المشاركين |
 | N35 | لم يبدأ | مراجعة عدائية مستقلة للتغطية والفرق | W02 وتقرير تغطية البنود الـ٥٢ والمشكلات المتبقية. عالج العيوب وأعد المراجعة ضمن نطاق البند قبل اعتماده |
 | N36 | لم يبدأ | إعادة البناء والتحقق النهائي المستقل من نسخة نظيفة على Windows | W01 وW03 ونتائج التحقق الكاملة وAPK تجريبي. لا نشر على المتجر أو توقيع إنتاجي |
@@ -415,3 +415,5 @@ ot_run (D03 تمتد إلى N26–N30)؛ لا تغيير في الحزم أو SD
 - 2026-12-28 16:42 (UTC+0) • N33 • الحالة عند البدء: «متوقف» (إعادة تحقق 3) • قياس الأداء P01/P02.
   - إعادة تحقق من العائق: `git status --short --branch` نظيف على `main...origin/main`؛ `git rev-parse HEAD` و`git ls-remote origin refs/heads/main` كلاهما `0151949819f70491eee06d9a4e337cee65331360`؛ `gh repo view Samor123/nasab --json url,visibility,defaultBranchRef` PUBLIC و`main`؛ `flutter --version` 3.50.2 stable (revision 7ba05ddf9b، engine 243fd89367) وDart 3.14.2؛ `adb` من `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` (الإصدار 37.0.1)؛ `adb devices -l` لا أجهزة؛ `flutter emulators` `ahsan_test` (API 34، x86_64) فقط؛ فحص PnP/USB لا جهاز Android متصل. العائق (لا هاتف أندرويد فعلي 4GB/60Hz) لا يزال قائمًا. لم تُجرَ أي تعديل كود أو حزمة أو إعداد؛ لم تتغير حالة الصف (تبقى «متوقف»). لا advancing to N34 before closing N33. أصغر تدخل لازم (كما قبل): توصيل هاتف Android (4GB RAM، 60Hz، USB debugging) أو تمكين Wi-Fi adb، ثم `flutter run --profile`. لا تغيير كود مطلوب قبل ذلك.
   - النتيجة: still blocked within N33 scope. P01/P02 not run. No advance to N34 before closing N33.
+
+- 2026-12-28 16:50 (UTC+0) • N33 • الحالة عند البدء: «متوقف» ← «جارٍ» (محاولة 2) • قياس الأداء وإصلاح الاختناقات ضمن P01 وP02 بعد توصيل هاتف أندرويد فعلي. التحقق الأولي: `git status --short --branch` ← نظيف على `main...origin/main`؛ `git rev-parse HEAD` و`git ls-remote origin refs/heads/main` ← كلاهما `be07fcb0d20bfa078a5c2633b220106a427044ca`؛ `gh repo view Samor123/nasab --json url,visibility,defaultBranchRef` ← PUBLIC و`main`؛ `flutter --version` ← ‏3.50.2 stable (revision 7ba05ddf9b، engine 243fd89367) وDart ‏3.14.2؛ `dart --version` ← ‏3.14.2؛ `adb devices -l` ← جهاز فعلي `23078PND5G` (Android 16/API 36، arm64، ‏12GB RAM، شاشة ‏1220×2712 بكثافة 480 وتدعم 60/90/120/144Hz) موصول عبر USB؛ `flutter devices` ← الجهاز `23078PND5G` كجهاز mobile. بدأ التنفيذ.
