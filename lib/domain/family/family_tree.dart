@@ -2,6 +2,7 @@ import '../kinship/rules/claim_rules.dart';
 import '../validation/graph_validator.dart';
 import 'claim.dart';
 import 'duplicate_suspicion.dart';
+import 'merge_record.dart';
 import 'parent_link.dart';
 import 'person.dart';
 import 'union_period.dart';
@@ -66,6 +67,7 @@ class FamilyTree {
     required List<UnionPeriod> unions,
     required List<RelationClaim> claims,
     required List<DuplicateSuspicion> duplicateSuspicions,
+    List<MergeRecord> mergeRecords = const <MergeRecord>[],
   }) : people = List<Person>.unmodifiable(people),
        parentLinks = List<ParentLink>.unmodifiable(parentLinks),
        unions = List<UnionPeriod>.unmodifiable(unions),
@@ -73,6 +75,7 @@ class FamilyTree {
        duplicateSuspicions = List<DuplicateSuspicion>.unmodifiable(
          duplicateSuspicions,
        ),
+       mergeRecords = List<MergeRecord>.unmodifiable(mergeRecords),
        _peopleById = Map<PersonId, Person>.unmodifiable(<PersonId, Person>{
          for (final Person person in people) person.id: person,
        }),
@@ -101,6 +104,7 @@ class FamilyTree {
     List<UnionPeriod> unions = const <UnionPeriod>[],
     List<RelationClaim> claims = const <RelationClaim>[],
     List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
+    List<MergeRecord> mergeRecords = const <MergeRecord>[],
   }) {
     final String checkedName = _validateTreeName(name);
     final GraphValidationResult result = const GraphValidator().validate(
@@ -123,6 +127,7 @@ class FamilyTree {
       unions: unions,
       claims: claims,
       duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
     );
     final List<RelationClaim> reconciled = const ClaimRules().reconcile(
       candidate,
@@ -136,6 +141,7 @@ class FamilyTree {
       unions: unions,
       claims: reconciled,
       duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
     );
   }
 
@@ -161,6 +167,7 @@ class FamilyTree {
   final List<UnionPeriod> unions;
   final List<RelationClaim> claims;
   final List<DuplicateSuspicion> duplicateSuspicions;
+  final List<MergeRecord> mergeRecords;
   final Map<PersonId, Person> _peopleById;
   final Map<PersonId, List<ParentLink>> _parentLinksByChild;
   final Map<PersonId, List<ParentLink>> _parentLinksByParent;
@@ -580,6 +587,16 @@ class FamilyTree {
       duplicateId: duplicateId,
     );
 
+    final MergeRecord record = MergeRecord(
+      keptPersonId: keepId,
+      duplicatePersonId: duplicateId,
+      previousTree: this,
+    );
+    final List<MergeRecord> rewrittenRecords = <MergeRecord>[
+      ...mergeRecords,
+      record,
+    ];
+
     return _apply(
       ownerId: ownerId == duplicateId ? keepId : ownerId,
       people: mergedPeople,
@@ -587,8 +604,101 @@ class FamilyTree {
       unions: rewrittenUnions,
       claims: rewrittenClaims,
       duplicateSuspicions: rewrittenSuspicions,
+      mergeRecords: rewrittenRecords,
     );
   }
+
+  /// Splits a previously merged person back into two records.
+  ///
+  /// The merge record created by [tryMergePeople] is used to restore the
+  /// pre-merge tree state, so both original persons and all of their links,
+  /// unions, claims, suspicions and the owner card return exactly as they were.
+  /// Returns [FamilyTreeRejected] with [GraphIssueCode.unknownPerson] when no
+  /// matching merge record exists.
+  FamilyTreeChange _split({
+    required PersonId keepId,
+    PersonId? duplicateId,
+  }) {
+    MergeRecord? record;
+    for (int i = mergeRecords.length - 1; i >= 0; i--) {
+      final MergeRecord candidate = mergeRecords[i];
+      if (candidate.keptPersonId == keepId &&
+          (duplicateId == null ||
+              candidate.duplicatePersonId == duplicateId)) {
+        record = candidate;
+        break;
+      }
+    }
+    if (record == null) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownPerson,
+          message: duplicateId == null
+              ? 'No merge record exists for person "${keepId.value}"'
+              : 'No merge record exists for person "${keepId.value}" and "${duplicateId.value}"',
+          personIds: duplicateId == null
+              ? <PersonId>[keepId]
+              : <PersonId>[keepId, duplicateId],
+        ),
+      ]);
+    }
+    // Restore the pre-merge tree, dropping this merge record.
+    final FamilyTree restored = record.previousTree;
+    return FamilyTreeChanged(restored);
+  }
+
+  /// Splits a previously merged person back into two records.
+  FamilyTreeChange trySplitPerson({
+    PersonId? keepId,
+    PersonId? duplicateId,
+    PersonId? personId,
+    PersonId? mergedId,
+  }) {
+    final PersonId resolvedKeep = keepId ?? personId ?? mergedId ?? duplicateId!;
+    return _split(keepId: resolvedKeep, duplicateId: duplicateId);
+  }
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange tryUnmergePeople({
+    required PersonId keepId,
+    required PersonId duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange tryUnmerge({
+    required PersonId keepId,
+    required PersonId duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange trySplitMergedPerson({
+    required PersonId keepId,
+    PersonId? duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange trySplitMerged({
+    required PersonId keepId,
+    PersonId? duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange unmergePerson({
+    required PersonId keepId,
+    PersonId? duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
+
+  /// Alias of [trySplitPerson].
+  FamilyTreeChange splitPerson({
+    required PersonId keepId,
+    PersonId? duplicateId,
+  }) =>
+      _split(keepId: keepId, duplicateId: duplicateId);
 
   FamilyTreeChange _apply({
     required PersonId? ownerId,
@@ -597,6 +707,7 @@ class FamilyTree {
     required List<UnionPeriod> unions,
     required List<RelationClaim> claims,
     required List<DuplicateSuspicion> duplicateSuspicions,
+    List<MergeRecord> mergeRecords = const <MergeRecord>[],
   }) {
     final GraphValidationResult result = const GraphValidator().validate(
       ownerId: ownerId,
@@ -618,6 +729,7 @@ class FamilyTree {
       unions: unions,
       claims: claims,
       duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
     );
     final List<RelationClaim> reconciled = const ClaimRules().reconcile(
       candidate,
@@ -632,6 +744,7 @@ class FamilyTree {
         unions: unions,
         claims: reconciled,
         duplicateSuspicions: duplicateSuspicions,
+        mergeRecords: mergeRecords,
       ),
     );
   }
