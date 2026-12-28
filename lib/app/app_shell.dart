@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/family/family_tree.dart';
 import '../domain/family/person.dart';
+import '../features/person/view/person_screen.dart';
 import '../features/relationships/view/relationships_screen.dart';
 import '../features/tree/state/tree_controller.dart';
 import '../features/trees/state/trees_controller.dart';
@@ -166,6 +167,31 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Future<void> _showPersonProfile(
+    BuildContext context,
+    TreeController controller,
+    PersonId personId,
+  ) async {
+    final FamilyTreeId treeId = controller.tree.id;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (BuildContext sheetContext) {
+        return PersonProfileScreen(
+          initialTree: controller.tree,
+          personId: personId,
+          readLatestTree: () => widget.trees.treeById(treeId),
+          onTreeChanged: (FamilyTree editedTree) {
+            if (editedTree.id == treeId) {
+              widget.trees.updateTree(editedTree);
+            }
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
@@ -200,6 +226,7 @@ class _AppShellState extends State<AppShell> {
                 onOpenPerson: (PersonId personId) =>
                     _openPerson(activeController, personId),
                 onAddRelative: _showAddRelative,
+                onOpenPersonProfile: _showPersonProfile,
               ),
           ],
         ),

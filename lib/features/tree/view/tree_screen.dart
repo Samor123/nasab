@@ -30,6 +30,12 @@ typedef TreeAddRelativeLauncher = Future<void> Function(
   PersonId? subjectId,
 );
 
+/// Opens the person profile for one exact person identity.
+typedef TreeOpenPersonProfileLauncher = Future<void> Function(
+  BuildContext context,
+  PersonId personId,
+);
+
 /// Tree section showing one vertical layout with tap-to-center perspective.
 ///
 /// Every card is a one-tap target. Its person becomes the center immediately
@@ -57,6 +63,7 @@ class TreeScreen extends StatefulWidget {
     this.controller,
     this.explanationPanelBuilder,
     this.onAddRelative,
+    this.onOpenPersonProfile,
     this.showDemoNotice = true,
     this.showTreeName = false,
   });
@@ -77,6 +84,10 @@ class TreeScreen extends StatefulWidget {
   /// Optional launcher for the quick-add relative flow supplied by the app
   /// layer. When it is absent the add button is hidden.
   final TreeAddRelativeLauncher? onAddRelative;
+
+  /// Optional launcher for the person profile of the current center supplied
+  /// by the app layer. When it is absent the profile button is hidden.
+  final TreeOpenPersonProfileLauncher? onOpenPersonProfile;
 
   /// Whether the synthetic demo notice is shown above the viewport.
   ///
@@ -746,6 +757,32 @@ class _TreeScreenState extends State<TreeScreen> {
                               centerId == null
                                   ? localizations.addFirstPersonButton
                                   : localizations.addRelativeButton,
+                            ),
+                          ),
+                        if (widget.onOpenPersonProfile != null &&
+                            centerPerson != null)
+                          TextButton.icon(
+                            key: const ValueKey<String>('tree-open-profile'),
+                            onPressed: () => widget.onOpenPersonProfile!(
+                              context,
+                              centerPerson.id,
+                            ),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              visualDensity: VisualDensity.standard,
+                              tapTargetSize: MaterialTapTargetSize.padded,
+                            ),
+                            icon: const Icon(
+                              Icons.account_circle_outlined,
+                              size: 18,
+                            ),
+                            label: Text(
+                              localizations.treePersonProfile(
+                                centerPerson.displayName,
+                              ),
                             ),
                           ),
                       ],

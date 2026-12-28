@@ -5,7 +5,10 @@ import '../../../domain/family/person.dart';
 import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/formatters/kinship_label.dart';
+import '../../../shared/formatters/person_lifespan_formatter.dart';
+import '../../../shared/widgets/person_avatar.dart';
 import '../navigation/branch_visibility.dart';
 import '../rendering/edge_painter.dart';
 
@@ -226,9 +229,13 @@ class TreePersonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final String? lifespan = PersonLifespanFormatter(
+      AppLocalizations.of(context),
+    ).format(person);
     final String semanticLabel = <String>[
       person.displayName,
       ?relationText,
+      ?lifespan,
       if (isRepeatedPerson) samePersonLabel,
       if (isBranchCollapsed) collapsedBranchLabel,
     ].join(' — ');
@@ -276,11 +283,7 @@ class TreePersonCard extends StatelessWidget {
                     ),
                     child: Column(
                       children: <Widget>[
-                        Icon(
-                          Icons.person_outline_rounded,
-                          size: 16,
-                          color: isCenter ? contentColor : colors.primary,
-                        ),
+                        PersonAvatar(person: person, size: 20),
                         const SizedBox(height: 1),
                         Expanded(
                           child: Center(
@@ -331,6 +334,28 @@ class TreePersonCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (lifespan != null)
+                                SizedBox(
+                                  height: 13,
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        lifespan,
+                                        key: ValueKey<String>(
+                                          'tree-card-lifespan-${node.occurrenceId.value}',
+                                        ),
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: isCenter || lit
+                                                  ? contentColor
+                                                  : colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               if (isRepeatedPerson)
                                 SizedBox(
                                   height: 13,
