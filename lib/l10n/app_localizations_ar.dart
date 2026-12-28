@@ -795,4 +795,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String explainSpouseOf(String of) {
     return 'زوج أو زوجة $of';
   }
+
+  @override
+  String get startTitle => 'ابدأ شجرتك';
+
+  @override
+  String get startSubtitle => 'أدخل اسم الشجرة فقط لتبدأ.';
+
+  @override
+  String get startNameLabel => 'اسم الشجرة';
+
+  @override
+  String get startNameHint => 'مثال: عائلة الأحمد';
+
+  @override
+  String get startNameRequired => 'أدخل اسم الشجرة';
+
+  @override
+  String get startCreate => 'إنشاء الشجرة';
+
+  @override
+  String get startRestore => 'استعادة من نسخة احتياطية';
+
+  @override
+  String get startRestoreNote =>
+      'تتوفر الاستعادة بعد إضافة النسخ الاحتياطي المشفّر.';
+
+  @override
+  String get treesCreateNew => 'شجرة جديدة';
+
+  @override
+  String get treesNewDialogTitle => 'شجرة جديدة';
+
+  @override
+  String get treesActiveBadge => 'النشطة';
+
+  @override
+  String get treesEmpty => 'لا توجد أشجار محلية بعد.';
+
+  @override
+  String treesPeopleCount(String count) {
+    return 'الأفراد: $count';
+  }
+
+  @override
+  String get treesDialogCancel => 'إلغاء';
+
+  @override
+  String get treesDialogCreate => 'إنشاء';
 }

@@ -246,5 +246,20 @@
   "explainWifeOf": "زوجة {of}",
   "explainSpouseHis": "زوجه أو زوجته",
   "explainSpouseHer": "زوجها أو زوجته",
-  "explainSpouseOf": "زوج أو زوجة {of}"
+  "explainSpouseOf": "زوج أو زوجة {of}",
+  "startTitle": "ابدأ شجرتك",
+  "startSubtitle": "أدخل اسم الشجرة فقط لتبدأ.",
+  "startNameLabel": "اسم الشجرة",
+  "startNameHint": "مثال: عائلة الأحمد",
+  "startNameRequired": "أدخل اسم الشجرة",
+  "startCreate": "إنشاء الشجرة",
+  "startRestore": "استعادة من نسخة احتياطية",
+  "startRestoreNote": "تتوفر الاستعادة بعد إضافة النسخ الاحتياطي المشفّر.",
+  "treesCreateNew": "شجرة جديدة",
+  "treesNewDialogTitle": "شجرة جديدة",
+  "treesActiveBadge": "النشطة",
+  "treesEmpty": "لا توجد أشجار محلية بعد.",
+  "treesPeopleCount": "الأفراد: {count}",
+  "treesDialogCancel": "إلغاء",
+  "treesDialogCreate": "إنشاء"
 }

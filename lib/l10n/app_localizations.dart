@@ -1496,6 +1496,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'spouse of {of}'**
   String explainSpouseOf(String of);
+
+  /// No description provided for @startTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your tree'**
+  String get startTitle;
+
+  /// No description provided for @startSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter just a tree name to begin.'**
+  String get startSubtitle;
+
+  /// No description provided for @startNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree name'**
+  String get startNameLabel;
+
+  /// No description provided for @startNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. The Ahmad family'**
+  String get startNameHint;
+
+  /// No description provided for @startNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a tree name'**
+  String get startNameRequired;
+
+  /// No description provided for @startCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create tree'**
+  String get startCreate;
+
+  /// No description provided for @startRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get startRestore;
+
+  /// No description provided for @startRestoreNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore will be available with encrypted backup.'**
+  String get startRestoreNote;
+
+  /// No description provided for @treesCreateNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New tree'**
+  String get treesCreateNew;
+
+  /// No description provided for @treesNewDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New tree'**
+  String get treesNewDialogTitle;
+
+  /// No description provided for @treesActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get treesActiveBadge;
+
+  /// No description provided for @treesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local trees yet.'**
+  String get treesEmpty;
+
+  /// No description provided for @treesPeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'People: {count}'**
+  String treesPeopleCount(String count);
+
+  /// No description provided for @treesDialogCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get treesDialogCancel;
+
+  /// No description provided for @treesDialogCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get treesDialogCreate;
 }
 
 class _AppLocalizationsDelegate

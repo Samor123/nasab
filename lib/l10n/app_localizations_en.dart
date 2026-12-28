@@ -822,4 +822,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String explainSpouseOf(String of) {
     return 'spouse of $of';
   }
+
+  @override
+  String get startTitle => 'Start your tree';
+
+  @override
+  String get startSubtitle => 'Enter just a tree name to begin.';
+
+  @override
+  String get startNameLabel => 'Tree name';
+
+  @override
+  String get startNameHint => 'e.g. The Ahmad family';
+
+  @override
+  String get startNameRequired => 'Enter a tree name';
+
+  @override
+  String get startCreate => 'Create tree';
+
+  @override
+  String get startRestore => 'Restore from backup';
+
+  @override
+  String get startRestoreNote =>
+      'Restore will be available with encrypted backup.';
+
+  @override
+  String get treesCreateNew => 'New tree';
+
+  @override
+  String get treesNewDialogTitle => 'New tree';
+
+  @override
+  String get treesActiveBadge => 'Active';
+
+  @override
+  String get treesEmpty => 'No local trees yet.';
+
+  @override
+  String treesPeopleCount(String count) {
+    return 'People: $count';
+  }
+
+  @override
+  String get treesDialogCancel => 'Cancel';
+
+  @override
+  String get treesDialogCreate => 'Create';
 }

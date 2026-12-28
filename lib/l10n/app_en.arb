@@ -525,5 +525,27 @@
         "type": "String"
       }
     }
-  }
+  },
+  "startTitle": "Start your tree",
+  "startSubtitle": "Enter just a tree name to begin.",
+  "startNameLabel": "Tree name",
+  "startNameHint": "e.g. The Ahmad family",
+  "startNameRequired": "Enter a tree name",
+  "startCreate": "Create tree",
+  "startRestore": "Restore from backup",
+  "startRestoreNote": "Restore will be available with encrypted backup.",
+  "treesCreateNew": "New tree",
+  "treesNewDialogTitle": "New tree",
+  "treesActiveBadge": "Active",
+  "treesEmpty": "No local trees yet.",
+  "treesPeopleCount": "People: {count}",
+  "@treesPeopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "treesDialogCancel": "Cancel",
+  "treesDialogCreate": "Create"
 }
