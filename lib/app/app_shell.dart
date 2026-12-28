@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/family/family_tree.dart';
+import '../features/tree/state/tree_controller.dart';
+import '../features/trees/state/trees_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'app_destination.dart';
 import 'app_preferences.dart';
@@ -8,15 +11,20 @@ import 'routing/app_router.dart';
 /// Application frame with the branded top bar and the four-section navigation.
 ///
 /// The selected destination is view state owned by the shell. Feature state
-/// stays in each section and is preserved by the [IndexedStack].
+/// stays in each section and is preserved by the [IndexedStack]. Each local
+/// tree keeps its own [TreeController] in a map keyed by tree identity, so
+/// switching between two trees that share a name never shares their center,
+/// zoom, collapsed branches, explanation or scene history.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     required this.preferences,
+    required this.trees,
     this.router = const AppRouter(),
   });
 
   final AppPreferencesController preferences;
+  final LocalTreesController trees;
   final AppRouter router;
 
   @override
@@ -25,6 +33,83 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   AppDestination _destination = AppDestination.tree;
+  final Map<FamilyTreeId, TreeController> _treeControllers =
+      <FamilyTreeId, TreeController>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.trees.addListener(_handleTreesChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.trees, widget.trees)) {
+      oldWidget.trees.removeListener(_handleTreesChanged);
+      _disposeTreeControllers();
+      widget.trees.addListener(_handleTreesChanged);
+      _syncTreeControllers();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.trees.removeListener(_handleTreesChanged);
+    _disposeTreeControllers();
+    super.dispose();
+  }
+
+  void _disposeTreeControllers() {
+    for (final TreeController controller in _treeControllers.values) {
+      controller.dispose();
+    }
+    _treeControllers.clear();
+  }
+
+  void _handleTreesChanged() {
+    _syncTreeControllers();
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  /// Keeps one controller per tree identity, dropping removed trees and
+  /// applying edited data to the matching controller only.
+  void _syncTreeControllers() {
+    final Map<FamilyTreeId, FamilyTree> current = <FamilyTreeId, FamilyTree>{
+      for (final FamilyTree tree in widget.trees.trees) tree.id: tree,
+    };
+    final List<FamilyTreeId> stale = _treeControllers.keys
+        .where((FamilyTreeId id) => !current.containsKey(id))
+        .toList(growable: false);
+    for (final FamilyTreeId id in stale) {
+      _treeControllers.remove(id)?.dispose();
+    }
+    for (final FamilyTree tree in current.values) {
+      final TreeController? existing = _treeControllers[tree.id];
+      if (existing != null && !identical(existing.tree, tree)) {
+        existing.updateTree(tree);
+      }
+    }
+  }
+
+  TreeController _controllerFor(FamilyTree tree) {
+    return _treeControllers.putIfAbsent(
+      tree.id,
+      () => TreeController(tree: tree),
+    );
+  }
+
+  void _openTree(FamilyTreeId id) {
+    widget.trees.selectTree(id);
+    if (!mounted || _destination == AppDestination.tree) {
+      return;
+    }
+    setState(() {
+      _destination = AppDestination.tree;
+    });
+  }
 
   void _selectDestination(int index) {
     final AppDestination next = widget.router.destinations[index];
@@ -41,6 +126,11 @@ class _AppShellState extends State<AppShell> {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final List<AppDestination> destinations = widget.router.destinations;
     final int selectedIndex = destinations.indexOf(_destination);
+    final FamilyTree? activeTree = widget.trees.activeTree;
+    if (activeTree == null) {
+      return const SizedBox.shrink();
+    }
+    final TreeController activeController = _controllerFor(activeTree);
 
     return Scaffold(
       appBar: AppBar(
@@ -58,6 +148,10 @@ class _AppShellState extends State<AppShell> {
               widget.router.buildPage(
                 destination: destination,
                 preferences: widget.preferences,
+                trees: widget.trees,
+                activeTree: activeTree,
+                treeController: activeController,
+                onOpenTree: _openTree,
               ),
           ],
         ),

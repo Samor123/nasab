@@ -49,6 +49,8 @@ class TreeScreen extends StatefulWidget {
     this.resolver,
     this.controller,
     this.explanationPanelBuilder,
+    this.showDemoNotice = true,
+    this.showTreeName = false,
   });
 
   final FamilyTree tree;
@@ -56,13 +58,23 @@ class TreeScreen extends StatefulWidget {
   final PersonId? initialCenterId;
   final PerspectiveResolver? resolver;
 
-  /// Optional externally owned controller, used by tests and future storage
+  /// Optional externally owned controller, used by tests and local tree
   /// wiring. When supplied, the caller owns its lifecycle and tree updates.
   final TreeController? controller;
 
   /// Optional explanation panel builder supplied by the app layer. When it
   /// is absent the independent explanation buttons are not shown.
   final TreeExplanationPanelBuilder? explanationPanelBuilder;
+
+  /// Whether the synthetic demo notice is shown above the viewport.
+  ///
+  /// Local trees pass `false`; the default keeps the original demo behaviour.
+  final bool showDemoNotice;
+
+  /// Whether the active local tree name is shown below the section title.
+  ///
+  /// Local trees pass `true` so the open tree is named on the tree section.
+  final bool showTreeName;
 
   @override
   State<TreeScreen> createState() => _TreeScreenState();
@@ -495,6 +507,16 @@ class _TreeScreenState extends State<TreeScreen> {
                   key: const ValueKey<String>('page-title-tree'),
                   style: theme.textTheme.headlineSmall,
                 ),
+                if (widget.showTreeName) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    tree.name,
+                    key: const ValueKey<String>('tree-active-name'),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 if (centerPerson != null)
                   Semantics(
@@ -520,14 +542,16 @@ class _TreeScreenState extends State<TreeScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 4),
-                Text(
-                  localizations.treeDemoNotice,
-                  key: const ValueKey<String>('tree-demo-notice'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+                if (widget.showDemoNotice) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    localizations.treeDemoNotice,
+                    key: const ValueKey<String>('tree-demo-notice'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
