@@ -1706,6 +1706,461 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {name} in the tree'**
   String peopleOpenInTree(String name);
+
+  /// No description provided for @addRelativeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add relative'**
+  String get addRelativeButton;
+
+  /// No description provided for @addFirstPersonButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add first person'**
+  String get addFirstPersonButton;
+
+  /// No description provided for @addRelativeFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add first person'**
+  String get addRelativeFirstTitle;
+
+  /// No description provided for @addRelativeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a relative of {name}'**
+  String addRelativeTitle(String name);
+
+  /// No description provided for @addRelativeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the relationship, then a new or existing person, and review the summary before saving.'**
+  String get addRelativeSubtitle;
+
+  /// No description provided for @addRelativeClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get addRelativeClose;
+
+  /// No description provided for @addRelativeSubjectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation owner'**
+  String get addRelativeSubjectLabel;
+
+  /// No description provided for @addRelativeSimilarSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar name exists: {names}'**
+  String addRelativeSimilarSubject(String names);
+
+  /// No description provided for @addRelativeNoParentCue.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed parents'**
+  String get addRelativeNoParentCue;
+
+  /// No description provided for @addRelativeKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Relationship'**
+  String get addRelativeKindLabel;
+
+  /// No description provided for @addKindFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get addKindFather;
+
+  /// No description provided for @addKindMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get addKindMother;
+
+  /// No description provided for @addKindSon.
+  ///
+  /// In en, this message translates to:
+  /// **'Son'**
+  String get addKindSon;
+
+  /// No description provided for @addKindDaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter'**
+  String get addKindDaughter;
+
+  /// No description provided for @addKindHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Husband'**
+  String get addKindHusband;
+
+  /// No description provided for @addKindWife.
+  ///
+  /// In en, this message translates to:
+  /// **'Wife'**
+  String get addKindWife;
+
+  /// No description provided for @addKindFullBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Full brother'**
+  String get addKindFullBrother;
+
+  /// No description provided for @addKindPaternalBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal half-brother'**
+  String get addKindPaternalBrother;
+
+  /// No description provided for @addKindMaternalBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal half-brother'**
+  String get addKindMaternalBrother;
+
+  /// No description provided for @addKindBrotherUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Brother (kind unspecified)'**
+  String get addKindBrotherUnspecified;
+
+  /// No description provided for @addKindFullSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Full sister'**
+  String get addKindFullSister;
+
+  /// No description provided for @addKindPaternalSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal half-sister'**
+  String get addKindPaternalSister;
+
+  /// No description provided for @addKindMaternalSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal half-sister'**
+  String get addKindMaternalSister;
+
+  /// No description provided for @addKindSisterUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister (kind unspecified)'**
+  String get addKindSisterUnspecified;
+
+  /// No description provided for @addKindSiblingUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling (unspecified)'**
+  String get addKindSiblingUnspecified;
+
+  /// No description provided for @addKindPaternalUncle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal uncle'**
+  String get addKindPaternalUncle;
+
+  /// No description provided for @addKindPaternalAunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal aunt'**
+  String get addKindPaternalAunt;
+
+  /// No description provided for @addKindMaternalUncle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal uncle'**
+  String get addKindMaternalUncle;
+
+  /// No description provided for @addKindMaternalAunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal aunt'**
+  String get addKindMaternalAunt;
+
+  /// No description provided for @addKindFatherSiblingUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Father\'s sibling (unspecified)'**
+  String get addKindFatherSiblingUnspecified;
+
+  /// No description provided for @addKindMotherSiblingUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother\'s sibling (unspecified)'**
+  String get addKindMotherSiblingUnspecified;
+
+  /// No description provided for @addTargetNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New person'**
+  String get addTargetNew;
+
+  /// No description provided for @addTargetExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing person'**
+  String get addTargetExisting;
+
+  /// No description provided for @addRelativeNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Person name'**
+  String get addRelativeNameLabel;
+
+  /// No description provided for @addRelativeNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the name as you want it shown'**
+  String get addRelativeNameHint;
+
+  /// No description provided for @addRelativeNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get addRelativeNameRequired;
+
+  /// No description provided for @addExistingSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search existing people'**
+  String get addExistingSearchLabel;
+
+  /// No description provided for @addExistingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching people.'**
+  String get addExistingEmpty;
+
+  /// No description provided for @addSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar name exists'**
+  String get addSimilarTitle;
+
+  /// No description provided for @addSimilarUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Link existing {id}'**
+  String addSimilarUse(String id);
+
+  /// No description provided for @addOtherParentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent'**
+  String get addOtherParentLabel;
+
+  /// No description provided for @addOtherParentUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get addOtherParentUnknown;
+
+  /// No description provided for @addOtherParentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A child is never attached automatically to the parent\'s spouse.'**
+  String get addOtherParentHint;
+
+  /// No description provided for @addSubjectRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role for the child'**
+  String get addSubjectRoleLabel;
+
+  /// No description provided for @addRoleFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get addRoleFather;
+
+  /// No description provided for @addRoleMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get addRoleMother;
+
+  /// No description provided for @addOtherParentRoleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent\'s role'**
+  String get addOtherParentRoleLabel;
+
+  /// No description provided for @addSummaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save summary'**
+  String get addSummaryLabel;
+
+  /// No description provided for @addSummaryNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be saved as {relation} of {subject}.'**
+  String addSummaryNew(String name, String relation, String subject);
+
+  /// No description provided for @addSummaryExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (ID: {id}) will be linked as {relation} of {subject}.'**
+  String addSummaryExisting(
+    String name,
+    String id,
+    String relation,
+    String subject,
+  );
+
+  /// No description provided for @addSummaryChildOtherParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent: {name}.'**
+  String addSummaryChildOtherParent(String name);
+
+  /// No description provided for @addSummaryChildOtherUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent: unknown.'**
+  String get addSummaryChildOtherUnknown;
+
+  /// No description provided for @addSummaryFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be added to the tree.'**
+  String addSummaryFirst(String name);
+
+  /// No description provided for @addSiblingSuggestionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is {parent} a sibling of {relative}?'**
+  String addSiblingSuggestionTitle(String parent, String relative);
+
+  /// No description provided for @addSiblingSuggestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming siblinghood records a sibling declaration between them without creating placeholder parents or a duplicate uncle relation.'**
+  String get addSiblingSuggestionBody;
+
+  /// No description provided for @addSiblingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm siblinghood'**
+  String get addSiblingConfirm;
+
+  /// No description provided for @addSiblingConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Siblinghood confirmation recorded.'**
+  String get addSiblingConfirmed;
+
+  /// No description provided for @addSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get addSave;
+
+  /// No description provided for @addSavedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Add another relative or close.'**
+  String get addSavedBanner;
+
+  /// No description provided for @addProblemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot save'**
+  String get addProblemsTitle;
+
+  /// No description provided for @addErrorSubjectMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The relation owner is no longer in the tree; the edit stopped and was not redirected.'**
+  String get addErrorSubjectMissing;
+
+  /// No description provided for @addErrorTreeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The tree identity changed; reopen add relative.'**
+  String get addErrorTreeMismatch;
+
+  /// No description provided for @addErrorTargetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected existing person is no longer in the tree.'**
+  String get addErrorTargetMissing;
+
+  /// No description provided for @addErrorTargetSame.
+  ///
+  /// In en, this message translates to:
+  /// **'A person cannot be linked to themselves.'**
+  String get addErrorTargetSame;
+
+  /// No description provided for @addErrorTargetSex.
+  ///
+  /// In en, this message translates to:
+  /// **'The existing person\'s recorded sex contradicts the chosen relationship.'**
+  String get addErrorTargetSex;
+
+  /// No description provided for @addErrorSubjectRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether you are the father or mother of this child.'**
+  String get addErrorSubjectRole;
+
+  /// No description provided for @addErrorOtherParentRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the other parent\'s role.'**
+  String get addErrorOtherParentRole;
+
+  /// No description provided for @addErrorOtherParentSame.
+  ///
+  /// In en, this message translates to:
+  /// **'The other parent cannot be the same person.'**
+  String get addErrorOtherParentSame;
+
+  /// No description provided for @addErrorParentRoleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The two parents cannot fill the same role.'**
+  String get addErrorParentRoleConflict;
+
+  /// No description provided for @addErrorDuplicateUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'A current marriage is already recorded between these two people.'**
+  String get addErrorDuplicateUnion;
+
+  /// No description provided for @addErrorParentConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Another confirmed biological parent already fills the same role.'**
+  String get addErrorParentConflict;
+
+  /// No description provided for @addErrorDuplicateLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is already recorded.'**
+  String get addErrorDuplicateLink;
+
+  /// No description provided for @addErrorCycle.
+  ///
+  /// In en, this message translates to:
+  /// **'This link would create a forbidden ancestry cycle.'**
+  String get addErrorCycle;
+
+  /// No description provided for @addErrorDuplicateClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'This relationship is already recorded.'**
+  String get addErrorDuplicateClaim;
+
+  /// No description provided for @addErrorRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The edit could not be saved because of a data conflict.'**
+  String get addErrorRejected;
 }
 
 class _AppLocalizationsDelegate

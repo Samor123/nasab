@@ -344,5 +344,154 @@
         "type": "String"
       }
     }
-  }
+  },
+  "addRelativeButton": "أضف قريبًا",
+  "addFirstPersonButton": "أضف أول شخص",
+  "addRelativeFirstTitle": "أضف أول شخص",
+  "addRelativeTitle": "أضف قريبًا لـ {name}",
+  "@addRelativeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSubtitle": "اختر الصلة ثم شخصًا جديدًا أو موجودًا، وراجع الملخص قبل الحفظ.",
+  "addRelativeClose": "إغلاق",
+  "addRelativeSubjectLabel": "صاحب العلاقة",
+  "addRelativeSimilarSubject": "يوجد اسم مشابه: {names}",
+  "@addRelativeSimilarSubject": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeNoParentCue": "لا والدون مؤكدون",
+  "addRelativeKindLabel": "صلة القريب",
+  "addKindFather": "الأب",
+  "addKindMother": "الأم",
+  "addKindSon": "الابن",
+  "addKindDaughter": "الابنة",
+  "addKindHusband": "الزوج",
+  "addKindWife": "الزوجة",
+  "addKindFullBrother": "أخ شقيق",
+  "addKindPaternalBrother": "أخ لأب",
+  "addKindMaternalBrother": "أخ لأم",
+  "addKindBrotherUnspecified": "أخ (نوع الأخوّة غير محدد)",
+  "addKindFullSister": "أخت شقيقة",
+  "addKindPaternalSister": "أخت لأب",
+  "addKindMaternalSister": "أخت لأم",
+  "addKindSisterUnspecified": "أخت (نوع الأخوّة غير محدد)",
+  "addKindSiblingUnspecified": "أخ أو أخت (غير محدد)",
+  "addKindPaternalUncle": "عم",
+  "addKindPaternalAunt": "عمة",
+  "addKindMaternalUncle": "خال",
+  "addKindMaternalAunt": "خالة",
+  "addKindFatherSiblingUnspecified": "عم أو عمة",
+  "addKindMotherSiblingUnspecified": "خال أو خالة",
+  "addTargetNew": "شخص جديد",
+  "addTargetExisting": "شخص موجود",
+  "addRelativeNameLabel": "اسم الشخص",
+  "addRelativeNameHint": "اكتب الاسم كما تريده",
+  "addRelativeNameRequired": "أدخل اسمًا",
+  "addExistingSearchLabel": "ابحث في الأشخاص الموجودين",
+  "addExistingEmpty": "لا يوجد أشخاص مطابقون.",
+  "addSimilarTitle": "اسم مشابه موجود",
+  "addSimilarUse": "ربط بالموجود {id}",
+  "@addSimilarUse": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentLabel": "الوالد الآخر",
+  "addOtherParentUnknown": "غير معروف",
+  "addOtherParentHint": "لا يُنسب الطفل تلقائيًا إلى زوج الوالد أو زوجته.",
+  "addSubjectRoleLabel": "دورك تجاه الطفل",
+  "addRoleFather": "أب",
+  "addRoleMother": "أم",
+  "addOtherParentRoleLabel": "دور الوالد الآخر",
+  "addSummaryLabel": "ملخص الحفظ",
+  "addSummaryNew": "سيُحفظ {name} بصفة «{relation}» لـ {subject}.",
+  "@addSummaryNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "relation": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryExisting": "سيُربط {name} (المعرّف: {id}) بصفة «{relation}» لـ {subject}.",
+  "@addSummaryExisting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      },
+      "relation": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherParent": "الوالد الآخر: {name}.",
+  "@addSummaryChildOtherParent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherUnknown": "الوالد الآخر: غير معروف.",
+  "addSummaryFirst": "سيُضاف {name} إلى الشجرة.",
+  "@addSummaryFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSiblingSuggestionTitle": "هل {parent} أخ أو أخت {relative}؟",
+  "@addSiblingSuggestionTitle": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      },
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "addSiblingSuggestionBody": "تأكيد الأخوّة يضيف إفادة أخوّة بينهما دون إنشاء والدين وهميين أو تكرار صلة الخال.",
+  "addSiblingConfirm": "تأكيد الأخوّة",
+  "addSiblingConfirmed": "تم تسجيل تأكيد الأخوّة.",
+  "addSave": "حفظ",
+  "addSavedBanner": "تم الحفظ. أضف قريبًا آخر أو أغلق النافذة.",
+  "addProblemsTitle": "تعذر الحفظ",
+  "addErrorSubjectMissing": "لم يعد صاحب العلاقة موجودًا في الشجرة؛ توقف التعديل ولم يُعد توجيهه.",
+  "addErrorTreeMismatch": "تغيرت هوية الشجرة؛ أعد فتح الإضافة.",
+  "addErrorTargetMissing": "الشخص الموجود المختار لم يعد في الشجرة.",
+  "addErrorTargetSame": "لا يمكن ربط الشخص بنفسه.",
+  "addErrorTargetSex": "الجنس المسجل للشخص الموجود يناقض الصلة المختارة.",
+  "addErrorSubjectRole": "حدد دورك أبًا أو أمًا لهذا الطفل.",
+  "addErrorOtherParentRole": "حدد دور الوالد الآخر.",
+  "addErrorOtherParentSame": "لا يمكن أن يكون الوالد الآخر هو الشخص نفسه.",
+  "addErrorParentRoleConflict": "لا يمكن تسجيل الشخصين بالدور نفسه للوالدين.",
+  "addErrorDuplicateUnion": "توجد زيجة حالية مسجلة بين الشخصين.",
+  "addErrorParentConflict": "يوجد والد بيولوجي مؤكد آخر بالدور نفسه.",
+  "addErrorDuplicateLink": "هذا الرابط مسجل مسبقًا.",
+  "addErrorCycle": "هذا الرابط ينشئ دورة نسب غير مسموحة.",
+  "addErrorDuplicateClaim": "هذه الصلة مسجلة مسبقًا.",
+  "addErrorRejected": "تعذر حفظ التعديل بسبب تعارض في البيانات."
 }

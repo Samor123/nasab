@@ -921,4 +921,258 @@ class AppLocalizationsAr extends AppLocalizations {
   String peopleOpenInTree(String name) {
     return 'فتح $name في الشجرة';
   }
+
+  @override
+  String get addRelativeButton => 'أضف قريبًا';
+
+  @override
+  String get addFirstPersonButton => 'أضف أول شخص';
+
+  @override
+  String get addRelativeFirstTitle => 'أضف أول شخص';
+
+  @override
+  String addRelativeTitle(String name) {
+    return 'أضف قريبًا لـ $name';
+  }
+
+  @override
+  String get addRelativeSubtitle =>
+      'اختر الصلة ثم شخصًا جديدًا أو موجودًا، وراجع الملخص قبل الحفظ.';
+
+  @override
+  String get addRelativeClose => 'إغلاق';
+
+  @override
+  String get addRelativeSubjectLabel => 'صاحب العلاقة';
+
+  @override
+  String addRelativeSimilarSubject(String names) {
+    return 'يوجد اسم مشابه: $names';
+  }
+
+  @override
+  String get addRelativeNoParentCue => 'لا والدون مؤكدون';
+
+  @override
+  String get addRelativeKindLabel => 'صلة القريب';
+
+  @override
+  String get addKindFather => 'الأب';
+
+  @override
+  String get addKindMother => 'الأم';
+
+  @override
+  String get addKindSon => 'الابن';
+
+  @override
+  String get addKindDaughter => 'الابنة';
+
+  @override
+  String get addKindHusband => 'الزوج';
+
+  @override
+  String get addKindWife => 'الزوجة';
+
+  @override
+  String get addKindFullBrother => 'أخ شقيق';
+
+  @override
+  String get addKindPaternalBrother => 'أخ لأب';
+
+  @override
+  String get addKindMaternalBrother => 'أخ لأم';
+
+  @override
+  String get addKindBrotherUnspecified => 'أخ (نوع الأخوّة غير محدد)';
+
+  @override
+  String get addKindFullSister => 'أخت شقيقة';
+
+  @override
+  String get addKindPaternalSister => 'أخت لأب';
+
+  @override
+  String get addKindMaternalSister => 'أخت لأم';
+
+  @override
+  String get addKindSisterUnspecified => 'أخت (نوع الأخوّة غير محدد)';
+
+  @override
+  String get addKindSiblingUnspecified => 'أخ أو أخت (غير محدد)';
+
+  @override
+  String get addKindPaternalUncle => 'عم';
+
+  @override
+  String get addKindPaternalAunt => 'عمة';
+
+  @override
+  String get addKindMaternalUncle => 'خال';
+
+  @override
+  String get addKindMaternalAunt => 'خالة';
+
+  @override
+  String get addKindFatherSiblingUnspecified => 'عم أو عمة';
+
+  @override
+  String get addKindMotherSiblingUnspecified => 'خال أو خالة';
+
+  @override
+  String get addTargetNew => 'شخص جديد';
+
+  @override
+  String get addTargetExisting => 'شخص موجود';
+
+  @override
+  String get addRelativeNameLabel => 'اسم الشخص';
+
+  @override
+  String get addRelativeNameHint => 'اكتب الاسم كما تريده';
+
+  @override
+  String get addRelativeNameRequired => 'أدخل اسمًا';
+
+  @override
+  String get addExistingSearchLabel => 'ابحث في الأشخاص الموجودين';
+
+  @override
+  String get addExistingEmpty => 'لا يوجد أشخاص مطابقون.';
+
+  @override
+  String get addSimilarTitle => 'اسم مشابه موجود';
+
+  @override
+  String addSimilarUse(String id) {
+    return 'ربط بالموجود $id';
+  }
+
+  @override
+  String get addOtherParentLabel => 'الوالد الآخر';
+
+  @override
+  String get addOtherParentUnknown => 'غير معروف';
+
+  @override
+  String get addOtherParentHint =>
+      'لا يُنسب الطفل تلقائيًا إلى زوج الوالد أو زوجته.';
+
+  @override
+  String get addSubjectRoleLabel => 'دورك تجاه الطفل';
+
+  @override
+  String get addRoleFather => 'أب';
+
+  @override
+  String get addRoleMother => 'أم';
+
+  @override
+  String get addOtherParentRoleLabel => 'دور الوالد الآخر';
+
+  @override
+  String get addSummaryLabel => 'ملخص الحفظ';
+
+  @override
+  String addSummaryNew(String name, String relation, String subject) {
+    return 'سيُحفظ $name بصفة «$relation» لـ $subject.';
+  }
+
+  @override
+  String addSummaryExisting(
+    String name,
+    String id,
+    String relation,
+    String subject,
+  ) {
+    return 'سيُربط $name (المعرّف: $id) بصفة «$relation» لـ $subject.';
+  }
+
+  @override
+  String addSummaryChildOtherParent(String name) {
+    return 'الوالد الآخر: $name.';
+  }
+
+  @override
+  String get addSummaryChildOtherUnknown => 'الوالد الآخر: غير معروف.';
+
+  @override
+  String addSummaryFirst(String name) {
+    return 'سيُضاف $name إلى الشجرة.';
+  }
+
+  @override
+  String addSiblingSuggestionTitle(String parent, String relative) {
+    return 'هل $parent أخ أو أخت $relative؟';
+  }
+
+  @override
+  String get addSiblingSuggestionBody =>
+      'تأكيد الأخوّة يضيف إفادة أخوّة بينهما دون إنشاء والدين وهميين أو تكرار صلة الخال.';
+
+  @override
+  String get addSiblingConfirm => 'تأكيد الأخوّة';
+
+  @override
+  String get addSiblingConfirmed => 'تم تسجيل تأكيد الأخوّة.';
+
+  @override
+  String get addSave => 'حفظ';
+
+  @override
+  String get addSavedBanner => 'تم الحفظ. أضف قريبًا آخر أو أغلق النافذة.';
+
+  @override
+  String get addProblemsTitle => 'تعذر الحفظ';
+
+  @override
+  String get addErrorSubjectMissing =>
+      'لم يعد صاحب العلاقة موجودًا في الشجرة؛ توقف التعديل ولم يُعد توجيهه.';
+
+  @override
+  String get addErrorTreeMismatch => 'تغيرت هوية الشجرة؛ أعد فتح الإضافة.';
+
+  @override
+  String get addErrorTargetMissing => 'الشخص الموجود المختار لم يعد في الشجرة.';
+
+  @override
+  String get addErrorTargetSame => 'لا يمكن ربط الشخص بنفسه.';
+
+  @override
+  String get addErrorTargetSex =>
+      'الجنس المسجل للشخص الموجود يناقض الصلة المختارة.';
+
+  @override
+  String get addErrorSubjectRole => 'حدد دورك أبًا أو أمًا لهذا الطفل.';
+
+  @override
+  String get addErrorOtherParentRole => 'حدد دور الوالد الآخر.';
+
+  @override
+  String get addErrorOtherParentSame =>
+      'لا يمكن أن يكون الوالد الآخر هو الشخص نفسه.';
+
+  @override
+  String get addErrorParentRoleConflict =>
+      'لا يمكن تسجيل الشخصين بالدور نفسه للوالدين.';
+
+  @override
+  String get addErrorDuplicateUnion => 'توجد زيجة حالية مسجلة بين الشخصين.';
+
+  @override
+  String get addErrorParentConflict =>
+      'يوجد والد بيولوجي مؤكد آخر بالدور نفسه.';
+
+  @override
+  String get addErrorDuplicateLink => 'هذا الرابط مسجل مسبقًا.';
+
+  @override
+  String get addErrorCycle => 'هذا الرابط ينشئ دورة نسب غير مسموحة.';
+
+  @override
+  String get addErrorDuplicateClaim => 'هذه الصلة مسجلة مسبقًا.';
+
+  @override
+  String get addErrorRejected => 'تعذر حفظ التعديل بسبب تعارض في البيانات.';
 }

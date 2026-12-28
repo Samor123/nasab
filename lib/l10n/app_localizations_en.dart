@@ -948,4 +948,266 @@ class AppLocalizationsEn extends AppLocalizations {
   String peopleOpenInTree(String name) {
     return 'Open $name in the tree';
   }
+
+  @override
+  String get addRelativeButton => 'Add relative';
+
+  @override
+  String get addFirstPersonButton => 'Add first person';
+
+  @override
+  String get addRelativeFirstTitle => 'Add first person';
+
+  @override
+  String addRelativeTitle(String name) {
+    return 'Add a relative of $name';
+  }
+
+  @override
+  String get addRelativeSubtitle =>
+      'Choose the relationship, then a new or existing person, and review the summary before saving.';
+
+  @override
+  String get addRelativeClose => 'Close';
+
+  @override
+  String get addRelativeSubjectLabel => 'Relation owner';
+
+  @override
+  String addRelativeSimilarSubject(String names) {
+    return 'Similar name exists: $names';
+  }
+
+  @override
+  String get addRelativeNoParentCue => 'No confirmed parents';
+
+  @override
+  String get addRelativeKindLabel => 'Relationship';
+
+  @override
+  String get addKindFather => 'Father';
+
+  @override
+  String get addKindMother => 'Mother';
+
+  @override
+  String get addKindSon => 'Son';
+
+  @override
+  String get addKindDaughter => 'Daughter';
+
+  @override
+  String get addKindHusband => 'Husband';
+
+  @override
+  String get addKindWife => 'Wife';
+
+  @override
+  String get addKindFullBrother => 'Full brother';
+
+  @override
+  String get addKindPaternalBrother => 'Paternal half-brother';
+
+  @override
+  String get addKindMaternalBrother => 'Maternal half-brother';
+
+  @override
+  String get addKindBrotherUnspecified => 'Brother (kind unspecified)';
+
+  @override
+  String get addKindFullSister => 'Full sister';
+
+  @override
+  String get addKindPaternalSister => 'Paternal half-sister';
+
+  @override
+  String get addKindMaternalSister => 'Maternal half-sister';
+
+  @override
+  String get addKindSisterUnspecified => 'Sister (kind unspecified)';
+
+  @override
+  String get addKindSiblingUnspecified => 'Sibling (unspecified)';
+
+  @override
+  String get addKindPaternalUncle => 'Paternal uncle';
+
+  @override
+  String get addKindPaternalAunt => 'Paternal aunt';
+
+  @override
+  String get addKindMaternalUncle => 'Maternal uncle';
+
+  @override
+  String get addKindMaternalAunt => 'Maternal aunt';
+
+  @override
+  String get addKindFatherSiblingUnspecified =>
+      'Father\'s sibling (unspecified)';
+
+  @override
+  String get addKindMotherSiblingUnspecified =>
+      'Mother\'s sibling (unspecified)';
+
+  @override
+  String get addTargetNew => 'New person';
+
+  @override
+  String get addTargetExisting => 'Existing person';
+
+  @override
+  String get addRelativeNameLabel => 'Person name';
+
+  @override
+  String get addRelativeNameHint => 'Enter the name as you want it shown';
+
+  @override
+  String get addRelativeNameRequired => 'Enter a name';
+
+  @override
+  String get addExistingSearchLabel => 'Search existing people';
+
+  @override
+  String get addExistingEmpty => 'No matching people.';
+
+  @override
+  String get addSimilarTitle => 'Similar name exists';
+
+  @override
+  String addSimilarUse(String id) {
+    return 'Link existing $id';
+  }
+
+  @override
+  String get addOtherParentLabel => 'Other parent';
+
+  @override
+  String get addOtherParentUnknown => 'Unknown';
+
+  @override
+  String get addOtherParentHint =>
+      'A child is never attached automatically to the parent\'s spouse.';
+
+  @override
+  String get addSubjectRoleLabel => 'Your role for the child';
+
+  @override
+  String get addRoleFather => 'Father';
+
+  @override
+  String get addRoleMother => 'Mother';
+
+  @override
+  String get addOtherParentRoleLabel => 'Other parent\'s role';
+
+  @override
+  String get addSummaryLabel => 'Save summary';
+
+  @override
+  String addSummaryNew(String name, String relation, String subject) {
+    return '$name will be saved as $relation of $subject.';
+  }
+
+  @override
+  String addSummaryExisting(
+    String name,
+    String id,
+    String relation,
+    String subject,
+  ) {
+    return '$name (ID: $id) will be linked as $relation of $subject.';
+  }
+
+  @override
+  String addSummaryChildOtherParent(String name) {
+    return 'Other parent: $name.';
+  }
+
+  @override
+  String get addSummaryChildOtherUnknown => 'Other parent: unknown.';
+
+  @override
+  String addSummaryFirst(String name) {
+    return '$name will be added to the tree.';
+  }
+
+  @override
+  String addSiblingSuggestionTitle(String parent, String relative) {
+    return 'Is $parent a sibling of $relative?';
+  }
+
+  @override
+  String get addSiblingSuggestionBody =>
+      'Confirming siblinghood records a sibling declaration between them without creating placeholder parents or a duplicate uncle relation.';
+
+  @override
+  String get addSiblingConfirm => 'Confirm siblinghood';
+
+  @override
+  String get addSiblingConfirmed => 'Siblinghood confirmation recorded.';
+
+  @override
+  String get addSave => 'Save';
+
+  @override
+  String get addSavedBanner => 'Saved. Add another relative or close.';
+
+  @override
+  String get addProblemsTitle => 'Cannot save';
+
+  @override
+  String get addErrorSubjectMissing =>
+      'The relation owner is no longer in the tree; the edit stopped and was not redirected.';
+
+  @override
+  String get addErrorTreeMismatch =>
+      'The tree identity changed; reopen add relative.';
+
+  @override
+  String get addErrorTargetMissing =>
+      'The selected existing person is no longer in the tree.';
+
+  @override
+  String get addErrorTargetSame => 'A person cannot be linked to themselves.';
+
+  @override
+  String get addErrorTargetSex =>
+      'The existing person\'s recorded sex contradicts the chosen relationship.';
+
+  @override
+  String get addErrorSubjectRole =>
+      'Choose whether you are the father or mother of this child.';
+
+  @override
+  String get addErrorOtherParentRole => 'Choose the other parent\'s role.';
+
+  @override
+  String get addErrorOtherParentSame =>
+      'The other parent cannot be the same person.';
+
+  @override
+  String get addErrorParentRoleConflict =>
+      'The two parents cannot fill the same role.';
+
+  @override
+  String get addErrorDuplicateUnion =>
+      'A current marriage is already recorded between these two people.';
+
+  @override
+  String get addErrorParentConflict =>
+      'Another confirmed biological parent already fills the same role.';
+
+  @override
+  String get addErrorDuplicateLink => 'This link is already recorded.';
+
+  @override
+  String get addErrorCycle =>
+      'This link would create a forbidden ancestry cycle.';
+
+  @override
+  String get addErrorDuplicateClaim => 'This relationship is already recorded.';
+
+  @override
+  String get addErrorRejected =>
+      'The edit could not be saved because of a data conflict.';
 }

@@ -630,5 +630,154 @@
         "type": "String"
       }
     }
-  }
+  },
+  "addRelativeButton": "Add relative",
+  "addFirstPersonButton": "Add first person",
+  "addRelativeFirstTitle": "Add first person",
+  "addRelativeTitle": "Add a relative of {name}",
+  "@addRelativeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSubtitle": "Choose the relationship, then a new or existing person, and review the summary before saving.",
+  "addRelativeClose": "Close",
+  "addRelativeSubjectLabel": "Relation owner",
+  "addRelativeSimilarSubject": "Similar name exists: {names}",
+  "@addRelativeSimilarSubject": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeNoParentCue": "No confirmed parents",
+  "addRelativeKindLabel": "Relationship",
+  "addKindFather": "Father",
+  "addKindMother": "Mother",
+  "addKindSon": "Son",
+  "addKindDaughter": "Daughter",
+  "addKindHusband": "Husband",
+  "addKindWife": "Wife",
+  "addKindFullBrother": "Full brother",
+  "addKindPaternalBrother": "Paternal half-brother",
+  "addKindMaternalBrother": "Maternal half-brother",
+  "addKindBrotherUnspecified": "Brother (kind unspecified)",
+  "addKindFullSister": "Full sister",
+  "addKindPaternalSister": "Paternal half-sister",
+  "addKindMaternalSister": "Maternal half-sister",
+  "addKindSisterUnspecified": "Sister (kind unspecified)",
+  "addKindSiblingUnspecified": "Sibling (unspecified)",
+  "addKindPaternalUncle": "Paternal uncle",
+  "addKindPaternalAunt": "Paternal aunt",
+  "addKindMaternalUncle": "Maternal uncle",
+  "addKindMaternalAunt": "Maternal aunt",
+  "addKindFatherSiblingUnspecified": "Father's sibling (unspecified)",
+  "addKindMotherSiblingUnspecified": "Mother's sibling (unspecified)",
+  "addTargetNew": "New person",
+  "addTargetExisting": "Existing person",
+  "addRelativeNameLabel": "Person name",
+  "addRelativeNameHint": "Enter the name as you want it shown",
+  "addRelativeNameRequired": "Enter a name",
+  "addExistingSearchLabel": "Search existing people",
+  "addExistingEmpty": "No matching people.",
+  "addSimilarTitle": "Similar name exists",
+  "addSimilarUse": "Link existing {id}",
+  "@addSimilarUse": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentLabel": "Other parent",
+  "addOtherParentUnknown": "Unknown",
+  "addOtherParentHint": "A child is never attached automatically to the parent's spouse.",
+  "addSubjectRoleLabel": "Your role for the child",
+  "addRoleFather": "Father",
+  "addRoleMother": "Mother",
+  "addOtherParentRoleLabel": "Other parent's role",
+  "addSummaryLabel": "Save summary",
+  "addSummaryNew": "{name} will be saved as {relation} of {subject}.",
+  "@addSummaryNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "relation": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryExisting": "{name} (ID: {id}) will be linked as {relation} of {subject}.",
+  "@addSummaryExisting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      },
+      "relation": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherParent": "Other parent: {name}.",
+  "@addSummaryChildOtherParent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherUnknown": "Other parent: unknown.",
+  "addSummaryFirst": "{name} will be added to the tree.",
+  "@addSummaryFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSiblingSuggestionTitle": "Is {parent} a sibling of {relative}?",
+  "@addSiblingSuggestionTitle": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      },
+      "relative": {
+        "type": "String"
+      }
+    }
+  },
+  "addSiblingSuggestionBody": "Confirming siblinghood records a sibling declaration between them without creating placeholder parents or a duplicate uncle relation.",
+  "addSiblingConfirm": "Confirm siblinghood",
+  "addSiblingConfirmed": "Siblinghood confirmation recorded.",
+  "addSave": "Save",
+  "addSavedBanner": "Saved. Add another relative or close.",
+  "addProblemsTitle": "Cannot save",
+  "addErrorSubjectMissing": "The relation owner is no longer in the tree; the edit stopped and was not redirected.",
+  "addErrorTreeMismatch": "The tree identity changed; reopen add relative.",
+  "addErrorTargetMissing": "The selected existing person is no longer in the tree.",
+  "addErrorTargetSame": "A person cannot be linked to themselves.",
+  "addErrorTargetSex": "The existing person's recorded sex contradicts the chosen relationship.",
+  "addErrorSubjectRole": "Choose whether you are the father or mother of this child.",
+  "addErrorOtherParentRole": "Choose the other parent's role.",
+  "addErrorOtherParentSame": "The other parent cannot be the same person.",
+  "addErrorParentRoleConflict": "The two parents cannot fill the same role.",
+  "addErrorDuplicateUnion": "A current marriage is already recorded between these two people.",
+  "addErrorParentConflict": "Another confirmed biological parent already fills the same role.",
+  "addErrorDuplicateLink": "This link is already recorded.",
+  "addErrorCycle": "This link would create a forbidden ancestry cycle.",
+  "addErrorDuplicateClaim": "This relationship is already recorded.",
+  "addErrorRejected": "The edit could not be saved because of a data conflict."
 }
