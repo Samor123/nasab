@@ -167,6 +167,10 @@ class KinshipEngine {
   final FamilyTree tree;
   final KinshipSearchLimits searchLimits;
 
+  /// Confirmed-lineage index built once per engine instance and reused for
+  /// every pair resolved by a batch perspective computation.
+  late final LineagePathIndex _pathIndex = LineagePathIndex(tree);
+
   static const LineageRules _lineageRules = LineageRules();
   static const SiblingRules _siblingRules = SiblingRules();
   static const LineagePathRules _pathRules = LineagePathRules();
@@ -191,6 +195,7 @@ class KinshipEngine {
       centerId: centerId,
       targetId: targetId,
       limits: searchLimits,
+      pathIndex: _pathIndex,
     );
     final RelationMeaning? lineage = _lineageRules.evaluate(
       tree: tree,
@@ -212,6 +217,22 @@ class KinshipEngine {
         targetId: targetId,
       ),
     ];
+    final List<RelationClaim> relevantClaims =
+        tree.claimsBetween(centerId, targetId).toList()..sort(
+          (RelationClaim first, RelationClaim second) =>
+              first.id.value.compareTo(second.id.value),
+        );
+    if (derivedCandidates.isEmpty && relevantClaims.isEmpty) {
+      if (!pathEvaluation.isComplete) {
+        return KinshipResolution(
+          centerId: centerId,
+          targetId: targetId,
+          meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
+          isComplete: false,
+        );
+      }
+      return _undetermined(centerId, targetId);
+    }
     const EvidenceMerger merger = EvidenceMerger();
     final List<RelationMeaning> derivedMeanings = merger.merge(
       derivedCandidates,
@@ -223,11 +244,6 @@ class KinshipEngine {
         };
     final List<RelationCode> derivedCodes = meaningsByCode.keys.toList();
 
-    final List<RelationClaim> relevantClaims =
-        tree.claimsBetween(centerId, targetId).toList()..sort(
-          (RelationClaim first, RelationClaim second) =>
-              first.id.value.compareTo(second.id.value),
-        );
     final List<RelationClaim> pendingClaims = <RelationClaim>[];
     for (final RelationClaim claim in relevantClaims) {
       if (claim.status == ClaimStatus.underReview) {
@@ -307,6 +323,9 @@ class KinshipEngine {
 }
 
 List<RelationClaim> _sortedUniqueClaims(Iterable<RelationClaim> claims) {
+  if (claims.isEmpty) {
+    return const <RelationClaim>[];
+  }
   final Map<ClaimId, RelationClaim> byId = <ClaimId, RelationClaim>{};
   for (final RelationClaim claim in claims) {
     byId.putIfAbsent(claim.id, () => claim);

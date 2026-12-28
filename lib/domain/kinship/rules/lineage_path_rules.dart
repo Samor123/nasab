@@ -1,4 +1,4 @@
-import '../../family/family_tree.dart';
+﻿import '../../family/family_tree.dart';
 import '../../family/parent_link.dart';
 import '../../family/person.dart';
 import '../relation_code.dart';
@@ -66,6 +66,7 @@ class LineagePathRules {
     required PersonId centerId,
     required PersonId targetId,
     required KinshipSearchLimits limits,
+    LineagePathIndex? pathIndex,
   }) {
     if (centerId == targetId) {
       return LineagePathEvaluation(
@@ -74,7 +75,7 @@ class LineagePathRules {
       );
     }
 
-    final _LineageIndex index = _LineageIndex(tree);
+    final LineagePathIndex index = pathIndex ?? LineagePathIndex(tree);
     final _SearchBudget budget = _SearchBudget(limits);
     final Set<PersonId> targetAncestors = _strictAncestors(
       targetId,
@@ -183,9 +184,18 @@ class _SearchBudget {
   }
 }
 
-/// Confirmed biological parent and child links indexed once per evaluation.
-class _LineageIndex {
-  _LineageIndex(FamilyTree tree) {
+final Expando<LineagePathIndex> _lineagePathIndexCache =
+    Expando<LineagePathIndex>('LineagePathIndex');
+
+/// Confirmed biological parent and child links indexed once per tree.
+///
+/// The tree is immutable, so the same index is reused across evaluations and
+/// across perspective snapshots for the same tree instance.
+class LineagePathIndex {
+  factory LineagePathIndex(FamilyTree tree) =>
+      _lineagePathIndexCache[tree] ??= LineagePathIndex._(tree);
+
+  LineagePathIndex._(FamilyTree tree) {
     for (final ParentLink link in tree.parentLinks) {
       if (!link.establishesBiologicalLineage) {
         continue;
@@ -222,7 +232,7 @@ class _LineageIndex {
 /// by itself an incomplete search; exhausting the node budget is.
 Set<PersonId> _strictAncestors(
   PersonId start,
-  _LineageIndex index,
+  LineagePathIndex index,
   _SearchBudget budget,
 ) {
   final Set<PersonId> ancestors = <PersonId>{};
@@ -251,7 +261,7 @@ Set<PersonId> _strictAncestors(
 /// [targetId] within [budget]: an optionally empty ascent followed by an
 /// optionally empty descent, never revisiting a person.
 List<List<LineageStep>> _canonicalPaths(
-  _LineageIndex index,
+  LineagePathIndex index,
   PersonId centerId,
   PersonId targetId,
   Set<PersonId> targetAncestors,

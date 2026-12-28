@@ -75,7 +75,18 @@ class FamilyTree {
        ),
        _peopleById = Map<PersonId, Person>.unmodifiable(<PersonId, Person>{
          for (final Person person in people) person.id: person,
-       });
+       }),
+       _parentLinksByChild = _groupParentLinksBy(
+         parentLinks,
+         (ParentLink link) => link.childId,
+       ),
+       _parentLinksByParent = _groupParentLinksBy(
+         parentLinks,
+         (ParentLink link) => link.parentId,
+       ),
+       _unionsByPerson = _groupUnionsByPerson(unions),
+       _claimsByPair = _groupClaimsByPair(claims),
+       _suspicionsByPerson = _groupSuspicionsByPerson(duplicateSuspicions);
 
   /// Builds a validated tree from stored parts.
   ///
@@ -151,6 +162,18 @@ class FamilyTree {
   final List<RelationClaim> claims;
   final List<DuplicateSuspicion> duplicateSuspicions;
   final Map<PersonId, Person> _peopleById;
+  final Map<PersonId, List<ParentLink>> _parentLinksByChild;
+  final Map<PersonId, List<ParentLink>> _parentLinksByParent;
+  final Map<PersonId, List<UnionPeriod>> _unionsByPerson;
+  final Map<(PersonId, PersonId), List<RelationClaim>> _claimsByPair;
+  final Map<PersonId, List<DuplicateSuspicion>> _suspicionsByPerson;
+
+  /// All person identifiers sorted by their stable string value.
+  late final List<PersonId> sortedPersonIds = List<PersonId>.unmodifiable(
+    (people.map((Person person) => person.id).toList()..sort(
+      (PersonId first, PersonId second) => first.value.compareTo(second.value),
+    )),
+  );
 
   Person? personById(PersonId personId) => _peopleById[personId];
 
@@ -167,29 +190,19 @@ class FamilyTree {
 
   /// Claims asserted by [subjectId] about [relativeId] in that direction.
   List<RelationClaim> claimsBetween(PersonId subjectId, PersonId relativeId) =>
-      claims
-          .where(
-            (RelationClaim claim) =>
-                claim.subjectId == subjectId && claim.relativeId == relativeId,
-          )
-          .toList(growable: false);
+      _claimsByPair[(subjectId, relativeId)] ?? const <RelationClaim>[];
 
   List<DuplicateSuspicion> suspicionsOf(PersonId personId) =>
-      duplicateSuspicions
-          .where((DuplicateSuspicion suspicion) => suspicion.involves(personId))
-          .toList(growable: false);
+      _suspicionsByPerson[personId] ?? const <DuplicateSuspicion>[];
 
-  List<ParentLink> parentLinksOfChild(PersonId childId) => parentLinks
-      .where((ParentLink link) => link.childId == childId)
-      .toList(growable: false);
+  List<ParentLink> parentLinksOfChild(PersonId childId) =>
+      _parentLinksByChild[childId] ?? const <ParentLink>[];
 
-  List<ParentLink> parentLinksOfParent(PersonId parentId) => parentLinks
-      .where((ParentLink link) => link.parentId == parentId)
-      .toList(growable: false);
+  List<ParentLink> parentLinksOfParent(PersonId parentId) =>
+      _parentLinksByParent[parentId] ?? const <ParentLink>[];
 
-  List<UnionPeriod> unionsOf(PersonId personId) => unions
-      .where((UnionPeriod union) => union.involves(personId))
-      .toList(growable: false);
+  List<UnionPeriod> unionsOf(PersonId personId) =>
+      _unionsByPerson[personId] ?? const <UnionPeriod>[];
 
   /// Adds a person if their id is not already used in this tree.
   FamilyTreeChange tryAddPerson(Person person) {
@@ -744,4 +757,86 @@ String _validateTreeName(String name) {
     throw ArgumentError.value(name, 'name', 'tree name must not be blank');
   }
   return name;
+}
+
+Map<PersonId, List<ParentLink>> _groupParentLinksBy(
+  List<ParentLink> links,
+  PersonId Function(ParentLink link) keyOf,
+) {
+  final Map<PersonId, List<ParentLink>> grouped =
+      <PersonId, List<ParentLink>>{};
+  for (final ParentLink link in links) {
+    grouped.putIfAbsent(keyOf(link), () => <ParentLink>[]).add(link);
+  }
+  return Map<PersonId, List<ParentLink>>.unmodifiable(
+    <PersonId, List<ParentLink>>{
+      for (final MapEntry<PersonId, List<ParentLink>> entry in grouped.entries)
+        entry.key: List<ParentLink>.unmodifiable(entry.value),
+    },
+  );
+}
+
+Map<PersonId, List<UnionPeriod>> _groupUnionsByPerson(
+  List<UnionPeriod> unions,
+) {
+  final Map<PersonId, List<UnionPeriod>> grouped =
+      <PersonId, List<UnionPeriod>>{};
+  for (final UnionPeriod union in unions) {
+    grouped.putIfAbsent(union.personAId, () => <UnionPeriod>[]).add(union);
+    if (union.personBId != union.personAId) {
+      grouped.putIfAbsent(union.personBId, () => <UnionPeriod>[]).add(union);
+    }
+  }
+  return Map<PersonId, List<UnionPeriod>>.unmodifiable(
+    <PersonId, List<UnionPeriod>>{
+      for (final MapEntry<PersonId, List<UnionPeriod>> entry in grouped.entries)
+        entry.key: List<UnionPeriod>.unmodifiable(entry.value),
+    },
+  );
+}
+
+Map<(PersonId, PersonId), List<RelationClaim>> _groupClaimsByPair(
+  List<RelationClaim> claims,
+) {
+  final Map<(PersonId, PersonId), List<RelationClaim>> grouped =
+      <(PersonId, PersonId), List<RelationClaim>>{};
+  for (final RelationClaim claim in claims) {
+    grouped
+        .putIfAbsent((
+          claim.subjectId,
+          claim.relativeId,
+        ), () => <RelationClaim>[])
+        .add(claim);
+  }
+  return Map<(PersonId, PersonId), List<RelationClaim>>.unmodifiable(
+    <(PersonId, PersonId), List<RelationClaim>>{
+      for (final MapEntry<(PersonId, PersonId), List<RelationClaim>> entry
+          in grouped.entries)
+        entry.key: List<RelationClaim>.unmodifiable(entry.value),
+    },
+  );
+}
+
+Map<PersonId, List<DuplicateSuspicion>> _groupSuspicionsByPerson(
+  List<DuplicateSuspicion> suspicions,
+) {
+  final Map<PersonId, List<DuplicateSuspicion>> grouped =
+      <PersonId, List<DuplicateSuspicion>>{};
+  for (final DuplicateSuspicion suspicion in suspicions) {
+    grouped
+        .putIfAbsent(suspicion.firstPersonId, () => <DuplicateSuspicion>[])
+        .add(suspicion);
+    if (suspicion.secondPersonId != suspicion.firstPersonId) {
+      grouped
+          .putIfAbsent(suspicion.secondPersonId, () => <DuplicateSuspicion>[])
+          .add(suspicion);
+    }
+  }
+  return Map<PersonId, List<DuplicateSuspicion>>.unmodifiable(
+    <PersonId, List<DuplicateSuspicion>>{
+      for (final MapEntry<PersonId, List<DuplicateSuspicion>> entry
+          in grouped.entries)
+        entry.key: List<DuplicateSuspicion>.unmodifiable(entry.value),
+    },
+  );
 }

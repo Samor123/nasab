@@ -58,7 +58,8 @@ class AffinityRules {
     if (centerId == targetId) {
       return const <RelationMeaning>[];
     }
-    final List<UnionPeriod> unions = _sortedUnions(tree);
+    final List<UnionPeriod> centerUnions = tree.unionsOf(centerId);
+    final List<UnionPeriod> targetUnions = tree.unionsOf(targetId);
     final _SiblingLookup siblings = _SiblingLookup(tree);
     final Map<RelationCode, List<RelationEvidence>> evidencesByCode =
         <RelationCode, List<RelationEvidence>>{};
@@ -68,12 +69,20 @@ class AffinityRules {
           .add(evidence);
     }
 
-    _collectDirectSpouse(tree, unions, centerId, targetId, collect);
-    _collectSiblingSpouse(tree, unions, siblings, centerId, targetId, collect);
-    _collectChildSpouse(tree, unions, centerId, targetId, collect);
+    _collectDirectSpouse(tree, centerUnions, centerId, targetId, collect);
+    _collectSiblingSpouse(
+      tree,
+      targetUnions,
+      siblings,
+      centerId,
+      targetId,
+      collect,
+    );
+    _collectChildSpouse(tree, targetUnions, centerId, targetId, collect);
     _collectWifesSistersHusband(
       tree,
-      unions,
+      centerUnions,
+      targetUnions,
       siblings,
       centerId,
       targetId,
@@ -81,13 +90,21 @@ class AffinityRules {
     );
     _collectHusbandsBrothersWife(
       tree,
-      unions,
+      centerUnions,
+      targetUnions,
       siblings,
       centerId,
       targetId,
       collect,
     );
-    _collectCoWife(tree, unions, centerId, targetId, collect);
+    _collectCoWife(
+      tree,
+      centerUnions,
+      targetUnions,
+      centerId,
+      targetId,
+      collect,
+    );
 
     if (evidencesByCode.isEmpty) {
       return const <RelationMeaning>[];
@@ -106,13 +123,6 @@ class AffinityRules {
         );
     return List<RelationMeaning>.unmodifiable(ordered);
   }
-}
-
-List<UnionPeriod> _sortedUnions(FamilyTree tree) {
-  return tree.unions.toList()..sort(
-    (UnionPeriod first, UnionPeriod second) =>
-        first.id.value.compareTo(second.id.value),
-  );
 }
 
 List<RelationEvidence> _sortedUniqueEvidences(
@@ -265,7 +275,8 @@ void _collectChildSpouse(
 
 void _collectWifesSistersHusband(
   FamilyTree tree,
-  List<UnionPeriod> unions,
+  List<UnionPeriod> centerUnions,
+  List<UnionPeriod> targetUnions,
   _SiblingLookup siblings,
   PersonId centerId,
   PersonId targetId,
@@ -274,7 +285,7 @@ void _collectWifesSistersHusband(
   if (tree.personById(targetId)?.sex != PersonSex.male) {
     return;
   }
-  for (final UnionPeriod centerUnion in unions) {
+  for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? spouseId = centerUnion.partnerOf(centerId);
     if (spouseId == null || spouseId == targetId) {
       continue;
@@ -282,7 +293,7 @@ void _collectWifesSistersHusband(
     if (tree.personById(spouseId)?.sex != PersonSex.female) {
       continue;
     }
-    for (final UnionPeriod sisterUnion in unions) {
+    for (final UnionPeriod sisterUnion in targetUnions) {
       if (centerUnion.id == sisterUnion.id) {
         continue;
       }
@@ -316,7 +327,8 @@ void _collectWifesSistersHusband(
 
 void _collectHusbandsBrothersWife(
   FamilyTree tree,
-  List<UnionPeriod> unions,
+  List<UnionPeriod> centerUnions,
+  List<UnionPeriod> targetUnions,
   _SiblingLookup siblings,
   PersonId centerId,
   PersonId targetId,
@@ -325,7 +337,7 @@ void _collectHusbandsBrothersWife(
   if (tree.personById(targetId)?.sex != PersonSex.female) {
     return;
   }
-  for (final UnionPeriod centerUnion in unions) {
+  for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? husbandId = centerUnion.partnerOf(centerId);
     if (husbandId == null || husbandId == targetId) {
       continue;
@@ -333,7 +345,7 @@ void _collectHusbandsBrothersWife(
     if (tree.personById(husbandId)?.sex != PersonSex.male) {
       continue;
     }
-    for (final UnionPeriod brotherUnion in unions) {
+    for (final UnionPeriod brotherUnion in targetUnions) {
       if (centerUnion.id == brotherUnion.id) {
         continue;
       }
@@ -369,7 +381,8 @@ void _collectHusbandsBrothersWife(
 
 void _collectCoWife(
   FamilyTree tree,
-  List<UnionPeriod> unions,
+  List<UnionPeriod> centerUnions,
+  List<UnionPeriod> targetUnions,
   PersonId centerId,
   PersonId targetId,
   void Function(RelationCode, RelationEvidence) collect,
@@ -378,7 +391,7 @@ void _collectCoWife(
       tree.personById(targetId)?.sex != PersonSex.female) {
     return;
   }
-  for (final UnionPeriod centerUnion in unions) {
+  for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? sharedSpouseId = centerUnion.partnerOf(centerId);
     if (sharedSpouseId == null || sharedSpouseId == targetId) {
       continue;
@@ -386,7 +399,7 @@ void _collectCoWife(
     if (tree.personById(sharedSpouseId)?.sex != PersonSex.male) {
       continue;
     }
-    for (final UnionPeriod targetUnion in unions) {
+    for (final UnionPeriod targetUnion in targetUnions) {
       if (centerUnion.id == targetUnion.id) {
         continue;
       }

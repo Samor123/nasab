@@ -125,19 +125,83 @@ class PerspectiveSnapshot {
         'the snapshot must include the center person',
       );
     }
-    this.resolutions = List<KinshipResolution>.unmodifiable(sorted);
-    _byTarget = Map<PersonId, KinshipResolution>.unmodifiable(byTarget);
+    _targetIds = List<PersonId>.unmodifiable(byTarget.keys);
+    _targetSet = Set<PersonId>.unmodifiable(byTarget.keys);
+    _resolved = Map<PersonId, KinshipResolution>.of(byTarget);
+    _resolutions = List<KinshipResolution>.unmodifiable(sorted);
+  }
+
+  /// Creates a snapshot whose resolutions are computed on first access.
+  ///
+  /// The full target set is declared up front: [resolutionFor] computes and
+  /// caches one target at a time (used by large-tree rendering to label only
+  /// visible cards), while [resolutions] and [isComplete] force the full set.
+  PerspectiveSnapshot._lazy({
+    required this.request,
+    required List<PersonId> targetIds,
+    required KinshipResolution Function(PersonId targetId) compute,
+  }) {
+    _compute = compute;
+    final List<PersonId> sorted = List<PersonId>.of(targetIds);
+    if (sorted.isEmpty) {
+      throw ArgumentError.value(
+        targetIds,
+        'resolutions',
+        'a perspective snapshot needs at least one resolution',
+      );
+    }
+    final Set<PersonId> seen = <PersonId>{};
+    for (int index = 0; index < sorted.length; index++) {
+      final PersonId targetId = sorted[index];
+      if (!seen.add(targetId)) {
+        throw ArgumentError.value(
+          targetId.value,
+          'resolutions',
+          'duplicate resolution target',
+        );
+      }
+      if (index > 0 && sorted[index - 1].value.compareTo(targetId.value) >= 0) {
+        throw ArgumentError.value(
+          targetId.value,
+          'resolutions',
+          'resolution targets must be sorted by id',
+        );
+      }
+    }
+    if (!seen.contains(request.centerId)) {
+      throw ArgumentError.value(
+        request.centerId.value,
+        'resolutions',
+        'the snapshot must include the center person',
+      );
+    }
+    _targetIds = List<PersonId>.unmodifiable(sorted);
+    _targetSet = Set<PersonId>.unmodifiable(seen);
+    _resolved = <PersonId, KinshipResolution>{};
   }
 
   final PerspectiveRequest request;
-  late final List<KinshipResolution> resolutions;
-  late final Map<PersonId, KinshipResolution> _byTarget;
+  late final List<PersonId> _targetIds;
+  late final Set<PersonId> _targetSet;
+  late final Map<PersonId, KinshipResolution> _resolved;
+  KinshipResolution Function(PersonId targetId)? _compute;
+  List<KinshipResolution>? _resolutions;
 
   FamilyTreeId get treeId => request.treeId;
   int get restoreGeneration => request.restoreGeneration;
   int get dataRevision => request.dataRevision;
   PersonId get centerId => request.centerId;
   int get requestSequence => request.requestSequence;
+
+  /// All resolutions in target-id order, forcing lazy computation if needed.
+  List<KinshipResolution> get resolutions => _resolutions ??= _resolveAll();
+
+  List<KinshipResolution> _resolveAll() {
+    final List<KinshipResolution> all = <KinshipResolution>[
+      for (final PersonId targetId in _targetIds) resolutionFor(targetId)!,
+    ];
+    return List<KinshipResolution>.unmodifiable(all);
+  }
 
   /// Whether this snapshot was produced for exactly [other].
   bool matches(PerspectiveRequest other) => request.matches(other);
@@ -146,24 +210,47 @@ class PerspectiveSnapshot {
     (KinshipResolution resolution) => resolution.isComplete,
   );
 
-  List<PersonId> get targetIds => List<PersonId>.unmodifiable(_byTarget.keys);
+  List<PersonId> get targetIds => _targetIds;
 
   bool coversAll(Iterable<PersonId> personIds) {
     int count = 0;
     for (final PersonId personId in personIds) {
-      if (!_byTarget.containsKey(personId)) {
+      if (!_targetSet.contains(personId)) {
         return false;
       }
       count++;
     }
-    return count == _byTarget.length;
+    return count == _targetIds.length;
   }
 
-  KinshipResolution? resolutionFor(PersonId targetId) => _byTarget[targetId];
+  KinshipResolution? resolutionFor(PersonId targetId) {
+    if (!_targetSet.contains(targetId)) {
+      return null;
+    }
+    final KinshipResolution? cached = _resolved[targetId];
+    if (cached != null) {
+      return cached;
+    }
+    final KinshipResolution Function(PersonId)? compute = _compute;
+    if (compute == null) {
+      return null;
+    }
+    final KinshipResolution computed = compute(targetId);
+    if (computed.centerId != request.centerId ||
+        computed.targetId != targetId) {
+      throw ArgumentError.value(
+        targetId.value,
+        'resolutions',
+        'resolution does not match the requested center and target',
+      );
+    }
+    _resolved[targetId] = computed;
+    return computed;
+  }
 
   @override
   String toString() =>
-      'PerspectiveSnapshot($request, ${resolutions.length} resolutions)';
+      'PerspectiveSnapshot($request, ${_targetIds.length} resolutions)';
 }
 
 /// Computes a [PerspectiveSnapshot] for one [PerspectiveRequest] on one tree.
@@ -190,21 +277,15 @@ class PerspectiveComputer {
         'center person is not in tree "${tree.id.value}"',
       );
     }
-    final List<Person> sortedPeople = List<Person>.of(tree.people)
-      ..sort(
-        (Person first, Person second) =>
-            first.id.value.compareTo(second.id.value),
-      );
     final KinshipEngine engine = KinshipEngine(
       tree,
       searchLimits: searchLimits,
     );
-    return PerspectiveSnapshot(
+    return PerspectiveSnapshot._lazy(
       request: request,
-      resolutions: <KinshipResolution>[
-        for (final Person person in sortedPeople)
-          engine.resolve(centerId: request.centerId, targetId: person.id),
-      ],
+      targetIds: tree.sortedPersonIds,
+      compute: (PersonId targetId) =>
+          engine.resolve(centerId: request.centerId, targetId: targetId),
     );
   }
 }
