@@ -242,8 +242,10 @@ class KinshipEngine {
           for (final RelationMeaning meaning in derivedMeanings)
             meaning.code: meaning,
         };
-    final List<RelationCode> derivedCodes = meaningsByCode.keys.toList();
-
+    // Supporting codes are re-evaluated against the meanings accumulated so far
+    // (derived ones first, then claim-created ones), so a more specific claim
+    // can merge into a compatible generic meaning instead of producing a
+    // second connection for the same pair.
     final List<RelationClaim> pendingClaims = <RelationClaim>[];
     for (final RelationClaim claim in relevantClaims) {
       if (claim.status == ClaimStatus.underReview) {
@@ -253,7 +255,7 @@ class KinshipEngine {
       final RelationCode claimedCode = ClaimRules.codeFor(claim.relation);
       final RelationCode? supportingCode = ClaimRules.supportingCodeFor(
         claim,
-        derivedCodes,
+        meaningsByCode.keys.toList(),
       );
       if (supportingCode != null) {
         final RelationMeaning? supporting = meaningsByCode[supportingCode];
