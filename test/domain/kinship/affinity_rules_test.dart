@@ -52,7 +52,12 @@ void main() {
             testUnion('u1', 'center', 'wife'),
             testUnion('u2', 'center', 'husband'),
             testUnion('u3', 'center', 'unknownSpouse'),
-            testUnion('u4', 'center', 'exWife', state: UnionState.revocablyDivorced),
+            testUnion(
+              'u4',
+              'center',
+              'exWife',
+              state: UnionState.revocablyDivorced,
+            ),
           ],
         );
 
@@ -149,7 +154,12 @@ void main() {
         people: tree.people,
         parentLinks: tree.parentLinks,
         unions: <UnionPeriod>[
-          testUnion('u1', 'brother', 'brotherWife', state: UnionState.revocablyDivorced),
+          testUnion(
+            'u1',
+            'brother',
+            'brotherWife',
+            state: UnionState.revocablyDivorced,
+          ),
           testUnion('u2', 'sister', 'sisterHusband'),
         ],
       );
@@ -253,7 +263,12 @@ void main() {
         people: tree.people,
         parentLinks: tree.parentLinks,
         unions: <UnionPeriod>[
-          testUnion('u1', 'son', 'sonWife', state: UnionState.revocablyDivorced),
+          testUnion(
+            'u1',
+            'son',
+            'sonWife',
+            state: UnionState.revocablyDivorced,
+          ),
           testUnion('u2', 'daughter', 'daughterHusband'),
         ],
       );

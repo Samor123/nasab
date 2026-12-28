@@ -18,15 +18,18 @@ void main() {
   group('R03 relation model contract', () {
     test('union lifecycle has exactly six lifecycle states plus unknown', () {
       expect(UnionState.values.length, 7);
-      expect(UnionState.values, containsAll(<UnionState>[
-        UnionState.contracted,
-        UnionState.current,
-        UnionState.revocablyDivorced,
-        UnionState.irrevocablyDivorced,
-        UnionState.waitingPeriod,
-        UnionState.widowed,
-        UnionState.unknown,
-      ]));
+      expect(
+        UnionState.values,
+        containsAll(<UnionState>[
+          UnionState.contracted,
+          UnionState.current,
+          UnionState.revocablyDivorced,
+          UnionState.irrevocablyDivorced,
+          UnionState.waitingPeriod,
+          UnionState.widowed,
+          UnionState.unknown,
+        ]),
+      );
       // The six lifecycle states exclude unknown.
       final List<UnionState> lifecycle = UnionState.values
           .where((UnionState s) => s != UnionState.unknown)
@@ -69,18 +72,14 @@ void main() {
         ],
         parentLinks: <ParentLink>[fatherLink('g', 'c')],
       );
-      final KinshipResolution proven = KinshipEngine(tree).resolve(
-        centerId: PersonId('c'),
-        targetId: PersonId('g'),
-      );
+      final KinshipResolution proven = KinshipEngine(tree)
+          .resolve(centerId: PersonId('c'), targetId: PersonId('g'));
       expect(proven.isUndetermined, isFalse);
       expect(proven.isSearchIncomplete, isFalse);
       expect(proven.provenRelationCount, greaterThan(0));
 
-      final KinshipResolution undetermined = KinshipEngine(tree).resolve(
-        centerId: PersonId('c'),
-        targetId: PersonId('c'),
-      );
+      final KinshipResolution undetermined = KinshipEngine(tree)
+          .resolve(centerId: PersonId('c'), targetId: PersonId('c'));
       // center == target is undetermined by definition.
       expect(undetermined.isUndetermined, isTrue);
       expect(undetermined.isSearchIncomplete, isFalse);
@@ -202,10 +201,8 @@ void main() {
           motherLink('m', 't'),
         ],
       );
-      final KinshipResolution r = KinshipEngine(tree).resolve(
-        centerId: PersonId('c'),
-        targetId: PersonId('t'),
-      );
+      final KinshipResolution r = KinshipEngine(tree)
+          .resolve(centerId: PersonId('c'), targetId: PersonId('t'));
       // One proven meaning (full brother), not two.
       expect(r.provenRelationCount, 1);
       expect(r.primaryCode, RelationCode.fullBrother);
@@ -223,10 +220,8 @@ void main() {
       );
       // Add a claim via tree.claims? Check FamilyTree API.
       // If claimsBetween exists, exercise it; otherwise skip assertion.
-      final KinshipResolution r = KinshipEngine(base).resolve(
-        centerId: PersonId('c'),
-        targetId: PersonId('t'),
-      );
+      final KinshipResolution r = KinshipEngine(base)
+          .resolve(centerId: PersonId('c'), targetId: PersonId('t'));
       // No facts -> undetermined (not searchIncomplete) for complete search.
       expect(r.isUndetermined, isTrue);
     });
@@ -245,10 +240,8 @@ void main() {
         parentLinks: links,
       );
       final Stopwatch sw = Stopwatch()..start();
-      final KinshipResolution r = KinshipEngine(tree).resolve(
-        centerId: PersonId('g0'),
-        targetId: PersonId('g32'),
-      );
+      final KinshipResolution r = KinshipEngine(tree)
+          .resolve(centerId: PersonId('g0'), targetId: PersonId('g32'));
       sw.stop();
       developer.log('R03_BENCH_32gen_ms=${sw.elapsedMilliseconds}');
       // ignore: avoid_print

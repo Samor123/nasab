@@ -23,8 +23,12 @@ void main() {
           testPerson('b', sex: PersonSex.male),
         ],
         claims: <RelationClaim>[
-          testClaim('c1', subjectId: 'a', relativeId: 'b',
-              relation: ClaimRelation.fullBrother),
+          testClaim(
+            'c1',
+            subjectId: 'a',
+            relativeId: 'b',
+            relation: ClaimRelation.fullBrother,
+          ),
         ],
       );
       expect(tree.claimsBetween(PersonId('a'), PersonId('b')), hasLength(1));
@@ -40,18 +44,27 @@ void main() {
           testPerson('b', sex: PersonSex.male),
         ],
         claims: <RelationClaim>[
-          testClaim('c1', subjectId: 'a', relativeId: 'b',
-              relation: ClaimRelation.fullBrother),
-          testClaim('c2', subjectId: 'a', relativeId: 'b',
-              relation: ClaimRelation.brotherUnspecified),
+          testClaim(
+            'c1',
+            subjectId: 'a',
+            relativeId: 'b',
+            relation: ClaimRelation.fullBrother,
+          ),
+          testClaim(
+            'c2',
+            subjectId: 'a',
+            relativeId: 'b',
+            relation: ClaimRelation.brotherUnspecified,
+          ),
         ],
       );
-      final KinshipResolution rf = KinshipEngine(forward).resolve(
-        centerId: PersonId('a'),
-        targetId: PersonId('b'),
+      final KinshipResolution rf = KinshipEngine(forward)
+          .resolve(centerId: PersonId('a'), targetId: PersonId('b'));
+      expect(
+        rf.provenRelationCount,
+        1,
+        reason: 'forward: one connection, not two',
       );
-      expect(rf.provenRelationCount, 1,
-          reason: 'forward: one connection, not two');
 
       // Direction b -> a
       final FamilyTree reverse = testTree(
@@ -61,18 +74,27 @@ void main() {
           testPerson('b', sex: PersonSex.male),
         ],
         claims: <RelationClaim>[
-          testClaim('c1', subjectId: 'b', relativeId: 'a',
-              relation: ClaimRelation.fullBrother),
-          testClaim('c2', subjectId: 'b', relativeId: 'a',
-              relation: ClaimRelation.brotherUnspecified),
+          testClaim(
+            'c1',
+            subjectId: 'b',
+            relativeId: 'a',
+            relation: ClaimRelation.fullBrother,
+          ),
+          testClaim(
+            'c2',
+            subjectId: 'b',
+            relativeId: 'a',
+            relation: ClaimRelation.brotherUnspecified,
+          ),
         ],
       );
-      final KinshipResolution rr = KinshipEngine(reverse).resolve(
-        centerId: PersonId('b'),
-        targetId: PersonId('a'),
+      final KinshipResolution rr = KinshipEngine(reverse)
+          .resolve(centerId: PersonId('b'), targetId: PersonId('a'));
+      expect(
+        rr.provenRelationCount,
+        1,
+        reason: 'reverse: one connection, not two',
       );
-      expect(rr.provenRelationCount, 1,
-          reason: 'reverse: one connection, not two');
     });
 
     test('conflicting parents put a full brother claim under review', () {
@@ -93,15 +115,17 @@ void main() {
           motherLink('mb', 'b'),
         ],
         claims: <RelationClaim>[
-          testClaim('c1', subjectId: 'a', relativeId: 'b',
-              relation: ClaimRelation.fullBrother),
+          testClaim(
+            'c1',
+            subjectId: 'a',
+            relativeId: 'b',
+            relation: ClaimRelation.fullBrother,
+          ),
         ],
       );
       expect(tree.claims.single.status, ClaimStatus.underReview);
-      final KinshipResolution r = KinshipEngine(tree).resolve(
-        centerId: PersonId('a'),
-        targetId: PersonId('b'),
-      );
+      final KinshipResolution r = KinshipEngine(tree)
+          .resolve(centerId: PersonId('a'), targetId: PersonId('b'));
       expect(r.pendingClaims, hasLength(1));
       expect(
         r.meanings.where(
@@ -119,8 +143,12 @@ void main() {
           testPerson('b', sex: PersonSex.male),
         ],
         claims: <RelationClaim>[
-          testClaim('c1', subjectId: 'a', relativeId: 'b',
-              relation: ClaimRelation.maternalUncle),
+          testClaim(
+            'c1',
+            subjectId: 'a',
+            relativeId: 'b',
+            relation: ClaimRelation.maternalUncle,
+          ),
         ],
       );
       expect(tree.people, hasLength(2));

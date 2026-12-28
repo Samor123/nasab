@@ -11,10 +11,7 @@ void main() {
       'waitingPeriod',
       'widowed',
     ]) {
-      expect(
-        UnionState.values.map((e) => e.name),
-        contains(name),
-      );
+      expect(UnionState.values.map((e) => e.name), contains(name));
     }
   });
 }

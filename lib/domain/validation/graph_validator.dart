@@ -346,45 +346,48 @@ class GraphValidator {
         );
       }
 
-       // Skip mahram checks when the parenthood graph already has a cycle;
-       // the cycle issue is reported separately and ancestry is unreliable.
-       final bool smallTree = peopleById.length <= 100;
-       final bool acyclic = !_hasAncestryCycle(
-         personIds: peopleById.keys.toList(),
-         parentsByChild: parentsByChild,
-       );
-       final bool aKnown = peopleById.containsKey(union.personAId);
-       final bool bKnown = peopleById.containsKey(union.personBId);
-       if (smallTree && acyclic && aKnown &&
-           bKnown &&
-           union.personAId != union.personBId &&
-           !(peopleById[union.personAId]!.lifeStatus == PersonLifeStatus.deceased ||
-               peopleById[union.personBId]!.lifeStatus ==
-                   PersonLifeStatus.deceased)) {
-         final List<String> reasons = _unionForbiddenReasons(
-           peopleById: peopleById,
-           parentLinks: parentLinks,
-           unions: unions,
-           personAId: union.personAId,
-           personBId: union.personBId,
-           candidateUnion: union,
-         );
-         for (final String reason in reasons) {
-           issues.add(
-             GraphIssue(
-               code: GraphIssueCode.forbiddenUnion,
-               message:
-                   'Union "${union.id.value}" between '
-                   '"${union.personAId.value}" and "${union.personBId.value}" '
-                   'is forbidden: $reason',
-               personIds: <PersonId>[union.personAId, union.personBId],
-             ),
-           );
-         }
-       }
+      // Skip mahram checks when the parenthood graph already has a cycle;
+      // the cycle issue is reported separately and ancestry is unreliable.
+      final bool smallTree = peopleById.length <= 100;
+      final bool acyclic = !_hasAncestryCycle(
+        personIds: peopleById.keys.toList(),
+        parentsByChild: parentsByChild,
+      );
+      final bool aKnown = peopleById.containsKey(union.personAId);
+      final bool bKnown = peopleById.containsKey(union.personBId);
+      if (smallTree &&
+          acyclic &&
+          aKnown &&
+          bKnown &&
+          union.personAId != union.personBId &&
+          !(peopleById[union.personAId]!.lifeStatus ==
+                  PersonLifeStatus.deceased ||
+              peopleById[union.personBId]!.lifeStatus ==
+                  PersonLifeStatus.deceased)) {
+        final List<String> reasons = _unionForbiddenReasons(
+          peopleById: peopleById,
+          parentLinks: parentLinks,
+          unions: unions,
+          personAId: union.personAId,
+          personBId: union.personBId,
+          candidateUnion: union,
+        );
+        for (final String reason in reasons) {
+          issues.add(
+            GraphIssue(
+              code: GraphIssueCode.forbiddenUnion,
+              message:
+                  'Union "${union.id.value}" between '
+                  '"${union.personAId.value}" and "${union.personBId.value}" '
+                  'is forbidden: $reason',
+              personIds: <PersonId>[union.personAId, union.personBId],
+            ),
+          );
+        }
+      }
     }
 
-     final Set<ClaimId> seenClaimIds = <ClaimId>{};
+    final Set<ClaimId> seenClaimIds = <ClaimId>{};
     final Set<(PersonId, PersonId, ClaimRelation)> seenClaimFacts =
         <(PersonId, PersonId, ClaimRelation)>{};
     for (final RelationClaim claim in claims) {
@@ -614,7 +617,6 @@ String _canonicalCycleKey(List<PersonId> cycle) {
   return ids.join('\u0000');
 }
 
-
 /// Returns the reasons a union between [personAId] and [personBId] is forbidden
 /// (mahram or impossible) in [peopleById], or an empty list when allowed.
 List<String> _unionForbiddenReasons({
@@ -637,23 +639,29 @@ List<String> _unionForbiddenReasons({
   }
 
   // Stepchild (in-law) mahram: consummated union makes spouse's child mahram.
-  for (final UnionPeriod u in unions.where((UnionPeriod u) => u.involves(personAId))) {
+  for (final UnionPeriod u in unions.where(
+    (UnionPeriod u) => u.involves(personAId),
+  )) {
     final PersonId spouse = u.partnerOf(personAId)!;
     if (spouse == personBId) continue;
     final bool consummated = u.state != UnionState.contracted;
     if (consummated &&
-        parentLinks.any((ParentLink l) =>
-            l.parentId == spouse && l.childId == personBId)) {
+        parentLinks.any(
+          (ParentLink l) => l.parentId == spouse && l.childId == personBId,
+        )) {
       reasons.add('stepchild (mahram)');
     }
   }
-  for (final UnionPeriod u in unions.where((UnionPeriod u) => u.involves(personBId))) {
+  for (final UnionPeriod u in unions.where(
+    (UnionPeriod u) => u.involves(personBId),
+  )) {
     final PersonId spouse = u.partnerOf(personBId)!;
     if (spouse == personAId) continue;
     final bool consummated = u.state != UnionState.contracted;
     if (consummated &&
-        parentLinks.any((ParentLink l) =>
-            l.parentId == spouse && l.childId == personAId)) {
+        parentLinks.any(
+          (ParentLink l) => l.parentId == spouse && l.childId == personAId,
+        )) {
       reasons.add('stepchild (mahram)');
     }
   }
@@ -731,9 +739,7 @@ bool _hasAncestryCycle({
         if (nextState == null) {
           state[next] = 1;
           path.add(next);
-          stack.add(
-            _DfsFrame(next, sortedParents[next] ?? const <PersonId>[]),
-          );
+          stack.add(_DfsFrame(next, sortedParents[next] ?? const <PersonId>[]));
         }
       } else {
         stack.removeLast();

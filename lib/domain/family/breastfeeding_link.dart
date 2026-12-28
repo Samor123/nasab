@@ -7,10 +7,7 @@ import 'person.dart';
 /// derivation or the parent/child graph. It is recorded and verified by the
 /// user; the domain does not invent it.
 class BreastfeedingLink {
-  const BreastfeedingLink({
-    required this.childId,
-    required this.wetNurseId,
-  });
+  const BreastfeedingLink({required this.childId, required this.wetNurseId});
 
   final PersonId childId;
   final PersonId wetNurseId;

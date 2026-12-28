@@ -83,8 +83,18 @@ void main() {
       code: RelationCode.coWife,
       evidence: CoWifeEvidence(
         sharedSpouseId: PersonId('h'),
-        centerUnion: testUnion('u5', 'h', 'c', state: UnionState.revocablyDivorced),
-        targetUnion: testUnion('u6', 'h', 't', state: UnionState.revocablyDivorced),
+        centerUnion: testUnion(
+          'u5',
+          'h',
+          'c',
+          state: UnionState.revocablyDivorced,
+        ),
+        targetUnion: testUnion(
+          'u6',
+          'h',
+          't',
+          state: UnionState.revocablyDivorced,
+        ),
       ),
     );
     final RelationClaim declaredClaim = testClaim(

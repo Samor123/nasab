@@ -22,21 +22,21 @@ class MigrationRegistry {
   static const int currentVersion = 2;
 
   List<MigrationStep> get steps => <MigrationStep>[
-        MigrationStep(
-          from: 1,
-          to: 2,
-          run: (migrator) async {
-            await migrator.database.customStatement(
-              'CREATE TABLE IF NOT EXISTS breastfeeding_links ('
-              'tree_id TEXT NOT NULL, '
-              'child_id TEXT NOT NULL, '
-              'wet_nurse_id TEXT NOT NULL, '
-              'PRIMARY KEY (tree_id, child_id, wet_nurse_id)'
-              ')',
-            );
-          },
-        ),
-      ];
+    MigrationStep(
+      from: 1,
+      to: 2,
+      run: (migrator) async {
+        await migrator.database.customStatement(
+          'CREATE TABLE IF NOT EXISTS breastfeeding_links ('
+          'tree_id TEXT NOT NULL, '
+          'child_id TEXT NOT NULL, '
+          'wet_nurse_id TEXT NOT NULL, '
+          'PRIMARY KEY (tree_id, child_id, wet_nurse_id)'
+          ')',
+        );
+      },
+    ),
+  ];
 
   List<MigrationStep> stepsBetween(int from, int to) {
     final List<MigrationStep> result = <MigrationStep>[];
