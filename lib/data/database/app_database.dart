@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'migrations/migration_registry.dart';
+import 'tables/breastfeeding_links_table.dart';
 import 'tables/claims_table.dart';
 import 'tables/parent_links_table.dart';
 import 'tables/people_table.dart';
@@ -30,7 +31,15 @@ class DatabaseSchemaVersionException implements Exception {
 }
 
 @DriftDatabase(
-  tables: [Trees, People, ParentLinks, Unions, Claims, DuplicateSuspicions],
+  tables: [
+    Trees,
+    People,
+    ParentLinks,
+    Unions,
+    Claims,
+    DuplicateSuspicions,
+    BreastfeedingLinks,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);

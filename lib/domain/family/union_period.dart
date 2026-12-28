@@ -17,9 +17,18 @@ class UnionId {
   String toString() => 'UnionId($value)';
 }
 
-/// State of a union record. [ended] means known to have ended for an unknown
-/// reason; [unknown] means the state itself is not established.
-enum UnionState { current, divorced, widowed, ended, unknown }
+/// State of a union record, following the six union lifecycle states of §3.4
+/// (contracted, current, revocably divorced, irrevocably divorced, waiting
+/// period, widowed) plus [unknown] when the state itself is not established.
+enum UnionState {
+  contracted,
+  current,
+  revocablyDivorced,
+  irrevocablyDivorced,
+  waitingPeriod,
+  widowed,
+  unknown,
+}
 
 /// One marriage or union record for a specific period.
 ///

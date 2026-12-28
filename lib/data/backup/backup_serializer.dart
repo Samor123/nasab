@@ -175,7 +175,10 @@ class BackupSerializer {
     id: UnionId(j['id'] as String),
     personAId: PersonId(j['personAId'] as String),
     personBId: PersonId(j['personBId'] as String),
-    state: UnionState.values.firstWhere((e) => e.name == j['state']),
+    state: UnionState.values.firstWhere(
+      (e) => e.name == j['state'],
+      orElse: () => UnionState.unknown,
+    ),
     start: _partialDateFromJson(j['start'] as Map<String, dynamic>?),
     end: _partialDateFromJson(j['end'] as Map<String, dynamic>?),
   );

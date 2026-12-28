@@ -46,7 +46,7 @@ UnionPeriod _endedUnion(UnionPeriod source) => UnionPeriod(
   id: source.id,
   personAId: source.personAId,
   personBId: source.personBId,
-  state: UnionState.divorced,
+  state: UnionState.revocablyDivorced,
   start: source.start,
   end: source.end,
 );

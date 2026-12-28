@@ -97,7 +97,7 @@ void main() {
         'u1',
         'p1',
         'p2',
-        state: UnionState.divorced,
+        state: UnionState.revocablyDivorced,
       );
       UnionEdgeRoute build() => UnionEdgeRoute(
         id: LayoutEdgeId('union:u1'),

@@ -123,7 +123,7 @@ void main() {
       ];
       final List<UnionPeriod> unions = <UnionPeriod>[
         _union('u1', 'c1', 'c2'),
-        _union('u2', 'c1', 'c2', state: UnionState.divorced),
+        _union('u2', 'c1', 'c2', state: UnionState.revocablyDivorced),
         _union('u3', 'g1', 'g2'),
       ];
       final GraphValidationResult result = _validate(
@@ -465,7 +465,7 @@ void main() {
               'u1',
               'p1',
               'p2',
-              state: UnionState.divorced,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2010),
               end: PartialDate.year(2000),
             ),
@@ -493,7 +493,7 @@ void main() {
               'u1',
               'p1',
               'p2',
-              state: UnionState.divorced,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2000),
               end: PartialDate.year(2005),
             ),

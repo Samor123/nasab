@@ -51,7 +51,7 @@ FamilyTree _replaceUnions(FamilyTree source, List<UnionPeriod> unions) =>
 
 UnionPeriod _endedUnion(
   UnionPeriod source, {
-  UnionState state = UnionState.divorced,
+  UnionState state = UnionState.revocablyDivorced,
   PartialDate? start,
   PartialDate? end,
 }) => UnionPeriod(
@@ -365,10 +365,10 @@ void main() {
       );
       final SpousesSiblingSpouseEvidence evidence =
           adil.evidence! as SpousesSiblingSpouseEvidence;
-      expect(evidence.centerUnion.state, UnionState.divorced);
+      expect(evidence.centerUnion.state, UnionState.revocablyDivorced);
       expect(evidence.centerUnion.start, PartialDate.year(2000));
       expect(evidence.centerUnion.end, PartialDate.year(2006));
-      expect(evidence.siblingUnion.state, UnionState.divorced);
+      expect(evidence.siblingUnion.state, UnionState.revocablyDivorced);
       expect(evidence.siblingUnion.start, PartialDate.year(2005));
       expect(evidence.siblingUnion.end, PartialDate.year(2010));
     });
@@ -388,7 +388,7 @@ void main() {
             'u1',
             'h',
             'w1',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2000),
             end: PartialDate.year(2005),
           ),
@@ -396,7 +396,7 @@ void main() {
             'u2',
             'h',
             'w2',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2006),
             end: PartialDate.year(2010),
           ),
@@ -438,7 +438,7 @@ void main() {
             'u1',
             'h',
             'w1',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2000),
             end: PartialDate.year(2005),
           ),
@@ -446,7 +446,7 @@ void main() {
             'u2',
             'h',
             'w2',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2005),
             end: PartialDate.year(2010),
           ),
@@ -650,7 +650,7 @@ void main() {
             'u2',
             'h',
             'w2',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2006),
             end: PartialDate.year(2010),
           ),

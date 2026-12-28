@@ -97,7 +97,7 @@ void main() {
               id: UnionId('u1'),
               personAId: PersonId('p1'),
               personBId: PersonId('p2'),
-              state: UnionState.divorced,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2000),
               end: PartialDate.year(2005),
             ),

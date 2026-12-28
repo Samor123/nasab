@@ -46,6 +46,6 @@ FamilyTree multiMarriageTree() => testTree(
     testUnion('u1', 'g1', 'g2'),
     testUnion('u2', 'f1', 'w1'),
     testUnion('u3', 'f1', 'w2'),
-    testUnion('u4', 'h2', 'w2', state: UnionState.divorced),
+    testUnion('u4', 'h2', 'w2', state: UnionState.revocablyDivorced),
   ],
 );

@@ -1,4 +1,4 @@
-﻿import '../../family/family_tree.dart';
+import '../../family/family_tree.dart';
 import '../../family/parent_link.dart';
 import '../../family/person.dart';
 import '../relation_code.dart';

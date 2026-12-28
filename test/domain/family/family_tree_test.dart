@@ -366,7 +366,7 @@ void main() {
             'u1',
             'p1',
             'p2',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.month(2000, 1),
             end: PartialDate.month(2005, 6),
           ),
@@ -377,7 +377,7 @@ void main() {
 
       final FamilyTreeRejected duplicateId = _rejected(
         withUnion.tryAddUnion(
-          _union('u1', 'p1', 'p3', state: UnionState.divorced),
+          _union('u1', 'p1', 'p3', state: UnionState.revocablyDivorced),
         ),
       );
       expect(_codes(duplicateId.issues), <GraphIssueCode>{
@@ -402,7 +402,7 @@ void main() {
             'u1',
             'p1',
             'p2',
-            state: UnionState.ended,
+            state: UnionState.irrevocablyDivorced,
             start: PartialDate.year(2010),
             end: PartialDate.year(2000),
           ),
@@ -433,7 +433,7 @@ void main() {
             'u1',
             'p1',
             'p2',
-            state: UnionState.divorced,
+            state: UnionState.revocablyDivorced,
             start: PartialDate.year(2000),
             end: PartialDate.year(2005),
           ),

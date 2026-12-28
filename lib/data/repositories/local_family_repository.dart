@@ -309,7 +309,7 @@ class LocalFamilyRepository implements FamilyRepository {
       id: UnionId(row.id),
       personAId: PersonId(row.personAId),
       personBId: PersonId(row.personBId),
-      state: UnionState.values.firstWhere((e) => e.name == row.state),
+      state: _unionStateFromStorage(row.state),
       start: _partialDateFromColumns(
         row.startYear,
         row.startMonth,
@@ -367,6 +367,34 @@ class LocalFamilyRepository implements FamilyRepository {
       secondPersonId: PersonId(row.secondPersonId),
       source: SuspicionSource.values.firstWhere((e) => e.name == row.source),
     );
+  }
+
+  static UnionState _unionStateFromStorage(String value) {
+    switch (value) {
+      case 'contracted':
+        return UnionState.contracted;
+      case 'current':
+        return UnionState.current;
+      case 'divorced':
+        return UnionState.revocablyDivorced;
+      case 'revocablyDivorced':
+        return UnionState.revocablyDivorced;
+      case 'irrevocablyDivorced':
+        return UnionState.irrevocablyDivorced;
+      case 'ended':
+        return UnionState.irrevocablyDivorced;
+      case 'waitingPeriod':
+        return UnionState.waitingPeriod;
+      case 'widowed':
+        return UnionState.widowed;
+      case 'unknown':
+        return UnionState.unknown;
+      default:
+        return UnionState.values.firstWhere(
+          (e) => e.name == value,
+          orElse: () => UnionState.unknown,
+        );
+    }
   }
 }
 

@@ -79,9 +79,9 @@ FamilyTree domainTreeFromFixture(QaFamilyTree source) {
 UnionState _unionStateFromFixture(String state) {
   return switch (state) {
     'current' => UnionState.current,
-    'divorced' => UnionState.divorced,
+    'divorced' => UnionState.revocablyDivorced,
     'widowed' => UnionState.widowed,
-    'ended' => UnionState.ended,
+    'ended' => UnionState.irrevocablyDivorced,
     'unknown' => UnionState.unknown,
     _ => throw ArgumentError.value(state, 'state', 'unknown union state'),
   };

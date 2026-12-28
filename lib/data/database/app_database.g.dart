@@ -3834,6 +3834,279 @@ class DuplicateSuspicionsCompanion extends UpdateCompanion<DuplicateSuspicion> {
   }
 }
 
+class $BreastfeedingLinksTable extends BreastfeedingLinks
+    with TableInfo<$BreastfeedingLinksTable, BreastfeedingLink> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BreastfeedingLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _treeIdMeta = const VerificationMeta('treeId');
+  @override
+  late final GeneratedColumn<String> treeId = GeneratedColumn<String>(
+    'tree_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _childIdMeta = const VerificationMeta(
+    'childId',
+  );
+  @override
+  late final GeneratedColumn<String> childId = GeneratedColumn<String>(
+    'child_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wetNurseIdMeta = const VerificationMeta(
+    'wetNurseId',
+  );
+  @override
+  late final GeneratedColumn<String> wetNurseId = GeneratedColumn<String>(
+    'wet_nurse_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [treeId, childId, wetNurseId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'breastfeeding_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BreastfeedingLink> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('tree_id')) {
+      context.handle(
+        _treeIdMeta,
+        treeId.isAcceptableOrUnknown(data['tree_id']!, _treeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_treeIdMeta);
+    }
+    if (data.containsKey('child_id')) {
+      context.handle(
+        _childIdMeta,
+        childId.isAcceptableOrUnknown(data['child_id']!, _childIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_childIdMeta);
+    }
+    if (data.containsKey('wet_nurse_id')) {
+      context.handle(
+        _wetNurseIdMeta,
+        wetNurseId.isAcceptableOrUnknown(
+          data['wet_nurse_id']!,
+          _wetNurseIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_wetNurseIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {treeId, childId, wetNurseId};
+  @override
+  BreastfeedingLink map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BreastfeedingLink(
+      treeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tree_id'],
+      )!,
+      childId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}child_id'],
+      )!,
+      wetNurseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wet_nurse_id'],
+      )!,
+    );
+  }
+
+  @override
+  $BreastfeedingLinksTable createAlias(String alias) {
+    return $BreastfeedingLinksTable(attachedDatabase, alias);
+  }
+}
+
+class BreastfeedingLink extends DataClass
+    implements Insertable<BreastfeedingLink> {
+  final String treeId;
+  final String childId;
+  final String wetNurseId;
+  const BreastfeedingLink({
+    required this.treeId,
+    required this.childId,
+    required this.wetNurseId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['tree_id'] = Variable<String>(treeId);
+    map['child_id'] = Variable<String>(childId);
+    map['wet_nurse_id'] = Variable<String>(wetNurseId);
+    return map;
+  }
+
+  BreastfeedingLinksCompanion toCompanion(bool nullToAbsent) {
+    return BreastfeedingLinksCompanion(
+      treeId: Value(treeId),
+      childId: Value(childId),
+      wetNurseId: Value(wetNurseId),
+    );
+  }
+
+  factory BreastfeedingLink.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BreastfeedingLink(
+      treeId: serializer.fromJson<String>(json['treeId']),
+      childId: serializer.fromJson<String>(json['childId']),
+      wetNurseId: serializer.fromJson<String>(json['wetNurseId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'treeId': serializer.toJson<String>(treeId),
+      'childId': serializer.toJson<String>(childId),
+      'wetNurseId': serializer.toJson<String>(wetNurseId),
+    };
+  }
+
+  BreastfeedingLink copyWith({
+    String? treeId,
+    String? childId,
+    String? wetNurseId,
+  }) => BreastfeedingLink(
+    treeId: treeId ?? this.treeId,
+    childId: childId ?? this.childId,
+    wetNurseId: wetNurseId ?? this.wetNurseId,
+  );
+  BreastfeedingLink copyWithCompanion(BreastfeedingLinksCompanion data) {
+    return BreastfeedingLink(
+      treeId: data.treeId.present ? data.treeId.value : this.treeId,
+      childId: data.childId.present ? data.childId.value : this.childId,
+      wetNurseId: data.wetNurseId.present
+          ? data.wetNurseId.value
+          : this.wetNurseId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreastfeedingLink(')
+          ..write('treeId: $treeId, ')
+          ..write('childId: $childId, ')
+          ..write('wetNurseId: $wetNurseId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(treeId, childId, wetNurseId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BreastfeedingLink &&
+          other.treeId == this.treeId &&
+          other.childId == this.childId &&
+          other.wetNurseId == this.wetNurseId);
+}
+
+class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
+  final Value<String> treeId;
+  final Value<String> childId;
+  final Value<String> wetNurseId;
+  final Value<int> rowid;
+  const BreastfeedingLinksCompanion({
+    this.treeId = const Value.absent(),
+    this.childId = const Value.absent(),
+    this.wetNurseId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BreastfeedingLinksCompanion.insert({
+    required String treeId,
+    required String childId,
+    required String wetNurseId,
+    this.rowid = const Value.absent(),
+  }) : treeId = Value(treeId),
+       childId = Value(childId),
+       wetNurseId = Value(wetNurseId);
+  static Insertable<BreastfeedingLink> custom({
+    Expression<String>? treeId,
+    Expression<String>? childId,
+    Expression<String>? wetNurseId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (treeId != null) 'tree_id': treeId,
+      if (childId != null) 'child_id': childId,
+      if (wetNurseId != null) 'wet_nurse_id': wetNurseId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BreastfeedingLinksCompanion copyWith({
+    Value<String>? treeId,
+    Value<String>? childId,
+    Value<String>? wetNurseId,
+    Value<int>? rowid,
+  }) {
+    return BreastfeedingLinksCompanion(
+      treeId: treeId ?? this.treeId,
+      childId: childId ?? this.childId,
+      wetNurseId: wetNurseId ?? this.wetNurseId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (treeId.present) {
+      map['tree_id'] = Variable<String>(treeId.value);
+    }
+    if (childId.present) {
+      map['child_id'] = Variable<String>(childId.value);
+    }
+    if (wetNurseId.present) {
+      map['wet_nurse_id'] = Variable<String>(wetNurseId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreastfeedingLinksCompanion(')
+          ..write('treeId: $treeId, ')
+          ..write('childId: $childId, ')
+          ..write('wetNurseId: $wetNurseId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3844,6 +4117,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ClaimsTable claims = $ClaimsTable(this);
   late final $DuplicateSuspicionsTable duplicateSuspicions =
       $DuplicateSuspicionsTable(this);
+  late final $BreastfeedingLinksTable breastfeedingLinks =
+      $BreastfeedingLinksTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3855,6 +4130,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     unions,
     claims,
     duplicateSuspicions,
+    breastfeedingLinks,
   ];
 }
 
@@ -5758,6 +6034,194 @@ typedef $$DuplicateSuspicionsTableProcessedTableManager =
       DuplicateSuspicion,
       PrefetchHooks Function()
     >;
+typedef $$BreastfeedingLinksTableCreateCompanionBuilder =
+    BreastfeedingLinksCompanion Function({
+      required String treeId,
+      required String childId,
+      required String wetNurseId,
+      Value<int> rowid,
+    });
+typedef $$BreastfeedingLinksTableUpdateCompanionBuilder =
+    BreastfeedingLinksCompanion Function({
+      Value<String> treeId,
+      Value<String> childId,
+      Value<String> wetNurseId,
+      Value<int> rowid,
+    });
+
+class $$BreastfeedingLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $BreastfeedingLinksTable> {
+  $$BreastfeedingLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get treeId => $composableBuilder(
+    column: $table.treeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get childId => $composableBuilder(
+    column: $table.childId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wetNurseId => $composableBuilder(
+    column: $table.wetNurseId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BreastfeedingLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $BreastfeedingLinksTable> {
+  $$BreastfeedingLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get treeId => $composableBuilder(
+    column: $table.treeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get childId => $composableBuilder(
+    column: $table.childId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wetNurseId => $composableBuilder(
+    column: $table.wetNurseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BreastfeedingLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BreastfeedingLinksTable> {
+  $$BreastfeedingLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get treeId =>
+      $composableBuilder(column: $table.treeId, builder: (column) => column);
+
+  GeneratedColumn<String> get childId =>
+      $composableBuilder(column: $table.childId, builder: (column) => column);
+
+  GeneratedColumn<String> get wetNurseId => $composableBuilder(
+    column: $table.wetNurseId,
+    builder: (column) => column,
+  );
+}
+
+class $$BreastfeedingLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BreastfeedingLinksTable,
+          BreastfeedingLink,
+          $$BreastfeedingLinksTableFilterComposer,
+          $$BreastfeedingLinksTableOrderingComposer,
+          $$BreastfeedingLinksTableAnnotationComposer,
+          $$BreastfeedingLinksTableCreateCompanionBuilder,
+          $$BreastfeedingLinksTableUpdateCompanionBuilder,
+          (
+            BreastfeedingLink,
+            BaseReferences<
+              _$AppDatabase,
+              $BreastfeedingLinksTable,
+              BreastfeedingLink
+            >,
+          ),
+          BreastfeedingLink,
+          PrefetchHooks Function()
+        > {
+  $$BreastfeedingLinksTableTableManager(
+    _$AppDatabase db,
+    $BreastfeedingLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BreastfeedingLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BreastfeedingLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BreastfeedingLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> treeId = const Value.absent(),
+                Value<String> childId = const Value.absent(),
+                Value<String> wetNurseId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BreastfeedingLinksCompanion(
+                treeId: treeId,
+                childId: childId,
+                wetNurseId: wetNurseId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String treeId,
+                required String childId,
+                required String wetNurseId,
+                Value<int> rowid = const Value.absent(),
+              }) => BreastfeedingLinksCompanion.insert(
+                treeId: treeId,
+                childId: childId,
+                wetNurseId: wetNurseId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BreastfeedingLinksTable, BreastfeedingLink>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BreastfeedingLinksTable,
+                    BreastfeedingLink
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BreastfeedingLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BreastfeedingLinksTable,
+      BreastfeedingLink,
+      $$BreastfeedingLinksTableFilterComposer,
+      $$BreastfeedingLinksTableOrderingComposer,
+      $$BreastfeedingLinksTableAnnotationComposer,
+      $$BreastfeedingLinksTableCreateCompanionBuilder,
+      $$BreastfeedingLinksTableUpdateCompanionBuilder,
+      (
+        BreastfeedingLink,
+        BaseReferences<
+          _$AppDatabase,
+          $BreastfeedingLinksTable,
+          BreastfeedingLink
+        >,
+      ),
+      BreastfeedingLink,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5774,4 +6238,6 @@ class $AppDatabaseManager {
       $$ClaimsTableTableManager(_db, _db.claims);
   $$DuplicateSuspicionsTableTableManager get duplicateSuspicions =>
       $$DuplicateSuspicionsTableTableManager(_db, _db.duplicateSuspicions);
+  $$BreastfeedingLinksTableTableManager get breastfeedingLinks =>
+      $$BreastfeedingLinksTableTableManager(_db, _db.breastfeedingLinks);
 }

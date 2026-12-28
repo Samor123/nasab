@@ -601,7 +601,7 @@ void main() {
           testPerson('p2', sex: PersonSex.female),
         ],
         unions: <UnionPeriod>[
-          testUnion('u1', 'p1', 'p2', state: UnionState.divorced),
+          testUnion('u1', 'p1', 'p2', state: UnionState.revocablyDivorced),
           testUnion('u2', 'p1', 'p2'),
         ],
       );

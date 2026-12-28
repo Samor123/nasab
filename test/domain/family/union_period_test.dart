@@ -31,9 +31,9 @@ void main() {
       expect(union.partnerOf(PersonId('p3')), isNull);
 
       for (final UnionState state in <UnionState>[
-        UnionState.divorced,
+        UnionState.revocablyDivorced,
         UnionState.widowed,
-        UnionState.ended,
+        UnionState.irrevocablyDivorced,
         UnionState.unknown,
       ]) {
         expect(
@@ -56,13 +56,13 @@ void main() {
         id: UnionId('u1'),
         personAId: PersonId('p1'),
         personBId: PersonId('p2'),
-        state: UnionState.divorced,
+        state: UnionState.revocablyDivorced,
         start: start,
         end: end,
       );
       expect(union.start, start);
       expect(union.end, end);
-      expect(union.state, UnionState.divorced);
+      expect(union.state, UnionState.revocablyDivorced);
     });
 
     test('is a value object over all fields', () {
@@ -70,7 +70,7 @@ void main() {
         id: UnionId('u1'),
         personAId: PersonId('p1'),
         personBId: PersonId('p2'),
-        state: UnionState.divorced,
+        state: UnionState.revocablyDivorced,
         start: PartialDate.year(2000),
         end: PartialDate.year(2005),
       );
@@ -78,7 +78,7 @@ void main() {
         id: UnionId('u1'),
         personAId: PersonId('p1'),
         personBId: PersonId('p2'),
-        state: UnionState.divorced,
+        state: UnionState.revocablyDivorced,
         start: PartialDate.year(2000),
         end: PartialDate.year(2005),
       );
@@ -94,7 +94,7 @@ void main() {
         id: UnionId('u1'),
         personAId: PersonId('p1'),
         personBId: PersonId('p2'),
-        state: UnionState.divorced,
+        state: UnionState.revocablyDivorced,
         start: PartialDate.year(2001),
         end: PartialDate.year(2005),
       );

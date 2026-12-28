@@ -919,7 +919,7 @@ void main() {
               id: union.id,
               personAId: union.personAId,
               personBId: union.personBId,
-              state: UnionState.divorced,
+              state: UnionState.revocablyDivorced,
             )
           else
             union,
