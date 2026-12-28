@@ -386,6 +386,8 @@
       }
     }
   },
+  "treeAccessibleListView": "Accessible list view",
+  "treeCanvasView": "Tree canvas view",
   "treeCollapseBranch": "Collapse branch",
   "treeExpandBranch": "Expand branch",
   "treeCollapsedBranch": "Collapsed branch",

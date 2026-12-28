@@ -417,13 +417,13 @@ class TreePersonCard extends StatelessWidget {
                       'tree-card-explain-${node.occurrenceId.value}',
                     ),
                     onTap: onExplain,
-                    radius: 16,
+                    radius: 24,
                     child: SizedBox(
-                      width: 28,
-                      height: 28,
+                      width: 48,
+                      height: 48,
                       child: Icon(
                         Icons.help_outline_rounded,
-                        size: 17,
+                        size: 20,
                         color: isCenter
                             ? contentColor
                             : colors.onSurfaceVariant,
@@ -478,15 +478,15 @@ class TreePersonCard extends StatelessWidget {
                       'tree-card-collapse-${node.occurrenceId.value}',
                     ),
                     onTap: onToggleBranch,
-                    radius: 16,
+                    radius: 24,
                     child: SizedBox(
-                      width: 28,
-                      height: 28,
+                      width: 48,
+                      height: 48,
                       child: Icon(
                         isBranchCollapsed
                             ? Icons.unfold_more_rounded
                             : Icons.unfold_less_rounded,
-                        size: 17,
+                        size: 20,
                         color: isBranchCollapsed
                             ? colors.secondary
                             : isCenter

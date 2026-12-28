@@ -1253,6 +1253,18 @@ abstract class AppLocalizations {
   /// **'{percent}%'**
   String treeZoomLevel(String percent);
 
+  /// No description provided for @treeAccessibleListView.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessible list view'**
+  String get treeAccessibleListView;
+
+  /// No description provided for @treeCanvasView.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree canvas view'**
+  String get treeCanvasView;
+
   /// No description provided for @treeCollapseBranch.
   ///
   /// In en, this message translates to:

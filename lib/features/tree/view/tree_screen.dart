@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/formatters/kinship_label.dart';
 import '../../../shared/formatters/localized_digits.dart';
 import '../state/tree_controller.dart';
+import '../../../shared/widgets/person_avatar.dart';
 import '../widgets/tree_panel.dart';
 
 /// Builds the "how are we related?" panel from feature-neutral view data.
@@ -121,6 +122,7 @@ class _TreeScreenState extends State<TreeScreen> {
 
   bool _zoomAnchorPending = false;
   double _builtZoom = 1.0;
+  bool _accessibleList = false;
   double? _zoomFocusPanelX;
   double? _zoomFocusPanelY;
 
@@ -445,6 +447,60 @@ class _TreeScreenState extends State<TreeScreen> {
     _pinchStartZoom = _controller.zoom;
   }
 
+  Widget _buildAccessibleList({
+    required BuildContext context,
+    required FamilyTree tree,
+    required PersonId? centerId,
+    required Map<PersonId, KinshipDisplayLabel>? labels,
+    required KinshipLabelFormatter formatter,
+    required AppLocalizations localizations,
+  }) {
+    final List<Person> people = List<Person>.of(tree.people)
+      ..sort(
+        (Person first, Person second) =>
+            first.id.value.compareTo(second.id.value),
+      );
+    return ListView.builder(
+      key: const ValueKey<String>('tree-accessible-list'),
+      padding: const EdgeInsets.all(12),
+      itemCount: people.length,
+      itemBuilder: (BuildContext context, int index) {
+        final Person person = people[index];
+        final KinshipDisplayLabel? label = labels?[person.id];
+        final String relation = label?.primary ?? '';
+        final bool isCenter = person.id == centerId;
+        return Semantics(
+          button: true,
+          selected: isCenter,
+          label: <String>[
+            person.displayName,
+            if (relation.isNotEmpty) relation,
+            if (_controller.layout.registry.isRepeated(person.id))
+              localizations.treeSamePersonBadge,
+          ].join(' — '),
+          child: ListTile(
+            leading: PersonAvatar(person: person, size: 40),
+            title: Text(person.displayName),
+            subtitle: relation.isEmpty ? null : Text(relation),
+            selected: isCenter,
+            onTap: () => _controller.selectCenter(person.id),
+            trailing: widget.explanationPanelBuilder == null
+                ? null
+                : IconButton(
+                    key: ValueKey<String>(
+                      'tree-accessible-explain-${person.id.value}',
+                    ),
+                    tooltip: localizations.relationExplanationButton,
+                    onPressed: () =>
+                        _controller.openExplanation(person.id),
+                    icon: const Icon(Icons.help_outline_rounded),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
   RelationExplanationViewData? _buildExplanationData() {
     if (widget.explanationPanelBuilder == null) {
       return null;
@@ -717,6 +773,29 @@ class _TreeScreenState extends State<TreeScreen> {
                           iconSize: 20,
                           icon: const Icon(Icons.zoom_in_rounded),
                         ),
+                        IconButton(
+                          key: const ValueKey<String>(
+                            'tree-accessible-list-toggle',
+                          ),
+                          tooltip: _accessibleList
+                              ? localizations.treeCanvasView
+                              : localizations.treeAccessibleListView,
+                          onPressed: () {
+                            setState(() => _accessibleList = !_accessibleList);
+                          },
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          visualDensity: VisualDensity.standard,
+                          iconSize: 20,
+                          icon: Icon(
+                            _accessibleList
+                                ? Icons.account_tree_rounded
+                                : Icons.list_rounded,
+                          ),
+                        ),
                         TextButton.icon(
                           key: const ValueKey<String>('tree-return-to-me'),
                           onPressed: hasOwner ? _handleReturnToMe : null,
@@ -814,13 +893,23 @@ class _TreeScreenState extends State<TreeScreen> {
                     ),
                   );
                 }
+                final Widget mainView = _accessibleList
+                    ? _buildAccessibleList(
+                        context: context,
+                        tree: tree,
+                        centerId: centerId,
+                        labels: labels,
+                        formatter: formatter,
+                        localizations: localizations,
+                      )
+                    : treeView;
                 // The tree view stays at the same element slot whether or not
                 // the explanation panel is open so scroll offsets never reset.
                 // The 48px toolbar overlays the bottom edge of the viewport
                 // (the vertical scroll keeps clearance for its cards).
                 return Stack(
                   children: <Widget>[
-                    Positioned.fill(child: treeView),
+                    Positioned.fill(child: mainView),
                     ?explanationPanel,
                     Positioned(left: 8, right: 8, bottom: 0, child: toolbar),
                   ],

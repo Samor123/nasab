@@ -207,6 +207,8 @@
       }
     }
   },
+  "treeAccessibleListView": "عرض قائمة متاحة",
+  "treeCanvasView": "عرض شجرة",
   "treeCollapseBranch": "طي الفرع",
   "treeExpandBranch": "فتح الفرع",
   "treeCollapsedBranch": "فرع مطوي",

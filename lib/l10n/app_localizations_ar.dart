@@ -647,6 +647,12 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get treeAccessibleListView => 'عرض قائمة متاحة';
+
+  @override
+  String get treeCanvasView => 'عرض شجرة';
+
+  @override
   String get treeCollapseBranch => 'طي الفرع';
 
   @override

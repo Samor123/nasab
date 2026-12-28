@@ -674,6 +674,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get treeAccessibleListView => 'Accessible list view';
+
+  @override
+  String get treeCanvasView => 'Tree canvas view';
+
+  @override
   String get treeCollapseBranch => 'Collapse branch';
 
   @override
