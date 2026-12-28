@@ -643,7 +643,7 @@
       "planItems": [
         "N36"
       ],
-      "status": "not_run"
+      "status": "passed"
     },
     {
       "id": "W02",
@@ -665,7 +665,7 @@
       "planItems": [
         "N36"
       ],
-      "status": "not_run"
+      "status": "passed"
     }
   ]
 }
