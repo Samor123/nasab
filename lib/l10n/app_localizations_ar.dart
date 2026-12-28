@@ -978,6 +978,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get peopleClaimConflictBadge => 'تعارض إفادة';
+
+  @override
+  String peopleClaimConflictNote(String names) {
+    return 'تعارض إفادة مع: $names';
+  }
+
+  @override
   String get peopleListSeparator => '، ';
 
   @override

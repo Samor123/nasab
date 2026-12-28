@@ -357,6 +357,15 @@
       }
     }
   },
+  "peopleClaimConflictBadge": "تعارض إفادة",
+  "peopleClaimConflictNote": "تعارض إفادة مع: {names}",
+  "@peopleClaimConflictNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "peopleListSeparator": "، ",
   "peopleOpenInTree": "فتح {name} في الشجرة",
   "@peopleOpenInTree": {

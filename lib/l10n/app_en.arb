@@ -643,6 +643,15 @@
       }
     }
   },
+  "peopleClaimConflictBadge": "Claim conflict",
+  "peopleClaimConflictNote": "Claim conflict with: {names}",
+  "@peopleClaimConflictNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "peopleListSeparator": ", ",
   "peopleOpenInTree": "Open {name} in the tree",
   "@peopleOpenInTree": {

@@ -138,6 +138,28 @@ class _PeopleScreenState extends State<PeopleScreen> {
     return namesByPerson;
   }
 
+  Map<PersonId, List<String>> _claimConflictNames() {
+    final FamilyTree tree = _controller.tree;
+    final Map<PersonId, List<String>> namesByPerson =
+        <PersonId, List<String>>{};
+    for (final PeopleEntry entry in _controller.results) {
+      if (!entry.hasClaimConflict) {
+        continue;
+      }
+      final List<String> names = <String>[];
+      for (final PersonId otherId in entry.conflictingClaimPeerIds) {
+        final Person? other = tree.personById(otherId);
+        if (other != null) {
+          names.add(other.displayName);
+        }
+      }
+      if (names.isNotEmpty) {
+        namesByPerson[entry.person.id] = names;
+      }
+    }
+    return namesByPerson;
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
@@ -152,6 +174,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
       onClearQuery: _clearQuery,
       relationLabels: _relationLabels(localizations),
       duplicateNames: _duplicateNames(),
+      claimConflictNames: _claimConflictNames(),
       hiddenPersonIds: widget.hiddenPersonIds,
       centerId: widget.centerId,
       onOpenPerson: widget.onOpenPerson,

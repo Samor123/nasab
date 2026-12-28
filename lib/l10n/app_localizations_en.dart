@@ -1006,6 +1006,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get peopleClaimConflictBadge => 'Claim conflict';
+
+  @override
+  String peopleClaimConflictNote(String names) {
+    return 'Claim conflict with: $names';
+  }
+
+  @override
   String get peopleListSeparator => ', ';
 
   @override

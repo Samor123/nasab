@@ -1821,6 +1821,18 @@ abstract class AppLocalizations {
   /// **'Possible duplicate of: {names}'**
   String peopleDuplicateSuspicionNote(String names);
 
+  /// No description provided for @peopleClaimConflictBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim conflict'**
+  String get peopleClaimConflictBadge;
+
+  /// No description provided for @peopleClaimConflictNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim conflict with: {names}'**
+  String peopleClaimConflictNote(String names);
+
   /// No description provided for @peopleListSeparator.
   ///
   /// In en, this message translates to:

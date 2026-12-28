@@ -1,3 +1,4 @@
+import '../../domain/family/claim.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
@@ -86,11 +87,15 @@ class PeopleEntry {
     required this.isSeparated,
     required Iterable<PersonId> similarNamePeerIds,
     required Iterable<PersonId> suspectedDuplicateIds,
+    required Iterable<PersonId> conflictingClaimPeerIds,
     required Iterable<String> fatherNames,
     required Iterable<String> motherNames,
   }) : similarNamePeerIds = List<PersonId>.unmodifiable(similarNamePeerIds),
        suspectedDuplicateIds = List<PersonId>.unmodifiable(
          suspectedDuplicateIds,
+       ),
+       conflictingClaimPeerIds = List<PersonId>.unmodifiable(
+         conflictingClaimPeerIds,
        ),
        fatherNames = List<String>.unmodifiable(fatherNames),
        motherNames = List<String>.unmodifiable(motherNames);
@@ -107,6 +112,11 @@ class PeopleEntry {
   /// Other people connected by a recorded duplicate suspicion (never merged).
   final List<PersonId> suspectedDuplicateIds;
 
+  /// Other people connected to this person by a claim currently under review
+  /// (a conflict). No relation is derived from such a claim and nothing is
+  /// merged.
+  final List<PersonId> conflictingClaimPeerIds;
+
   /// Distinct names of confirmed fathers, in recorded link order.
   final List<String> fatherNames;
 
@@ -116,6 +126,8 @@ class PeopleEntry {
   bool get hasSimilarName => similarNamePeerIds.isNotEmpty;
 
   bool get hasSuspectedDuplicate => suspectedDuplicateIds.isNotEmpty;
+
+  bool get hasClaimConflict => conflictingClaimPeerIds.isNotEmpty;
 
   bool matchesNormalizedQuery(String normalizedQuery) {
     if (normalizedQuery.isEmpty) {
@@ -241,12 +253,31 @@ class PeopleDirectory {
           duplicatePeers.add(other);
         }
       }
+      final List<PersonId> claimConflictPeers = <PersonId>[];
+      for (final claim in tree.claims) {
+        if (claim.status != ClaimStatus.underReview) {
+          continue;
+        }
+        PersonId? other;
+        if (claim.subjectId == person.id) {
+          other = claim.relativeId;
+        } else if (claim.relativeId == person.id) {
+          other = claim.subjectId;
+        }
+        if (other != null &&
+            other != person.id &&
+            tree.hasPerson(other) &&
+            !claimConflictPeers.contains(other)) {
+          claimConflictPeers.add(other);
+        }
+      }
       final PeopleEntry entry = PeopleEntry(
         person: person,
         normalizedName: normalized,
         isSeparated: anchor != null && !connected.contains(person.id),
         similarNamePeerIds: similarPeers,
         suspectedDuplicateIds: duplicatePeers,
+        conflictingClaimPeerIds: claimConflictPeers,
         fatherNames: fatherNames[person.id] ?? const <String>[],
         motherNames: motherNames[person.id] ?? const <String>[],
       );

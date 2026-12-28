@@ -27,6 +27,7 @@ class PeoplePanel extends StatelessWidget {
     required this.onClearQuery,
     required this.relationLabels,
     required this.duplicateNames,
+    required this.claimConflictNames,
     required this.hiddenPersonIds,
     required this.centerId,
     required this.onOpenPerson,
@@ -46,6 +47,9 @@ class PeoplePanel extends StatelessWidget {
 
   /// Other person display names per suspected duplicate person.
   final Map<PersonId, List<String>> duplicateNames;
+
+  /// Other person display names per person with a claim currently under review.
+  final Map<PersonId, List<String>> claimConflictNames;
 
   /// People currently hidden inside a collapsed branch in the tree.
   final Set<PersonId> hiddenPersonIds;
@@ -176,6 +180,8 @@ class PeoplePanel extends StatelessWidget {
                   relationLabel: relationLabels[entry.person.id],
                   duplicateNames:
                       duplicateNames[entry.person.id] ?? const <String>[],
+                  claimConflictNames:
+                      claimConflictNames[entry.person.id] ?? const <String>[],
                   isCenter: entry.person.id == centerId,
                   isHiddenByCollapsedBranch: hiddenPersonIds.contains(
                     entry.person.id,
@@ -197,6 +203,7 @@ class _PeopleRow extends StatelessWidget {
     required this.entry,
     required this.relationLabel,
     required this.duplicateNames,
+    required this.claimConflictNames,
     required this.isCenter,
     required this.isHiddenByCollapsedBranch,
     required this.onOpen,
@@ -205,6 +212,7 @@ class _PeopleRow extends StatelessWidget {
   final PeopleEntry entry;
   final String? relationLabel;
   final List<String> duplicateNames;
+  final List<String> claimConflictNames;
   final bool isCenter;
   final bool isHiddenByCollapsedBranch;
   final VoidCallback? onOpen;
@@ -231,6 +239,11 @@ class _PeopleRow extends StatelessWidget {
         ? null
         : localizations.peopleDuplicateSuspicionNote(
             duplicateNames.join(localizations.peopleListSeparator),
+          );
+    final String? claimConflictNote = claimConflictNames.isEmpty
+        ? null
+        : localizations.peopleClaimConflictNote(
+            claimConflictNames.join(localizations.peopleListSeparator),
           );
     final String? kinshipLabel = !isCenter && relationLabel != null
         ? localizations.peopleKinshipLabel(relationLabel!)
@@ -297,6 +310,18 @@ class _PeopleRow extends StatelessWidget {
         ),
       );
       semanticParts.add(localizations.peopleDuplicateSuspicionBadge);
+    }
+    if (entry.hasClaimConflict) {
+      badges.add(
+        _PeopleBadge(
+          key: ValueKey<String>('person-claim-conflict-$id'),
+          label: localizations.peopleClaimConflictBadge,
+          backgroundColor: colors.tertiaryContainer,
+          foregroundColor: colors.onTertiaryContainer,
+          textStyle: theme.textTheme.labelSmall,
+        ),
+      );
+      semanticParts.add(localizations.peopleClaimConflictBadge);
     }
     if (kinshipLabel != null) {
       semanticParts.add(kinshipLabel);
@@ -412,6 +437,19 @@ class _PeopleRow extends StatelessWidget {
                               ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.error,
+                              ),
+                            ),
+                          ),
+                        if (claimConflictNote != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              claimConflictNote,
+                              key: ValueKey<String>(
+                                'person-row-claim-conflict-note-$id',
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.tertiary,
                               ),
                             ),
                           ),
