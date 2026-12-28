@@ -54,6 +54,10 @@ sealed class LayoutEdgeRoute {
   final LayoutEdgeId id;
   final List<LayoutPoint> points;
 
+  /// Axis-aligned bounding box of all polyline [points], computed once and
+  /// reused for viewport culling on large trees.
+  late final LayoutRect bounds = _boundsOfPoints(points);
+
   LayoutEdgeKind get kind;
 
   LayoutPoint get start => points.first;
@@ -158,6 +162,33 @@ final class UnionEdgeRoute extends LayoutEdgeRoute {
   String toString() =>
       'UnionEdgeRoute(${id.value}, ${personAOccurrenceId.value} <-> '
       '${personBOccurrenceId.value})';
+}
+
+LayoutRect _boundsOfPoints(List<LayoutPoint> points) {
+  double minX = points.first.x;
+  double maxX = points.first.x;
+  double minY = points.first.y;
+  double maxY = points.first.y;
+  for (final LayoutPoint point in points) {
+    if (point.x < minX) {
+      minX = point.x;
+    }
+    if (point.x > maxX) {
+      maxX = point.x;
+    }
+    if (point.y < minY) {
+      minY = point.y;
+    }
+    if (point.y > maxY) {
+      maxY = point.y;
+    }
+  }
+  return LayoutRect(
+    left: minX,
+    top: minY,
+    width: maxX - minX,
+    height: maxY - minY,
+  );
 }
 
 bool _pointsEqual(List<LayoutPoint> first, List<LayoutPoint> second) {

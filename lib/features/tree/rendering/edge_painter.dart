@@ -37,13 +37,25 @@ class TreeEdgePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    Paint paintWith(Color color) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final Paint parentPaint = paintWith(parentColor);
+    final Paint unionPaint = paintWith(unionColor);
+    final Paint endedUnionPaint = paintWith(unionColor.withValues(alpha: 0.6));
+    final Paint nonLineagePaint = paintWith(nonLineageColor);
     for (final LayoutEdgeRoute edge in edges) {
-      final Paint paint = Paint()
-        ..color = _colorFor(edge)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
+      final Paint paint = switch (edge) {
+        UnionEdgeRoute(:final union) =>
+          union.isCurrent ? unionPaint : endedUnionPaint,
+        ParentChildEdgeRoute(:final parentLink) =>
+          parentLink.establishesBiologicalLineage
+              ? parentPaint
+              : nonLineagePaint,
+      };
       if (_isDashed(edge)) {
         _drawDashedPolyline(canvas, edge.points, paint);
       } else {
@@ -65,15 +77,6 @@ class TreeEdgePainter extends CustomPainter {
         _drawSolidPolyline(canvas, edge.points, highlightPaint);
       }
     }
-  }
-
-  Color _colorFor(LayoutEdgeRoute edge) {
-    return switch (edge) {
-      UnionEdgeRoute(:final union) =>
-        union.isCurrent ? unionColor : unionColor.withValues(alpha: 0.6),
-      ParentChildEdgeRoute(:final parentLink) =>
-        parentLink.establishesBiologicalLineage ? parentColor : nonLineageColor,
-    };
   }
 
   bool _isDashed(LayoutEdgeRoute edge) {
@@ -103,6 +106,14 @@ class TreeEdgePainter extends CustomPainter {
 }
 
 void _drawSolidPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
+  if (points.length == 2) {
+    canvas.drawLine(
+      Offset(points.first.x, points.first.y),
+      Offset(points.last.x, points.last.y),
+      paint,
+    );
+    return;
+  }
   final Path path = Path()..moveTo(points.first.x, points.first.y);
   for (int index = 1; index < points.length; index++) {
     path.lineTo(points[index].x, points[index].y);

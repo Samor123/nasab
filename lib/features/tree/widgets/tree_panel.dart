@@ -49,11 +49,19 @@ class TreePanel extends StatelessWidget {
     this.expandBranchLabel = '',
     this.collapsedBranchLabel = '',
     this.detailOpacity = 1.0,
+    this.visibleBounds,
   });
 
   final FamilyTree tree;
   final TreeLayout layout;
   final PersonId? centerId;
+
+  /// Layout-space rectangle of cards/edges to build and paint.
+  ///
+  /// `null` builds the complete layout (used for small trees and by tests);
+  /// a value culls far-away cards and routes on large trees while leaving the
+  /// geometry and occurrence keys untouched.
+  final Rect? visibleBounds;
 
   /// Formatted labels for the current center, or `null` while pending.
   final Map<PersonId, KinshipDisplayLabel>? labels;
@@ -99,10 +107,16 @@ class TreePanel extends StatelessWidget {
     final ColorScheme colors = theme.colorScheme;
     final bool canExplain = onExplainTap != null && labels != null;
     final BranchVisibility? branch = visibility;
-    final List<LayoutEdgeRoute> visibleEdges =
+    final Rect? bounds = visibleBounds;
+    final List<LayoutEdgeRoute> branchEdges =
         branch == null || branch.hiddenOccurrenceIds.isEmpty
         ? layout.edges
         : layout.edges.where(branch.isEdgeVisible).toList(growable: false);
+    final List<LayoutEdgeRoute> visibleEdges = bounds == null
+        ? branchEdges
+        : branchEdges
+              .where((LayoutEdgeRoute edge) => _edgeIntersects(edge, bounds))
+              .toList(growable: false);
     return SizedBox(
       width: layout.canvasWidth,
       height: layout.canvasHeight,
@@ -123,7 +137,9 @@ class TreePanel extends StatelessWidget {
             ),
           ),
           for (final NodePosition node in layout.nodes)
-            if (branch == null || branch.isOccurrenceVisible(node.occurrenceId))
+            if ((branch == null ||
+                    branch.isOccurrenceVisible(node.occurrenceId)) &&
+                (bounds == null || _nodeIntersects(node, bounds)))
               Positioned(
                 left: node.bounds.left,
                 top: node.bounds.top,
@@ -162,6 +178,22 @@ class TreePanel extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _nodeIntersects(NodePosition node, Rect bounds) {
+  final LayoutRect rect = node.bounds;
+  return rect.left <= bounds.right &&
+      rect.right >= bounds.left &&
+      rect.top <= bounds.bottom &&
+      rect.bottom >= bounds.top;
+}
+
+bool _edgeIntersects(LayoutEdgeRoute edge, Rect bounds) {
+  final LayoutRect rect = edge.bounds;
+  return rect.left <= bounds.right &&
+      rect.right >= bounds.left &&
+      rect.top <= bounds.bottom &&
+      rect.bottom >= bounds.top;
 }
 
 String? _formatLabel(KinshipDisplayLabel? label) {
@@ -259,7 +291,7 @@ class TreePersonCard extends StatelessWidget {
 
     return Material(
       color: backgroundColor,
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.none,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: borderColor, width: borderWidth),
@@ -409,25 +441,19 @@ class TreePersonCard extends StatelessWidget {
               child: Semantics(
                 button: true,
                 label: explainLabel,
-                child: Tooltip(
-                  message: explainLabel,
-                  excludeFromSemantics: true,
-                  child: InkResponse(
-                    key: ValueKey<String>(
-                      'tree-card-explain-${node.occurrenceId.value}',
-                    ),
-                    onTap: onExplain,
-                    radius: 24,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(
-                        Icons.help_outline_rounded,
-                        size: 20,
-                        color: isCenter
-                            ? contentColor
-                            : colors.onSurfaceVariant,
-                      ),
+                child: InkResponse(
+                  key: ValueKey<String>(
+                    'tree-card-explain-${node.occurrenceId.value}',
+                  ),
+                  onTap: onExplain,
+                  radius: 24,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(
+                      Icons.help_outline_rounded,
+                      size: 20,
+                      color: isCenter ? contentColor : colors.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -468,31 +494,25 @@ class TreePersonCard extends StatelessWidget {
                 label: isBranchCollapsed
                     ? expandBranchLabel
                     : collapseBranchLabel,
-                child: Tooltip(
-                  message: isBranchCollapsed
-                      ? expandBranchLabel
-                      : collapseBranchLabel,
-                  excludeFromSemantics: true,
-                  child: InkResponse(
-                    key: ValueKey<String>(
-                      'tree-card-collapse-${node.occurrenceId.value}',
-                    ),
-                    onTap: onToggleBranch,
-                    radius: 24,
-                    child: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: Icon(
-                        isBranchCollapsed
-                            ? Icons.unfold_more_rounded
-                            : Icons.unfold_less_rounded,
-                        size: 20,
-                        color: isBranchCollapsed
-                            ? colors.secondary
-                            : isCenter
-                            ? contentColor
-                            : colors.onSurfaceVariant,
-                      ),
+                child: InkResponse(
+                  key: ValueKey<String>(
+                    'tree-card-collapse-${node.occurrenceId.value}',
+                  ),
+                  onTap: onToggleBranch,
+                  radius: 24,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(
+                      isBranchCollapsed
+                          ? Icons.unfold_more_rounded
+                          : Icons.unfold_less_rounded,
+                      size: 20,
+                      color: isBranchCollapsed
+                          ? colors.secondary
+                          : isCenter
+                          ? contentColor
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 ),

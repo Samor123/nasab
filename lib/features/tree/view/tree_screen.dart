@@ -109,12 +109,20 @@ class _TreeScreenState extends State<TreeScreen> {
   static const double _verticalTopPadding = 8;
   static const Duration _cameraDuration = Duration(milliseconds: 220);
 
+  /// Layouts with more occurrences than this build only the visible window.
+  static const int _virtualizeThreshold = 160;
+
+  /// Extra layout-space margin around the viewport kept built while scrolling.
+  static const double _virtualizeOverscan = 360;
+
   late TreeController _controller;
   late bool _ownsController;
   late final ScrollController _horizontalScroll;
   late final ScrollController _verticalScroll;
   PersonId? _lastObservedCenterId;
   bool _suppressAutoCenter = false;
+  double _lastBuiltScrollX = 0;
+  double _lastBuiltScrollY = 0;
 
   final Map<int, Offset> _activePointers = <int, Offset>{};
   double? _pinchStartDistance;
@@ -129,8 +137,8 @@ class _TreeScreenState extends State<TreeScreen> {
   @override
   void initState() {
     super.initState();
-    _horizontalScroll = ScrollController();
-    _verticalScroll = ScrollController();
+    _horizontalScroll = ScrollController()..addListener(_handleScroll);
+    _verticalScroll = ScrollController()..addListener(_handleScroll);
     _attachController(
       widget.controller ??
           TreeController(
@@ -141,6 +149,21 @@ class _TreeScreenState extends State<TreeScreen> {
           ),
       owned: widget.controller == null,
     );
+    if (_controller.layout.nodes.length > _virtualizeThreshold) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final PersonId? center = _controller.centerId;
+        if (center == null) {
+          return;
+        }
+        final NodePosition? occurrence = _visiblePrimaryOccurrence(center);
+        if (occurrence != null) {
+          _moveCameraToOccurrence(occurrence, animate: false);
+        }
+      });
+    }
   }
 
   void _attachController(TreeController controller, {required bool owned}) {
@@ -219,9 +242,30 @@ class _TreeScreenState extends State<TreeScreen> {
   @override
   void dispose() {
     _detachController();
-    _horizontalScroll.dispose();
-    _verticalScroll.dispose();
+    _horizontalScroll
+      ..removeListener(_handleScroll)
+      ..dispose();
+    _verticalScroll
+      ..removeListener(_handleScroll)
+      ..dispose();
     super.dispose();
+  }
+
+  void _handleScroll() {
+    if (!mounted) {
+      return;
+    }
+    final double x = _horizontalScroll.hasClients
+        ? _horizontalScroll.position.pixels
+        : 0;
+    final double y = _verticalScroll.hasClients
+        ? _verticalScroll.position.pixels
+        : 0;
+    if ((x - _lastBuiltScrollX).abs() < 300 &&
+        (y - _lastBuiltScrollY).abs() < 300) {
+      return;
+    }
+    setState(() {});
   }
 
   bool _shouldAnimateCamera() {
@@ -451,8 +495,7 @@ class _TreeScreenState extends State<TreeScreen> {
     required BuildContext context,
     required FamilyTree tree,
     required PersonId? centerId,
-    required Map<PersonId, KinshipDisplayLabel>? labels,
-    required KinshipLabelFormatter formatter,
+    required KinshipDisplayLabel? Function(PersonId personId)? labelOf,
     required AppLocalizations localizations,
   }) {
     final List<Person> people = List<Person>.of(tree.people)
@@ -466,7 +509,7 @@ class _TreeScreenState extends State<TreeScreen> {
       itemCount: people.length,
       itemBuilder: (BuildContext context, int index) {
         final Person person = people[index];
-        final KinshipDisplayLabel? label = labels?[person.id];
+        final KinshipDisplayLabel? label = labelOf?.call(person.id);
         final String relation = label?.primary ?? '';
         final bool isCenter = person.id == centerId;
         return Semantics(
@@ -491,8 +534,7 @@ class _TreeScreenState extends State<TreeScreen> {
                       'tree-accessible-explain-${person.id.value}',
                     ),
                     tooltip: localizations.relationExplanationButton,
-                    onPressed: () =>
-                        _controller.openExplanation(person.id),
+                    onPressed: () => _controller.openExplanation(person.id),
                     icon: const Icon(Icons.help_outline_rounded),
                   ),
           ),
@@ -534,21 +576,6 @@ class _TreeScreenState extends State<TreeScreen> {
         ? null
         : tree.personById(centerId);
     final PerspectiveSnapshot? snapshot = _controller.snapshot;
-    final KinshipLabelFormatter formatter = KinshipLabelFormatter(
-      localizations,
-    );
-    Map<PersonId, KinshipDisplayLabel>? labels;
-    if (snapshot != null) {
-      final Map<PersonId, KinshipDisplayLabel> formatted =
-          <PersonId, KinshipDisplayLabel>{};
-      for (final Person person in tree.people) {
-        final KinshipResolution? resolution = snapshot.resolutionFor(person.id);
-        if (resolution != null) {
-          formatted[person.id] = formatter.formatResolution(resolution);
-        }
-      }
-      labels = formatted;
-    }
     final RelationPathHighlight highlight = _controller.pathHighlight;
     final RelationExplanationViewData? explanationData =
         _buildExplanationData();
@@ -638,6 +665,107 @@ class _TreeScreenState extends State<TreeScreen> {
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
                 final double zoom = _controller.zoom;
+                final bool virtualize =
+                    layout.nodes.length > _virtualizeThreshold;
+                final ScrollPosition? horizontalPosition =
+                    _horizontalScroll.hasClients
+                    ? _horizontalScroll.position
+                    : null;
+                final double hPixels = horizontalPosition?.pixels ?? 0;
+                final double vPixels = _verticalScroll.hasClients
+                    ? _verticalScroll.position.pixels
+                    : 0;
+                _lastBuiltScrollX = hPixels;
+                _lastBuiltScrollY = vPixels;
+                Rect? visibleBounds;
+                if (virtualize) {
+                  final double viewportHeight = constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : 0;
+                  final bool horizontalReversed = horizontalPosition != null
+                      ? horizontalPosition.axisDirection == AxisDirection.left
+                      : Directionality.of(context) == TextDirection.rtl;
+                  final double left;
+                  final double right;
+                  if (horizontalReversed) {
+                    // RTL horizontal SingleChildScrollView places content from
+                    // the right edge: offset 0 shows the right end of the canvas.
+                    final double childWidth =
+                        layout.canvasWidth * zoom + 2 * _horizontalPadding;
+                    final double leftInChild =
+                        childWidth - constraints.maxWidth - hPixels;
+                    left = (leftInChild - _horizontalPadding) / zoom;
+                    right =
+                        (leftInChild -
+                            _horizontalPadding +
+                            constraints.maxWidth) /
+                        zoom;
+                  } else {
+                    left = (hPixels - _horizontalPadding) / zoom;
+                    right =
+                        (hPixels - _horizontalPadding + constraints.maxWidth) /
+                        zoom;
+                  }
+                  visibleBounds = Rect.fromLTRB(
+                    left - _virtualizeOverscan,
+                    (vPixels - _verticalTopPadding) / zoom -
+                        _virtualizeOverscan,
+                    right + _virtualizeOverscan,
+                    (vPixels - _verticalTopPadding + viewportHeight) / zoom +
+                        _virtualizeOverscan,
+                  );
+                }
+                final KinshipLabelFormatter formatter = KinshipLabelFormatter(
+                  localizations,
+                );
+                Map<PersonId, KinshipDisplayLabel>? labels;
+                if (snapshot != null) {
+                  final Map<PersonId, KinshipDisplayLabel> formatted =
+                      <PersonId, KinshipDisplayLabel>{};
+                  if (visibleBounds == null) {
+                    for (final Person person in tree.people) {
+                      final KinshipResolution? resolution = snapshot
+                          .resolutionFor(person.id);
+                      if (resolution != null) {
+                        formatted[person.id] = formatter.formatResolution(
+                          resolution,
+                        );
+                      }
+                    }
+                  } else {
+                    for (final NodePosition node in layout.nodes) {
+                      if (!_nodeInsideBounds(node, visibleBounds) ||
+                          !_controller.visibility.isOccurrenceVisible(
+                            node.occurrenceId,
+                          )) {
+                        continue;
+                      }
+                      if (formatted.containsKey(node.personId)) {
+                        continue;
+                      }
+                      final KinshipResolution? resolution = snapshot
+                          .resolutionFor(node.personId);
+                      if (resolution != null) {
+                        formatted[node.personId] = formatter.formatResolution(
+                          resolution,
+                        );
+                      }
+                    }
+                  }
+                  labels = formatted;
+                }
+                KinshipDisplayLabel? labelOf(PersonId personId) {
+                  if (snapshot == null) {
+                    return null;
+                  }
+                  final KinshipResolution? resolution = snapshot.resolutionFor(
+                    personId,
+                  );
+                  return resolution == null
+                      ? null
+                      : formatter.formatResolution(resolution);
+                }
+
                 final Widget panel = SizedBox(
                   width: layout.canvasWidth,
                   height: layout.canvasHeight,
@@ -645,6 +773,7 @@ class _TreeScreenState extends State<TreeScreen> {
                     key: const ValueKey<String>('tree-panel'),
                     tree: tree,
                     layout: layout,
+                    visibleBounds: visibleBounds,
                     centerId: centerId,
                     labels: labels,
                     samePersonLabel: localizations.treeSamePersonBadge,
@@ -709,9 +838,12 @@ class _TreeScreenState extends State<TreeScreen> {
                 );
                 final Widget toolbar = Material(
                   color: colors.surface.withValues(alpha: 0.94),
-                  elevation: 1,
-                  borderRadius: BorderRadius.circular(22),
-                  clipBehavior: Clip.antiAlias,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  clipBehavior: Clip.none,
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -898,8 +1030,7 @@ class _TreeScreenState extends State<TreeScreen> {
                         context: context,
                         tree: tree,
                         centerId: centerId,
-                        labels: labels,
-                        formatter: formatter,
+                        labelOf: labelOf,
                         localizations: localizations,
                       )
                     : treeView;
@@ -921,6 +1052,14 @@ class _TreeScreenState extends State<TreeScreen> {
       ),
     );
   }
+}
+
+bool _nodeInsideBounds(NodePosition node, Rect bounds) {
+  final LayoutRect rect = node.bounds;
+  return rect.left <= bounds.right &&
+      rect.right >= bounds.left &&
+      rect.top <= bounds.bottom &&
+      rect.bottom >= bounds.top;
 }
 
 double _detailOpacityForZoom(double zoom) {
