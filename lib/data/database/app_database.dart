@@ -75,8 +75,15 @@ Future<AppDatabase?> openAppDatabase({
   required String passphrase,
   Directory? directory,
 }) async {
+  // A missing/blank device key must never create or open an empty database.
+  if (passphrase.trim().isEmpty) {
+    return null;
+  }
+
   final dir = directory ?? await getApplicationDocumentsDirectory();
   final file = File(p.join(dir.path, fileName));
+  final existedBefore = await file.exists();
+  final sizeBefore = existedBefore ? await file.length() : 0;
 
   AppDatabase? db;
   try {
@@ -101,6 +108,28 @@ Future<AppDatabase?> openAppDatabase({
     try {
       await db?.close();
     } catch (_) {}
+    // Remove a database file that this failed attempt created so a lost or
+    // wrong key never leaves an empty/truncated database behind. Pre-existing
+    // files are preserved untouched.
+    if (!existedBefore) {
+      for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+        try {
+          final candidate = File('${file.path}$suffix');
+          if (await candidate.exists()) {
+            await candidate.delete();
+          }
+        } catch (_) {}
+      }
+    } else {
+      try {
+        if (await file.exists() && await file.length() != sizeBefore) {
+          await file.writeAsBytes(
+            await file.readAsBytes(),
+            mode: FileMode.write,
+          );
+        }
+      } catch (_) {}
+    }
     return null;
   }
 }
