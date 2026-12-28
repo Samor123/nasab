@@ -5,10 +5,17 @@ import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/routing/app_router.dart';
 import 'package:nasab/app/section_placeholder.dart';
 import 'package:nasab/app/settings_page.dart';
+import 'package:nasab/application/family/local_tree_catalog.dart';
+import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
+import 'package:nasab/features/tree/state/tree_controller.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
+import 'package:nasab/features/trees/state/trees_controller.dart';
+import 'package:nasab/features/trees/view/trees_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
+
+import '../support/local_tree_fixtures.dart';
 
 void main() {
   test('shell destinations follow the four-section order decision', () {
@@ -53,55 +60,69 @@ void main() {
     },
   );
 
-  test(
-    'router builds the vertical tree view, remaining placeholders and settings',
-    () {
-      const AppRouter router = AppRouter();
-      final AppPreferencesController preferences = AppPreferencesController();
-      addTearDown(preferences.dispose);
+  test('router builds the active local tree, trees management, placeholder and settings', () {
+    const AppRouter router = AppRouter();
+    final AppPreferencesController preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    final FamilyTree sample = syntheticDemoTree();
+    final LocalTreesController trees = LocalTreesController(
+      initial: LocalTreeCatalog.fromTrees(<FamilyTree>[sample]),
+    );
+    addTearDown(trees.dispose);
+    final TreeController treeController = TreeController(tree: sample);
+    addTearDown(treeController.dispose);
+    final List<FamilyTreeId> opened = <FamilyTreeId>[];
 
-      final Widget treePage = router.buildPage(
-        destination: AppDestination.tree,
-        preferences: preferences,
-      );
-      expect(treePage, isA<TreeScreen>());
-      final TreeScreen treeScreen = treePage as TreeScreen;
-      expect(treeScreen.explanationPanelBuilder, isNotNull);
-      expect(treeScreen.tree.ownerId, PersonId('s1'));
-      expect(treeScreen.tree.people, hasLength(8));
-      final TreeLayout layout = TreeLayout.compute(treeScreen.tree);
-      expect(layout.nodes, hasLength(9));
-      expect(layout.registry.distinctPersonCount, 8);
-      expect(layout.registry.repeatedPersonIds, hasLength(1));
-      expect(layout.parentChildEdges, hasLength(8));
-      expect(layout.unionEdges, hasLength(3));
-      for (int first = 0; first < layout.nodes.length; first++) {
-        for (int second = first + 1; second < layout.nodes.length; second++) {
-          expect(
-            layout.nodes[first].bounds.overlaps(layout.nodes[second].bounds),
-            isFalse,
-          );
-        }
-      }
+    Widget buildPage(AppDestination destination) => router.buildPage(
+      destination: destination,
+      preferences: preferences,
+      trees: trees,
+      activeTree: sample,
+      treeController: treeController,
+      onOpenTree: opened.add,
+    );
 
-      for (final AppDestination destination in <AppDestination>[
-        AppDestination.people,
-        AppDestination.trees,
-      ]) {
-        final Widget page = router.buildPage(
-          destination: destination,
-          preferences: preferences,
+    final Widget treePage = buildPage(AppDestination.tree);
+    expect(treePage, isA<TreeScreen>());
+    final TreeScreen treeScreen = treePage as TreeScreen;
+    expect(treeScreen.explanationPanelBuilder, isNotNull);
+    expect(treeScreen.controller, same(treeController));
+    expect(treeScreen.showDemoNotice, isFalse);
+    expect(treeScreen.showTreeName, isTrue);
+    expect(treeScreen.tree.ownerId, PersonId('s1'));
+    expect(treeScreen.tree.people, hasLength(8));
+    final TreeLayout layout = TreeLayout.compute(treeScreen.tree);
+    expect(layout.nodes, hasLength(9));
+    expect(layout.registry.distinctPersonCount, 8);
+    expect(layout.registry.repeatedPersonIds, hasLength(1));
+    expect(layout.parentChildEdges, hasLength(8));
+    expect(layout.unionEdges, hasLength(3));
+    for (int first = 0; first < layout.nodes.length; first++) {
+      for (int second = first + 1; second < layout.nodes.length; second++) {
+        expect(
+          layout.nodes[first].bounds.overlaps(layout.nodes[second].bounds),
+          isFalse,
         );
-        expect(page, isA<SectionPlaceholder>());
-        expect((page as SectionPlaceholder).destination, destination);
       }
+    }
 
-      final Widget settings = router.buildPage(
-        destination: AppDestination.settings,
-        preferences: preferences,
-      );
-      expect(settings, isA<SettingsPage>());
-      expect((settings as SettingsPage).preferences, same(preferences));
-    },
-  );
+    final Widget treesPage = buildPage(AppDestination.trees);
+    expect(treesPage, isA<TreesScreen>());
+    final TreesScreen treesScreen = treesPage as TreesScreen;
+    expect(treesScreen.controller, same(trees));
+    expect(treesScreen.onOpenTree, isNotNull);
+    treesScreen.onOpenTree!(sample.id);
+    expect(opened, <FamilyTreeId>[sample.id]);
+
+    final Widget peoplePage = buildPage(AppDestination.people);
+    expect(peoplePage, isA<SectionPlaceholder>());
+    expect(
+      (peoplePage as SectionPlaceholder).destination,
+      AppDestination.people,
+    );
+
+    final Widget settings = buildPage(AppDestination.settings);
+    expect(settings, isA<SettingsPage>());
+    expect((settings as SettingsPage).preferences, same(preferences));
+  });
 }

@@ -4,11 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/nasab_app.dart';
 import 'package:nasab/app/theme/app_colors.dart';
+import 'package:nasab/application/family/local_tree_catalog.dart';
+import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
+import 'package:nasab/features/trees/state/trees_controller.dart';
 import 'package:nasab/main.dart' as entrypoint;
+
+import '../support/local_tree_fixtures.dart';
 
 const List<String> _fontAssets = <String>[
   'assets/fonts/Tajawal-Regular.ttf',
@@ -27,11 +32,22 @@ AppPreferencesController _controller({
   return controller;
 }
 
+LocalTreesController _seededTrees() {
+  final LocalTreesController controller = LocalTreesController(
+    initial: LocalTreeCatalog.fromTrees(<FamilyTree>[syntheticDemoTree()]),
+  );
+  addTearDown(controller.dispose);
+  return controller;
+}
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   required AppPreferencesController controller,
+  LocalTreesController? trees,
 }) async {
-  await tester.pumpWidget(NasabApp(preferences: controller));
+  await tester.pumpWidget(
+    NasabApp(preferences: controller, trees: trees ?? _seededTrees()),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -452,18 +468,19 @@ void main() {
     },
   );
 
-  testWidgets('application entrypoint starts the Nasab shell', (
+  testWidgets('application entrypoint starts on the start screen', (
     WidgetTester tester,
   ) async {
     entrypoint.main();
     await tester.pumpAndSettle();
 
     expect(find.byType(NasabApp), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('page-start')), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('app-navigation')),
+      find.byKey(const ValueKey<String>('start-create-tree')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey<String>('app-navigation')), findsNothing);
     _expectNoOverflow(tester, 'entrypoint boot');
   });
 
@@ -522,4 +539,212 @@ void main() {
       _expectNoOverflow(tester, 'production explanation panel');
     },
   );
+
+  testWidgets(
+    'starts on the start screen and creates the first tree by name only',
+    (WidgetTester tester) async {
+      final AppPreferencesController controller = _controller();
+      final LocalTreesController trees = LocalTreesController();
+      addTearDown(trees.dispose);
+      await _pumpApp(tester, controller: controller, trees: trees);
+
+      expect(find.byKey(const ValueKey<String>('page-start')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('app-navigation')),
+        findsNothing,
+      );
+      expect(find.byType(TextFormField), findsOneWidget);
+      final OutlinedButton restore = tester.widget<OutlinedButton>(
+        find.byKey(const ValueKey<String>('start-restore-backup')),
+      );
+      expect(restore.onPressed, isNull);
+      expect(
+        find.byKey(const ValueKey<String>('start-restore-note')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('start-tree-name-field')),
+        '  عائلة الاختبار  ',
+      );
+      await tester.tap(find.byKey(const ValueKey<String>('start-create-tree')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey<String>('page-start')), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('app-navigation')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+      expect(trees.hasTrees, isTrue);
+      expect(trees.trees, hasLength(1));
+      final FamilyTree created = trees.activeTree!;
+      expect(created.name, 'عائلة الاختبار');
+      expect(created.people, isEmpty);
+      expect(created.ownerId, isNull);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-active-name')),
+            )
+            .data,
+        'عائلة الاختبار',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('tree-demo-notice')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey<String>('tree-panel')), findsOneWidget);
+      expect(find.byType(TreeScreen), findsOneWidget);
+      _expectNoOverflow(tester, 'first local tree');
+    },
+  );
+
+  testWidgets(
+    'switches two identically named local trees without mixing people or perspective',
+    (WidgetTester tester) async {
+      final FamilyTree treeA = treeFromPeople(
+        id: 'a',
+        name: 'عائلة واحدة',
+        ownerId: 'p1',
+        people: <Person>[
+          Person(id: PersonId('p1'), displayName: 'أحمد', sex: PersonSex.male),
+          Person(id: PersonId('p2'), displayName: 'سالم', sex: PersonSex.male),
+        ],
+      );
+      final FamilyTree treeB = treeFromPeople(
+        id: 'b',
+        name: 'عائلة واحدة',
+        ownerId: 'p1',
+        people: <Person>[
+          Person(
+            id: PersonId('p1'),
+            displayName: 'نورة',
+            sex: PersonSex.female,
+          ),
+          Person(id: PersonId('p2'), displayName: 'خالد', sex: PersonSex.male),
+        ],
+      );
+      final LocalTreesController trees = LocalTreesController(
+        initial: LocalTreeCatalog.fromTrees(<FamilyTree>[
+          treeA,
+          treeB,
+        ], activeTreeId: treeA.id),
+      );
+      addTearDown(trees.dispose);
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller, trees: trees);
+
+      expect(find.text('أحمد'), findsOneWidget);
+      expect(find.text('نورة'), findsNothing);
+      expect(find.text('القرابة من منظور أحمد'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-active-name')),
+            )
+            .data,
+        'عائلة واحدة',
+      );
+
+      final NodePosition salemOccurrence = TreeLayout.compute(treeA).registry
+          .primaryOccurrenceOf(PersonId('p2'))!;
+      final Finder salemCard = find.byKey(
+        ValueKey<String>('tree-card-${salemOccurrence.occurrenceId.value}'),
+      );
+      await tester.ensureVisible(salemCard);
+      await tester.pumpAndSettle();
+      await tester.tap(salemCard);
+      await tester.pumpAndSettle();
+      expect(find.text('القرابة من منظور سالم'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('nav-trees')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('page-trees')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('tree-item-a')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('tree-item-b')), findsOneWidget);
+      expect(find.text('عائلة واحدة'), findsNWidgets(2));
+      expect(
+        find.byKey(const ValueKey<String>('tree-active-badge-a')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('tree-active-badge-b')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey<String>('tree-item-tap-b')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+      expect(trees.activeTreeId, FamilyTreeId('b'));
+      expect(find.text('نورة'), findsOneWidget);
+      expect(find.text('أحمد'), findsNothing);
+      expect(find.text('القرابة من منظور نورة'), findsOneWidget);
+      expect(find.text('القرابة من منظور سالم'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey<String>('nav-trees')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-item-tap-a')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+      expect(trees.activeTreeId, FamilyTreeId('a'));
+      expect(find.text('أحمد'), findsOneWidget);
+      expect(find.text('نورة'), findsNothing);
+      expect(find.text('القرابة من منظور سالم'), findsOneWidget);
+      _expectNoOverflow(tester, 'two identically named local trees');
+    },
+  );
+
+  testWidgets('creates a second same-named tree from the trees section', (
+    WidgetTester tester,
+  ) async {
+    final FamilyTree first = treeFromPeople(
+      id: 'a',
+      name: 'عائلة مكررة',
+      people: <Person>[
+        Person(id: PersonId('p1'), displayName: 'أحمد', sex: PersonSex.male),
+      ],
+    );
+    final LocalTreesController trees = LocalTreesController(
+      initial: LocalTreeCatalog.fromTrees(<FamilyTree>[first]),
+    );
+    addTearDown(trees.dispose);
+    final AppPreferencesController controller = _controller();
+    await _pumpApp(tester, controller: controller, trees: trees);
+
+    await tester.tap(find.byKey(const ValueKey<String>('nav-trees')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('trees-create-new')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('new-tree-name-field')),
+      'عائلة مكررة',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('new-tree-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(trees.trees, hasLength(2));
+    final FamilyTree second = trees.trees.last;
+    expect(second.name, 'عائلة مكررة');
+    expect(second.id, isNot(first.id));
+    expect(second.people, isEmpty);
+    expect(trees.activeTreeId, second.id);
+    expect(find.byKey(const ValueKey<String>('page-trees')), findsOneWidget);
+    expect(find.text('عائلة مكررة'), findsNWidgets(2));
+    expect(
+      find.byKey(const ValueKey<String>('tree-active-badge-tree-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('tree-active-badge-a')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('tree-item-tap-a')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('page-tree')), findsOneWidget);
+    expect(trees.activeTreeId, first.id);
+    expect(find.text('أحمد'), findsOneWidget);
+    _expectNoOverflow(tester, 'second same-named tree');
+  });
 }
