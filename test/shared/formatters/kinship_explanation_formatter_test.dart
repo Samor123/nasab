@@ -81,11 +81,11 @@ void main() {
 
     expect(
       arabic.describe(resolution.explanations[0], affinity),
-      'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+      'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري (زوج أختي).',
     );
     expect(
       arabic.describe(resolution.explanations[1], affinity),
-      'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي.',
+      'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي (زوج أخت زوجتي).',
     );
     expect(
       english.describe(resolution.explanations[0], affinity),

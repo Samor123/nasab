@@ -1028,7 +1028,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_relationTextOf(tester, layout, 'p1'), 'المركز الحالي');
-      expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
+      expect(_relationTextOf(tester, layout, 'p5'), 'صهري (زوج أختي) +١');
       expect(tester.takeException(), isNull);
     },
   );
@@ -1239,7 +1239,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
+      expect(_relationTextOf(tester, layout, 'p5'), 'صهري (زوج أختي) +١');
 
       await _tapExplain(tester, layout, 'p5');
       expect(
@@ -1253,14 +1253,14 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('relation-explanation-panel')),
-          matching: find.text('صهري'),
+          matching: find.text('صهري (زوج أختي)'),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('relation-explanation-panel')),
-          matching: find.text('عديلي'),
+          matching: find.text('عديلي (زوج أخت زوجتي)'),
         ),
         findsOneWidget,
       );
@@ -1272,7 +1272,7 @@ void main() {
               ),
             )
             .data,
-        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري (زوج أختي).',
       );
       expect(
         tester
@@ -1282,7 +1282,7 @@ void main() {
               ),
             )
             .data,
-        'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي.',
+        'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي (زوج أخت زوجتي).',
       );
       _expectHighlight(tester, layout, firstPath);
       expect(_edgePainter(tester).highlightedEdgeIds, isNotEmpty);
@@ -1301,7 +1301,7 @@ void main() {
             .data,
         'القرابة من منظور أحمد',
       );
-      expect(_relationTextOf(tester, layout, 'p5'), 'صهري +١');
+      expect(_relationTextOf(tester, layout, 'p5'), 'صهري (زوج أختي) +١');
       expect(tester.takeException(), isNull);
     },
   );
@@ -1365,7 +1365,7 @@ void main() {
       );
       final TreeLayout editedLayout = controller.layout;
       _expectHighlight(tester, editedLayout, RelationPathHighlight.empty());
-      expect(_relationTextOf(tester, editedLayout, 'p5'), 'صهري');
+      expect(_relationTextOf(tester, editedLayout, 'p5'), 'صهري (زوج أختي)');
 
       await _tapExplain(tester, editedLayout, 'p5');
       expect(
@@ -1392,7 +1392,7 @@ void main() {
               ),
             )
             .data,
-        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+        'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري (زوج أختي).',
       );
       expect(
         find.byKey(const ValueKey<String>('relation-explanation-sentence-1')),

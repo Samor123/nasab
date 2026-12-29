@@ -218,8 +218,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('صهري'), findsOneWidget);
-    expect(find.text('عديلي'), findsOneWidget);
+    expect(find.text('صهري (زوج أختي)'), findsOneWidget);
+    expect(find.text('عديلي (زوج أخت زوجتي)'), findsOneWidget);
     expect(
       tester
           .widget<Text>(
@@ -228,7 +228,7 @@ void main() {
             ),
           )
           .data,
-      'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري.',
+      'أبي عادل، ابنته ندى، زوجها باسل. إذن باسل صهري (زوج أختي).',
     );
     expect(
       tester
@@ -238,7 +238,7 @@ void main() {
             ),
           )
           .data,
-      'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي.',
+      'زوجتي مريم، أبوها حسن، ابنته هدى، زوجها باسل. إذن باسل عديلي (زوج أخت زوجتي).',
     );
     expect(
       find.descendant(
@@ -308,7 +308,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('صهري'), findsNWidgets(2));
+      expect(find.text('صهري (زوج ابنتي)'), findsOneWidget);
+      expect(find.text('صهري (زوج أختي)'), findsOneWidget);
       final List<String> sentences = <String>[
         for (int index = 0; index < 2; index++)
           tester
@@ -321,8 +322,8 @@ void main() {
       ];
       expect(sentences, hasLength(2));
       expect(sentences.toSet(), <String>{
-        'ابنتي ليان، زوجها هاني. إذن هاني صهري.',
-        'أبي محمد، ابنته سارة، زوجها هاني. إذن هاني صهري.',
+        'ابنتي ليان، زوجها هاني. إذن هاني صهري (زوج ابنتي).',
+        'أبي محمد، ابنته سارة، زوجها هاني. إذن هاني صهري (زوج أختي).',
       });
       expect(tester.takeException(), isNull);
     },

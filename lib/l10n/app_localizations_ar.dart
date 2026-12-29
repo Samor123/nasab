@@ -283,22 +283,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationBrothersWife => 'زوجة أخي';
 
   @override
-  String get relationSistersHusband => 'صهري';
+  String get relationSistersHusband => 'صهري (زوج أختي)';
 
   @override
-  String get relationSonsWife => 'زوجة ابني';
+  String get relationSonsWife => 'كنّتي (زوجة ابني)';
 
   @override
-  String get relationDaughtersHusband => 'صهري';
+  String get relationDaughtersHusband => 'صهري (زوج ابنتي)';
 
   @override
-  String get relationWifesSistersHusband => 'عديلي';
+  String get relationWifesSistersHusband => 'عديلي (زوج أخت زوجتي)';
 
   @override
-  String get relationHusbandsBrothersWife => 'سِلفتي';
+  String get relationHusbandsBrothersWife => 'سِلفتي (زوجة أخ زوجي)';
 
   @override
-  String get relationCoWife => 'ضرّتي';
+  String get relationCoWife => 'ضرّتي (زوجة أخرى لزوجي)';
 
   @override
   String get relationWifesFather => 'حماي';
