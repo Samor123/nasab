@@ -2929,6 +2929,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to create backup'**
   String get backupError;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreFileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file'**
+  String get restoreFileLabel;
+
+  /// No description provided for @restoreFileRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file'**
+  String get restoreFileRequired;
+
+  /// No description provided for @restorePasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get restorePasswordLabel;
+
+  /// No description provided for @restorePasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a password'**
+  String get restorePasswordRequired;
+
+  /// No description provided for @restoreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreButton;
+
+  /// No description provided for @restoreRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring...'**
+  String get restoreRestoring;
+
+  /// No description provided for @restoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored successfully'**
+  String get restoreSuccess;
+
+  /// No description provided for @restoreFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get restoreFileName;
+
+  /// No description provided for @restoreTreeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Trees'**
+  String get restoreTreeCount;
+
+  /// No description provided for @restorePersonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get restorePersonCount;
+
+  /// No description provided for @restoreWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get restoreWrongPassword;
+
+  /// No description provided for @restoreCorruptFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file is corrupt or unsupported'**
+  String get restoreCorruptFile;
+
+  /// No description provided for @restoreFileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file not found'**
+  String get restoreFileNotFound;
+
+  /// No description provided for @restoreTreeExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree already exists'**
+  String get restoreTreeExists;
+
+  /// No description provided for @restoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed'**
+  String get restoreError;
 }
 
 class _AppLocalizationsDelegate

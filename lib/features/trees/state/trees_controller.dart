@@ -94,6 +94,31 @@ class LocalTreesController extends ChangeNotifier {
     return true;
   }
 
+  /// Reloads the catalog from the backing repository, preserving the active
+  /// selection when it still exists.
+  Future<void> reloadFromRepository() async {
+    final FamilyRepository? repository = _repository;
+    if (repository == null) {
+      return;
+    }
+    final List<FamilyTreeId> ids = await repository.listTreeIds();
+    final List<FamilyTree> trees = <FamilyTree>[];
+    for (final FamilyTreeId id in ids) {
+      final FamilyTree? tree = await repository.loadTree(id);
+      if (tree != null) {
+        trees.add(tree);
+      }
+    }
+    final FamilyTreeId? preferred = (activeTreeId != null &&
+            trees.any((t) => t.id == activeTreeId))
+        ? activeTreeId
+        : null;
+    _catalog = trees.isEmpty
+        ? LocalTreeCatalog.empty()
+        : LocalTreeCatalog.fromTrees(trees, activeTreeId: preferred);
+    notifyListeners();
+  }
+
   /// Replaces one stored tree with an edited tree of the same identity.
   ///
   /// Notifies listeners only when data changed. Other trees and the active

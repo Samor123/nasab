@@ -628,5 +628,21 @@
   "backupFileName": "اسم الملف",
   "backupPasswordRequired": "أدخل كلمة سر",
   "backupPasswordMismatch": "كلمتا السر غير متطابقتين",
-  "backupError": "فشل إنشاء النسخة الاحتياطية"
+  "backupError": "فشل إنشاء النسخة الاحتياطية",
+  "restoreTitle": "استعادة من نسخة احتياطية",
+  "restoreFileLabel": "ملف النسخة الاحتياطية",
+  "restoreFileRequired": "اختر ملف نسخة",
+  "restorePasswordLabel": "كلمة السر",
+  "restorePasswordRequired": "أدخل كلمة سر",
+  "restoreButton": "استعادة",
+  "restoreRestoring": "جارٍ الاستعادة...",
+  "restoreSuccess": "تمت الاستعادة بنجاح",
+  "restoreFileName": "اسم الملف",
+  "restoreTreeCount": "عدد الأشجار",
+  "restorePersonCount": "عدد الأشخاص",
+  "restoreWrongPassword": "كلمة سر خاطئة",
+  "restoreCorruptFile": "ملف النسخة تالف أو غير مدعوم",
+  "restoreFileNotFound": "ملف النسخة غير موجود",
+  "restoreTreeExists": "شجرة موجودة مسبقًا",
+  "restoreError": "فشلت الاستعادة"
 }

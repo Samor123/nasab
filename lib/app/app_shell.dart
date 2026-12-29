@@ -3,11 +3,15 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../application/backup/create_backup.dart';
+import '../application/backup/restore_backup.dart';
+import '../data/backup/archive_reader.dart';
 import '../data/backup/archive_store.dart';
 import '../data/media/local_media_store.dart';
 import '../domain/family/family_tree.dart';
 import '../domain/ports/family_repository.dart';
+import '../features/backup/state/restore_controller.dart';
 import '../features/backup/view/backup_screen.dart';
+import '../features/backup/view/restore_screen.dart';
 import '../domain/family/person.dart';
 import '../features/person/view/person_screen.dart';
 import '../features/relationships/view/relationships_screen.dart';
@@ -245,7 +249,46 @@ class _AppShellState extends State<AppShell> {
   Future<void> _showRestore(
     BuildContext context,
     TreeController controller,
-  ) async {}
+  ) async {
+    final FamilyRepository? repository = widget.trees.repository;
+    if (repository == null) {
+      return;
+    }
+    final docs = await getApplicationDocumentsDirectory();
+    final LocalMediaStore mediaStore = LocalMediaStore(
+      p.join(docs.path, 'nasab_media'),
+    );
+    final RestoreBackup restoreBackup = RestoreBackup(
+      backupReader: LocalBackupArchiveReader(),
+      repository: repository,
+      mediaStore: mediaStore,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    final RestoreController restoreController = RestoreController(
+      restoreBackup: restoreBackup,
+      suggestSourcePath: () => '',
+    );
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (BuildContext sheetContext) {
+        return SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * 0.85,
+          child: RestoreScreen(controller: restoreController),
+        );
+      },
+    );
+    if (restoreController.result != null &&
+        restoreController.result!.restoredTreeIds.isNotEmpty) {
+      await widget.trees.reloadFromRepository();
+      try {
+        widget.trees.selectTree(restoreController.result!.restoredTreeIds.first);
+      } catch (_) {}
+    }
+  }
 
   Future<void> _showExport(
     BuildContext context,

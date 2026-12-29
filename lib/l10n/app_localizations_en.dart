@@ -1640,4 +1640,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupError => 'Failed to create backup';
+
+  @override
+  String get restoreTitle => 'Restore from backup';
+
+  @override
+  String get restoreFileLabel => 'Backup file';
+
+  @override
+  String get restoreFileRequired => 'Choose a backup file';
+
+  @override
+  String get restorePasswordLabel => 'Password';
+
+  @override
+  String get restorePasswordRequired => 'Enter a password';
+
+  @override
+  String get restoreButton => 'Restore';
+
+  @override
+  String get restoreRestoring => 'Restoring...';
+
+  @override
+  String get restoreSuccess => 'Restored successfully';
+
+  @override
+  String get restoreFileName => 'File name';
+
+  @override
+  String get restoreTreeCount => 'Trees';
+
+  @override
+  String get restorePersonCount => 'People';
+
+  @override
+  String get restoreWrongPassword => 'Wrong password';
+
+  @override
+  String get restoreCorruptFile => 'Backup file is corrupt or unsupported';
+
+  @override
+  String get restoreFileNotFound => 'Backup file not found';
+
+  @override
+  String get restoreTreeExists => 'Tree already exists';
+
+  @override
+  String get restoreError => 'Restore failed';
 }

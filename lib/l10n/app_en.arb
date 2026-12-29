@@ -1019,5 +1019,21 @@
   "backupFileName": "File name",
   "backupPasswordRequired": "Enter a password",
   "backupPasswordMismatch": "Passwords do not match",
-  "backupError": "Failed to create backup"
+  "backupError": "Failed to create backup",
+  "restoreTitle": "Restore from backup",
+  "restoreFileLabel": "Backup file",
+  "restoreFileRequired": "Choose a backup file",
+  "restorePasswordLabel": "Password",
+  "restorePasswordRequired": "Enter a password",
+  "restoreButton": "Restore",
+  "restoreRestoring": "Restoring...",
+  "restoreSuccess": "Restored successfully",
+  "restoreFileName": "File name",
+  "restoreTreeCount": "Trees",
+  "restorePersonCount": "People",
+  "restoreWrongPassword": "Wrong password",
+  "restoreCorruptFile": "Backup file is corrupt or unsupported",
+  "restoreFileNotFound": "Backup file not found",
+  "restoreTreeExists": "Tree already exists",
+  "restoreError": "Restore failed"
 }

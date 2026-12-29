@@ -1603,4 +1603,52 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get backupError => 'فشل إنشاء النسخة الاحتياطية';
+
+  @override
+  String get restoreTitle => 'استعادة من نسخة احتياطية';
+
+  @override
+  String get restoreFileLabel => 'ملف النسخة الاحتياطية';
+
+  @override
+  String get restoreFileRequired => 'اختر ملف نسخة';
+
+  @override
+  String get restorePasswordLabel => 'كلمة السر';
+
+  @override
+  String get restorePasswordRequired => 'أدخل كلمة سر';
+
+  @override
+  String get restoreButton => 'استعادة';
+
+  @override
+  String get restoreRestoring => 'جارٍ الاستعادة...';
+
+  @override
+  String get restoreSuccess => 'تمت الاستعادة بنجاح';
+
+  @override
+  String get restoreFileName => 'اسم الملف';
+
+  @override
+  String get restoreTreeCount => 'عدد الأشجار';
+
+  @override
+  String get restorePersonCount => 'عدد الأشخاص';
+
+  @override
+  String get restoreWrongPassword => 'كلمة سر خاطئة';
+
+  @override
+  String get restoreCorruptFile => 'ملف النسخة تالف أو غير مدعوم';
+
+  @override
+  String get restoreFileNotFound => 'ملف النسخة غير موجود';
+
+  @override
+  String get restoreTreeExists => 'شجرة موجودة مسبقًا';
+
+  @override
+  String get restoreError => 'فشلت الاستعادة';
 }
