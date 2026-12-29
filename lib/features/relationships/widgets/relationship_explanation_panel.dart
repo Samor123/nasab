@@ -61,7 +61,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 4),
           child: Text(
-            labels.labelForMeaning(meaning),
+            labels.labelForMeaning(meaning, tree: data.tree),
             key: ValueKey<String>(
               'relation-explanation-meaning-${meaning.code.code}',
             ),

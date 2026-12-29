@@ -57,7 +57,7 @@ class KinshipExplanationFormatter {
       previousId = step.toPersonId;
     }
     final String relationLabel = KinshipLabelFormatter(localizations)
-        .labelForCode(explanation.code);
+        .labelForProven(explanation.code, explanation.evidence, tree: tree);
     final String stepsText = segments.join(
       '${localizations.relationExplanationListSeparator} ',
     );

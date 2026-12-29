@@ -110,7 +110,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
       }
       final resolution = snapshot.resolutionFor(person.id);
       if (resolution != null && resolution.provenRelationCount > 0) {
-        labels[person.id] = formatter.formatResolution(resolution).primary;
+        labels[person.id] = formatter
+            .formatResolution(resolution, tree: _controller.tree)
+            .primary;
       }
     }
     return labels;

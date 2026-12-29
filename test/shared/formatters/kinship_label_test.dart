@@ -157,10 +157,7 @@ void main() {
         arabic.labelForCode(RelationCode.daughtersDaughter),
         'حفيدتي من ابنتي',
       );
-      expect(
-        arabic.labelForCode(RelationCode.greatGrandson),
-        'حفيدي من الجيل الثالث',
-      );
+      expect(arabic.labelForCode(RelationCode.greatGrandson), 'ابن حفيدي');
       expect(arabic.labelForCode(RelationCode.brothersSon), 'ابن أخي');
       expect(arabic.labelForCode(RelationCode.brothersDaughter), 'ابنة أخي');
       expect(arabic.labelForCode(RelationCode.sistersSon), 'ابن أختي');

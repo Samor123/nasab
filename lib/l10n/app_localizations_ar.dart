@@ -112,14 +112,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationGrandchildUnspecified => 'حفيدي أو حفيدتي';
 
   @override
-  String get relationGreatGrandson => 'حفيدي من الجيل الثالث';
+  String get relationGreatGrandson => 'ابن حفيدي';
 
   @override
-  String get relationGreatGranddaughter => 'حفيدتي من الجيل الثالث';
+  String get relationGreatGranddaughter => 'ابنة حفيدي';
 
   @override
-  String get relationGreatGrandchildUnspecified =>
-      'حفيدي أو حفيدتي من الجيل الثالث';
+  String get relationGreatGrandchildUnspecified => 'ابن حفيدي أو ابنة حفيدي';
 
   @override
   String get relationBrothersSon => 'ابن أخي';

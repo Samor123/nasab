@@ -802,6 +802,7 @@ class _TreeScreenState extends State<TreeScreen> {
                       if (resolution != null) {
                         formatted[person.id] = formatter.formatResolution(
                           resolution,
+                          tree: tree,
                         );
                       }
                     }
@@ -821,6 +822,7 @@ class _TreeScreenState extends State<TreeScreen> {
                       if (resolution != null) {
                         formatted[node.personId] = formatter.formatResolution(
                           resolution,
+                          tree: tree,
                         );
                       }
                     }
@@ -836,7 +838,7 @@ class _TreeScreenState extends State<TreeScreen> {
                   );
                   return resolution == null
                       ? null
-                      : formatter.formatResolution(resolution);
+                      : formatter.formatResolution(resolution, tree: tree);
                 }
 
                 final Widget panel = SizedBox(

@@ -1,3 +1,6 @@
+import '../../domain/family/family_tree.dart';
+import '../../domain/family/parent_link.dart';
+import '../../domain/family/person.dart';
 import '../../domain/kinship/kinship_engine.dart';
 import '../../domain/kinship/relation_code.dart';
 import '../../domain/kinship/relation_evidence.dart';
@@ -377,19 +380,52 @@ class KinshipLabelFormatter {
   };
 
   /// Formats one derived meaning; unproven meanings keep their fallback.
-  String labelForMeaning(RelationMeaning meaning) {
+  ///
+  /// When [tree] is supplied, deep lineage labels use the recorded sex of the
+  /// intermediate people to compose the exact branch (for example
+  /// `ابن ابنة حفيدي` versus `ابن ابن حفيدي`). Without it the depth still
+  /// distinguishes generations, using the documented generic branch wording.
+  String labelForMeaning(RelationMeaning meaning, {FamilyTree? tree}) {
     if (meaning.code == RelationCode.undetermined) {
       return localizations.relationUndetermined;
     }
     if (meaning.code == RelationCode.searchIncomplete) {
       return localizations.relationSearchIncomplete;
     }
-    return labelForCode(meaning.code);
+    return labelForProven(meaning.code, meaning.evidence, tree: tree);
+  }
+
+  /// Formats one proven relation code with its primary [evidence].
+  ///
+  /// Stable codes such as `greatGrandson` cover every descendant three or more
+  /// generations below the center. The card label uses the exact lineage depth
+  /// from [LineagePathEvidence] so the third, fourth and fifth generations do
+  /// not collapse into one wording. Non-lineage evidence and claims keep the
+  /// plain dictionary label.
+  String labelForProven(
+    RelationCode code,
+    RelationEvidence? evidence, {
+    FamilyTree? tree,
+  }) {
+    if (evidence is LineagePathEvidence) {
+      final String? descendant = _descendantDepthLabel(code, evidence, tree);
+      if (descendant != null) {
+        return descendant;
+      }
+      final String? ancestor = _ancestorDepthLabel(code, evidence, tree);
+      if (ancestor != null) {
+        return ancestor;
+      }
+    }
+    return labelForCode(code);
   }
 
   /// Formats the primary label, all proven labels and the exact/incomplete
   /// additional-relation indicator of [resolution].
-  KinshipDisplayLabel formatResolution(KinshipResolution resolution) {
+  KinshipDisplayLabel formatResolution(
+    KinshipResolution resolution, {
+    FamilyTree? tree,
+  }) {
     final RelationMeaning primary = resolution.primary;
     final bool isDeclaredOnly =
         primary.isProven && primary.evidence is ClaimEvidence;
@@ -405,7 +441,7 @@ class KinshipLabelFormatter {
     final List<String> historicalLabels = <String>[];
     for (final RelationMeaning meaning in resolution.meanings) {
       if (!meaning.isProven) {
-        currentLabels.add(labelForMeaning(meaning));
+        currentLabels.add(labelForMeaning(meaning, tree: tree));
         continue;
       }
       bool isHistorical;
@@ -416,14 +452,14 @@ class KinshipLabelFormatter {
         isHistorical = false;
       }
       if (isHistorical) {
-        historicalLabels.add(labelForMeaning(meaning));
+        historicalLabels.add(labelForMeaning(meaning, tree: tree));
       } else {
-        currentLabels.add(labelForMeaning(meaning));
+        currentLabels.add(labelForMeaning(meaning, tree: tree));
       }
     }
     return KinshipDisplayLabel(
       primaryCode: primary.code,
-      primary: labelForMeaning(primary),
+      primary: labelForMeaning(primary, tree: tree),
       allLabels: currentLabels,
       historicalLabels: historicalLabels,
       additionalBadge: additionalBadge,
@@ -463,4 +499,144 @@ class KinshipLabelFormatter {
     KinshipDictionaryGroup.extendedFamily =>
       localizations.dictionaryGroupExtendedFamily,
   };
+
+  String? _descendantDepthLabel(
+    RelationCode code,
+    LineagePathEvidence evidence,
+    FamilyTree? tree,
+  ) {
+    final bool isDeepDescendant =
+        code == RelationCode.greatGrandson ||
+        code == RelationCode.greatGranddaughter ||
+        code == RelationCode.greatGrandchildUnspecified;
+    if (!isDeepDescendant ||
+        evidence.ascentLength != 0 ||
+        evidence.descentLength < 3 ||
+        evidence.steps.length != evidence.descentLength) {
+      return null;
+    }
+    if (evidence.descentLength == 3) {
+      return labelForCode(code);
+    }
+    final List<LineageStep> steps = evidence.steps;
+    final RelationCode baseCode;
+    if (tree == null) {
+      baseCode = RelationCode.greatGrandson;
+    } else {
+      baseCode = switch (tree.personById(steps[2].link.childId)?.sex) {
+        PersonSex.male => RelationCode.greatGrandson,
+        PersonSex.female => RelationCode.greatGranddaughter,
+        null => RelationCode.greatGrandchildUnspecified,
+      };
+    }
+    _DepthPhrase phrase = _DepthPhrase.same(labelForCode(baseCode));
+    for (int index = 3; index < steps.length; index++) {
+      final PersonSex? sex;
+      if (tree != null) {
+        sex = tree.personById(steps[index].link.childId)?.sex;
+      } else if (index == steps.length - 1) {
+        sex = _descendantTargetSex(code);
+      } else {
+        sex = PersonSex.male;
+      }
+      phrase = _childPhrase(phrase, sex);
+    }
+    return phrase.nominative;
+  }
+
+  String? _ancestorDepthLabel(
+    RelationCode code,
+    LineagePathEvidence evidence,
+    FamilyTree? tree,
+  ) {
+    final bool isDeepAncestor =
+        code == RelationCode.paternalGreatGrandfather ||
+        code == RelationCode.paternalGreatGrandmother ||
+        code == RelationCode.maternalGreatGrandfather ||
+        code == RelationCode.maternalGreatGrandmother;
+    if (!isDeepAncestor ||
+        evidence.descentLength != 0 ||
+        evidence.ascentLength < 3 ||
+        evidence.steps.length != evidence.ascentLength) {
+      return null;
+    }
+    if (evidence.ascentLength == 3) {
+      return labelForCode(code);
+    }
+    final List<LineageStep> steps = evidence.steps;
+    final bool throughFather = steps[0].link.role == ParentRole.father;
+    final bool baseIsMale = steps[2].link.role == ParentRole.father;
+    final RelationCode baseCode = throughFather
+        ? (baseIsMale
+              ? RelationCode.paternalGreatGrandfather
+              : RelationCode.paternalGreatGrandmother)
+        : (baseIsMale
+              ? RelationCode.maternalGreatGrandfather
+              : RelationCode.maternalGreatGrandmother);
+    _DepthPhrase phrase = _DepthPhrase.same(labelForCode(baseCode));
+    for (int index = 3; index < steps.length; index++) {
+      final PersonSex? sex;
+      if (tree != null) {
+        sex = tree.personById(steps[index].link.parentId)?.sex;
+      } else if (index == steps.length - 1) {
+        sex = _ancestorTargetSex(code);
+      } else {
+        sex = PersonSex.male;
+      }
+      phrase = _parentPhrase(phrase, sex);
+    }
+    return phrase.nominative;
+  }
+
+  String _of(_DepthPhrase phrase) {
+    final String value = phrase.genitive;
+    if (value.isEmpty || !localizations.localeName.startsWith('en')) {
+      return value;
+    }
+    return '${value[0].toLowerCase()}${value.substring(1)}';
+  }
+
+  _DepthPhrase _childPhrase(_DepthPhrase parent, PersonSex? sex) {
+    final String inner = _of(parent);
+    return _DepthPhrase.same(switch (sex) {
+      PersonSex.male => localizations.pathSonOf(inner),
+      PersonSex.female => localizations.pathDaughterOf(inner),
+      null => localizations.pathChildOfUnspecified(inner),
+    });
+  }
+
+  _DepthPhrase _parentPhrase(_DepthPhrase child, PersonSex? sex) {
+    final String inner = _of(child);
+    return switch (sex) {
+      PersonSex.male => _DepthPhrase(
+        localizations.pathFatherOf(inner),
+        localizations.pathFatherGenitiveOf(inner),
+      ),
+      PersonSex.female => _DepthPhrase.same(localizations.pathMotherOf(inner)),
+      null => _DepthPhrase.same(localizations.pathParentOfUnspecified(inner)),
+    };
+  }
+
+  PersonSex? _descendantTargetSex(RelationCode code) => switch (code) {
+    RelationCode.greatGrandson => PersonSex.male,
+    RelationCode.greatGranddaughter => PersonSex.female,
+    _ => null,
+  };
+
+  PersonSex? _ancestorTargetSex(RelationCode code) => switch (code) {
+    RelationCode.paternalGreatGrandfather ||
+    RelationCode.maternalGreatGrandfather => PersonSex.male,
+    RelationCode.paternalGreatGrandmother ||
+    RelationCode.maternalGreatGrandmother => PersonSex.female,
+    _ => null,
+  };
+}
+
+class _DepthPhrase {
+  const _DepthPhrase(this.nominative, this.genitive);
+
+  const _DepthPhrase.same(String text) : nominative = text, genitive = text;
+
+  final String nominative;
+  final String genitive;
 }
