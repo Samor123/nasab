@@ -57,10 +57,6 @@ void main() {
       expect(restore.onPressed, isNull);
       expect(find.text('استعادة من نسخة احتياطية'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('start-restore-note')),
-        findsOneWidget,
-      );
-      expect(
         find.byKey(const ValueKey<String>('app-navigation')),
         findsNothing,
       );

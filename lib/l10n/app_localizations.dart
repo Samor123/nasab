@@ -1773,12 +1773,6 @@ abstract class AppLocalizations {
   /// **'Restore from backup'**
   String get startRestore;
 
-  /// No description provided for @startRestoreNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore will be available with encrypted backup.'**
-  String get startRestoreNote;
-
   /// No description provided for @treesCreateNew.
   ///
   /// In en, this message translates to:

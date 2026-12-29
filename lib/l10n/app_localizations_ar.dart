@@ -937,10 +937,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get startRestore => 'استعادة من نسخة احتياطية';
 
   @override
-  String get startRestoreNote =>
-      'تتوفر الاستعادة بعد إضافة النسخ الاحتياطي المشفّر.';
-
-  @override
   String get treesCreateNew => 'شجرة جديدة';
 
   @override

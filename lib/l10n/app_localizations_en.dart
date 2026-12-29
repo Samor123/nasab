@@ -965,10 +965,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startRestore => 'Restore from backup';
 
   @override
-  String get startRestoreNote =>
-      'Restore will be available with encrypted backup.';
-
-  @override
   String get treesCreateNew => 'New tree';
 
   @override

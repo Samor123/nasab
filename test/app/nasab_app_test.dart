@@ -558,10 +558,6 @@ void main() {
         find.byKey(const ValueKey<String>('start-restore-backup')),
       );
       expect(restore.onPressed, isNull);
-      expect(
-        find.byKey(const ValueKey<String>('start-restore-note')),
-        findsOneWidget,
-      );
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('start-tree-name-field')),

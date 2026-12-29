@@ -116,15 +116,6 @@ class StartScreen extends StatelessWidget {
                           icon: const Icon(Icons.restore_rounded),
                           label: Text(localizations.startRestore),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          localizations.startRestoreNote,
-                          key: const ValueKey<String>('start-restore-note'),
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
                       ],
                     ),
                   ),

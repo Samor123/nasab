@@ -578,7 +578,6 @@
   "startNameRequired": "Enter a tree name",
   "startCreate": "Create tree",
   "startRestore": "Restore from backup",
-  "startRestoreNote": "Restore will be available with encrypted backup.",
   "treesCreateNew": "New tree",
   "treesNewDialogTitle": "New tree",
   "treesActiveBadge": "Active",

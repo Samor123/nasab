@@ -299,7 +299,6 @@
   "startNameRequired": "أدخل اسم الشجرة",
   "startCreate": "إنشاء الشجرة",
   "startRestore": "استعادة من نسخة احتياطية",
-  "startRestoreNote": "تتوفر الاستعادة بعد إضافة النسخ الاحتياطي المشفّر.",
   "treesCreateNew": "شجرة جديدة",
   "treesNewDialogTitle": "شجرة جديدة",
   "treesActiveBadge": "النشطة",
