@@ -12,7 +12,7 @@
 | `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والإفادات | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `claim.dart`، `partial_date.dart` |
 | `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ | `graph_validator.dart`، `date_validator.dart` |
 | `lib/domain/kinship/` | عقد المحرك والمعنى والدليل | `kinship_engine.dart`، `relation_code.dart`، `relation_evidence.dart` |
-| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `affinity_rules.dart`، `claim_rules.dart` |
+| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
 | `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |

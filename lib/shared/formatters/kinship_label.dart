@@ -196,6 +196,7 @@ class KinshipLabelFormatter {
     RelationCode.husbandsSistersHusband: KinshipDictionaryGroup.inLaws,
     RelationCode.wifesBrothersWife: KinshipDictionaryGroup.inLaws,
     RelationCode.grandsonsWife: KinshipDictionaryGroup.inLaws,
+    RelationCode.composedPath: KinshipDictionaryGroup.otherRelations,
   };
 
   static Iterable<RelationCode> codesInGroup(KinshipDictionaryGroup group) =>
@@ -375,6 +376,7 @@ class KinshipLabelFormatter {
       localizations.relationHusbandsSistersHusband,
     RelationCode.wifesBrothersWife => localizations.relationWifesBrothersWife,
     RelationCode.grandsonsWife => localizations.relationGrandsonsWife,
+    RelationCode.composedPath => localizations.relationComposedPath,
     RelationCode.searchIncomplete => localizations.relationSearchIncomplete,
     RelationCode.undetermined => localizations.relationUndetermined,
   };
@@ -407,6 +409,9 @@ class KinshipLabelFormatter {
     RelationEvidence? evidence, {
     FamilyTree? tree,
   }) {
+    if (code == RelationCode.composedPath && evidence is ComposedPathEvidence) {
+      return _composedPathLabel(evidence, tree);
+    }
     if (evidence is LineagePathEvidence) {
       final String? descendant = _descendantDepthLabel(code, evidence, tree);
       if (descendant != null) {
@@ -499,6 +504,125 @@ class KinshipLabelFormatter {
     KinshipDictionaryGroup.extendedFamily =>
       localizations.dictionaryGroupExtendedFamily,
   };
+
+  String _composedPathLabel(ComposedPathEvidence evidence, FamilyTree? tree) {
+    final List<ComposedPathStep> steps = evidence.steps;
+    if (steps.isEmpty) {
+      return localizations.relationComposedPath;
+    }
+    _ComposedPhrase phrase = _composedFirstStep(steps.first, tree);
+    for (int index = 1; index < steps.length; index++) {
+      phrase = _composedAppend(phrase, steps[index], tree);
+    }
+    return phrase.nominative;
+  }
+
+  _ComposedPhrase _composedFirstStep(ComposedPathStep step, FamilyTree? tree) {
+    switch (step.kind) {
+      case ComposedPathStepKind.toParent:
+        final ParentRole? role = step.parentLink?.role;
+        if (role == ParentRole.father) {
+          return _ComposedPhrase.same(localizations.relationFather);
+        }
+        if (role == ParentRole.mother) {
+          return _ComposedPhrase.same(localizations.relationMother);
+        }
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.relationFather,
+          PersonSex.female => localizations.relationMother,
+          null => localizations.composedFirstParentUnspecified,
+        });
+      case ComposedPathStepKind.toChild:
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.relationSon,
+          PersonSex.female => localizations.relationDaughter,
+          null => localizations.relationChildUnspecified,
+        });
+      case ComposedPathStepKind.spouse:
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.relationHusband,
+          PersonSex.female => localizations.relationWife,
+          null => localizations.relationSpouseUnspecified,
+        });
+      case ComposedPathStepKind.sibling:
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.relationSiblingPlainMale,
+          PersonSex.female => localizations.relationSiblingPlainFemale,
+          null => localizations.relationSiblingPlainUnspecified,
+        });
+    }
+  }
+
+  _ComposedPhrase _composedAppend(
+    _ComposedPhrase phrase,
+    ComposedPathStep step,
+    FamilyTree? tree,
+  ) {
+    final String inner = _composedOf(phrase);
+    switch (step.kind) {
+      case ComposedPathStepKind.toParent:
+        final ParentRole? role = step.parentLink?.role;
+        if (role == ParentRole.father) {
+          return _ComposedPhrase.same(localizations.composedFatherOf(inner));
+        }
+        if (role == ParentRole.mother) {
+          return _ComposedPhrase.same(localizations.composedMotherOf(inner));
+        }
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.composedFatherOf(inner),
+          PersonSex.female => localizations.composedMotherOf(inner),
+          null => localizations.composedParentOfUnspecified(inner),
+        });
+      case ComposedPathStepKind.toChild:
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.composedSonOf(inner),
+          PersonSex.female => localizations.composedDaughterOf(inner),
+          null => localizations.composedChildOfUnspecified(inner),
+        });
+      case ComposedPathStepKind.spouse:
+        return _ComposedPhrase.same(switch (tree
+            ?.personById(step.toPersonId)
+            ?.sex) {
+          PersonSex.male => localizations.composedHusbandOf(inner),
+          PersonSex.female => localizations.composedWifeOf(inner),
+          null => localizations.composedSpouseOfUnspecified(inner),
+        });
+      case ComposedPathStepKind.sibling:
+        final PersonSex? sex = tree?.personById(step.toPersonId)?.sex;
+        if (sex == PersonSex.male) {
+          return _ComposedPhrase(
+            localizations.composedBrotherOf(inner),
+            localizations.composedBrotherGenitiveOf(inner),
+          );
+        }
+        if (sex == PersonSex.female) {
+          return _ComposedPhrase.same(localizations.composedSisterOf(inner));
+        }
+        return _ComposedPhrase.same(
+          localizations.composedSiblingOfUnspecified(inner),
+        );
+    }
+  }
+
+  String _composedOf(_ComposedPhrase phrase) {
+    final String value = phrase.genitive;
+    if (value.isEmpty || !localizations.localeName.startsWith('en')) {
+      return value;
+    }
+    return '${value[0].toLowerCase()}${value.substring(1)}';
+  }
 
   String? _descendantDepthLabel(
     RelationCode code,
@@ -636,6 +760,15 @@ class _DepthPhrase {
   const _DepthPhrase(this.nominative, this.genitive);
 
   const _DepthPhrase.same(String text) : nominative = text, genitive = text;
+
+  final String nominative;
+  final String genitive;
+}
+
+class _ComposedPhrase {
+  const _ComposedPhrase(this.nominative, this.genitive);
+
+  const _ComposedPhrase.same(String text) : nominative = text, genitive = text;
 
   final String nominative;
   final String genitive;

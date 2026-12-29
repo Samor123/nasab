@@ -454,7 +454,10 @@ void main() {
       expect(afterHuda.explanations, hasLength(1));
       expect(afterHuda.explanations.single, sistersPath);
       expect(afterHuda.additionalRelationCount, 0);
-      expect(_resolve(endedHuda, 'p4', 'p5').isUndetermined, isTrue);
+      expect(
+        _resolve(endedHuda, 'p4', 'p5').primaryCode,
+        RelationCode.composedPath,
+      );
 
       // Ending Nada–Basel (u2) instead drops only the sister's-husband
       // relation; the adil relation stays current and unchanged.
@@ -473,7 +476,10 @@ void main() {
       expect(afterNada.explanations, hasLength(1));
       expect(afterNada.explanations.single, adilPath);
       expect(afterNada.additionalRelationCount, 0);
-      expect(_resolve(endedNada, 'p3', 'p5').isUndetermined, isTrue);
+      expect(
+        _resolve(endedNada, 'p3', 'p5').primaryCode,
+        RelationCode.composedPath,
+      );
 
       // Ending both marriages leaves no relation between Ahmad and Basil.
       final FamilyTree endedBoth = _replaceUnions(affinity, <UnionPeriod>[
@@ -487,7 +493,7 @@ void main() {
 
   group('counter, incomplete search and claims', () {
     test('counter is exact only when complete and null when incomplete', () {
-      final KinshipResolution unrelated = _resolve(base, 'p1', 'p2');
+      final KinshipResolution unrelated = _resolve(unknown, 'p1', 'p4');
       expect(unrelated.isUndetermined, isTrue);
       expect(unrelated.provenRelationCount, 0);
       expect(unrelated.additionalRelationCount, 0);

@@ -28,6 +28,9 @@ enum RelationTier {
 
   /// Declaration-only meaning with no confirmed evidence yet.
   declared,
+
+  /// Confirmed fallback path emitted only when no named relation exists.
+  composed,
 }
 
 /// Deterministic sort key of one proven relation meaning.
@@ -159,6 +162,9 @@ class RelationRanker {
           ? RelationTier.compoundAffinity
           : RelationTier.historical;
       distance = 2;
+    } else if (primary is ComposedPathEvidence) {
+      tier = RelationTier.composed;
+      distance = primary.steps.length;
     } else {
       tier = RelationTier.declared;
       distance = 0;

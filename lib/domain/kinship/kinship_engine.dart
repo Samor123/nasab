@@ -9,6 +9,7 @@ import 'resolution/relation_explainer.dart';
 import 'resolution/relation_ranker.dart';
 import 'rules/affinity_rules.dart';
 import 'rules/claim_rules.dart';
+import 'rules/composed_path_rules.dart';
 import 'rules/lineage_path_rules.dart';
 import 'rules/lineage_rules.dart';
 import 'rules/sibling_rules.dart';
@@ -175,6 +176,17 @@ class KinshipEngine {
   static const SiblingRules _siblingRules = SiblingRules();
   static const LineagePathRules _pathRules = LineagePathRules();
   static const AffinityRules _affinityRules = AffinityRules();
+  static const ComposedPathRules _composedRules = ComposedPathRules();
+
+  ComposedPathSearch? _composedSearch;
+  PersonId? _composedSearchCenterId;
+  int _composedSearchBuildCount = 0;
+
+  /// Number of F7 center BFS searches built by this engine instance.
+  ///
+  /// At most one search result is kept per center; this counter lets structural
+  /// tests prove that resolving many targets from one center reuses one BFS.
+  int get composedSearchBuildCount => _composedSearchBuildCount;
 
   /// Resolves the relation of [targetId] as seen from [centerId].
   ///
@@ -187,6 +199,18 @@ class KinshipEngine {
     _requirePerson(targetId, 'targetId');
 
     if (centerId == targetId) {
+      return _undetermined(centerId, targetId);
+    }
+
+    // Fast path: a target with no recorded links or unions cannot carry any
+    // derived relation, and a center with no parent links cannot start a
+    // lineage path to it. Claims still take their normal route.
+    if (searchLimits.maxVisitedNodes >= 2 &&
+        tree.parentLinksOfChild(targetId).isEmpty &&
+        tree.parentLinksOfParent(targetId).isEmpty &&
+        tree.unionsOf(targetId).isEmpty &&
+        tree.parentLinksOfChild(centerId).isEmpty &&
+        tree.claimsBetween(centerId, targetId).isEmpty) {
       return _undetermined(centerId, targetId);
     }
 
@@ -222,17 +246,6 @@ class KinshipEngine {
           (RelationClaim first, RelationClaim second) =>
               first.id.value.compareTo(second.id.value),
         );
-    if (derivedCandidates.isEmpty && relevantClaims.isEmpty) {
-      if (!pathEvaluation.isComplete) {
-        return KinshipResolution(
-          centerId: centerId,
-          targetId: targetId,
-          meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
-          isComplete: false,
-        );
-      }
-      return _undetermined(centerId, targetId);
-    }
     const EvidenceMerger merger = EvidenceMerger();
     final List<RelationMeaning> derivedMeanings = merger.merge(
       derivedCandidates,
@@ -276,28 +289,75 @@ class KinshipEngine {
       }
     }
 
-    if (meaningsByCode.isEmpty) {
-      if (!pathEvaluation.isComplete) {
-        return KinshipResolution(
-          centerId: centerId,
-          targetId: targetId,
-          meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
-          isComplete: false,
-          pendingClaims: pendingClaims,
-        );
-      }
-      return _undetermined(centerId, targetId, pendingClaims: pendingClaims);
+    if (meaningsByCode.isNotEmpty) {
+      final List<RelationMeaning> ranked = const RelationRanker().rank(
+        meaningsByCode.values,
+      );
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: ranked,
+        isComplete: pathEvaluation.isComplete,
+        pendingClaims: pendingClaims,
+      );
     }
-    final List<RelationMeaning> ranked = const RelationRanker().rank(
-      meaningsByCode.values,
+
+    // F7 fallback: only when no named derived relation and no proven claim
+    // exists, and never for the center itself (handled above). Its limits are
+    // separate from the lineage-path search. When the lineage search is
+    // incomplete, a non-canonical composed route (through a marriage or a
+    // turn-around parent route) is still proven, while a pure canonical
+    // lineage shape keeps the explicit searchIncomplete verdict.
+    final ComposedPathSearch composedSearch = _composedSearchFor(centerId);
+    final ComposedPathEvidence? composedEvidence = composedSearch.evidenceFor(
+      targetId,
     );
-    return KinshipResolution(
+    if (composedEvidence != null &&
+        (!pathEvaluation.isComplete
+            ? !_isCanonicalLineageShape(composedEvidence)
+            : true)) {
+      final List<RelationMeaning> ranked = const RelationRanker().rank(
+        <RelationMeaning>[
+          RelationMeaning.proven(
+            code: RelationCode.composedPath,
+            evidence: composedEvidence,
+          ),
+        ],
+      );
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: ranked,
+        isComplete: pathEvaluation.isComplete,
+        pendingClaims: pendingClaims,
+      );
+    }
+    if (!pathEvaluation.isComplete || !composedSearch.isComplete) {
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
+        isComplete: false,
+        pendingClaims: pendingClaims,
+      );
+    }
+    return _undetermined(centerId, targetId, pendingClaims: pendingClaims);
+  }
+
+  ComposedPathSearch _composedSearchFor(PersonId centerId) {
+    final ComposedPathSearch? cached = _composedSearch;
+    if (cached != null && _composedSearchCenterId == centerId) {
+      return cached;
+    }
+    final ComposedPathSearch built = _composedRules.search(
+      tree: tree,
       centerId: centerId,
-      targetId: targetId,
-      meanings: ranked,
-      isComplete: pathEvaluation.isComplete,
-      pendingClaims: pendingClaims,
+      limits: searchLimits,
     );
+    _composedSearch = built;
+    _composedSearchCenterId = centerId;
+    _composedSearchBuildCount++;
+    return built;
   }
 
   void _requirePerson(PersonId personId, String argumentName) {
@@ -322,6 +382,36 @@ class KinshipEngine {
       pendingClaims: pendingClaims,
     );
   }
+}
+
+bool _isCanonicalLineageShape(ComposedPathEvidence evidence) {
+  // A canonical lineage path climbs only (toParent)*, optionally turns once
+  // through a compressed sibling step, and then descends only (toChild)*.
+  // Spouses, or a turn-around child-then-parent route, are not canonical.
+  int phase = 0;
+  int siblingCount = 0;
+  for (final ComposedPathStep step in evidence.steps) {
+    switch (step.kind) {
+      case ComposedPathStepKind.toParent:
+        if (phase > 0) {
+          return false;
+        }
+      case ComposedPathStepKind.toChild:
+        phase = 1;
+      case ComposedPathStepKind.sibling:
+        if (phase > 0) {
+          return false;
+        }
+        siblingCount++;
+        if (siblingCount > 1) {
+          return false;
+        }
+        phase = 1;
+      case ComposedPathStepKind.spouse:
+        return false;
+    }
+  }
+  return true;
 }
 
 List<RelationClaim> _sortedUniqueClaims(Iterable<RelationClaim> claims) {

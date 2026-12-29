@@ -221,6 +221,25 @@ List<RelationExplanationStep> _stepsFor(
       _spouseStep(evidence.sharedSpouseId, targetId, evidence.targetUnion),
     ];
   }
+  if (evidence is ComposedPathEvidence) {
+    return <RelationExplanationStep>[
+      for (final ComposedPathStep step in evidence.steps)
+        RelationExplanationStep(
+          fromPersonId: step.fromPersonId,
+          toPersonId: step.toPersonId,
+          kind: switch (step.kind) {
+            ComposedPathStepKind.toParent =>
+              RelationExplanationStepKind.toParent,
+            ComposedPathStepKind.toChild => RelationExplanationStepKind.toChild,
+            ComposedPathStepKind.spouse => RelationExplanationStepKind.spouse,
+            ComposedPathStepKind.sibling => RelationExplanationStepKind.sibling,
+          },
+          parentLink: step.parentLink,
+          union: step.union,
+          siblingEvidence: step.siblingEvidence,
+        ),
+    ];
+  }
   return const <RelationExplanationStep>[];
 }
 

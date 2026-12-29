@@ -143,6 +143,9 @@ enum RelationCode {
   wifesBrothersWife('wifes_brothers_wife'),
   grandsonsWife('grandsons_wife'),
 
+  // Confirmed fallback path when no named relation is available (F7).
+  composedPath('composed_path'),
+
   // Bounded search did not finish, so no conclusion about absence is valid.
   searchIncomplete('search_incomplete'),
 

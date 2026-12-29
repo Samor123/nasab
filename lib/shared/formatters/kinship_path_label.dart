@@ -45,6 +45,13 @@ class KinshipPathLabelFormatter {
     if (explanation.isClaimOnly) {
       return localizations.relationDeclaredOnlyNotice;
     }
+    if (explanation.evidence is ComposedPathEvidence) {
+      return _labels.labelForProven(
+        RelationCode.composedPath,
+        explanation.evidence,
+        tree: tree,
+      );
+    }
     if (explanation.steps.isEmpty) {
       return localizations.relationUndetermined;
     }

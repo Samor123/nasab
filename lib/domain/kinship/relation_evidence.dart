@@ -475,6 +475,138 @@ final class GrandchildSpouseEvidence extends RelationEvidence {
       'GrandchildSpouseEvidence(${grandchildId.value}, ${union.id.value})';
 }
 
+/// Kind of one logical step in a composed confirmed path.
+enum ComposedPathStepKind {
+  /// Moves from a child up to one of their parents.
+  toParent,
+
+  /// Moves from a parent down to one of their children.
+  toChild,
+
+  /// Moves across an explicit current union between two spouses.
+  spouse,
+
+  /// Moves between two confirmed biological siblings through a shared parent.
+  sibling,
+}
+
+/// One logical step of a [ComposedPathEvidence].
+///
+/// The step stores identifiers and record references only, never display names
+/// or formatted phrases. Parent steps keep their [ParentLink], spouse steps
+/// keep their current [UnionPeriod], and sibling steps keep the verified
+/// [SiblingEvidence] built from the two consecutive parent edges.
+final class ComposedPathStep {
+  const ComposedPathStep({
+    required this.kind,
+    required this.fromPersonId,
+    required this.toPersonId,
+    this.parentLink,
+    this.union,
+    this.siblingEvidence,
+  }) : assert(
+         kind == ComposedPathStepKind.sibling || fromPersonId != toPersonId,
+         'a step may not loop to the same person',
+       );
+
+  final ComposedPathStepKind kind;
+  final PersonId fromPersonId;
+  final PersonId toPersonId;
+  final ParentLink? parentLink;
+  final UnionPeriod? union;
+  final SiblingEvidence? siblingEvidence;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ComposedPathStep &&
+      other.kind == kind &&
+      other.fromPersonId == fromPersonId &&
+      other.toPersonId == toPersonId &&
+      other.parentLink == parentLink &&
+      other.union == union &&
+      other.siblingEvidence == siblingEvidence;
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    fromPersonId,
+    toPersonId,
+    parentLink,
+    union,
+    siblingEvidence,
+  );
+
+  @override
+  String toString() {
+    final String support = switch (kind) {
+      ComposedPathStepKind.toParent || ComposedPathStepKind.toChild =>
+        parentLink == null
+            ? 'no-link'
+            : '${parentLink!.role.name}:${parentLink!.parentId.value}->'
+                  '${parentLink!.childId.value}',
+      ComposedPathStepKind.spouse =>
+        union == null ? 'no-union' : union!.id.value,
+      ComposedPathStepKind.sibling =>
+        siblingEvidence == null
+            ? 'no-sibling'
+            : '${siblingEvidence!.kind.name}:'
+                  '${siblingEvidence!.sharedParentIds.map((PersonId id) => id.value).join(',')}',
+    };
+    return 'ComposedPathStep(${kind.name}, ${fromPersonId.value} -> '
+        '${toPersonId.value}, $support)';
+  }
+}
+
+/// Evidence for [RelationCode.composedPath]: one deterministic confirmed route
+/// composed from biological parentage and current explicit unions.
+///
+/// The route never uses claims, adoptive/foster/provisional/under-review links
+/// or non-current marriages. Its logical steps may collapse two consecutive
+/// biological parent steps through one shared parent into a verified sibling
+/// step. No display name or localized phrase is stored here.
+final class ComposedPathEvidence extends RelationEvidence {
+  ComposedPathEvidence({required Iterable<ComposedPathStep> steps})
+    : steps = List<ComposedPathStep>.unmodifiable(steps) {
+    if (this.steps.isEmpty) {
+      throw ArgumentError.value(
+        steps,
+        'steps',
+        'a composed path needs at least one step',
+      );
+    }
+    for (int index = 1; index < this.steps.length; index++) {
+      if (this.steps[index - 1].toPersonId != this.steps[index].fromPersonId) {
+        throw ArgumentError.value(
+          steps,
+          'steps',
+          'composed path steps must connect end to end',
+        );
+      }
+    }
+  }
+
+  final List<ComposedPathStep> steps;
+
+  PersonId get centerId => steps.first.fromPersonId;
+  PersonId get targetId => steps.last.toPersonId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ComposedPathEvidence && _listEquals(other.steps, steps);
+
+  @override
+  int get hashCode => Object.hashAll(steps);
+
+  @override
+  String toString() {
+    final String stepsText = steps
+        .map((ComposedPathStep step) => step.toString())
+        .join(' | ');
+    return 'ComposedPathEvidence(${centerId.value} -> ${targetId.value}, '
+        '$stepsText)';
+  }
+}
+
 /// Evidence for a relation currently carried only by a user declaration.
 ///
 /// The claim itself keeps the perspective owner, relative, relation type,
@@ -654,6 +786,9 @@ int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
   if (first is ClaimEvidence && second is ClaimEvidence) {
     return _compareClaims(first.claim, second.claim);
   }
+  if (first is ComposedPathEvidence && second is ComposedPathEvidence) {
+    return _compareComposedStepLists(first.steps, second.steps);
+  }
   return 0;
 }
 
@@ -672,6 +807,7 @@ int _evidenceTypeOrder(RelationEvidence evidence) => switch (evidence) {
   StepChildEvidence() => 11,
   GrandchildSpouseEvidence() => 12,
   ClaimEvidence() => 13,
+  ComposedPathEvidence() => 14,
 };
 
 int _comparePersonIds(PersonId first, PersonId second) =>
@@ -799,6 +935,59 @@ int _compareDates(PartialDate? first, PartialDate? second) {
     return order;
   }
   return (first.rawValue ?? '').compareTo(second.rawValue ?? '');
+}
+
+int _compareComposedSteps(ComposedPathStep first, ComposedPathStep second) {
+  int order = first.kind.index.compareTo(second.kind.index);
+  if (order != 0) return order;
+  order = _comparePersonIds(first.fromPersonId, second.fromPersonId);
+  if (order != 0) return order;
+  order = _comparePersonIds(first.toPersonId, second.toPersonId);
+  if (order != 0) return order;
+  final ParentLink? firstLink = first.parentLink;
+  final ParentLink? secondLink = second.parentLink;
+  if (firstLink != null && secondLink != null) {
+    order = _compareParentLinks(firstLink, secondLink);
+    if (order != 0) return order;
+  } else if (firstLink != null) {
+    return 1;
+  } else if (secondLink != null) {
+    return -1;
+  }
+  final UnionPeriod? firstUnion = first.union;
+  final UnionPeriod? secondUnion = second.union;
+  if (firstUnion != null && secondUnion != null) {
+    order = _compareUnions(firstUnion, secondUnion);
+    if (order != 0) return order;
+  } else if (firstUnion != null) {
+    return 1;
+  } else if (secondUnion != null) {
+    return -1;
+  }
+  final SiblingEvidence? firstSibling = first.siblingEvidence;
+  final SiblingEvidence? secondSibling = second.siblingEvidence;
+  if (firstSibling != null && secondSibling != null) {
+    return compareRelationEvidence(firstSibling, secondSibling);
+  }
+  if (firstSibling != null) return 1;
+  if (secondSibling != null) return -1;
+  return 0;
+}
+
+int _compareComposedStepLists(
+  List<ComposedPathStep> first,
+  List<ComposedPathStep> second,
+) {
+  final int shared = first.length < second.length
+      ? first.length
+      : second.length;
+  for (int index = 0; index < shared; index++) {
+    final int order = _compareComposedSteps(first[index], second[index]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return first.length.compareTo(second.length);
 }
 
 int _compareClaims(RelationClaim first, RelationClaim second) {

@@ -176,6 +176,22 @@ class RelationPathHighlight {
       final SiblingEvidence? sibling = step.siblingEvidence;
       if (sibling != null) {
         persons.addAll(sibling.sharedParentIds);
+        if (sibling.sharedParentIds.isNotEmpty) {
+          final PersonId sharedParentId = sibling.sharedParentIds.first;
+          final Iterable<ParentLink> links = <ParentLink>[
+            ...sibling.centerParentLinks,
+            ...sibling.targetParentLinks,
+          ].where((ParentLink link) => link.parentId == sharedParentId);
+          for (final ParentLink link in links) {
+            persons.add(link.parentId);
+            persons.add(link.childId);
+            for (final ParentChildEdgeRoute route in layout.parentChildEdges) {
+              if (route.parentLink == link) {
+                edges.add(route.id);
+              }
+            }
+          }
+        }
       }
     }
     return RelationPathHighlight(personIds: persons, edgeIds: edges);

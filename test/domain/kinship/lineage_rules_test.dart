@@ -152,15 +152,15 @@ void main() {
       expect(self.primaryCode, RelationCode.undetermined);
       expect(self.primary.evidence, isNull);
 
-      // Co-parents with no shared parents and no explicit union record are
-      // not siblings and no spouse meaning is derived at this stage.
+      // Co-parents with no explicit union record are never spouses or
+      // siblings; F7 returns only the confirmed composed path via the child.
       expect(
         _singleMeaning(engine, 'father', 'mother').code,
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       );
       expect(
         _singleMeaning(engine, 'mother', 'father').code,
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       );
     });
   });

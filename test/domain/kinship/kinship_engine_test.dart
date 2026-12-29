@@ -158,9 +158,13 @@ void main() {
       expect(base.unionsOf(PersonId('p2')), isEmpty);
 
       final KinshipResolution parents = _resolve(engine, 'p1', 'p2');
-      expect(parents.primaryCode, RelationCode.undetermined);
-      expect(parents.isUndetermined, isTrue);
-      expect(parents.primary.evidence, isNull);
+      expect(parents.primaryCode, RelationCode.composedPath);
+      expect(parents.isUndetermined, isFalse);
+      expect(parents.primary.evidence, isA<ComposedPathEvidence>());
+      expect(
+        parents.meanings.map((RelationMeaning meaning) => meaning.code),
+        isNot(contains(RelationCode.wife)),
+      );
     });
 
     test('is unchanged when people, links and unions are reordered', () {

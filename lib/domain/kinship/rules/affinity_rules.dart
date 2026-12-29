@@ -316,6 +316,9 @@ void _collectWifesSistersHusband(
   if (tree.personById(targetId)?.sex != PersonSex.male) {
     return;
   }
+  if (targetUnions.isEmpty) {
+    return;
+  }
   for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? spouseId = centerUnion.partnerOf(centerId);
     if (spouseId == null || spouseId == targetId) {
@@ -366,6 +369,9 @@ void _collectHusbandsBrothersWife(
   void Function(RelationCode, RelationEvidence) collect,
 ) {
   if (tree.personById(targetId)?.sex != PersonSex.female) {
+    return;
+  }
+  if (targetUnions.isEmpty) {
     return;
   }
   for (final UnionPeriod centerUnion in centerUnions) {
@@ -695,6 +701,9 @@ void _collectUncleAuntSpouse(
   PersonId targetId,
   void Function(RelationCode, RelationEvidence) collect,
 ) {
+  if (tree.unionsOf(targetId).isEmpty) {
+    return;
+  }
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   PersonId? fatherId;
   PersonId? motherId;
@@ -705,8 +714,9 @@ void _collectUncleAuntSpouse(
   }
   final _SiblingLookup siblings = _SiblingLookup(tree);
   if (fatherId != null) {
-    for (final Person person in tree.people) {
-      if (person.id == fatherId) continue;
+    for (final PersonId siblingId in _biologicalSiblingsOf(tree, fatherId)) {
+      final Person? person = tree.personById(siblingId);
+      if (person == null) continue;
       final SiblingEvidence? ev = siblings.between(fatherId, person.id);
       if (ev == null) continue;
       final PersonSex? sibSex = person.sex;
@@ -736,8 +746,9 @@ void _collectUncleAuntSpouse(
     }
   }
   if (motherId != null) {
-    for (final Person person in tree.people) {
-      if (person.id == motherId) continue;
+    for (final PersonId siblingId in _biologicalSiblingsOf(tree, motherId)) {
+      final Person? person = tree.personById(siblingId);
+      if (person == null) continue;
       final SiblingEvidence? ev = siblings.between(motherId, person.id);
       if (ev == null) continue;
       final PersonSex? sibSex = person.sex;
@@ -779,16 +790,15 @@ void _collectHusbandsSistersHusband(
 ) {
   if (tree.personById(centerId)?.sex != PersonSex.female) return;
   if (tree.personById(targetId)?.sex != PersonSex.male) return;
+  if (centerUnions.isEmpty || targetUnions.isEmpty) return;
   for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? husbandId = centerUnion.partnerOf(centerId);
     if (husbandId == null || husbandId == targetId) continue;
     if (tree.personById(husbandId)?.sex != PersonSex.male) continue;
-    for (final Person person in tree.people) {
-      if (person.id == husbandId) continue;
-      final SiblingEvidence? sibling = siblings.between(husbandId, person.id);
+    for (final PersonId sisterId in _biologicalSiblingsOf(tree, husbandId)) {
+      if (tree.personById(sisterId)?.sex != PersonSex.female) continue;
+      final SiblingEvidence? sibling = siblings.between(husbandId, sisterId);
       if (sibling == null) continue;
-      if (person.sex != PersonSex.female) continue;
-      final PersonId sisterId = person.id;
       for (final UnionPeriod sisterUnion in targetUnions) {
         if (centerUnion.id == sisterUnion.id) continue;
         if (sisterUnion.partnerOf(targetId) != sisterId) continue;
@@ -819,16 +829,15 @@ void _collectWifesBrothersWife(
 ) {
   if (tree.personById(centerId)?.sex != PersonSex.male) return;
   if (tree.personById(targetId)?.sex != PersonSex.female) return;
+  if (centerUnions.isEmpty || targetUnions.isEmpty) return;
   for (final UnionPeriod centerUnion in centerUnions) {
     final PersonId? wifeId = centerUnion.partnerOf(centerId);
     if (wifeId == null || wifeId == targetId) continue;
     if (tree.personById(wifeId)?.sex != PersonSex.female) continue;
-    for (final Person person in tree.people) {
-      if (person.id == wifeId) continue;
-      final SiblingEvidence? sibling = siblings.between(wifeId, person.id);
+    for (final PersonId brotherId in _biologicalSiblingsOf(tree, wifeId)) {
+      if (tree.personById(brotherId)?.sex != PersonSex.male) continue;
+      final SiblingEvidence? sibling = siblings.between(wifeId, brotherId);
       if (sibling == null) continue;
-      if (person.sex != PersonSex.male) continue;
-      final PersonId brotherId = person.id;
       for (final UnionPeriod brotherUnion in targetUnions) {
         if (centerUnion.id == brotherUnion.id) continue;
         if (brotherUnion.partnerOf(targetId) != brotherId) continue;
@@ -856,52 +865,65 @@ void _collectGrandchildSpouse(
 ) {
   if (tree.personById(targetId)?.sex != PersonSex.female) return;
   // center's confirmed grandchild (male) married target (current union).
-  // Find male grandchildren via lineage paths of length 2.
-  // Iterate all people as candidate grandchildren.
-  for (final Person grandchild in tree.people) {
-    if (grandchild.sex != PersonSex.male) continue;
-    // check there is a confirmed biological path center -> grandchild of length 2
-    // via an intermediate child.
-    bool isGrandchild = false;
-    LineagePathEvidence? path;
-    // find intermediate child
-    for (final Person intermediate in tree.people) {
-      final ParentLink? link1 = _confirmedParentLink(
-        tree,
-        intermediate.id,
-        grandchild.id,
-      );
-      // link1: intermediate is parent of grandchild
-      if (link1 == null) continue;
+  // Walk only confirmed children of the center and their confirmed children
+  // instead of scanning every person for every resolution.
+  for (final ParentLink childLink in tree.parentLinksOfParent(centerId)) {
+    if (!childLink.establishesBiologicalLineage) continue;
+    final PersonId intermediateId = childLink.childId;
+    for (final ParentLink grandchildLink in tree.parentLinksOfParent(
+      intermediateId,
+    )) {
+      if (!grandchildLink.establishesBiologicalLineage) continue;
+      final PersonId grandchildId = grandchildLink.childId;
+      if (tree.personById(grandchildId)?.sex != PersonSex.male) continue;
       final ParentLink? link2 = _confirmedParentLink(
         tree,
         centerId,
-        intermediate.id,
+        intermediateId,
       );
-      // link2: center is parent of intermediate
-      if (link2 == null) continue;
-      // build path: center -> intermediate (toChild) -> grandchild (toChild)
-      path = LineagePathEvidence(
+      final ParentLink? link1 = _confirmedParentLink(
+        tree,
+        intermediateId,
+        grandchildId,
+      );
+      if (link1 == null || link2 == null) continue;
+      final LineagePathEvidence path = LineagePathEvidence(
         steps: <LineageStep>[
           LineageStep(link: link2, direction: LineageStepDirection.toChild),
           LineageStep(link: link1, direction: LineageStepDirection.toChild),
         ],
       );
-      isGrandchild = true;
-      break;
+      for (final UnionPeriod union in tree.unionsOf(grandchildId)) {
+        if (union.state != UnionState.current) continue;
+        if (union.partnerOf(grandchildId) != targetId) continue;
+        collect(
+          RelationCode.grandsonsWife,
+          GrandchildSpouseEvidence(
+            grandchildId: grandchildId,
+            lineage: path,
+            union: union,
+          ),
+        );
+      }
     }
-    if (!isGrandchild || path == null) continue;
-    for (final UnionPeriod union in tree.unionsOf(grandchild.id)) {
-      if (union.state != UnionState.current) continue;
-      if (union.partnerOf(grandchild.id) != targetId) continue;
-      collect(
-        RelationCode.grandsonsWife,
-        GrandchildSpouseEvidence(
-          grandchildId: grandchild.id,
-          lineage: path,
-          union: union,
-        ),
-      );
+  }
+}
+
+Iterable<PersonId> _biologicalSiblingsOf(
+  FamilyTree tree,
+  PersonId personId,
+) sync* {
+  final Set<PersonId> seen = <PersonId>{personId};
+  for (final ParentLink parentLink in tree.parentLinksOfChild(personId)) {
+    if (!parentLink.establishesBiologicalLineage) continue;
+    for (final ParentLink childLink in tree.parentLinksOfParent(
+      parentLink.parentId,
+    )) {
+      if (!childLink.establishesBiologicalLineage) continue;
+      final PersonId siblingId = childLink.childId;
+      if (seen.add(siblingId)) {
+        yield siblingId;
+      }
     }
   }
 }

@@ -379,6 +379,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'إفادة مسجلة من المستخدم دون مسار مثبت';
 
   @override
+  String get relationComposedPath => 'صلة مركّبة';
+
+  @override
   String pathFatherOf(String of) {
     return 'أبو $of';
   }
@@ -476,6 +479,74 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String pathMaternalSiblingOfUnspecified(String of) {
     return 'خال أو خالة $of';
+  }
+
+  @override
+  String get composedFirstParentUnspecified => 'والد أو والدة';
+
+  @override
+  String composedFatherOf(String of) {
+    return 'والد $of';
+  }
+
+  @override
+  String composedMotherOf(String of) {
+    return 'والدة $of';
+  }
+
+  @override
+  String composedParentOfUnspecified(String of) {
+    return 'والد أو والدة $of';
+  }
+
+  @override
+  String composedSonOf(String of) {
+    return 'ابن $of';
+  }
+
+  @override
+  String composedDaughterOf(String of) {
+    return 'ابنة $of';
+  }
+
+  @override
+  String composedChildOfUnspecified(String of) {
+    return 'ابن أو ابنة $of';
+  }
+
+  @override
+  String composedBrotherOf(String of) {
+    return 'أخو $of';
+  }
+
+  @override
+  String composedBrotherGenitiveOf(String of) {
+    return 'أخي $of';
+  }
+
+  @override
+  String composedSisterOf(String of) {
+    return 'أخت $of';
+  }
+
+  @override
+  String composedSiblingOfUnspecified(String of) {
+    return 'أخ أو أخت $of';
+  }
+
+  @override
+  String composedHusbandOf(String of) {
+    return 'زوج $of';
+  }
+
+  @override
+  String composedWifeOf(String of) {
+    return 'زوجة $of';
+  }
+
+  @override
+  String composedSpouseOfUnspecified(String of) {
+    return 'زوج أو زوجة $of';
   }
 
   @override
@@ -777,6 +848,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationExplanationButton => 'كيف نرتبط؟';
 
   @override
+  String relationExplanationButtonFor(String name) {
+    return 'كيف نرتبط بـ$name؟';
+  }
+
+  @override
   String get relationExplanationTitle => 'كيف نرتبط؟';
 
   @override
@@ -912,6 +988,26 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String explainSpouseOf(String of) {
     return 'زوج أو زوجة $of';
+  }
+
+  @override
+  String get siblingKindFullMale => 'الشقيق';
+
+  @override
+  String get siblingKindFullFemale => 'الشقيقة';
+
+  @override
+  String get siblingKindFullUnspecified => 'الشقيق أو الشقيقة';
+
+  @override
+  String get siblingKindPaternal => 'لأب';
+
+  @override
+  String get siblingKindMaternal => 'لأم';
+
+  @override
+  String relativeSiblingKindSuffix(String kind) {
+    return ' $kind';
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
+import '../../../domain/kinship/relation_code.dart';
 import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
@@ -156,6 +157,10 @@ class TreePanel extends StatelessWidget {
                   relationText: node.personId == centerId
                       ? centerBadgeLabel
                       : _formatLabel(labels?[node.personId]),
+                  isComposedRelation:
+                      node.personId != centerId &&
+                      labels?[node.personId]?.primaryCode ==
+                          RelationCode.composedPath,
                   onTap: () => onNodeTap(node),
                   explainLabel: explainLabel,
                   onExplain: canExplain && node.personId != centerId
@@ -226,6 +231,7 @@ class TreePersonCard extends StatelessWidget {
     required this.samePersonLabel,
     required this.isCenter,
     required this.relationText,
+    this.isComposedRelation = false,
     required this.onTap,
     this.isHighlighted = false,
     this.onExplain,
@@ -245,6 +251,11 @@ class TreePersonCard extends StatelessWidget {
   final bool isCenter;
   final bool isHighlighted;
   final String? relationText;
+
+  /// Whether [relationText] is a composed F7 path label. Such labels keep a
+  /// readable fixed font size, wrap to at most two lines with ellipsis, and
+  /// expose the full wording through Semantics, Tooltip and the explanation.
+  final bool isComposedRelation;
   final VoidCallback onTap;
   final VoidCallback? onExplain;
   final String explainLabel;
@@ -261,9 +272,13 @@ class TreePersonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final String? lifespan = PersonLifespanFormatter(
-      AppLocalizations.of(context),
-    ).format(person);
+    final TextScaler composedRelationScaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.2);
+    final AppLocalizations localizations = AppLocalizations.of(context);
+    final String accessibleExplainLabel = localizations
+        .relationExplanationButtonFor(person.displayName);
+    final String? lifespan = PersonLifespanFormatter(localizations)
+        .format(person);
     final String semanticLabel = <String>[
       person.displayName,
       ?relationText,
@@ -303,6 +318,7 @@ class TreePersonCard extends StatelessWidget {
               button: true,
               selected: isCenter,
               label: semanticLabel,
+              onTap: onTap,
               child: ExcludeSemantics(
                 child: InkWell(
                   onTap: onTap,
@@ -344,28 +360,57 @@ class TreePersonCard extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              SizedBox(
-                                height: 16,
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      relationText ?? '',
-                                      key: ValueKey<String>(
-                                        'tree-card-relation-${node.occurrenceId.value}',
+                              if (isComposedRelation)
+                                SizedBox(
+                                  height: 32,
+                                  child: Center(
+                                    child: Tooltip(
+                                      message: relationText ?? '',
+                                      child: Text(
+                                        relationText ?? '',
+                                        key: ValueKey<String>(
+                                          'tree-card-relation-${node.occurrenceId.value}',
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        textScaler: composedRelationScaler,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              fontSize: 11,
+                                              height: 1.15,
+                                              fontWeight: FontWeight.w600,
+                                              color: isCenter || lit
+                                                  ? contentColor
+                                                  : colors.onSurfaceVariant,
+                                            ),
                                       ),
-                                      maxLines: 1,
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                            color: isCenter || lit
-                                                ? contentColor
-                                                : colors.onSurfaceVariant,
-                                          ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                SizedBox(
+                                  height: 16,
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        relationText ?? '',
+                                        key: ValueKey<String>(
+                                          'tree-card-relation-${node.occurrenceId.value}',
+                                        ),
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              color: isCenter || lit
+                                                  ? contentColor
+                                                  : colors.onSurfaceVariant,
+                                            ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
                               if (lifespan != null)
                                 SizedBox(
                                   height: 13,
@@ -438,22 +483,27 @@ class TreePersonCard extends StatelessWidget {
             PositionedDirectional(
               top: 1,
               end: 1,
-              child: Semantics(
-                button: true,
-                label: explainLabel,
-                child: InkResponse(
-                  key: ValueKey<String>(
-                    'tree-card-explain-${node.occurrenceId.value}',
-                  ),
-                  onTap: onExplain,
-                  radius: 24,
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Icon(
-                      Icons.help_outline_rounded,
-                      size: 20,
-                      color: isCenter ? contentColor : colors.onSurfaceVariant,
+              child: Tooltip(
+                message: accessibleExplainLabel,
+                child: Semantics(
+                  button: true,
+                  label: accessibleExplainLabel,
+                  child: InkResponse(
+                    key: ValueKey<String>(
+                      'tree-card-explain-${node.occurrenceId.value}',
+                    ),
+                    onTap: onExplain,
+                    radius: 24,
+                    child: SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Icon(
+                        Icons.help_outline_rounded,
+                        size: 20,
+                        color: isCenter
+                            ? contentColor
+                            : colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),

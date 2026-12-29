@@ -544,7 +544,9 @@ class _TreeScreenState extends State<TreeScreen> {
                     key: ValueKey<String>(
                       'tree-accessible-explain-${person.id.value}',
                     ),
-                    tooltip: localizations.relationExplanationButton,
+                    tooltip: localizations.relationExplanationButtonFor(
+                      person.displayName,
+                    ),
                     onPressed: () => _controller.openExplanation(person.id),
                     icon: const Icon(Icons.help_outline_rounded),
                   ),

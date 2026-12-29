@@ -35,6 +35,7 @@ class KinshipExplanationFormatter {
     }
     final List<String> segments = <String>[];
     PersonId? previousId;
+    final bool isComposed = explanation.code == RelationCode.composedPath;
     for (int index = 0; index < explanation.steps.length; index++) {
       final RelationExplanationStep step = explanation.steps[index];
       final Person? next = tree.personById(step.toPersonId);
@@ -48,7 +49,12 @@ class KinshipExplanationFormatter {
         final Person? pivot =
             tree.personById(previousId ?? step.fromPersonId) ??
             tree.personById(step.fromPersonId);
-        role = _relativeStepRole(step, pivot, tree);
+        role = _relativeStepRole(
+          step,
+          pivot,
+          tree,
+          includeSiblingKind: isComposed,
+        );
       }
       if (role.isEmpty) {
         return localizations.relationUndetermined;
@@ -64,7 +70,7 @@ class KinshipExplanationFormatter {
     return localizations.relationExplanationSentence(
       stepsText,
       target.displayName,
-      _embedRelationLabel(relationLabel),
+      isComposed ? relationLabel : _embedRelationLabel(relationLabel),
     );
   }
 
@@ -116,8 +122,9 @@ class KinshipExplanationFormatter {
   String _relativeStepRole(
     RelationExplanationStep step,
     Person? pivot,
-    FamilyTree tree,
-  ) {
+    FamilyTree tree, {
+    bool includeSiblingKind = false,
+  }) {
     final PersonSex? pivotSex = pivot?.sex;
     final String pivotName = pivot?.displayName ?? '';
     switch (step.kind) {
@@ -191,32 +198,48 @@ class KinshipExplanationFormatter {
             return _personOf(localizations.explainSpouseOf, pivotName);
         }
       case RelationExplanationStepKind.sibling:
-        switch (_stepTargetSex(step, tree)) {
-          case PersonSex.male:
-            if (pivotSex == PersonSex.male) {
-              return localizations.explainBrotherHis;
-            }
-            if (pivotSex == PersonSex.female) {
-              return localizations.explainBrotherHer;
-            }
-            return _personOf(localizations.explainBrotherOf, pivotName);
-          case PersonSex.female:
-            if (pivotSex == PersonSex.male) {
-              return localizations.explainSisterHis;
-            }
-            if (pivotSex == PersonSex.female) {
-              return localizations.explainSisterHer;
-            }
-            return _personOf(localizations.explainSisterOf, pivotName);
-          case null:
-            if (pivotSex == PersonSex.male) {
-              return localizations.explainSiblingHis;
-            }
-            if (pivotSex == PersonSex.female) {
-              return localizations.explainSiblingHer;
-            }
-            return _personOf(localizations.explainSiblingOf, pivotName);
+        final PersonSex? targetSex = _stepTargetSex(step, tree);
+        final String base = switch (targetSex) {
+          PersonSex.male =>
+            pivotSex == PersonSex.male
+                ? localizations.explainBrotherHis
+                : pivotSex == PersonSex.female
+                ? localizations.explainBrotherHer
+                : _personOf(localizations.explainBrotherOf, pivotName),
+          PersonSex.female =>
+            pivotSex == PersonSex.male
+                ? localizations.explainSisterHis
+                : pivotSex == PersonSex.female
+                ? localizations.explainSisterHer
+                : _personOf(localizations.explainSisterOf, pivotName),
+          null =>
+            pivotSex == PersonSex.male
+                ? localizations.explainSiblingHis
+                : pivotSex == PersonSex.female
+                ? localizations.explainSiblingHer
+                : _personOf(localizations.explainSiblingOf, pivotName),
+        };
+        if (!includeSiblingKind || base.isEmpty) {
+          return base;
         }
+        final SiblingKind? kind = step.siblingEvidence?.kind;
+        if (kind == null || kind == SiblingKind.unspecified) {
+          return base;
+        }
+        final String kindLabel = switch (kind) {
+          SiblingKind.full => switch (targetSex) {
+            PersonSex.male => localizations.siblingKindFullMale,
+            PersonSex.female => localizations.siblingKindFullFemale,
+            null => localizations.siblingKindFullUnspecified,
+          },
+          SiblingKind.paternal => localizations.siblingKindPaternal,
+          SiblingKind.maternal => localizations.siblingKindMaternal,
+          SiblingKind.unspecified => '',
+        };
+        if (kindLabel.isEmpty) {
+          return base;
+        }
+        return '$base${localizations.relativeSiblingKindSuffix(kindLabel)}';
     }
   }
 

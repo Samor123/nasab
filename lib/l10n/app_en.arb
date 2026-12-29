@@ -121,6 +121,7 @@
   "relationSiblingPlainUnspecified": "my brother or sister",
   "relationMoreRelations": "Other relations",
   "relationDeclaredOnlyNotice": "User-declared relation with no confirmed path",
+  "relationComposedPath": "Composed relation",
   "pathFatherOf": "father of {of}",
   "@pathFatherOf": {
     "placeholders": {
@@ -281,6 +282,111 @@
       }
     }
   },
+  "composedFirstParentUnspecified": "my father or mother",
+  "composedFatherOf": "father of {of}",
+  "@composedFatherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedMotherOf": "mother of {of}",
+  "@composedMotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedParentOfUnspecified": "father or mother of {of}",
+  "@composedParentOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedSonOf": "son of {of}",
+  "@composedSonOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedDaughterOf": "daughter of {of}",
+  "@composedDaughterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedChildOfUnspecified": "son or daughter of {of}",
+  "@composedChildOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedBrotherOf": "brother of {of}",
+  "@composedBrotherOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedBrotherGenitiveOf": "brother of {of}",
+  "@composedBrotherGenitiveOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedSisterOf": "sister of {of}",
+  "@composedSisterOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedSiblingOfUnspecified": "brother or sister of {of}",
+  "@composedSiblingOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedHusbandOf": "husband of {of}",
+  "@composedHusbandOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedWifeOf": "wife of {of}",
+  "@composedWifeOf": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "composedSpouseOfUnspecified": "husband or wife of {of}",
+  "@composedSpouseOfUnspecified": {
+    "placeholders": {
+      "of": {
+        "type": "String"
+      }
+    }
+  },
   "dictionaryGroupFamily": "Family",
   "dictionaryGroupAncestors": "Ancestors",
   "dictionaryGroupBranches": "Branches",
@@ -435,6 +541,14 @@
   "treeDeleteError": "Could not delete the tree.",
   "treeDeleteSuccess": "Tree deleted.",
   "cancelButton": "Cancel",  "relationExplanationButton": "How are we related?",
+  "relationExplanationButtonFor": "How are we related to {name}?",
+  "@relationExplanationButtonFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "relationExplanationTitle": "How are we related?",
   "relationExplanationClose": "Close explanation",
   "relationExplanationSubtitle": "{target} from {center}'s perspective",
@@ -567,6 +681,19 @@
   "@explainSpouseOf": {
     "placeholders": {
       "of": {
+        "type": "String"
+      }
+    }
+  },
+  "siblingKindFullMale": "full",
+  "siblingKindFullFemale": "full",
+  "siblingKindFullUnspecified": "full",
+  "siblingKindPaternal": "paternal",
+  "siblingKindMaternal": "maternal",
+  "relativeSiblingKindSuffix": " ({kind})",
+  "@relativeSiblingKindSuffix": {
+    "placeholders": {
+      "kind": {
         "type": "String"
       }
     }

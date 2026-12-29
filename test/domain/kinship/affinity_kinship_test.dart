@@ -125,8 +125,14 @@ void main() {
       expect(evidence.siblingEvidence.kind, SiblingKind.full);
       expect(evidence.union, testUnion('u1', 'p3', 'p6'));
 
-      // Parenthood still never creates a marriage between the parents.
-      expect(_resolve(base, 'p1', 'p2').isUndetermined, isTrue);
+      // Parenthood still never creates a marriage between the parents; F7
+      // returns only the confirmed composed path through their shared child.
+      final KinshipResolution parents = _resolve(base, 'p1', 'p2');
+      expect(parents.primaryCode, RelationCode.composedPath);
+      expect(
+        parents.meanings.map((RelationMeaning meaning) => meaning.code),
+        isNot(contains(RelationCode.wife)),
+      );
     });
 
     test('resolves every affinity expectation with two independent proofs', () {
@@ -245,7 +251,10 @@ void main() {
         (remaining.evidence! as SiblingSpouseEvidence).union,
         testUnion('u2', 'p3', 'p5'),
       );
-      expect(_resolve(endedHudaOnly, 'p4', 'p5').isUndetermined, isTrue);
+      expect(
+        _resolve(endedHudaOnly, 'p4', 'p5').primaryCode,
+        RelationCode.composedPath,
+      );
 
       // Khalid in base is untouched and still sees his brother's wife.
       expect(_codes(base, 'p4', 'p6'), <RelationCode>[
@@ -254,7 +263,7 @@ void main() {
       expect(base.people, hasLength(8));
       expect(base.unions, hasLength(1));
       expect(_codes(affinity, 'p4', 'p6'), <RelationCode>[
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       ]);
     });
   });
@@ -696,7 +705,7 @@ void main() {
         RelationCode.brothersWife,
       ]);
       expect(_codes(affinity, 'p4', 'p6'), <RelationCode>[
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       ]);
     });
   });

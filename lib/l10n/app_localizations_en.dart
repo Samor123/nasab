@@ -406,6 +406,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'User-declared relation with no confirmed path';
 
   @override
+  String get relationComposedPath => 'Composed relation';
+
+  @override
   String pathFatherOf(String of) {
     return 'father of $of';
   }
@@ -503,6 +506,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String pathMaternalSiblingOfUnspecified(String of) {
     return 'maternal uncle or aunt of $of';
+  }
+
+  @override
+  String get composedFirstParentUnspecified => 'my father or mother';
+
+  @override
+  String composedFatherOf(String of) {
+    return 'father of $of';
+  }
+
+  @override
+  String composedMotherOf(String of) {
+    return 'mother of $of';
+  }
+
+  @override
+  String composedParentOfUnspecified(String of) {
+    return 'father or mother of $of';
+  }
+
+  @override
+  String composedSonOf(String of) {
+    return 'son of $of';
+  }
+
+  @override
+  String composedDaughterOf(String of) {
+    return 'daughter of $of';
+  }
+
+  @override
+  String composedChildOfUnspecified(String of) {
+    return 'son or daughter of $of';
+  }
+
+  @override
+  String composedBrotherOf(String of) {
+    return 'brother of $of';
+  }
+
+  @override
+  String composedBrotherGenitiveOf(String of) {
+    return 'brother of $of';
+  }
+
+  @override
+  String composedSisterOf(String of) {
+    return 'sister of $of';
+  }
+
+  @override
+  String composedSiblingOfUnspecified(String of) {
+    return 'brother or sister of $of';
+  }
+
+  @override
+  String composedHusbandOf(String of) {
+    return 'husband of $of';
+  }
+
+  @override
+  String composedWifeOf(String of) {
+    return 'wife of $of';
+  }
+
+  @override
+  String composedSpouseOfUnspecified(String of) {
+    return 'husband or wife of $of';
   }
 
   @override
@@ -806,6 +877,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get relationExplanationButton => 'How are we related?';
 
   @override
+  String relationExplanationButtonFor(String name) {
+    return 'How are we related to $name?';
+  }
+
+  @override
   String get relationExplanationTitle => 'How are we related?';
 
   @override
@@ -941,6 +1017,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String explainSpouseOf(String of) {
     return 'spouse of $of';
+  }
+
+  @override
+  String get siblingKindFullMale => 'full';
+
+  @override
+  String get siblingKindFullFemale => 'full';
+
+  @override
+  String get siblingKindFullUnspecified => 'full';
+
+  @override
+  String get siblingKindPaternal => 'paternal';
+
+  @override
+  String get siblingKindMaternal => 'maternal';
+
+  @override
+  String relativeSiblingKindSuffix(String kind) {
+    return ' ($kind)';
   }
 
   @override

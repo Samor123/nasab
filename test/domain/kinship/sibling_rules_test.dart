@@ -241,9 +241,10 @@ void main() {
 
     test('never infers siblinghood transitively without a shared parent', () {
       // Both are linked to fullM, one through the father and one through the
-      // mother, but they share no parent with each other.
-      expect(_code(engine, 'genF', 'genM'), RelationCode.undetermined);
-      expect(_code(engine, 'genM', 'genF'), RelationCode.undetermined);
+      // mother, but they share no parent with each other. F7 still exposes the
+      // confirmed composed route through fullM rather than siblinghood.
+      expect(_code(engine, 'genF', 'genM'), RelationCode.composedPath);
+      expect(_code(engine, 'genM', 'genF'), RelationCode.composedPath);
       expect(_code(engine, 'noParents', 'fullM'), RelationCode.undetermined);
       expect(_code(engine, 'fullM', 'noParents'), RelationCode.undetermined);
     });
@@ -297,14 +298,15 @@ void main() {
         SiblingKind.maternal,
       );
 
-      // No parent is shared between the two half-brothers of X.
+      // No parent is shared between the two half-brothers of X; F7 keeps them
+      // out of sibling classification and exposes only the confirmed route.
       expect(
         _code(engine, 'paternalBrother', 'maternalBrother'),
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       );
       expect(
         _code(engine, 'maternalBrother', 'paternalBrother'),
-        RelationCode.undetermined,
+        RelationCode.composedPath,
       );
       expect(
         _code(engine, 'paternalBrother', 'x'),

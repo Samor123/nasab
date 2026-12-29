@@ -112,8 +112,14 @@ void main() {
         expect(_codes(base, 'p4', 'p6'), <RelationCode>[
           RelationCode.brothersWife,
         ]);
-        // Marriage is still never inferred from shared children alone.
-        expect(_resolve(base, 'p1', 'p2').isUndetermined, isTrue);
+        // Marriage is still never inferred from shared children alone; F7
+        // returns only the confirmed composed route through the child.
+        final KinshipResolution parents = _resolve(base, 'p1', 'p2');
+        expect(parents.primaryCode, RelationCode.composedPath);
+        expect(
+          parents.meanings.map((RelationMeaning meaning) => meaning.code),
+          isNot(contains(RelationCode.wife)),
+        );
       },
     );
 
@@ -331,8 +337,16 @@ void main() {
       expect(_codes(tree, 'c', 'h2'), <RelationCode>[
         RelationCode.maternalBrother,
       ]);
-      expect(_resolve(tree, 'h1', 'h2').isUndetermined, isTrue);
-      expect(_resolve(tree, 'h2', 'h1').isUndetermined, isTrue);
+      expect(_resolve(tree, 'h1', 'h2').primaryCode, RelationCode.composedPath);
+      expect(_resolve(tree, 'h2', 'h1').primaryCode, RelationCode.composedPath);
+      expect(
+        _resolve(
+          tree,
+          'h1',
+          'h2',
+        ).meanings.map((RelationMeaning meaning) => meaning.code),
+        isNot(contains(RelationCode.fullBrother)),
+      );
     });
 
     test('B03 two cousins through brothers and sisters keep two meanings', () {

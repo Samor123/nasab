@@ -821,6 +821,12 @@ abstract class AppLocalizations {
   /// **'User-declared relation with no confirmed path'**
   String get relationDeclaredOnlyNotice;
 
+  /// No description provided for @relationComposedPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Composed relation'**
+  String get relationComposedPath;
+
   /// No description provided for @pathFatherOf.
   ///
   /// In en, this message translates to:
@@ -940,6 +946,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'maternal uncle or aunt of {of}'**
   String pathMaternalSiblingOfUnspecified(String of);
+
+  /// No description provided for @composedFirstParentUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'my father or mother'**
+  String get composedFirstParentUnspecified;
+
+  /// No description provided for @composedFatherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'father of {of}'**
+  String composedFatherOf(String of);
+
+  /// No description provided for @composedMotherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'mother of {of}'**
+  String composedMotherOf(String of);
+
+  /// No description provided for @composedParentOfUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'father or mother of {of}'**
+  String composedParentOfUnspecified(String of);
+
+  /// No description provided for @composedSonOf.
+  ///
+  /// In en, this message translates to:
+  /// **'son of {of}'**
+  String composedSonOf(String of);
+
+  /// No description provided for @composedDaughterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'daughter of {of}'**
+  String composedDaughterOf(String of);
+
+  /// No description provided for @composedChildOfUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'son or daughter of {of}'**
+  String composedChildOfUnspecified(String of);
+
+  /// No description provided for @composedBrotherOf.
+  ///
+  /// In en, this message translates to:
+  /// **'brother of {of}'**
+  String composedBrotherOf(String of);
+
+  /// No description provided for @composedBrotherGenitiveOf.
+  ///
+  /// In en, this message translates to:
+  /// **'brother of {of}'**
+  String composedBrotherGenitiveOf(String of);
+
+  /// No description provided for @composedSisterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'sister of {of}'**
+  String composedSisterOf(String of);
+
+  /// No description provided for @composedSiblingOfUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'brother or sister of {of}'**
+  String composedSiblingOfUnspecified(String of);
+
+  /// No description provided for @composedHusbandOf.
+  ///
+  /// In en, this message translates to:
+  /// **'husband of {of}'**
+  String composedHusbandOf(String of);
+
+  /// No description provided for @composedWifeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'wife of {of}'**
+  String composedWifeOf(String of);
+
+  /// No description provided for @composedSpouseOfUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'husband or wife of {of}'**
+  String composedSpouseOfUnspecified(String of);
 
   /// No description provided for @dictionaryGroupFamily.
   ///
@@ -1511,6 +1601,12 @@ abstract class AppLocalizations {
   /// **'How are we related?'**
   String get relationExplanationButton;
 
+  /// No description provided for @relationExplanationButtonFor.
+  ///
+  /// In en, this message translates to:
+  /// **'How are we related to {name}?'**
+  String relationExplanationButtonFor(String name);
+
   /// No description provided for @relationExplanationTitle.
   ///
   /// In en, this message translates to:
@@ -1730,6 +1826,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'spouse of {of}'**
   String explainSpouseOf(String of);
+
+  /// No description provided for @siblingKindFullMale.
+  ///
+  /// In en, this message translates to:
+  /// **'full'**
+  String get siblingKindFullMale;
+
+  /// No description provided for @siblingKindFullFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'full'**
+  String get siblingKindFullFemale;
+
+  /// No description provided for @siblingKindFullUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'full'**
+  String get siblingKindFullUnspecified;
+
+  /// No description provided for @siblingKindPaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'paternal'**
+  String get siblingKindPaternal;
+
+  /// No description provided for @siblingKindMaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'maternal'**
+  String get siblingKindMaternal;
+
+  /// No description provided for @relativeSiblingKindSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' ({kind})'**
+  String relativeSiblingKindSuffix(String kind);
 
   /// No description provided for @startTitle.
   ///

@@ -32,10 +32,26 @@ class RelationMeaning {
     Iterable<RelationClaim> claims = const <RelationClaim>[],
   }) {
     _checkProvenCode(code);
+    if (code == RelationCode.composedPath &&
+        evidence is! ComposedPathEvidence) {
+      throw ArgumentError.value(
+        evidence,
+        'evidence',
+        'composed_path requires ComposedPathEvidence',
+      );
+    }
     final List<RelationEvidence> all = _uniqueEvidences(<RelationEvidence>[
       evidence,
       ...additionalEvidences,
     ]);
+    if (code == RelationCode.composedPath &&
+        all.any((RelationEvidence item) => item is! ComposedPathEvidence)) {
+      throw ArgumentError.value(
+        evidence,
+        'evidence',
+        'composed_path requires ComposedPathEvidence proofs',
+      );
+    }
     return RelationMeaning._(
       code: code,
       evidences: List<RelationEvidence>.unmodifiable(all),
@@ -60,6 +76,14 @@ class RelationMeaning {
         evidences,
         'evidences',
         'a proven meaning needs at least one evidence',
+      );
+    }
+    if (code == RelationCode.composedPath &&
+        all.any((RelationEvidence item) => item is! ComposedPathEvidence)) {
+      throw ArgumentError.value(
+        evidences,
+        'evidences',
+        'composed_path requires ComposedPathEvidence proofs',
       );
     }
     return RelationMeaning._(
