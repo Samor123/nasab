@@ -674,8 +674,11 @@ class _TreeScreenState extends State<TreeScreen> {
               ],
             ),
             ),
-            PopupMenuButton<String>(
-              key: const ValueKey<String>('tree-options'),
+            PositionedDirectional(
+              top: 12,
+              end: 16,
+              child: PopupMenuButton<String>(
+                key: const ValueKey<String>('tree-options'),
               tooltip: localizations.treeOptionsMenu,
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (String value) {
@@ -725,6 +728,7 @@ class _TreeScreenState extends State<TreeScreen> {
                   child: Text(localizations.treeMenuDelete),
                 ),
               ],
+            ),
             ),
           ],
         ),

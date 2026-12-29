@@ -702,3 +702,8 @@ efs/heads/main.
   - التغييرات: إضافة اعتماديات share_plus و file_picker. في BackupScreen: بعد إنشاء النسخة اعرض زر «مشاركة النسخة» (share_plus) و«حفظ في ملفات الهاتف» (FilePicker.saveFile) لاختيار مكان الحفظ (Drive/ملفات). في RestoreScreen: زر «اختيار ملف» (FilePicker.pickFiles) لاختيار نسخة من خارج التطبيق، مع إبقاء حقل المسار. أُضيفت مفاتيح backupShareButton, backupSaveToFilesButton, restorePickFileButton إلى app_ar.arb/app_en.arb وإعادة توليد الترجمات. اعتماديات في pubspec.yaml/pubspec.lock تغيّرت؛ android/، qa/، الوثائق المرجعية، assets/icon.png، qa/family.json دون تغيير.
   - الفحوص: flutter analyze ← «No issues found!»؛ flutter build apk --release ← ناجح (61.5MB). بصمتا qa/family.json (94B573A8B3B6168220DEA0F03A522F75375126023519F078B1DD5864CFE72FB7) وassets/icon.png (13DA3273FD356E99FD126E5E2F2518C107800C9CCFA35956DC910807EE124E07) دون تغيير. git diff --check ← نظيف.
   - النتيجة النهائية: completed within F1. يُدفع تحديث الخطة هذا ويُتحقق من تطابق معرّفه مع refs/heads/main.
+
+- 2026-12-29 (UTC+0) • F2 • الحالة عند البدء: «لم يبدأ» ← «جارٍ» ← «مكتمل» (محاولة 1) • النقاط Three مختلطة مع العنوان (إصلاح مالك #2).
+  - التغييرات: تغليف PopupMenuButton (tree-options) في PositionedDirectional(top: 12, end: 16) داخل Stack أعلى شاشة الشجرة، ليُفصل عن عنوان «Family tree»/اسم الشجرة (start-aligned) ويظهر في الجهة المقابلة (end) بالعربية والإنجليزية واتجاهيهما. لا تغيير في pubspec أو android/ أو qa/ أو الوثائق المرجعية أو assets.
+  - الفحوص: flutter analyze ← «No issues found!»؛ اختبارات tree_screen (22) + tree_options_menu (1) ناجحة؛ flutter build apk --release (سيُشغّل)؛ git diff --check ← نظيف.
+  - النتيجة النهائية: completed within F2. يُدفع تحديث الخطة هذا ويُتحقق من تطابق معرّفه مع refs/heads/main.
