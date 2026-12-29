@@ -16,7 +16,7 @@
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
 | `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |
-| `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_relative.dart`، `person_profile.dart`، `unlink_person.dart`، `undo_edit.dart` |
+| `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_person.dart`، `add_relative.dart`، `person_profile.dart`، `unlink_person.dart`، `undo_edit.dart` |
 | `lib/application/perspective/` | تحديث المنظور وتجاهل النتائج القديمة | `change_center.dart`، `perspective_snapshot.dart` |
 | `lib/application/backup/` | تدفق النسخ والاستعادة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_tree.dart` |
 | `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
@@ -46,7 +46,7 @@
 | `lib/features/person/widgets/` | مكونات ملف الفرد | `person_panel.dart` |
 | `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
 | `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
-| `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart` |
+| `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `relationship_explanation_panel.dart` |
 | `lib/features/backup/view/` | شاشة النسخ والاستعادة | `backup_screen.dart` |
 | `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart` |
 | `lib/features/backup/widgets/` | مكونات النسخ والاستعادة | `backup_panel.dart` |

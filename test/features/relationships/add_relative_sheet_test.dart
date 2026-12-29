@@ -30,6 +30,20 @@ Widget _wrap(
 }
 
 Future<void> _selectKind(WidgetTester tester, AddRelativeKind kind) async {
+  const Map<AddRelativeKind, String> direct = <AddRelativeKind, String>{
+    AddRelativeKind.father: 'add-direct-kind-father',
+    AddRelativeKind.mother: 'add-direct-kind-mother',
+    AddRelativeKind.son: 'add-direct-kind-son',
+    AddRelativeKind.daughter: 'add-direct-kind-daughter',
+    AddRelativeKind.fullBrother: 'add-direct-kind-brother',
+    AddRelativeKind.fullSister: 'add-direct-kind-sister',
+  };
+  final String? directKey = direct[kind];
+  if (directKey != null) {
+    await _tapKey(tester, directKey);
+    return;
+  }
+  await _tapKey(tester, 'add-relation-other');
   final Finder option = find.byKey(
     ValueKey<String>('add-relative-kind-${kind.name}'),
   );

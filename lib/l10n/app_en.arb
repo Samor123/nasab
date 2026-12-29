@@ -979,10 +979,10 @@
   "personProfileNameLabel": "Display name",
   "personProfileNameHint": "Enter the name as you want it shown",
   "personProfileSexLabel": "Sex (optional)",
-  "personProfileSexUnknown": "Unknown",
+  "personProfileSexUnknown": "Not specified",
   "personProfileSexMale": "Male",
   "personProfileSexFemale": "Female",
-  "personProfileSexNote": "Sex is never inferred from the name; it stays unknown until you choose it.",
+  "personProfileSexNote": "Sex is never inferred from the name; it stays not specified until you choose it.",
   "personProfileLifeStatusLabel": "Life status",
   "personProfileLifeUnknown": "Unknown",
   "personProfileLifeAlive": "Alive",
@@ -1175,5 +1175,85 @@
   "restoreCorruptFile": "Backup file is corrupt or unsupported",
   "restoreFileNotFound": "Backup file not found",
   "restoreTreeExists": "Tree already exists",
-  "restoreError": "Restore failed"
+  "restoreError": "Restore failed",
+  "addPersonSexLabel": "Sex",
+  "addPersonSexMale": "Male",
+  "addPersonSexFemale": "Female",
+  "addPersonSexUnknown": "Not specified",
+  "addPersonSexLockedByRelation": "Set by relationship type",
+  "addPersonSexRequiredHint": "Choose a sex",
+  "addRelationOther": "Other relationship…",
+  "addRelationOtherTitle": "Choose relationship",
+  "addDirectBrother": "Brother",
+  "addDirectSister": "Sister",
+  "addPersonRelativesTitle": "Relatives of the new person",
+  "addPersonRelativesCount": "{count, plural, =0{No relatives} =1{1 relative} other{{count} relatives}}",
+  "@addPersonRelativesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPersonRelativesErrorBadge": "Relatives contain an error",
+  "addPersonAddRelative": "Add relative",
+  "addPersonAddRelativeTitle": "Choose relative type",
+  "addRowKindFather": "Father",
+  "addRowKindMother": "Mother",
+  "addRowKindSon": "Son",
+  "addRowKindDaughter": "Daughter",
+  "addRowKindBrother": "Brother",
+  "addRowKindSister": "Sister",
+  "addRowSiblingKindLabel": "Sibling type",
+  "addSiblingKindFull": "Full",
+  "addSiblingKindPaternal": "Paternal",
+  "addSiblingKindMaternal": "Maternal",
+  "addSiblingKindUnspecified": "Not specified",
+  "addRowChooseExisting": "Choose existing person",
+  "addRowChangePerson": "Change",
+  "addRowRemoveKind": "Remove {kind}",
+  "@addRowRemoveKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "addRowRemoveNamed": "Remove {kind}: {name}",
+  "@addRowRemoveNamed": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonExistingPickerTitle": "Choose a person",
+  "addPersonExistingPickerHint": "Search by name or ID",
+  "addPersonExistingEmpty": "No matching people.",
+  "addPersonDiscardTitle": "Discard changes?",
+  "addPersonKeepEditing": "Keep editing",
+  "addPersonDiscard": "Discard",
+  "addPersonSpouseLinkOption": "Link them as currently married",
+  "addPersonSpouseLinkHint": "No union is created automatically; enable this option to record a current union between the parents.",
+  "addPersonSummaryParentsUnion": "A current union will be recorded between the parents.",
+  "addPersonSummaryNoParentsUnion": "No union will be recorded between the parents.",
+  "addPersonMissingName": "Enter a name",
+  "addPersonMissingSex": "Choose a sex",
+  "addPersonMissingRelation": "Choose a relationship",
+  "addPersonMissingTarget": "Choose a person",
+  "addPersonMissingRows": "Complete the relative details",
+  "addErrorSexRequired": "Sex is required.",
+  "addErrorSexRoleConflict": "The selected sex does not match the relationship type.",
+  "addErrorUnknownParentSex": "A person of unspecified sex cannot be linked as a father or mother; set their sex first.",
+  "addErrorFirstPersonTreeNotEmpty": "The first person can only be added to an empty tree.",
+  "addErrorDuplicateParentRow": "A father or mother row already exists.",
+  "addErrorRowPersonConflict": "This person cannot be chosen for this row.",
+  "addErrorDuplicateRowPerson": "This person is already used in another row.",
+  "addErrorUnionLimit": "The current-union limit for this person was exceeded.",
+  "addErrorForbiddenUnion": "This union is forbidden or impossible.",
+  "addErrorOtherParentIsTarget": "The other parent cannot be the child themselves.",
+  "addErrorRowMissingName": "Enter the relative's name or choose an existing person."
 }

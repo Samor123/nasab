@@ -160,16 +160,21 @@ class _AppShellState extends State<AppShell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      isDismissible: false,
+      enableDrag: false,
       builder: (BuildContext sheetContext) {
-        return RelationshipsScreen(
-          initialTree: controller.tree,
-          subjectId: subjectId,
-          readLatestTree: () => widget.trees.treeById(treeId),
-          onTreeChanged: (FamilyTree editedTree) {
-            if (editedTree.id == treeId) {
-              widget.trees.updateTree(editedTree);
-            }
-          },
+        return SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.92,
+          child: RelationshipsScreen(
+            initialTree: controller.tree,
+            subjectId: subjectId,
+            readLatestTree: () => widget.trees.treeById(treeId),
+            onTreeChanged: (FamilyTree editedTree) {
+              if (editedTree.id == treeId) {
+                widget.trees.updateTree(editedTree);
+              }
+            },
+          ),
         );
       },
     );

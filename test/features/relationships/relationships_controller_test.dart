@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nasab/application/family/add_person.dart';
 import 'package:nasab/application/family/add_relative.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
@@ -33,8 +34,8 @@ void main() {
         expect(notifications, 2);
         expect(controller.plan.canSave, isTrue);
 
-        final AddRelativeSaved saved =
-            controller.save(latestTree: tree) as AddRelativeSaved;
+        final AddPersonSaved saved =
+            controller.save(latestTree: tree) as AddPersonSaved;
         expect(saved.createdPersonId, PersonId('p2'));
         expect(controller.lastProblems, isEmpty);
         expect(controller.lastSaved?.tree.people, hasLength(2));
@@ -62,13 +63,11 @@ void main() {
       controller.setRelation(AddRelativeKind.daughter);
       controller.setNewPersonName('ليان');
 
-      final AddRelativeSaveResult unavailable = controller.save(
-        latestTree: null,
-      );
-      expect(unavailable, isA<AddRelativeRejected>());
+      final AddPersonSaveResult unavailable = controller.save(latestTree: null);
+      expect(unavailable, isA<AddPersonRejected>());
       expect(
         controller.lastProblems.single.code,
-        AddRelativeProblemCode.treeMismatch,
+        AddPersonProblemCode.treeMismatch,
       );
       expect(controller.lastSaved, isNull);
 
@@ -79,13 +78,13 @@ void main() {
             .where((person) => person.id != PersonId('p1'))
             .toList(growable: false),
       );
-      final AddRelativeSaveResult stale = controller.save(
+      final AddPersonSaveResult stale = controller.save(
         latestTree: withoutOwner,
       );
-      expect(stale, isA<AddRelativeRejected>());
+      expect(stale, isA<AddPersonRejected>());
       expect(
         controller.lastProblems.single.code,
-        AddRelativeProblemCode.subjectMissing,
+        AddPersonProblemCode.subjectMissing,
       );
       expect(controller.subjectId, PersonId('p1'));
       controller.setNewPersonName('ليان أخرى');
@@ -109,8 +108,8 @@ void main() {
       controller.setRelation(AddRelativeKind.son);
       controller.setOtherParent(PersonId('m1'));
       controller.setNewPersonName('فهد');
-      final AddRelativeSaved first =
-          controller.save(latestTree: tree) as AddRelativeSaved;
+      final AddPersonSaved first =
+          controller.save(latestTree: tree) as AddPersonSaved;
       expect(controller.draft.otherParentId, isNull);
       expect(controller.plan.otherParent, isNull);
       expect(first.tree.people, hasLength(4));

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../application/family/add_person.dart';
 import '../../../application/family/add_relative.dart';
 import '../../../application/family/people_directory.dart';
 import '../../../domain/family/family_tree.dart';
@@ -7,16 +8,16 @@ import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
 import '../state/relationships_controller.dart';
+import '../widgets/existing_person_picker.dart';
 
-/// Quick-add and link-existing sheet for one pinned relation owner.
+/// Unified add-person / add-relative sheet for one pinned relation owner.
 ///
-/// The screen shows the pinned owner's name, stable identifier and
-/// disambiguation cues before saving, supports creating a new person or
-/// linking an existing one, lets the user choose or leave unknown the other
-/// parent of a child, shows a save summary and records sibling confirmation
-/// between a newly added mother/father and a pending uncle/aunt declaration.
-/// It never resolves people by display name and never redirects an edit when
-/// the pinned owner disappeared from the latest tree.
+/// The same sheet creates the first person of an empty tree and any later
+/// relative of the pinned owner. Name and sex are mandatory (sex is a tri-state
+/// choice and may be locked by a sex-defining relationship kind), the optional
+/// direct-relatives section belongs to the new person only, and saving is
+/// atomic through [AddPersonSession]. The sheet never resolves a person by
+/// display name and never redirects an edit when the pinned owner disappeared.
 class RelationshipsScreen extends StatefulWidget {
   const RelationshipsScreen({
     super.key,
@@ -50,9 +51,15 @@ class RelationshipsScreen extends StatefulWidget {
 class _RelationshipsScreenState extends State<RelationshipsScreen> {
   late RelationshipsController _controller;
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _existingSearchController =
-      TextEditingController();
-  String _existingQuery = '';
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _nameFocusNode = FocusNode();
+  final FocusNode _addRowFocusNode = FocusNode();
+  final Map<int, TextEditingController> _rowNameControllers =
+      <int, TextEditingController>{};
+  final Map<int, FocusNode> _rowFocusNodes = <int, FocusNode>{};
+  bool _relativesExpanded = false;
+  bool _nameTouched = false;
+  bool _allowPop = false;
 
   @override
   void initState() {
@@ -76,16 +83,56 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         subjectId: widget.subjectId,
       );
       _controller.addListener(_onControllerChanged);
+      _disposeRowControllers();
       _nameController.clear();
-      _existingSearchController.clear();
-      _existingQuery = '';
+      _relativesExpanded = false;
+      _nameTouched = false;
+      _allowPop = false;
     }
   }
 
   void _onControllerChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) {
+      return;
     }
+    _syncRowControllers();
+    setState(() {});
+  }
+
+  void _syncRowControllers() {
+    final Set<int> activeKeys = <int>{
+      for (final AddPersonRelativeRow row in _controller.draft.rows) row.key,
+    };
+    for (final int key in _rowNameControllers.keys.toList()) {
+      if (!activeKeys.contains(key)) {
+        _rowNameControllers.remove(key)?.dispose();
+        _rowFocusNodes.remove(key)?.dispose();
+      }
+    }
+    for (final AddPersonRelativeRow row in _controller.draft.rows) {
+      _rowNameControllers.putIfAbsent(
+        row.key,
+        () => TextEditingController(text: row.name),
+      );
+      _rowFocusNodes.putIfAbsent(row.key, () => FocusNode());
+    }
+    for (final AddPersonRelativeRow row in _controller.draft.rows) {
+      final TextEditingController? text = _rowNameControllers[row.key];
+      if (text != null && text.text != row.name && row.name.isEmpty) {
+        text.clear();
+      }
+    }
+  }
+
+  void _disposeRowControllers() {
+    for (final TextEditingController controller in _rowNameControllers.values) {
+      controller.dispose();
+    }
+    _rowNameControllers.clear();
+    for (final FocusNode node in _rowFocusNodes.values) {
+      node.dispose();
+    }
+    _rowFocusNodes.clear();
   }
 
   @override
@@ -93,7 +140,10 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     _nameController.dispose();
-    _existingSearchController.dispose();
+    _scrollController.dispose();
+    _nameFocusNode.dispose();
+    _addRowFocusNode.dispose();
+    _disposeRowControllers();
     super.dispose();
   }
 
@@ -105,28 +155,97 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     Navigator.of(context).maybePop();
   }
 
-  void _save() {
-    final AddRelativeSaveResult result = _controller.save(
-      latestTree: widget.readLatestTree(),
-    );
-    if (result is! AddRelativeSaved) {
+  Future<void> _requestClose() async {
+    if (!_controller.isDirty) {
+      _close();
       return;
     }
-    widget.onTreeChanged(result.tree);
-    _nameController.clear();
-    _existingSearchController.clear();
-    _existingQuery = '';
-    if (result.firstPerson) {
-      _close();
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool? discard = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: const ValueKey<String>('add-person-discard-dialog'),
+          scrollable: true,
+          title: Text(l10n.addPersonDiscardTitle),
+          actions: <Widget>[
+            TextButton(
+              key: const ValueKey<String>('add-person-keep-editing'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.addPersonKeepEditing),
+            ),
+            FilledButton(
+              key: const ValueKey<String>('add-person-discard'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.addPersonDiscard),
+            ),
+          ],
+        );
+      },
+    );
+    if (discard == true && mounted) {
+      _forceClose();
     }
   }
 
+  void _forceClose() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+      return;
+    }
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).maybePop();
+    });
+  }
+
+  void _save() {
+    final AddPersonSaveResult result = _controller.save(
+      latestTree: widget.readLatestTree(),
+    );
+    if (result is! AddPersonSaved) {
+      return;
+    }
+    widget.onTreeChanged(result.tree);
+    if (result.firstPerson) {
+      _disposeRowControllers();
+      _nameController.clear();
+      _forceClose();
+      return;
+    }
+    // Later save: keep the owner and relation, reset everything else.
+    _disposeRowControllers();
+    _nameController.clear();
+    setState(() {
+      _relativesExpanded = false;
+      _nameTouched = false;
+      _allowPop = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+      _nameFocusNode.requestFocus();
+    });
+  }
+
   void _confirmSibling(AddRelativeSiblingSuggestion suggestion) {
-    final AddRelativeSaveResult result = _controller.confirmSibling(
+    final AddPersonSaveResult result = _controller.confirmSibling(
       suggestion: suggestion,
       latestTree: widget.readLatestTree(),
     );
-    if (result is AddRelativeSaved) {
+    if (result is AddPersonSaved) {
       widget.onTreeChanged(result.tree);
     }
   }
@@ -159,54 +278,98 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     };
   }
 
-  String _problemLabel(AppLocalizations l10n, AddRelativeProblem problem) {
-    return switch (problem.code) {
-      AddRelativeProblemCode.treeMismatch => l10n.addErrorTreeMismatch,
-      AddRelativeProblemCode.subjectMissing => l10n.addErrorSubjectMissing,
-      AddRelativeProblemCode.relationRequired => l10n.addRelativeSubtitle,
-      AddRelativeProblemCode.blankName => l10n.addRelativeNameRequired,
-      AddRelativeProblemCode.targetMissing => l10n.addErrorTargetMissing,
-      AddRelativeProblemCode.targetIsSubject => l10n.addErrorTargetSame,
-      AddRelativeProblemCode.targetSexConflict => l10n.addErrorTargetSex,
-      AddRelativeProblemCode.subjectParentRoleRequired =>
-        l10n.addErrorSubjectRole,
-      AddRelativeProblemCode.otherParentMissing => l10n.addErrorTargetMissing,
-      AddRelativeProblemCode.otherParentSameAsSubject ||
-      AddRelativeProblemCode.otherParentIsTarget =>
-        l10n.addErrorOtherParentSame,
-      AddRelativeProblemCode.otherParentRoleRequired =>
-        l10n.addErrorOtherParentRole,
-      AddRelativeProblemCode.parentRoleConflict =>
-        l10n.addErrorParentRoleConflict,
-      AddRelativeProblemCode.duplicateCurrentUnion =>
-        l10n.addErrorDuplicateUnion,
-      AddRelativeProblemCode.conflictingBiologicalParent =>
-        l10n.addErrorParentConflict,
-      AddRelativeProblemCode.duplicateParentLink => l10n.addErrorDuplicateLink,
-      AddRelativeProblemCode.ancestryCycle => l10n.addErrorCycle,
-      AddRelativeProblemCode.duplicateClaim ||
-      AddRelativeProblemCode.duplicateClaimId ||
-      AddRelativeProblemCode.duplicateSiblingClaim =>
-        l10n.addErrorDuplicateClaim,
-      AddRelativeProblemCode.staleSiblingSuggestion =>
-        l10n.addErrorSubjectMissing,
-      AddRelativeProblemCode.duplicateUnionId ||
-      AddRelativeProblemCode.graphRejected => l10n.addErrorRejected,
+  String _rowKindLabel(AppLocalizations l10n, AddPersonRelativeKind kind) {
+    return switch (kind) {
+      AddPersonRelativeKind.father => l10n.addRowKindFather,
+      AddPersonRelativeKind.mother => l10n.addRowKindMother,
+      AddPersonRelativeKind.son => l10n.addRowKindSon,
+      AddPersonRelativeKind.daughter => l10n.addRowKindDaughter,
+      AddPersonRelativeKind.brother => l10n.addRowKindBrother,
+      AddPersonRelativeKind.sister => l10n.addRowKindSister,
     };
   }
 
-  List<String> _problemLines(AppLocalizations l10n, AddRelativePlan plan) {
-    final bool hasExplicitRejection = _controller.lastProblems.isNotEmpty;
-    final Iterable<AddRelativeProblem> source = hasExplicitRejection
-        ? _controller.lastProblems
+  String _siblingKindLabel(AppLocalizations l10n, AddPersonSiblingKind kind) {
+    return switch (kind) {
+      AddPersonSiblingKind.full => l10n.addSiblingKindFull,
+      AddPersonSiblingKind.paternal => l10n.addSiblingKindPaternal,
+      AddPersonSiblingKind.maternal => l10n.addSiblingKindMaternal,
+      AddPersonSiblingKind.unspecified => l10n.addSiblingKindUnspecified,
+    };
+  }
+
+  String _sexLabel(AppLocalizations l10n, AddPersonSex sex) {
+    return switch (sex) {
+      AddPersonSex.male => l10n.addPersonSexMale,
+      AddPersonSex.female => l10n.addPersonSexFemale,
+      AddPersonSex.unknown || AddPersonSex.unset => l10n.addPersonSexUnknown,
+    };
+  }
+
+  String _problemLabel(AppLocalizations l10n, AddPersonProblem problem) {
+    return switch (problem.code) {
+      AddPersonProblemCode.treeMismatch => l10n.addErrorTreeMismatch,
+      AddPersonProblemCode.subjectMissing => l10n.addErrorSubjectMissing,
+      AddPersonProblemCode.firstPersonTreeNotEmpty =>
+        l10n.addErrorFirstPersonTreeNotEmpty,
+      AddPersonProblemCode.relationRequired => l10n.addRelativeSubtitle,
+      AddPersonProblemCode.blankName =>
+        problem.rowKey == null
+            ? l10n.addRelativeNameRequired
+            : l10n.addErrorRowMissingName,
+      AddPersonProblemCode.sexRequired => l10n.addErrorSexRequired,
+      AddPersonProblemCode.sexRoleConflict => l10n.addErrorSexRoleConflict,
+      AddPersonProblemCode.unknownParentSex => l10n.addErrorUnknownParentSex,
+      AddPersonProblemCode.targetMissing => l10n.addErrorTargetMissing,
+      AddPersonProblemCode.targetIsSubject => l10n.addErrorTargetSame,
+      AddPersonProblemCode.otherParentSameAsSubject =>
+        l10n.addErrorOtherParentSame,
+      AddPersonProblemCode.otherParentIsTarget =>
+        l10n.addErrorOtherParentIsTarget,
+      AddPersonProblemCode.duplicateParentRow =>
+        l10n.addErrorDuplicateParentRow,
+      AddPersonProblemCode.rowPersonConflict => l10n.addErrorRowPersonConflict,
+      AddPersonProblemCode.duplicateRowPerson =>
+        l10n.addErrorDuplicateRowPerson,
+      AddPersonProblemCode.duplicateParentLink => l10n.addErrorDuplicateLink,
+      AddPersonProblemCode.conflictingBiologicalParent =>
+        l10n.addErrorParentConflict,
+      AddPersonProblemCode.parentRoleConflict =>
+        l10n.addErrorParentRoleConflict,
+      AddPersonProblemCode.duplicateClaim ||
+      AddPersonProblemCode.duplicateClaimId => l10n.addErrorDuplicateClaim,
+      AddPersonProblemCode.duplicateUnionId ||
+      AddPersonProblemCode.duplicateCurrentUnion => l10n.addErrorDuplicateUnion,
+      AddPersonProblemCode.unionLimitExceeded => l10n.addErrorUnionLimit,
+      AddPersonProblemCode.forbiddenUnion => l10n.addErrorForbiddenUnion,
+      AddPersonProblemCode.ancestryCycle => l10n.addErrorCycle,
+      AddPersonProblemCode.parentRoleAmbiguous =>
+        l10n.addErrorParentRoleConflict,
+      AddPersonProblemCode.selfParentLink ||
+      AddPersonProblemCode.selfUnion => l10n.addErrorTargetSame,
+      AddPersonProblemCode.unionEndBeforeStart ||
+      AddPersonProblemCode.currentUnionHasEndDate ||
+      AddPersonProblemCode.graphRejected => l10n.addErrorRejected,
+    };
+  }
+
+  List<String> _problemLines(
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+    List<AddPersonProblem> lastProblems,
+  ) {
+    final Iterable<AddPersonProblem> source = lastProblems.isNotEmpty
+        ? lastProblems
         : plan.problems.where(
-            (AddRelativeProblem problem) =>
-                problem.code != AddRelativeProblemCode.relationRequired &&
-                !(problem.code == AddRelativeProblemCode.blankName &&
-                    _controller.draft.newPersonName.trim().isEmpty),
+            (AddPersonProblem problem) =>
+                problem.rowKey == null &&
+                problem.code != AddPersonProblemCode.relationRequired &&
+                problem.code != AddPersonProblemCode.blankName &&
+                problem.code != AddPersonProblemCode.sexRequired &&
+                problem.code != AddPersonProblemCode.targetMissing,
           );
     final Set<String> lines = <String>{};
-    for (final AddRelativeProblem problem in source) {
+    for (final AddPersonProblem problem in source) {
       lines.add(_problemLabel(l10n, problem));
     }
     return lines.toList(growable: false);
@@ -260,7 +423,786 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     );
   }
 
-  String? _summaryText(AppLocalizations l10n, AddRelativePlan plan) {
+  bool _isDirectKind(AddRelativeKind? relation) {
+    return relation == AddRelativeKind.father ||
+        relation == AddRelativeKind.mother ||
+        relation == AddRelativeKind.son ||
+        relation == AddRelativeKind.daughter ||
+        relation == AddRelativeKind.fullBrother ||
+        relation == AddRelativeKind.fullSister;
+  }
+
+  Future<void> _openRelationPicker() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AddRelativeKind?
+    selected = await showModalBottomSheet<AddRelativeKind>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  l10n.addRelationOtherTitle,
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final AddRelativeKind kind in AddRelativeKind.values)
+                      ChoiceChip(
+                        key: ValueKey<String>('add-relative-kind-${kind.name}'),
+                        label: Text(_kindLabel(l10n, kind)),
+                        selected: _controller.plan.relation == kind,
+                        onSelected: (_) => Navigator.of(sheetContext).pop(kind),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null && mounted) {
+      _controller.setRelation(selected);
+      _focusNameIfNewTarget();
+    }
+  }
+
+  void _focusNameIfNewTarget() {
+    if (_controller.draft.targetMode != AddTargetMode.newPerson) {
+      return;
+    }
+    if (_controller.subjectId == null && _controller.draft.relation == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _nameFocusNode.requestFocus();
+        }
+      });
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _nameFocusNode.requestFocus();
+      }
+    });
+  }
+
+  Future<void> _pickExistingTarget() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final PersonId? picked = await showExistingPersonPicker(
+      context,
+      tree: _controller.tree,
+      anchorId: _controller.subjectId,
+      excluded: <PersonId>{
+        if (_controller.subjectId != null) _controller.subjectId!,
+      },
+      selectedId: _controller.draft.existingTargetId,
+      title: l10n.addPersonExistingPickerTitle,
+    );
+    if (picked != null && mounted) {
+      _controller.setExistingTarget(picked);
+    }
+  }
+
+  Future<void> _pickRowExisting(int rowKey) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AddPersonRelativeRow? row = _rowByKey(rowKey);
+    if (row == null) {
+      return;
+    }
+    final Set<PersonId> excluded = <PersonId>{
+      if (_controller.subjectId != null) _controller.subjectId!,
+      for (final AddPersonRelativeRow other in _controller.draft.rows)
+        if (other.key != rowKey && other.existingPersonId != null)
+          other.existingPersonId!,
+    };
+    final PersonId? picked = await showExistingPersonPicker(
+      context,
+      tree: _controller.tree,
+      anchorId: _controller.subjectId,
+      excluded: excluded,
+      selectedId: row.existingPersonId,
+      title: l10n.addPersonExistingPickerTitle,
+    );
+    if (picked != null && mounted) {
+      _controller.setRowExistingPerson(rowKey, picked);
+      if (_shouldUnifyOtherParent(row)) {
+        _controller.setOtherParent(picked);
+      }
+    }
+  }
+
+  bool _shouldUnifyOtherParent(AddPersonRelativeRow row) {
+    final AddPersonPlan plan = _controller.plan;
+    final AddRelativeKind? relation = plan.relation;
+    if (relation == null || !relation.isChildOfSubject) {
+      return false;
+    }
+    final Person? subject = plan.subjectEntry?.person;
+    if (subject == null || subject.sex == null) {
+      return false;
+    }
+    final ParentRole centerRole = subject.sex == PersonSex.male
+        ? ParentRole.father
+        : ParentRole.mother;
+    final ParentRole? rowRole = row.kind.parentRole;
+    return rowRole != null && rowRole != centerRole;
+  }
+
+  AddPersonRelativeRow? _rowByKey(int rowKey) {
+    for (final AddPersonRelativeRow row in _controller.draft.rows) {
+      if (row.key == rowKey) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _addRelativeRow() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AddPersonPlan plan = _controller.plan;
+    final bool hasFatherRow = plan.rows.any(
+      (AddPersonRelativeRow row) => row.kind == AddPersonRelativeKind.father,
+    );
+    final bool hasMotherRow = plan.rows.any(
+      (AddPersonRelativeRow row) => row.kind == AddPersonRelativeKind.mother,
+    );
+    ParentRole? centerParentRole;
+    final Person? subject = plan.subjectEntry?.person;
+    if (plan.relation != null &&
+        plan.relation!.isChildOfSubject &&
+        subject?.sex != null) {
+      centerParentRole = subject!.sex == PersonSex.male
+          ? ParentRole.father
+          : ParentRole.mother;
+    }
+    final AddPersonRelativeKind? picked =
+        await showModalBottomSheet<AddPersonRelativeKind>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (BuildContext sheetContext) {
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      l10n.addPersonAddRelativeTitle,
+                      style: Theme.of(sheetContext).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final AddPersonRelativeKind kind
+                            in AddPersonRelativeKind.values)
+                          ChoiceChip(
+                            key: ValueKey<String>('add-row-kind-${kind.name}'),
+                            label: Text(_rowKindLabel(l10n, kind)),
+                            selected: false,
+                            onSelected:
+                                (kind == AddPersonRelativeKind.father &&
+                                        (hasFatherRow ||
+                                            centerParentRole ==
+                                                ParentRole.father)) ||
+                                    (kind == AddPersonRelativeKind.mother &&
+                                        (hasMotherRow ||
+                                            centerParentRole ==
+                                                ParentRole.mother))
+                                ? null
+                                : (_) => Navigator.of(sheetContext).pop(kind),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+    if (picked != null && mounted) {
+      final int key = _controller.addRow(picked);
+      setState(() {
+        _relativesExpanded = true;
+      });
+      _syncRowControllers();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _rowFocusNodes[key]?.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _removeRow(int rowKey) {
+    final List<AddPersonRelativeRow> rows = _controller.plan.rows;
+    final int index = rows.indexWhere(
+      (AddPersonRelativeRow row) => row.key == rowKey,
+    );
+    final int? nextKey = index >= 0 && index + 1 < rows.length
+        ? rows[index + 1].key
+        : null;
+    _controller.removeRow(rowKey);
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final FocusNode? next = nextKey == null ? null : _rowFocusNodes[nextKey];
+      if (next != null) {
+        next.requestFocus();
+      } else {
+        _addRowFocusNode.requestFocus();
+      }
+    });
+  }
+
+  Future<void> _selectOtherParent(PersonId? personId) async {
+    _controller.setOtherParent(personId);
+  }
+
+  List<String> _footerMissing(
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+    AddPersonDraft draft,
+  ) {
+    if (plan.canSave) {
+      return const <String>[];
+    }
+    final List<String> missing = <String>[];
+    final bool targetNew =
+        plan.isFirstPerson || plan.targetMode == AddTargetMode.newPerson;
+    if (!plan.isFirstPerson && plan.relation == null) {
+      missing.add(l10n.addPersonMissingRelation);
+    }
+    if (targetNew && (plan.isFirstPerson || plan.relation != null)) {
+      if (plan.trimmedNewName.isEmpty) {
+        missing.add(l10n.addPersonMissingName);
+      }
+      if (plan.needsSexChoice &&
+          draft.targetSex == AddPersonSex.unset &&
+          plan.effectiveSex == AddPersonSex.unset) {
+        missing.add(l10n.addPersonMissingSex);
+      }
+    }
+    if (!targetNew && plan.existingTargetId == null) {
+      missing.add(l10n.addPersonMissingTarget);
+    }
+    if (plan.problems.any(
+      (AddPersonProblem problem) => problem.rowKey != null,
+    )) {
+      missing.add(l10n.addPersonMissingRows);
+    }
+    if (missing.isEmpty && (plan.problems.isNotEmpty || !plan.canSave)) {
+      missing.add(l10n.addProblemsTitle);
+    }
+    return missing;
+  }
+
+  Widget _buildRelationChooser(
+    BuildContext context,
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final AddRelativeKind? relation = plan.relation;
+    final List<({AddRelativeKind kind, String key, String label})> direct =
+        <({AddRelativeKind kind, String key, String label})>[
+          (
+            kind: AddRelativeKind.father,
+            key: 'add-direct-kind-father',
+            label: _kindLabel(l10n, AddRelativeKind.father),
+          ),
+          (
+            kind: AddRelativeKind.mother,
+            key: 'add-direct-kind-mother',
+            label: _kindLabel(l10n, AddRelativeKind.mother),
+          ),
+          (
+            kind: AddRelativeKind.son,
+            key: 'add-direct-kind-son',
+            label: _kindLabel(l10n, AddRelativeKind.son),
+          ),
+          (
+            kind: AddRelativeKind.daughter,
+            key: 'add-direct-kind-daughter',
+            label: _kindLabel(l10n, AddRelativeKind.daughter),
+          ),
+          (
+            kind: AddRelativeKind.fullBrother,
+            key: 'add-direct-kind-brother',
+            label: l10n.addDirectBrother,
+          ),
+          (
+            kind: AddRelativeKind.fullSister,
+            key: 'add-direct-kind-sister',
+            label: l10n.addDirectSister,
+          ),
+        ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(l10n.addRelativeKindLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final entry in direct)
+                ChoiceChip(
+                  key: ValueKey<String>(entry.key),
+                  label: Text(entry.label),
+                  selected: relation == entry.kind,
+                  onSelected: (_) {
+                    _controller.setRelation(entry.kind);
+                    _focusNameIfNewTarget();
+                  },
+                ),
+              ActionChip(
+                key: const ValueKey<String>('add-relation-other'),
+                avatar: const Icon(Icons.expand_more_rounded, size: 18),
+                label: Text(l10n.addRelationOther),
+                onPressed: _openRelationPicker,
+              ),
+            ],
+          ),
+          if (relation != null && !_isDirectKind(relation)) ...<Widget>[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('add-relation-selected'),
+                onPressed: _openRelationPicker,
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: Text(_kindLabel(l10n, relation)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSexChooser(
+    BuildContext context,
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final bool locked = plan.sexLocked;
+    final AddPersonSex selectedSex = locked
+        ? plan.effectiveSex
+        : plan.targetSex;
+    final List<({AddPersonSex sex, String key, String label})> choices =
+        <({AddPersonSex sex, String key, String label})>[
+          (
+            sex: AddPersonSex.male,
+            key: 'add-person-sex-male',
+            label: l10n.addPersonSexMale,
+          ),
+          (
+            sex: AddPersonSex.female,
+            key: 'add-person-sex-female',
+            label: l10n.addPersonSexFemale,
+          ),
+          (
+            sex: AddPersonSex.unknown,
+            key: 'add-person-sex-unknown',
+            label: l10n.addPersonSexUnknown,
+          ),
+        ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(l10n.addPersonSexLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final choice in choices)
+                ChoiceChip(
+                  key: ValueKey<String>(choice.key),
+                  label: Text(choice.label),
+                  selected: selectedSex == choice.sex,
+                  onSelected: locked
+                      ? null
+                      : (_) => _controller.setTargetSex(choice.sex),
+                ),
+            ],
+          ),
+          if (locked) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.addPersonSexLockedByRelation,
+              key: const ValueKey<String>('add-person-sex-locked-note'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRelativeRow(
+    BuildContext context,
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+    AddPersonRelativeRow row,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final String kindLabel = _rowKindLabel(l10n, row.kind);
+    final Person? existing = row.existingPersonId == null
+        ? null
+        : _controller.tree.personById(row.existingPersonId!);
+    final String? displayName =
+        existing?.displayName ??
+        (row.name.trim().isEmpty ? null : row.name.trim());
+    final String removeLabel = displayName == null
+        ? l10n.addRowRemoveKind(kindLabel)
+        : l10n.addRowRemoveNamed(kindLabel, displayName);
+    final List<AddPersonProblem> rowProblems = plan.problems
+        .where((AddPersonProblem problem) => problem.rowKey == row.key)
+        .toList(growable: false);
+    final Set<String> errorLines = <String>{
+      for (final AddPersonProblem problem in rowProblems)
+        _problemLabel(l10n, problem),
+    };
+    return Card(
+      key: ValueKey<String>('add-person-row-${row.key}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    kindLabel,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey<String>('add-person-row-delete-${row.key}'),
+                  tooltip: removeLabel,
+                  onPressed: () => _removeRow(row.key),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                ),
+              ],
+            ),
+            if (row.isExisting)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    existing?.displayName ?? '',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.peopleIdLabel(
+                      '\u2066${row.existingPersonId?.value ?? ''}\u2069',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      OutlinedButton(
+                        key: ValueKey<String>(
+                          'add-person-row-change-${row.key}',
+                        ),
+                        onPressed: () => _pickRowExisting(row.key),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        child: Text(l10n.addRowChangePerson),
+                      ),
+                      TextButton(
+                        key: ValueKey<String>('add-person-row-new-${row.key}'),
+                        onPressed: () =>
+                            _controller.setRowUseNewPerson(row.key),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        child: Text(l10n.addTargetNew),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TextField(
+                    key: ValueKey<String>('add-person-row-name-${row.key}'),
+                    controller: _rowNameControllers[row.key],
+                    focusNode: _rowFocusNodes[row.key],
+                    onChanged: (String value) =>
+                        _controller.setRowName(row.key, value),
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.addRelativeNameLabel,
+                      hintText: l10n.addRelativeNameHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (!plan.isFirstPerson) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: ValueKey<String>(
+                          'add-person-row-choose-${row.key}',
+                        ),
+                        onPressed: () => _pickRowExisting(row.key),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        icon: const Icon(Icons.person_search_rounded, size: 18),
+                        label: Text(l10n.addRowChooseExisting),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            if (row.kind.isSibling) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                l10n.addRowSiblingKindLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final AddPersonSiblingKind kind
+                      in AddPersonSiblingKind.values)
+                    ChoiceChip(
+                      key: ValueKey<String>(
+                        'add-person-row-sibling-kind-${row.key}-${kind.name}',
+                      ),
+                      label: Text(_siblingKindLabel(l10n, kind)),
+                      selected: row.siblingKind == kind,
+                      onSelected: (_) =>
+                          _controller.setRowSiblingKind(row.key, kind),
+                    ),
+                ],
+              ),
+            ],
+            if (errorLines.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              for (final (int index, String line) in errorLines.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    line,
+                    key: index == 0
+                        ? ValueKey<String>('add-person-row-error-${row.key}')
+                        : null,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRelativesSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+    AddPersonDraft draft,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final bool hasRowProblems = plan.hasRowProblems;
+    final int count = plan.rows.length;
+    final String countLabel = l10n.addPersonRelativesCount(count);
+    final String title = l10n.addPersonRelativesTitle;
+    ParentRole? lockedCenterRole;
+    final AddRelativeKind? relation = plan.relation;
+    final Person? subject = plan.subjectEntry?.person;
+    if (!plan.isFirstPerson &&
+        relation != null &&
+        relation.isChildOfSubject &&
+        subject?.sex != null) {
+      lockedCenterRole = subject!.sex == PersonSex.male
+          ? ParentRole.father
+          : ParentRole.mother;
+    }
+    final bool showLockedCenterParent =
+        lockedCenterRole != null && subject != null;
+    return Card(
+      key: const ValueKey<String>('add-person-relatives-section'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            key: const ValueKey<String>(
+              'add-person-relatives-toggle-semantics',
+            ),
+            button: true,
+            expanded: _relativesExpanded,
+            label: hasRowProblems
+                ? '$title, $countLabel, ${l10n.addPersonRelativesErrorBadge}'
+                : '$title, $countLabel',
+            child: InkWell(
+              key: const ValueKey<String>('add-person-relatives-toggle'),
+              onTap: () =>
+                  setState(() => _relativesExpanded = !_relativesExpanded),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        _relativesExpanded
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              countLabel,
+                              key: const ValueKey<String>(
+                                'add-person-relatives-count',
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (hasRowProblems)
+                        Icon(
+                          Icons.error_outline_rounded,
+                          key: const ValueKey<String>(
+                            'add-person-relatives-error-badge',
+                          ),
+                          color: colors.error,
+                          semanticLabel: l10n.addPersonRelativesErrorBadge,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_relativesExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    l10n.addPersonRelativesTitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (showLockedCenterParent)
+                    Card(
+                      key: const ValueKey<String>(
+                        'add-person-center-parent-locked',
+                      ),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      color: colors.surfaceContainerHighest,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(Icons.lock_outline_rounded, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${lockedCenterRole == ParentRole.father ? l10n.addRowKindFather : l10n.addRowKindMother}: ${subject.displayName}',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  for (final AddPersonRelativeRow row in plan.rows)
+                    _buildRelativeRow(context, l10n, plan, row),
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('add-person-add-relative'),
+                    focusNode: _addRowFocusNode,
+                    onPressed: _addRelativeRow,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.addPersonAddRelative),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String? _summaryText(AppLocalizations l10n, AddPersonPlan plan) {
     if (plan.isFirstPerson) {
       if (plan.trimmedNewName.isEmpty) {
         return null;
@@ -285,7 +1227,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       }
       return l10n.addSummaryExisting(
         existing.displayName,
-        existing.id.value,
+        '\u2066${existing.id.value}\u2069',
         relationLabel,
         subjectName,
       );
@@ -298,12 +1240,18 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final AddRelativePlan plan = _controller.plan;
+    final AddPersonPlan plan = _controller.plan;
+    final AddPersonDraft draft = _controller.draft;
     final PeopleEntry? subjectEntry = plan.subjectEntry;
-    final List<String> problemLines = _problemLines(l10n, plan);
-    final AddRelativeSaved? lastSaved = _controller.lastSaved;
+    final List<AddPersonProblem> lastProblems = _controller.lastProblems;
+    final List<String> problemLines = _problemLines(l10n, plan, lastProblems);
+    final AddPersonSaved? lastSaved = _controller.lastSaved;
     final bool isFirstPerson = plan.isFirstPerson;
     final AddRelativeKind? relation = plan.relation;
+    final bool targetIsNew =
+        isFirstPerson || plan.targetMode == AddTargetMode.newPerson;
+    final bool showRelatives =
+        targetIsNew && (isFirstPerson || relation != null);
 
     final Widget subjectCard = subjectEntry == null
         ? const SizedBox.shrink()
@@ -381,32 +1329,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
 
     final Widget relationField = isFirstPerson
         ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  l10n.addRelativeKindLabel,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (final AddRelativeKind kind in AddRelativeKind.values)
-                      ChoiceChip(
-                        key: ValueKey<String>('add-relative-kind-${kind.name}'),
-                        label: Text(_kindLabel(l10n, kind)),
-                        selected: relation == kind,
-                        onSelected: (_) => _controller.setRelation(kind),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          );
+        : _buildRelationChooser(context, l10n, plan);
 
     final Widget targetModeSelector = isFirstPerson
         ? const SizedBox.shrink()
@@ -420,8 +1343,10 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                   key: const ValueKey<String>('add-target-new'),
                   label: Text(l10n.addTargetNew),
                   selected: plan.targetMode == AddTargetMode.newPerson,
-                  onSelected: (_) =>
-                      _controller.setTargetMode(AddTargetMode.newPerson),
+                  onSelected: (_) {
+                    _controller.setTargetMode(AddTargetMode.newPerson);
+                    _focusNameIfNewTarget();
+                  },
                 ),
                 ChoiceChip(
                   key: const ValueKey<String>('add-target-existing'),
@@ -434,133 +1359,97 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             ),
           );
 
-    final Widget newTargetField =
-        isFirstPerson || plan.targetMode == AddTargetMode.newPerson
-        ? Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: TextField(
-              key: const ValueKey<String>('add-relative-name-field'),
-              controller: _nameController,
-              onChanged: _controller.setNewPersonName,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: l10n.addRelativeNameLabel,
-                hintText: l10n.addRelativeNameHint,
-                prefixIcon: const Icon(Icons.person_add_alt_1_rounded),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          )
-        : const SizedBox.shrink();
-
-    final List<PeopleEntry> existingEntries = isFirstPerson
-        ? const <PeopleEntry>[]
-        : PeopleDirectory.fromTree(_controller.tree, anchorId: plan.subjectId)
-              .search(_existingQuery)
-              .where((PeopleEntry entry) => entry.person.id != plan.subjectId)
-              .toList(growable: false);
-
-    final Widget existingTargetSection =
-        !isFirstPerson && plan.targetMode == AddTargetMode.existingPerson
+    final Widget newTargetFields =
+        targetIsNew && (isFirstPerson || relation != null)
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              TextField(
-                key: const ValueKey<String>(
-                  'add-relative-existing-search-field',
-                ),
-                controller: _existingSearchController,
-                onChanged: (String value) {
-                  setState(() {
-                    _existingQuery = value;
-                  });
-                },
-                decoration: InputDecoration(
-                  labelText: l10n.addExistingSearchLabel,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  border: const OutlineInputBorder(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: TextField(
+                  key: const ValueKey<String>('add-relative-name-field'),
+                  controller: _nameController,
+                  focusNode: _nameFocusNode,
+                  onChanged: (String value) {
+                    if (!_nameTouched) {
+                      setState(() => _nameTouched = true);
+                    }
+                    _controller.setNewPersonName(value);
+                  },
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: l10n.addRelativeNameLabel,
+                    hintText: l10n.addRelativeNameHint,
+                    prefixIcon: const Icon(Icons.person_add_alt_1_rounded),
+                    border: const OutlineInputBorder(),
+                    errorText: _nameTouched && plan.trimmedNewName.isEmpty
+                        ? l10n.addRelativeNameRequired
+                        : null,
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              if (existingEntries.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    l10n.addExistingEmpty,
-                    key: const ValueKey<String>('add-existing-empty'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                for (final PeopleEntry entry in existingEntries)
-                  Card(
-                    key: ValueKey<String>(
-                      'add-existing-option-${entry.person.id.value}',
-                    ),
-                    margin: const EdgeInsets.only(bottom: 6),
-                    color: plan.existingTargetId == entry.person.id
-                        ? colors.primaryContainer
-                        : null,
-                    child: InkWell(
-                      key: ValueKey<String>(
-                        'add-existing-option-tap-${entry.person.id.value}',
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () =>
-                          _controller.setExistingTarget(entry.person.id),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 56),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              Icon(
-                                plan.existingTargetId == entry.person.id
-                                    ? Icons.radio_button_checked_rounded
-                                    : Icons.radio_button_unchecked_rounded,
-                                color: colors.primary,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      entry.person.displayName,
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    Text(
-                                      l10n.peopleIdLabel(entry.person.id.value),
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: colors.onSurfaceVariant,
-                                          ),
-                                    ),
-                                    _personCues(context, l10n, entry),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              const SizedBox(height: 6),
+              _buildSexChooser(context, l10n, plan),
             ],
           )
         : const SizedBox.shrink();
 
+    final Widget existingTargetSection =
+        !isFirstPerson && plan.targetMode == AddTargetMode.existingPerson
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  key: const ValueKey<String>(
+                    'add-relative-existing-search-field',
+                  ),
+                  onPressed: _pickExistingTarget,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(Icons.person_search_rounded),
+                  label: Text(l10n.addPersonExistingPickerTitle),
+                ),
+                if (plan.existingTarget != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Card(
+                    key: const ValueKey<String>('add-existing-selected'),
+                    margin: EdgeInsets.zero,
+                    color: colors.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            plan.existingTarget!.displayName,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            l10n.peopleIdLabel(
+                              '\u2066${plan.existingTarget!.id.value}\u2069',
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          )
+        : const SizedBox.shrink();
+
     final Widget similarNewSection =
-        plan.hasSimilarNewName && plan.targetMode == AddTargetMode.newPerson
+        plan.hasSimilarNewName &&
+            targetIsNew &&
+            (isFirstPerson || relation != null)
         ? Card(
             key: const ValueKey<String>('add-similar-names'),
             margin: const EdgeInsets.only(bottom: 12),
@@ -599,6 +1488,9 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                               key: ValueKey<String>(
                                 'add-similar-use-${entry.person.id.value}',
                               ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
                               onPressed: () {
                                 _controller.setTargetMode(
                                   AddTargetMode.existingPerson,
@@ -628,44 +1520,11 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                     person.id != plan.existingTargetId,
               )
               .toList(growable: false);
-
-    final Widget childSection =
+    final Widget otherParentSection =
         !isFirstPerson && relation != null && relation.isChildOfSubject
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (plan.needsSubjectParentRole) ...<Widget>[
-                Text(
-                  l10n.addSubjectRoleLabel,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    ChoiceChip(
-                      key: const ValueKey<String>('add-subject-role-father'),
-                      label: Text(l10n.addRoleFather),
-                      selected:
-                          _controller.draft.subjectParentRole ==
-                          ParentRole.father,
-                      onSelected: (_) =>
-                          _controller.setSubjectParentRole(ParentRole.father),
-                    ),
-                    ChoiceChip(
-                      key: const ValueKey<String>('add-subject-role-mother'),
-                      label: Text(l10n.addRoleMother),
-                      selected:
-                          _controller.draft.subjectParentRole ==
-                          ParentRole.mother,
-                      onSelected: (_) =>
-                          _controller.setSubjectParentRole(ParentRole.mother),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
               Text(l10n.addOtherParentLabel, style: theme.textTheme.titleSmall),
               const SizedBox(height: 4),
               Wrap(
@@ -675,8 +1534,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                   ChoiceChip(
                     key: const ValueKey<String>('add-other-parent-unknown'),
                     label: Text(l10n.addOtherParentUnknown),
-                    selected: _controller.draft.otherParentId == null,
-                    onSelected: (_) => _controller.setOtherParent(null),
+                    selected: draft.otherParentId == null,
+                    onSelected: (_) => _selectOtherParent(null),
                   ),
                   for (final Person person in otherParentCandidates)
                     ChoiceChip(
@@ -684,8 +1543,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                         'add-other-parent-${person.id.value}',
                       ),
                       label: Text('${person.displayName} (${person.id.value})'),
-                      selected: _controller.draft.otherParentId == person.id,
-                      onSelected: (_) => _controller.setOtherParent(person.id),
+                      selected: draft.otherParentId == person.id,
+                      onSelected: (_) => _selectOtherParent(person.id),
                     ),
                 ],
               ),
@@ -696,48 +1555,43 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                   color: colors.onSurfaceVariant,
                 ),
               ),
-              if (plan.needsOtherParentRole) ...<Widget>[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.addOtherParentRoleLabel,
-                  style: theme.textTheme.titleSmall,
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    ChoiceChip(
-                      key: const ValueKey<String>(
-                        'add-other-parent-role-father',
-                      ),
-                      label: Text(l10n.addRoleFather),
-                      selected:
-                          _controller.draft.otherParentRole ==
-                          ParentRole.father,
-                      onSelected: (_) =>
-                          _controller.setOtherParentRole(ParentRole.father),
-                    ),
-                    ChoiceChip(
-                      key: const ValueKey<String>(
-                        'add-other-parent-role-mother',
-                      ),
-                      label: Text(l10n.addRoleMother),
-                      selected:
-                          _controller.draft.otherParentRole ==
-                          ParentRole.mother,
-                      onSelected: (_) =>
-                          _controller.setOtherParentRole(ParentRole.mother),
-                    ),
-                  ],
-                ),
-              ],
               const SizedBox(height: 12),
             ],
           )
         : const SizedBox.shrink();
 
+    final Widget relativesSection = showRelatives
+        ? _buildRelativesSection(context, l10n, plan, draft)
+        : const SizedBox.shrink();
+
+    final Widget parentsUnionOption =
+        targetIsNew &&
+            (isFirstPerson || relation != null) &&
+            plan.canLinkParentsAsSpouse
+        ? Card(
+            key: const ValueKey<String>('add-person-parents-union-card'),
+            margin: const EdgeInsets.only(bottom: 12),
+            child: CheckboxListTile(
+              key: const ValueKey<String>('add-person-link-parents-spouse'),
+              value: draft.linkParentsAsCurrentSpouse,
+              onChanged: (bool? value) =>
+                  _controller.setLinkParentsAsCurrentSpouse(value ?? false),
+              title: Text(l10n.addPersonSpouseLinkOption),
+              subtitle: Text(l10n.addPersonSpouseLinkHint),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          )
+        : const SizedBox.shrink();
+
     final String? summaryText = _summaryText(l10n, plan);
+    final String? otherParentSummary =
+        !isFirstPerson && relation != null && relation.isChildOfSubject
+        ? (plan.otherParent?.displayName ??
+              (plan.subjectEntry?.person.sex == PersonSex.male
+                  ? plan.motherDisplayName
+                  : plan.fatherDisplayName) ??
+              l10n.addOtherParentUnknown)
+        : null;
     final Widget summaryCard = Card(
       key: const ValueKey<String>('add-relative-summary'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -758,19 +1612,53 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
               key: const ValueKey<String>('add-relative-summary-text'),
               style: theme.textTheme.bodyMedium,
             ),
-            if (!isFirstPerson &&
-                relation != null &&
-                relation.isChildOfSubject) ...<Widget>[
+            if (targetIsNew &&
+                (isFirstPerson || relation != null) &&
+                plan.effectiveSex != AddPersonSex.unset) ...<Widget>[
               const SizedBox(height: 4),
               Text(
-                plan.otherParent == null
+                l10n.personProfileSexValue(_sexLabel(l10n, plan.effectiveSex)),
+                key: const ValueKey<String>('add-person-summary-sex'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (showRelatives) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                l10n.addPersonRelativesCount(plan.rows.length),
+                key: const ValueKey<String>('add-person-summary-relatives'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (otherParentSummary != null) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                plan.otherParent == null &&
+                        (plan.subjectEntry?.person.sex == PersonSex.male
+                                ? plan.motherDisplayName
+                                : plan.fatherDisplayName) ==
+                            null
                     ? l10n.addSummaryChildOtherUnknown
-                    : l10n.addSummaryChildOtherParent(
-                        plan.otherParent!.displayName,
-                      ),
+                    : l10n.addSummaryChildOtherParent(otherParentSummary),
                 key: const ValueKey<String>(
                   'add-relative-summary-other-parent',
                 ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (targetIsNew && (isFirstPerson || relation != null)) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                plan.willCreateParentsUnion
+                    ? l10n.addPersonSummaryParentsUnion
+                    : l10n.addPersonSummaryNoParentsUnion,
+                key: const ValueKey<String>('add-person-summary-union'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -783,50 +1671,58 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
 
     final Widget problemsCard = problemLines.isEmpty
         ? const SizedBox.shrink()
-        : Card(
-            key: const ValueKey<String>('add-relative-problems'),
-            margin: const EdgeInsets.only(bottom: 12),
-            color: colors.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    l10n.addProblemsTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.onErrorContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  for (final String line in problemLines)
+        : Semantics(
+            liveRegion: true,
+            container: true,
+            child: Card(
+              key: const ValueKey<String>('add-relative-problems'),
+              margin: const EdgeInsets.only(bottom: 12),
+              color: colors.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
                     Text(
-                      line,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      l10n.addProblemsTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
                         color: colors.onErrorContainer,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 4),
+                    for (final String line in problemLines)
+                      Text(
+                        line,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           );
 
     final Widget savedBanner = lastSaved == null
         ? const SizedBox.shrink()
-        : Card(
-            key: const ValueKey<String>('add-relative-saved'),
-            margin: const EdgeInsets.only(bottom: 12),
-            color: colors.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                lastSaved.siblingConfirmed
-                    ? l10n.addSiblingConfirmed
-                    : l10n.addSavedBanner,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onTertiaryContainer,
-                  fontWeight: FontWeight.w700,
+        : Semantics(
+            liveRegion: true,
+            container: true,
+            child: Card(
+              key: const ValueKey<String>('add-relative-saved'),
+              margin: const EdgeInsets.only(bottom: 12),
+              color: colors.tertiaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  lastSaved.siblingConfirmed
+                      ? l10n.addSiblingConfirmed
+                      : l10n.addSavedBanner,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onTertiaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -887,69 +1783,159 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final String title = subjectEntry == null
         ? l10n.addRelativeFirstTitle
         : l10n.addRelativeTitle(subjectEntry.person.displayName);
+    final List<String> footerMissing = _footerMissing(l10n, plan, draft);
+    final String footerHint = lastProblems.isNotEmpty
+        ? l10n.addProblemsTitle
+        : footerMissing.join(' • ');
+    final double scaledBody = MediaQuery.textScalerOf(context).scale(14);
+    final Size viewport = MediaQuery.sizeOf(context);
+    final bool compactHeaderFooter =
+        scaledBody > 21 || viewport.width < 360 || viewport.height < 560;
 
-    return Material(
-      key: const ValueKey<String>('add-relative-sheet'),
-      color: colors.surface,
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+    Widget headerText(Widget child) {
+      if (!compactHeaderFooter) {
+        return child;
+      }
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: child,
+      );
+    }
+
+    return PopScope(
+      canPop: !_controller.isDirty || _allowPop,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop) {
+          _requestClose();
+        }
+      },
+      child: Material(
+        key: const ValueKey<String>('add-relative-sheet'),
+        color: colors.surface,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        title,
-                        key: const ValueKey<String>('add-relative-title'),
-                        style: theme.textTheme.headlineSmall,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              headerText(
+                                Text(
+                                  title,
+                                  key: const ValueKey<String>(
+                                    'add-relative-title',
+                                  ),
+                                  softWrap: !compactHeaderFooter,
+                                  maxLines: compactHeaderFooter ? 1 : null,
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              headerText(
+                                Text(
+                                  l10n.addRelativeSubtitle,
+                                  softWrap: !compactHeaderFooter,
+                                  maxLines: compactHeaderFooter ? 1 : null,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      key: const ValueKey<String>('add-relative-close'),
-                      tooltip: l10n.addRelativeClose,
-                      onPressed: _close,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
+                      IconButton(
+                        key: const ValueKey<String>('add-relative-close'),
+                        tooltip: l10n.addRelativeClose,
+                        onPressed: _requestClose,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        icon: const Icon(Icons.close_rounded),
                       ),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.addRelativeSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                subjectCard,
-                relationField,
-                targetModeSelector,
-                newTargetField,
-                existingTargetSection,
-                similarNewSection,
-                childSection,
-                summaryCard,
-                problemsCard,
-                savedBanner,
-                siblingSuggestions,
-                FilledButton.icon(
-                  key: const ValueKey<String>('add-relative-save'),
-                  onPressed: plan.canSave ? _save : null,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded,
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        savedBanner,
+                        subjectCard,
+                        relationField,
+                        targetModeSelector,
+                        newTargetFields,
+                        existingTargetSection,
+                        similarNewSection,
+                        otherParentSection,
+                        relativesSection,
+                        parentsUnionOption,
+                        summaryCard,
+                        problemsCard,
+                        siblingSuggestions,
+                      ],
+                    ),
                   ),
-                  icon: const Icon(Icons.save_rounded),
-                  label: Text(l10n.addSave),
+                ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    border: Border(
+                      top: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (footerHint.isNotEmpty) ...<Widget>[
+                        headerText(
+                          Text(
+                            footerHint,
+                            key: const ValueKey<String>(
+                              'add-person-footer-hint',
+                            ),
+                            softWrap: !compactHeaderFooter,
+                            maxLines: compactHeaderFooter ? 1 : null,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: lastProblems.isNotEmpty
+                                  ? colors.error
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      FilledButton.icon(
+                        key: const ValueKey<String>('add-relative-save'),
+                        onPressed: plan.canSave ? _save : null,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
+                        icon: const Icon(Icons.save_rounded),
+                        label: Text(l10n.addSave),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

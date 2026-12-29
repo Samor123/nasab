@@ -1434,7 +1434,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get personProfileSexLabel => 'الجنس (اختياري)';
 
   @override
-  String get personProfileSexUnknown => 'غير معروف';
+  String get personProfileSexUnknown => 'غير محدد';
 
   @override
   String get personProfileSexMale => 'ذكر';
@@ -1444,7 +1444,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get personProfileSexNote =>
-      'لا يُستنتج الجنس من الاسم؛ يبقى غير معروف حتى تختاره.';
+      'لا يُستنتج الجنس من الاسم؛ يبقى غير محدد حتى تختاره.';
 
   @override
   String get personProfileLifeStatusLabel => 'حالة الحياة';
@@ -1768,4 +1768,194 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get restoreError => 'فشلت الاستعادة';
+
+  @override
+  String get addPersonSexLabel => 'الجنس';
+
+  @override
+  String get addPersonSexMale => 'ذكر';
+
+  @override
+  String get addPersonSexFemale => 'أنثى';
+
+  @override
+  String get addPersonSexUnknown => 'غير محدد';
+
+  @override
+  String get addPersonSexLockedByRelation => 'يحدده نوع الصلة';
+
+  @override
+  String get addPersonSexRequiredHint => 'اختر الجنس';
+
+  @override
+  String get addRelationOther => 'صلة أخرى…';
+
+  @override
+  String get addRelationOtherTitle => 'اختر الصلة';
+
+  @override
+  String get addDirectBrother => 'أخ';
+
+  @override
+  String get addDirectSister => 'أخت';
+
+  @override
+  String get addPersonRelativesTitle => 'أقارب الشخص الجديد';
+
+  @override
+  String addPersonRelativesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قريب',
+      many: '$count قريبًا',
+      few: '$count أقارب',
+      two: 'قريبان',
+      one: 'قريب واحد',
+      zero: 'لا أقارب',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addPersonRelativesErrorBadge => 'خطأ في الأقارب';
+
+  @override
+  String get addPersonAddRelative => 'إضافة قريب';
+
+  @override
+  String get addPersonAddRelativeTitle => 'اختر نوع القريب';
+
+  @override
+  String get addRowKindFather => 'الأب';
+
+  @override
+  String get addRowKindMother => 'الأم';
+
+  @override
+  String get addRowKindSon => 'الابن';
+
+  @override
+  String get addRowKindDaughter => 'الابنة';
+
+  @override
+  String get addRowKindBrother => 'الأخ';
+
+  @override
+  String get addRowKindSister => 'الأخت';
+
+  @override
+  String get addRowSiblingKindLabel => 'نوع الأخوة';
+
+  @override
+  String get addSiblingKindFull => 'شقيق';
+
+  @override
+  String get addSiblingKindPaternal => 'لأب';
+
+  @override
+  String get addSiblingKindMaternal => 'لأم';
+
+  @override
+  String get addSiblingKindUnspecified => 'غير محدد';
+
+  @override
+  String get addRowChooseExisting => 'اختيار شخص موجود';
+
+  @override
+  String get addRowChangePerson => 'تغيير';
+
+  @override
+  String addRowRemoveKind(String kind) {
+    return 'إزالة $kind';
+  }
+
+  @override
+  String addRowRemoveNamed(String kind, String name) {
+    return 'إزالة $kind: $name';
+  }
+
+  @override
+  String get addPersonExistingPickerTitle => 'اختر شخصًا';
+
+  @override
+  String get addPersonExistingPickerHint => 'ابحث بالاسم أو المعرّف';
+
+  @override
+  String get addPersonExistingEmpty => 'لا يوجد أشخاص مطابقون.';
+
+  @override
+  String get addPersonDiscardTitle => 'تجاهل التعديلات؟';
+
+  @override
+  String get addPersonKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get addPersonDiscard => 'تجاهل';
+
+  @override
+  String get addPersonSpouseLinkOption => 'ربطهما كزوجين حاليين';
+
+  @override
+  String get addPersonSpouseLinkHint =>
+      'لا يُنشأ اتحاد تلقائيًا؛ فعّل الخيار لتسجيل اتحاد حالي بين الوالدين.';
+
+  @override
+  String get addPersonSummaryParentsUnion =>
+      'سيُسجَّل اتحاد حالي بين الوالدين.';
+
+  @override
+  String get addPersonSummaryNoParentsUnion => 'لن يُسجَّل اتحاد بين الوالدين.';
+
+  @override
+  String get addPersonMissingName => 'اكتب الاسم';
+
+  @override
+  String get addPersonMissingSex => 'اختر الجنس';
+
+  @override
+  String get addPersonMissingRelation => 'اختر الصلة';
+
+  @override
+  String get addPersonMissingTarget => 'اختر الشخص';
+
+  @override
+  String get addPersonMissingRows => 'أكمل بيانات الأقارب';
+
+  @override
+  String get addErrorSexRequired => 'الجنس مطلوب.';
+
+  @override
+  String get addErrorSexRoleConflict => 'الجنس المحدد لا يوافق نوع الصلة.';
+
+  @override
+  String get addErrorUnknownParentSex =>
+      'لا يمكن ربط مجهول الجنس والدًا أو والدة؛ حدد جنسه أولًا.';
+
+  @override
+  String get addErrorFirstPersonTreeNotEmpty =>
+      'لا يُضاف أول شخص إلا إلى شجرة فارغة.';
+
+  @override
+  String get addErrorDuplicateParentRow => 'يوجد صف للأب أو الأم مسبقًا.';
+
+  @override
+  String get addErrorRowPersonConflict => 'لا يمكن اختيار هذا الشخص لهذا الصف.';
+
+  @override
+  String get addErrorDuplicateRowPerson => 'هذا الشخص مستخدم في صف آخر.';
+
+  @override
+  String get addErrorUnionLimit =>
+      'تجاوز حد الزيجات الحالية المسموح لهذا الشخص.';
+
+  @override
+  String get addErrorForbiddenUnion => 'هذه الزيجة محرمة أو غير ممكنة.';
+
+  @override
+  String get addErrorOtherParentIsTarget =>
+      'لا يمكن أن يكون الوالد الآخر هو الطفل نفسه.';
+
+  @override
+  String get addErrorRowMissingName => 'اكتب اسم القريب أو اختر شخصًا موجودًا.';
 }

@@ -1471,7 +1471,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personProfileSexLabel => 'Sex (optional)';
 
   @override
-  String get personProfileSexUnknown => 'Unknown';
+  String get personProfileSexUnknown => 'Not specified';
 
   @override
   String get personProfileSexMale => 'Male';
@@ -1481,7 +1481,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personProfileSexNote =>
-      'Sex is never inferred from the name; it stays unknown until you choose it.';
+      'Sex is never inferred from the name; it stays not specified until you choose it.';
 
   @override
   String get personProfileLifeStatusLabel => 'Life status';
@@ -1806,4 +1806,197 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreError => 'Restore failed';
+
+  @override
+  String get addPersonSexLabel => 'Sex';
+
+  @override
+  String get addPersonSexMale => 'Male';
+
+  @override
+  String get addPersonSexFemale => 'Female';
+
+  @override
+  String get addPersonSexUnknown => 'Not specified';
+
+  @override
+  String get addPersonSexLockedByRelation => 'Set by relationship type';
+
+  @override
+  String get addPersonSexRequiredHint => 'Choose a sex';
+
+  @override
+  String get addRelationOther => 'Other relationship…';
+
+  @override
+  String get addRelationOtherTitle => 'Choose relationship';
+
+  @override
+  String get addDirectBrother => 'Brother';
+
+  @override
+  String get addDirectSister => 'Sister';
+
+  @override
+  String get addPersonRelativesTitle => 'Relatives of the new person';
+
+  @override
+  String addPersonRelativesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count relatives',
+      one: '1 relative',
+      zero: 'No relatives',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addPersonRelativesErrorBadge => 'Relatives contain an error';
+
+  @override
+  String get addPersonAddRelative => 'Add relative';
+
+  @override
+  String get addPersonAddRelativeTitle => 'Choose relative type';
+
+  @override
+  String get addRowKindFather => 'Father';
+
+  @override
+  String get addRowKindMother => 'Mother';
+
+  @override
+  String get addRowKindSon => 'Son';
+
+  @override
+  String get addRowKindDaughter => 'Daughter';
+
+  @override
+  String get addRowKindBrother => 'Brother';
+
+  @override
+  String get addRowKindSister => 'Sister';
+
+  @override
+  String get addRowSiblingKindLabel => 'Sibling type';
+
+  @override
+  String get addSiblingKindFull => 'Full';
+
+  @override
+  String get addSiblingKindPaternal => 'Paternal';
+
+  @override
+  String get addSiblingKindMaternal => 'Maternal';
+
+  @override
+  String get addSiblingKindUnspecified => 'Not specified';
+
+  @override
+  String get addRowChooseExisting => 'Choose existing person';
+
+  @override
+  String get addRowChangePerson => 'Change';
+
+  @override
+  String addRowRemoveKind(String kind) {
+    return 'Remove $kind';
+  }
+
+  @override
+  String addRowRemoveNamed(String kind, String name) {
+    return 'Remove $kind: $name';
+  }
+
+  @override
+  String get addPersonExistingPickerTitle => 'Choose a person';
+
+  @override
+  String get addPersonExistingPickerHint => 'Search by name or ID';
+
+  @override
+  String get addPersonExistingEmpty => 'No matching people.';
+
+  @override
+  String get addPersonDiscardTitle => 'Discard changes?';
+
+  @override
+  String get addPersonKeepEditing => 'Keep editing';
+
+  @override
+  String get addPersonDiscard => 'Discard';
+
+  @override
+  String get addPersonSpouseLinkOption => 'Link them as currently married';
+
+  @override
+  String get addPersonSpouseLinkHint =>
+      'No union is created automatically; enable this option to record a current union between the parents.';
+
+  @override
+  String get addPersonSummaryParentsUnion =>
+      'A current union will be recorded between the parents.';
+
+  @override
+  String get addPersonSummaryNoParentsUnion =>
+      'No union will be recorded between the parents.';
+
+  @override
+  String get addPersonMissingName => 'Enter a name';
+
+  @override
+  String get addPersonMissingSex => 'Choose a sex';
+
+  @override
+  String get addPersonMissingRelation => 'Choose a relationship';
+
+  @override
+  String get addPersonMissingTarget => 'Choose a person';
+
+  @override
+  String get addPersonMissingRows => 'Complete the relative details';
+
+  @override
+  String get addErrorSexRequired => 'Sex is required.';
+
+  @override
+  String get addErrorSexRoleConflict =>
+      'The selected sex does not match the relationship type.';
+
+  @override
+  String get addErrorUnknownParentSex =>
+      'A person of unspecified sex cannot be linked as a father or mother; set their sex first.';
+
+  @override
+  String get addErrorFirstPersonTreeNotEmpty =>
+      'The first person can only be added to an empty tree.';
+
+  @override
+  String get addErrorDuplicateParentRow =>
+      'A father or mother row already exists.';
+
+  @override
+  String get addErrorRowPersonConflict =>
+      'This person cannot be chosen for this row.';
+
+  @override
+  String get addErrorDuplicateRowPerson =>
+      'This person is already used in another row.';
+
+  @override
+  String get addErrorUnionLimit =>
+      'The current-union limit for this person was exceeded.';
+
+  @override
+  String get addErrorForbiddenUnion => 'This union is forbidden or impossible.';
+
+  @override
+  String get addErrorOtherParentIsTarget =>
+      'The other parent cannot be the child themselves.';
+
+  @override
+  String get addErrorRowMissingName =>
+      'Enter the relative\'s name or choose an existing person.';
 }

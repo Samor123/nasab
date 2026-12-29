@@ -143,6 +143,7 @@ enum AddRelativeProblemCode {
   targetMissing,
   targetIsSubject,
   targetSexConflict,
+  unknownParentSex,
   subjectParentRoleRequired,
   otherParentMissing,
   otherParentSameAsSubject,
@@ -482,6 +483,17 @@ class AddRelativePlanner {
           ),
         );
       }
+      if (existingTarget != null &&
+          relation != null &&
+          relation.isParentOfSubject &&
+          existingTarget.sex == null) {
+        problems.add(
+          AddRelativeProblem(
+            AddRelativeProblemCode.unknownParentSex,
+            personIds: <PersonId>[existingTarget.id],
+          ),
+        );
+      }
     }
 
     ParentRole? resolvedSubjectRole;
@@ -503,11 +515,14 @@ class AddRelativePlanner {
         relation != null &&
         relation.isChildOfSubject &&
         subject != null) {
-      resolvedSubjectRole = _roleForSex(subject.sex) ?? draft.subjectParentRole;
+      // R02: an explicitly recorded sex is required to fill a parent role.
+      // The old 0016 exception for unknown-sex parents is intentionally gone.
+      resolvedSubjectRole = _roleForSex(subject.sex);
       if (resolvedSubjectRole == null) {
         problems.add(
-          const AddRelativeProblem(
-            AddRelativeProblemCode.subjectParentRoleRequired,
+          AddRelativeProblem(
+            AddRelativeProblemCode.unknownParentSex,
+            personIds: <PersonId>[subject.id],
           ),
         );
       }
@@ -538,12 +553,12 @@ class AddRelativePlanner {
           }
           if (otherParent.id != subjectId &&
               (existingTarget == null || otherParent.id != existingTarget.id)) {
-            resolvedOtherParentRole =
-                _roleForSex(otherParent.sex) ?? draft.otherParentRole;
+            resolvedOtherParentRole = _roleForSex(otherParent.sex);
             if (resolvedOtherParentRole == null) {
               problems.add(
-                const AddRelativeProblem(
-                  AddRelativeProblemCode.otherParentRoleRequired,
+                AddRelativeProblem(
+                  AddRelativeProblemCode.unknownParentSex,
+                  personIds: <PersonId>[otherParent.id],
                 ),
               );
             } else if (resolvedSubjectRole != null &&
@@ -814,12 +829,41 @@ class AddRelativePlanner {
           }
           candidate = next;
         }
-      } else {
+      }
+      final bool isFullSiblingKind =
+          relation == AddRelativeKind.fullBrother ||
+          relation == AddRelativeKind.fullSister;
+      final bool hasKnownFather = candidate
+          .parentLinksOfChild(subjectId)
+          .any(
+            (ParentLink link) =>
+                link.establishesBiologicalLineage &&
+                link.role == ParentRole.father,
+          );
+      final bool hasKnownMother = candidate
+          .parentLinksOfChild(subjectId)
+          .any(
+            (ParentLink link) =>
+                link.establishesBiologicalLineage &&
+                link.role == ParentRole.mother,
+          );
+      final bool needsClaim =
+          lineageLinks.isEmpty ||
+          (isFullSiblingKind && (!hasKnownFather || !hasKnownMother));
+      if (needsClaim) {
+        final Person? targetPerson = candidate.personById(targetId);
+        final ClaimRelation claimRelation = isFullSiblingKind
+            ? switch (targetPerson?.sex) {
+                PersonSex.male => ClaimRelation.fullBrother,
+                PersonSex.female => ClaimRelation.fullSister,
+                null => ClaimRelation.fullSiblingUnspecified,
+              }
+            : relation.claimRelation!;
         final RelationClaim claim = RelationClaim(
           id: _nextClaimId(candidate),
           subjectId: subjectId,
           relativeId: targetId,
-          relation: relation.claimRelation!,
+          relation: claimRelation,
           source: ClaimSource.userEntered,
         );
         if (_hasClaimFact(candidate, claim)) {

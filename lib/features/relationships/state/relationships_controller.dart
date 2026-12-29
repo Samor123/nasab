@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../application/family/add_person.dart';
 import '../../../application/family/add_relative.dart';
 import '../../../domain/family/family_tree.dart';
-import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
 
-/// View state controller for the quick-add relative flow.
+/// View state controller for the unified add-person / add-relative flow.
 ///
-/// It wraps one pure-Dart [AddRelativeSession] for a pinned owner identity,
+/// It wraps one pure-Dart [AddPersonSession] for a pinned owner identity,
 /// notifies listeners once per effective draft change and exposes the latest
 /// save/confirmation result so the sheet can show success or rejection without
 /// owning any domain rules.
@@ -15,14 +15,14 @@ class RelationshipsController extends ChangeNotifier {
   RelationshipsController({
     required FamilyTree tree,
     required PersonId? subjectId,
-  }) : _session = AddRelativeSession(tree: tree, subjectId: subjectId);
+  }) : _session = AddPersonSession(tree: tree, subjectId: subjectId);
 
-  final AddRelativeSession _session;
-  AddRelativeSaved? _lastSaved;
-  List<AddRelativeProblem> _lastProblems = const <AddRelativeProblem>[];
+  final AddPersonSession _session;
+  AddPersonSaved? _lastSaved;
+  List<AddPersonProblem> _lastProblems = const <AddPersonProblem>[];
   bool _disposed = false;
 
-  AddRelativeSession get session => _session;
+  AddPersonSession get session => _session;
 
   FamilyTree get tree => _session.tree;
 
@@ -30,90 +30,104 @@ class RelationshipsController extends ChangeNotifier {
 
   PersonId? get subjectId => _session.subjectId;
 
-  AddRelativeDraft get draft => _session.draft;
+  AddPersonDraft get draft => _session.draft;
 
-  AddRelativePlan get plan => _session.plan;
+  AddPersonPlan get plan => _session.plan;
 
-  AddRelativeSaved? get lastSaved => _lastSaved;
+  bool get isDirty => _session.isDirty;
 
-  List<AddRelativeProblem> get lastProblems => _lastProblems;
+  AddPersonSaved? get lastSaved => _lastSaved;
+
+  List<AddPersonProblem> get lastProblems => _lastProblems;
 
   void _clearResult() {
     _lastSaved = null;
-    _lastProblems = const <AddRelativeProblem>[];
+    _lastProblems = const <AddPersonProblem>[];
+  }
+
+  void _afterChange(bool changed) {
+    if (!changed) {
+      return;
+    }
+    _clearResult();
+    _notify();
   }
 
   void setRelation(AddRelativeKind? relation) {
-    if (_session.draft.relation == relation) {
-      return;
-    }
-    _session.setRelation(relation);
-    _clearResult();
-    _notify();
+    _afterChange(_session.setRelation(relation));
   }
 
   void setTargetMode(AddTargetMode mode) {
-    if (_session.draft.targetMode == mode) {
-      return;
-    }
-    _session.setTargetMode(mode);
-    _clearResult();
-    _notify();
+    _afterChange(_session.setTargetMode(mode));
   }
 
   void setExistingTarget(PersonId? personId) {
-    if (_session.draft.existingTargetId == personId) {
-      return;
-    }
-    _session.setExistingTarget(personId);
-    _clearResult();
-    _notify();
+    _afterChange(_session.setExistingTarget(personId));
   }
 
   void setNewPersonName(String name) {
-    if (_session.draft.newPersonName == name) {
-      return;
-    }
-    _session.setNewPersonName(name);
-    _clearResult();
-    _notify();
+    _afterChange(_session.setNewPersonName(name));
+  }
+
+  void setTargetSex(AddPersonSex sex) {
+    _afterChange(_session.setTargetSex(sex));
   }
 
   void setOtherParent(PersonId? personId) {
-    if (_session.draft.otherParentId == personId) {
-      return;
-    }
-    _session.setOtherParent(personId);
-    _clearResult();
-    _notify();
+    _afterChange(_session.setOtherParent(personId));
   }
 
-  void setSubjectParentRole(ParentRole? role) {
-    if (_session.draft.subjectParentRole == role) {
-      return;
-    }
-    _session.setSubjectParentRole(role);
-    _clearResult();
-    _notify();
+  void setLinkParentsAsCurrentSpouse(bool value) {
+    _afterChange(_session.setLinkParentsAsCurrentSpouse(value));
   }
 
-  void setOtherParentRole(ParentRole? role) {
-    if (_session.draft.otherParentRole == role) {
-      return;
-    }
-    _session.setOtherParentRole(role);
+  int addRow(
+    AddPersonRelativeKind kind, {
+    AddPersonSiblingKind siblingKind = AddPersonSiblingKind.unspecified,
+  }) {
+    final int key = _session.addRow(kind, siblingKind: siblingKind);
     _clearResult();
     _notify();
+    return key;
   }
+
+  void removeRow(int key) {
+    _afterChange(_session.removeRow(key));
+  }
+
+  void setRowName(int key, String name) {
+    _afterChange(_session.setRowName(key, name));
+  }
+
+  void setRowExistingPerson(int key, PersonId personId) {
+    _afterChange(_session.setRowExistingPerson(key, personId));
+  }
+
+  void setRowUseNewPerson(int key) {
+    _afterChange(_session.setRowUseNewPerson(key));
+  }
+
+  void setRowSiblingKind(int key, AddPersonSiblingKind kind) {
+    _afterChange(_session.setRowSiblingKind(key, kind));
+  }
+
+  /// Legacy no-op retained for callers of the old N21 explicit-role API.
+  ///
+  /// R02 now forbids linking an unknown-sex parent at all, so explicit parent
+  /// roles are never used to bypass the recorded-sex requirement.
+  void setSubjectParentRole(Object? role) {}
+
+  /// Legacy no-op retained for callers of the old N21 explicit-role API.
+  void setOtherParentRole(Object? role) {}
 
   /// Saves against [latestTree] (or reports a stale/tree mismatch rejection).
   ///
   /// A null [latestTree] means the tree is no longer available; the edit is
   /// rejected without redirecting to another tree or person.
-  AddRelativeSaveResult save({required FamilyTree? latestTree}) {
-    final AddRelativeSaveResult result = latestTree == null
-        ? AddRelativeRejected(const <AddRelativeProblem>[
-            AddRelativeProblem(AddRelativeProblemCode.treeMismatch),
+  AddPersonSaveResult save({required FamilyTree? latestTree}) {
+    final AddPersonSaveResult result = latestTree == null
+        ? AddPersonRejected(const <AddPersonProblem>[
+            AddPersonProblem(AddPersonProblemCode.treeMismatch),
           ])
         : _session.save(latestTree: latestTree);
     _applyResult(result);
@@ -121,13 +135,13 @@ class RelationshipsController extends ChangeNotifier {
   }
 
   /// Confirms siblinghood for one pending suggestion without fake parents.
-  AddRelativeSaveResult confirmSibling({
+  AddPersonSaveResult confirmSibling({
     required AddRelativeSiblingSuggestion suggestion,
     required FamilyTree? latestTree,
   }) {
-    final AddRelativeSaveResult result = latestTree == null
-        ? AddRelativeRejected(const <AddRelativeProblem>[
-            AddRelativeProblem(AddRelativeProblemCode.treeMismatch),
+    final AddPersonSaveResult result = latestTree == null
+        ? AddPersonRejected(const <AddPersonProblem>[
+            AddPersonProblem(AddPersonProblemCode.treeMismatch),
           ])
         : _session.confirmSibling(
             parentId: suggestion.parentId,
@@ -138,12 +152,12 @@ class RelationshipsController extends ChangeNotifier {
     return result;
   }
 
-  void _applyResult(AddRelativeSaveResult result) {
+  void _applyResult(AddPersonSaveResult result) {
     switch (result) {
-      case AddRelativeSaved():
+      case AddPersonSaved():
         _lastSaved = result;
-        _lastProblems = const <AddRelativeProblem>[];
-      case AddRelativeRejected(:final List<AddRelativeProblem> problems):
+        _lastProblems = const <AddPersonProblem>[];
+      case AddPersonRejected(:final List<AddPersonProblem> problems):
         _lastSaved = null;
         _lastProblems = problems;
     }

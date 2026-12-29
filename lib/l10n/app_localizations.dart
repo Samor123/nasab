@@ -2609,7 +2609,7 @@ abstract class AppLocalizations {
   /// No description provided for @personProfileSexUnknown.
   ///
   /// In en, this message translates to:
-  /// **'Unknown'**
+  /// **'Not specified'**
   String get personProfileSexUnknown;
 
   /// No description provided for @personProfileSexMale.
@@ -2627,7 +2627,7 @@ abstract class AppLocalizations {
   /// No description provided for @personProfileSexNote.
   ///
   /// In en, this message translates to:
-  /// **'Sex is never inferred from the name; it stays unknown until you choose it.'**
+  /// **'Sex is never inferred from the name; it stays not specified until you choose it.'**
   String get personProfileSexNote;
 
   /// No description provided for @personProfileLifeStatusLabel.
@@ -3199,6 +3199,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore failed'**
   String get restoreError;
+
+  /// No description provided for @addPersonSexLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex'**
+  String get addPersonSexLabel;
+
+  /// No description provided for @addPersonSexMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get addPersonSexMale;
+
+  /// No description provided for @addPersonSexFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get addPersonSexFemale;
+
+  /// No description provided for @addPersonSexUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get addPersonSexUnknown;
+
+  /// No description provided for @addPersonSexLockedByRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by relationship type'**
+  String get addPersonSexLockedByRelation;
+
+  /// No description provided for @addPersonSexRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sex'**
+  String get addPersonSexRequiredHint;
+
+  /// No description provided for @addRelationOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other relationship…'**
+  String get addRelationOther;
+
+  /// No description provided for @addRelationOtherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose relationship'**
+  String get addRelationOtherTitle;
+
+  /// No description provided for @addDirectBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Brother'**
+  String get addDirectBrother;
+
+  /// No description provided for @addDirectSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister'**
+  String get addDirectSister;
+
+  /// No description provided for @addPersonRelativesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relatives of the new person'**
+  String get addPersonRelativesTitle;
+
+  /// No description provided for @addPersonRelativesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No relatives} =1{1 relative} other{{count} relatives}}'**
+  String addPersonRelativesCount(int count);
+
+  /// No description provided for @addPersonRelativesErrorBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Relatives contain an error'**
+  String get addPersonRelativesErrorBadge;
+
+  /// No description provided for @addPersonAddRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Add relative'**
+  String get addPersonAddRelative;
+
+  /// No description provided for @addPersonAddRelativeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose relative type'**
+  String get addPersonAddRelativeTitle;
+
+  /// No description provided for @addRowKindFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get addRowKindFather;
+
+  /// No description provided for @addRowKindMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get addRowKindMother;
+
+  /// No description provided for @addRowKindSon.
+  ///
+  /// In en, this message translates to:
+  /// **'Son'**
+  String get addRowKindSon;
+
+  /// No description provided for @addRowKindDaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter'**
+  String get addRowKindDaughter;
+
+  /// No description provided for @addRowKindBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Brother'**
+  String get addRowKindBrother;
+
+  /// No description provided for @addRowKindSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister'**
+  String get addRowKindSister;
+
+  /// No description provided for @addRowSiblingKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling type'**
+  String get addRowSiblingKindLabel;
+
+  /// No description provided for @addSiblingKindFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get addSiblingKindFull;
+
+  /// No description provided for @addSiblingKindPaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Paternal'**
+  String get addSiblingKindPaternal;
+
+  /// No description provided for @addSiblingKindMaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Maternal'**
+  String get addSiblingKindMaternal;
+
+  /// No description provided for @addSiblingKindUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get addSiblingKindUnspecified;
+
+  /// No description provided for @addRowChooseExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose existing person'**
+  String get addRowChooseExisting;
+
+  /// No description provided for @addRowChangePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get addRowChangePerson;
+
+  /// No description provided for @addRowRemoveKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {kind}'**
+  String addRowRemoveKind(String kind);
+
+  /// No description provided for @addRowRemoveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {kind}: {name}'**
+  String addRowRemoveNamed(String kind, String name);
+
+  /// No description provided for @addPersonExistingPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get addPersonExistingPickerTitle;
+
+  /// No description provided for @addPersonExistingPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or ID'**
+  String get addPersonExistingPickerHint;
+
+  /// No description provided for @addPersonExistingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching people.'**
+  String get addPersonExistingEmpty;
+
+  /// No description provided for @addPersonDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get addPersonDiscardTitle;
+
+  /// No description provided for @addPersonKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get addPersonKeepEditing;
+
+  /// No description provided for @addPersonDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get addPersonDiscard;
+
+  /// No description provided for @addPersonSpouseLinkOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Link them as currently married'**
+  String get addPersonSpouseLinkOption;
+
+  /// No description provided for @addPersonSpouseLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No union is created automatically; enable this option to record a current union between the parents.'**
+  String get addPersonSpouseLinkHint;
+
+  /// No description provided for @addPersonSummaryParentsUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'A current union will be recorded between the parents.'**
+  String get addPersonSummaryParentsUnion;
+
+  /// No description provided for @addPersonSummaryNoParentsUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'No union will be recorded between the parents.'**
+  String get addPersonSummaryNoParentsUnion;
+
+  /// No description provided for @addPersonMissingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get addPersonMissingName;
+
+  /// No description provided for @addPersonMissingSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sex'**
+  String get addPersonMissingSex;
+
+  /// No description provided for @addPersonMissingRelation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a relationship'**
+  String get addPersonMissingRelation;
+
+  /// No description provided for @addPersonMissingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get addPersonMissingTarget;
+
+  /// No description provided for @addPersonMissingRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the relative details'**
+  String get addPersonMissingRows;
+
+  /// No description provided for @addErrorSexRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex is required.'**
+  String get addErrorSexRequired;
+
+  /// No description provided for @addErrorSexRoleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected sex does not match the relationship type.'**
+  String get addErrorSexRoleConflict;
+
+  /// No description provided for @addErrorUnknownParentSex.
+  ///
+  /// In en, this message translates to:
+  /// **'A person of unspecified sex cannot be linked as a father or mother; set their sex first.'**
+  String get addErrorUnknownParentSex;
+
+  /// No description provided for @addErrorFirstPersonTreeNotEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The first person can only be added to an empty tree.'**
+  String get addErrorFirstPersonTreeNotEmpty;
+
+  /// No description provided for @addErrorDuplicateParentRow.
+  ///
+  /// In en, this message translates to:
+  /// **'A father or mother row already exists.'**
+  String get addErrorDuplicateParentRow;
+
+  /// No description provided for @addErrorRowPersonConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This person cannot be chosen for this row.'**
+  String get addErrorRowPersonConflict;
+
+  /// No description provided for @addErrorDuplicateRowPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is already used in another row.'**
+  String get addErrorDuplicateRowPerson;
+
+  /// No description provided for @addErrorUnionLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The current-union limit for this person was exceeded.'**
+  String get addErrorUnionLimit;
+
+  /// No description provided for @addErrorForbiddenUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'This union is forbidden or impossible.'**
+  String get addErrorForbiddenUnion;
+
+  /// No description provided for @addErrorOtherParentIsTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'The other parent cannot be the child themselves.'**
+  String get addErrorOtherParentIsTarget;
+
+  /// No description provided for @addErrorRowMissingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the relative\'s name or choose an existing person.'**
+  String get addErrorRowMissingName;
 }
 
 class _AppLocalizationsDelegate

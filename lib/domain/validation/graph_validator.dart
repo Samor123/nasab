@@ -526,6 +526,77 @@ class GraphValidator {
     return GraphValidationResult(issues);
   }
 
+  /// Returns forbidden-union issues for one candidate [candidateUnion] without
+  /// the small-tree cutoff used by [validate].
+  ///
+  /// This is a targeted check for flows that create a single explicit union in
+  /// a large tree. It applies the same mahram/impossible rules as [validate]
+  /// to the supplied graph (with [candidateUnion] already present in [unions]
+  /// or supplied separately) and returns only [GraphIssueCode.forbiddenUnion]
+  /// issues. Ancestry cycles, duplicate ids, self unions and date ranges remain
+  /// the caller's responsibility through [validate] or explicit checks.
+  List<GraphIssue> forbiddenUnionIssues({
+    required List<Person> people,
+    required List<ParentLink> parentLinks,
+    required List<UnionPeriod> unions,
+    required UnionPeriod candidateUnion,
+  }) {
+    final Map<PersonId, Person> peopleById = <PersonId, Person>{
+      for (final Person person in people) person.id: person,
+    };
+    final Person? personA = peopleById[candidateUnion.personAId];
+    final Person? personB = peopleById[candidateUnion.personBId];
+    if (personA == null ||
+        personB == null ||
+        candidateUnion.personAId == candidateUnion.personBId) {
+      return const <GraphIssue>[];
+    }
+    if (personA.lifeStatus == PersonLifeStatus.deceased ||
+        personB.lifeStatus == PersonLifeStatus.deceased) {
+      return const <GraphIssue>[];
+    }
+    final Map<PersonId, Set<PersonId>> parentsByChild =
+        <PersonId, Set<PersonId>>{};
+    for (final ParentLink link in parentLinks) {
+      parentsByChild
+          .putIfAbsent(link.childId, () => <PersonId>{})
+          .add(link.parentId);
+    }
+    final bool acyclic = !_hasAncestryCycle(
+      personIds: peopleById.keys.toList(),
+      parentsByChild: parentsByChild,
+    );
+    if (!acyclic) {
+      return const <GraphIssue>[];
+    }
+    final List<UnionPeriod> effectiveUnions =
+        unions.any((UnionPeriod union) => union.id == candidateUnion.id)
+        ? unions
+        : <UnionPeriod>[...unions, candidateUnion];
+    final List<String> reasons = _unionForbiddenReasons(
+      peopleById: peopleById,
+      parentLinks: parentLinks,
+      unions: effectiveUnions,
+      personAId: candidateUnion.personAId,
+      personBId: candidateUnion.personBId,
+      candidateUnion: candidateUnion,
+    );
+    return <GraphIssue>[
+      for (final String reason in reasons)
+        GraphIssue(
+          code: GraphIssueCode.forbiddenUnion,
+          message:
+              'Union "${candidateUnion.id.value}" between '
+              '"${candidateUnion.personAId.value}" and '
+              '"${candidateUnion.personBId.value}" is forbidden: $reason',
+          personIds: <PersonId>[
+            candidateUnion.personAId,
+            candidateUnion.personBId,
+          ],
+        ),
+    ];
+  }
+
   void _validateAncestryCycles({
     required List<PersonId> personIds,
     required Map<PersonId, Set<PersonId>> parentsByChild,

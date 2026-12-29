@@ -112,39 +112,40 @@ void main() {
       });
     });
 
-    test(
-      'full brother with only a confirmed father copies the father only',
-      () {
-        final FamilyTree tree = testTree(
-          id: 'fab2',
-          people: <Person>[
-            testPerson('s', sex: PersonSex.male, name: 'أحمد'),
-            testPerson('f', sex: PersonSex.male, name: 'محمد'),
-          ],
-          parentLinks: <ParentLink>[fatherLink('f', 's')],
-        );
-        final AddRelativeSession session = AddRelativeSession(
-          tree: tree,
-          subjectId: PersonId('s'),
-        );
-        session.setRelation(AddRelativeKind.fullBrother);
-        session.setNewPersonName('محمود');
-        final AddRelativeSaved saved =
-            session.save(latestTree: tree) as AddRelativeSaved;
-        final List<ParentLink> links = saved.tree.parentLinksOfChild(
-          saved.linkedPersonId!,
-        );
-        expect(links, hasLength(1));
-        expect(links.single.role, ParentRole.father);
-        // No fabricated mother link.
-        expect(
-          saved.tree
-              .parentLinksOfChild(saved.linkedPersonId!)
-              .any((l) => l.role == ParentRole.mother),
-          isFalse,
-        );
-      },
-    );
+    test('full brother with only a confirmed father copies the father only', () {
+      final FamilyTree tree = testTree(
+        id: 'fab2',
+        people: <Person>[
+          testPerson('s', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('f', sex: PersonSex.male, name: 'محمد'),
+        ],
+        parentLinks: <ParentLink>[fatherLink('f', 's')],
+      );
+      final AddRelativeSession session = AddRelativeSession(
+        tree: tree,
+        subjectId: PersonId('s'),
+      );
+      session.setRelation(AddRelativeKind.fullBrother);
+      session.setNewPersonName('محمود');
+      final AddRelativeSaved saved =
+          session.save(latestTree: tree) as AddRelativeSaved;
+      final List<ParentLink> links = saved.tree.parentLinksOfChild(
+        saved.linkedPersonId!,
+      );
+      expect(links, hasLength(1));
+      expect(links.single.role, ParentRole.father);
+      // No fabricated mother link.
+      expect(
+        saved.tree
+            .parentLinksOfChild(saved.linkedPersonId!)
+            .any((l) => l.role == ParentRole.mother),
+        isFalse,
+      );
+      // Missing parent is never invented: explicit full-sibling claim instead.
+      expect(saved.tree.claims, hasLength(1));
+      expect(saved.tree.claims.single.relation, ClaimRelation.fullBrother);
+      expect(saved.tree.claims.single.status, ClaimStatus.declared);
+    });
 
     test('maternal uncle is a claim only: no mother or father fabricated', () {
       final FamilyTree tree = _treeWithConfirmedParents();

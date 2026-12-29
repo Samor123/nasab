@@ -254,7 +254,7 @@ void main() {
       );
     });
 
-    test('unknown parent sex requires explicit roles and never guesses', () {
+    test('unknown parent sex is rejected and never guesses', () {
       final FamilyTree tree = testTree(
         id: 'unknown-sex',
         people: <Person>[
@@ -275,35 +275,24 @@ void main() {
       expect(
         plan.problems.map((p) => p.code),
         containsAll(<AddRelativeProblemCode>[
-          AddRelativeProblemCode.subjectParentRoleRequired,
-          AddRelativeProblemCode.otherParentRoleRequired,
+          AddRelativeProblemCode.unknownParentSex,
+          AddRelativeProblemCode.unknownParentSex,
         ]),
       );
       expect(session.save(latestTree: tree), isA<AddRelativeRejected>());
 
+      // The retired 0016 exception: explicit roles can never bypass R02.
       session.setSubjectParentRole(ParentRole.father);
-      session.setOtherParentRole(ParentRole.father);
-      plan = session.plan;
-      expect(
-        plan.problems.map((p) => p.code),
-        contains(AddRelativeProblemCode.parentRoleConflict),
-      );
-
       session.setOtherParentRole(ParentRole.mother);
       plan = session.plan;
-      expect(plan.canSave, isTrue);
-      final AddRelativeSaved saved =
-          session.save(latestTree: tree) as AddRelativeSaved;
-      final Person child = saved.tree.personById(PersonId('p1'))!;
-      expect(child.displayName, 'ليان');
-      expect(child.sex, PersonSex.female);
+      expect(plan.canSave, isFalse);
       expect(
-        saved.tree.parentLinks.map((l) => (l.parentId.value, l.role)).toSet(),
-        <(String, ParentRole)>{
-          ('u', ParentRole.father),
-          ('o', ParentRole.mother),
-        },
+        plan.problems.map((p) => p.code),
+        contains(AddRelativeProblemCode.unknownParentSex),
       );
+      expect(session.save(latestTree: tree), isA<AddRelativeRejected>());
+      expect(tree.people, hasLength(2));
+      expect(tree.parentLinks, isEmpty);
     });
 
     test('spouse relation adds a current union and rejects a duplicate current union', () {

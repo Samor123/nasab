@@ -581,10 +581,10 @@
   "personProfileNameLabel": "الاسم المعروض",
   "personProfileNameHint": "اكتب الاسم كما تريد عرضه",
   "personProfileSexLabel": "الجنس (اختياري)",
-  "personProfileSexUnknown": "غير معروف",
+  "personProfileSexUnknown": "غير محدد",
   "personProfileSexMale": "ذكر",
   "personProfileSexFemale": "أنثى",
-  "personProfileSexNote": "لا يُستنتج الجنس من الاسم؛ يبقى غير معروف حتى تختاره.",
+  "personProfileSexNote": "لا يُستنتج الجنس من الاسم؛ يبقى غير محدد حتى تختاره.",
   "personProfileLifeStatusLabel": "حالة الحياة",
   "personProfileLifeUnknown": "غير معروفة",
   "personProfileLifeAlive": "على قيد الحياة",
@@ -679,5 +679,85 @@
   "restoreCorruptFile": "ملف النسخة تالف أو غير مدعوم",
   "restoreFileNotFound": "ملف النسخة غير موجود",
   "restoreTreeExists": "شجرة موجودة مسبقًا",
-  "restoreError": "فشلت الاستعادة"
+  "restoreError": "فشلت الاستعادة",
+  "addPersonSexLabel": "الجنس",
+  "addPersonSexMale": "ذكر",
+  "addPersonSexFemale": "أنثى",
+  "addPersonSexUnknown": "غير محدد",
+  "addPersonSexLockedByRelation": "يحدده نوع الصلة",
+  "addPersonSexRequiredHint": "اختر الجنس",
+  "addRelationOther": "صلة أخرى…",
+  "addRelationOtherTitle": "اختر الصلة",
+  "addDirectBrother": "أخ",
+  "addDirectSister": "أخت",
+  "addPersonRelativesTitle": "أقارب الشخص الجديد",
+  "addPersonRelativesCount": "{count, plural, =0{لا أقارب} =1{قريب واحد} =2{قريبان} few{{count} أقارب} many{{count} قريبًا} other{{count} قريب}}",
+  "@addPersonRelativesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addPersonRelativesErrorBadge": "خطأ في الأقارب",
+  "addPersonAddRelative": "إضافة قريب",
+  "addPersonAddRelativeTitle": "اختر نوع القريب",
+  "addRowKindFather": "الأب",
+  "addRowKindMother": "الأم",
+  "addRowKindSon": "الابن",
+  "addRowKindDaughter": "الابنة",
+  "addRowKindBrother": "الأخ",
+  "addRowKindSister": "الأخت",
+  "addRowSiblingKindLabel": "نوع الأخوة",
+  "addSiblingKindFull": "شقيق",
+  "addSiblingKindPaternal": "لأب",
+  "addSiblingKindMaternal": "لأم",
+  "addSiblingKindUnspecified": "غير محدد",
+  "addRowChooseExisting": "اختيار شخص موجود",
+  "addRowChangePerson": "تغيير",
+  "addRowRemoveKind": "إزالة {kind}",
+  "@addRowRemoveKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "addRowRemoveNamed": "إزالة {kind}: {name}",
+  "@addRowRemoveNamed": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPersonExistingPickerTitle": "اختر شخصًا",
+  "addPersonExistingPickerHint": "ابحث بالاسم أو المعرّف",
+  "addPersonExistingEmpty": "لا يوجد أشخاص مطابقون.",
+  "addPersonDiscardTitle": "تجاهل التعديلات؟",
+  "addPersonKeepEditing": "متابعة التعديل",
+  "addPersonDiscard": "تجاهل",
+  "addPersonSpouseLinkOption": "ربطهما كزوجين حاليين",
+  "addPersonSpouseLinkHint": "لا يُنشأ اتحاد تلقائيًا؛ فعّل الخيار لتسجيل اتحاد حالي بين الوالدين.",
+  "addPersonSummaryParentsUnion": "سيُسجَّل اتحاد حالي بين الوالدين.",
+  "addPersonSummaryNoParentsUnion": "لن يُسجَّل اتحاد بين الوالدين.",
+  "addPersonMissingName": "اكتب الاسم",
+  "addPersonMissingSex": "اختر الجنس",
+  "addPersonMissingRelation": "اختر الصلة",
+  "addPersonMissingTarget": "اختر الشخص",
+  "addPersonMissingRows": "أكمل بيانات الأقارب",
+  "addErrorSexRequired": "الجنس مطلوب.",
+  "addErrorSexRoleConflict": "الجنس المحدد لا يوافق نوع الصلة.",
+  "addErrorUnknownParentSex": "لا يمكن ربط مجهول الجنس والدًا أو والدة؛ حدد جنسه أولًا.",
+  "addErrorFirstPersonTreeNotEmpty": "لا يُضاف أول شخص إلا إلى شجرة فارغة.",
+  "addErrorDuplicateParentRow": "يوجد صف للأب أو الأم مسبقًا.",
+  "addErrorRowPersonConflict": "لا يمكن اختيار هذا الشخص لهذا الصف.",
+  "addErrorDuplicateRowPerson": "هذا الشخص مستخدم في صف آخر.",
+  "addErrorUnionLimit": "تجاوز حد الزيجات الحالية المسموح لهذا الشخص.",
+  "addErrorForbiddenUnion": "هذه الزيجة محرمة أو غير ممكنة.",
+  "addErrorOtherParentIsTarget": "لا يمكن أن يكون الوالد الآخر هو الطفل نفسه.",
+  "addErrorRowMissingName": "اكتب اسم القريب أو اختر شخصًا موجودًا."
 }

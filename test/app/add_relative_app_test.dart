@@ -57,6 +57,20 @@ Future<void> _tapKey(WidgetTester tester, String key) async {
 }
 
 Future<void> _selectKind(WidgetTester tester, AddRelativeKind kind) async {
+  const Map<AddRelativeKind, String> direct = <AddRelativeKind, String>{
+    AddRelativeKind.father: 'add-direct-kind-father',
+    AddRelativeKind.mother: 'add-direct-kind-mother',
+    AddRelativeKind.son: 'add-direct-kind-son',
+    AddRelativeKind.daughter: 'add-direct-kind-daughter',
+    AddRelativeKind.fullBrother: 'add-direct-kind-brother',
+    AddRelativeKind.fullSister: 'add-direct-kind-sister',
+  };
+  final String? directKey = direct[kind];
+  if (directKey != null) {
+    await _tapKey(tester, directKey);
+    return;
+  }
+  await _tapKey(tester, 'add-relation-other');
   await _tapKey(tester, 'add-relative-kind-${kind.name}');
 }
 
@@ -333,6 +347,19 @@ void main() {
         'أضف أول شخص',
       );
       await _enterName(tester, 'سالم');
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey<String>('add-relative-save')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('add-person-footer-hint')),
+        findsOneWidget,
+      );
+      await _tapKey(tester, 'add-person-sex-unknown');
       await _tapKey(tester, 'add-relative-save');
 
       final FamilyTree updated = trees.activeTree!;
