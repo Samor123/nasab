@@ -6,13 +6,19 @@ import '../widgets/tree_name_form.dart';
 
 /// Opening screen shown when no local tree exists yet.
 ///
-/// It offers creating the first tree from a name only. The restore option from
-/// the product decision is shown beside it with an explicit note that restore
-/// arrives with encrypted backup; no fake restore action is performed here.
+/// It offers creating the first tree from a name only and restoring a tree
+/// from an encrypted backup archive before any local tree exists.
 class StartScreen extends StatelessWidget {
-  const StartScreen({super.key, required this.controller});
+  const StartScreen({
+    super.key,
+    required this.controller,
+    required this.onRestoreBackup,
+  });
 
   final LocalTreesController controller;
+
+  /// Opens the restore flow when the user asks to restore from a backup.
+  final Future<void> Function(BuildContext context) onRestoreBackup;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +115,7 @@ class StartScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('start-restore-backup'),
-                          onPressed: null,
+                          onPressed: () => onRestoreBackup(context),
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 48),
                           ),

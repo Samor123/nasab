@@ -1,8 +1,6 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
+
+import '../data/preferences/preferences_store.dart';
 
 /// Language choice exposed by the app shell.
 ///
@@ -83,16 +81,16 @@ class AppPreferences {
 
 /// Notifies the app when the language or appearance preference changes.
 ///
-/// When a [storageFile] is provided, every change is written to that file so
-/// the choice survives restarts.
+/// When a [storage] store is provided, every change is written so the choice
+/// survives restarts.
 class AppPreferencesController extends ChangeNotifier {
   AppPreferencesController({
     AppPreferences initial = const AppPreferences(),
-    this.storageFile,
-  })  : _value = initial;
+    this.storage,
+  }) : _value = initial;
 
   AppPreferences _value;
-  final File? storageFile;
+  final PreferencesStore? storage;
 
   AppPreferences get value => _value;
 
@@ -102,26 +100,16 @@ class AppPreferencesController extends ChangeNotifier {
 
   Locale? get locale => _value.locale;
 
-  /// Loads preferences from [directory], returning a controller backed by the
-  /// `nasab_preferences.json` file in that directory.
+  /// Loads preferences from [storage], returning a controller backed by the
+  /// same store for later changes.
   static Future<AppPreferencesController> load({
-    required Directory directory,
+    required PreferencesStore storage,
   }) async {
-    final File file = File(p.join(directory.path, 'nasab_preferences.json'));
-    AppPreferences initial = const AppPreferences();
-    if (await file.exists()) {
-      try {
-        final String raw = await file.readAsString();
-        final Object? decoded = jsonDecode(raw);
-        if (decoded is Map<String, dynamic>) {
-          initial = AppPreferences.fromJson(decoded);
-        }
-      } catch (_) {
-        // Corrupt preferences fall back to defaults; the file is overwritten
-        // on the next change.
-      }
-    }
-    return AppPreferencesController(initial: initial, storageFile: file);
+    final Map<String, dynamic>? stored = await storage.read();
+    final AppPreferences initial = stored == null
+        ? const AppPreferences()
+        : AppPreferences.fromJson(stored);
+    return AppPreferencesController(initial: initial, storage: storage);
   }
 
   void setLanguage(AppLanguage language) {
@@ -143,14 +131,6 @@ class AppPreferencesController extends ChangeNotifier {
   }
 
   void _persist() {
-    final File? file = storageFile;
-    if (file == null) {
-      return;
-    }
-    try {
-      file.writeAsStringSync(jsonEncode(_value.toJson()));
-    } catch (_) {
-      // Persistence failure must not crash the UI.
-    }
+    storage?.write(_value.toJson());
   }
 }

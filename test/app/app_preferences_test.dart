@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_preferences.dart';
+import 'package:nasab/data/preferences/preferences_store.dart';
 
 void main() {
   group('AppPreferences', () {
@@ -89,6 +92,34 @@ void main() {
       expect(notifications, 2);
       expect(controller.themeMode, ThemeMode.dark);
       expect(controller.locale, const Locale('en'));
+    });
+
+    test('persists changes through the store and reloads them', () async {
+      final Directory directory = Directory.systemTemp.createTempSync(
+        'nasab_preferences_',
+      );
+      addTearDown(() {
+        if (directory.existsSync()) {
+          directory.deleteSync(recursive: true);
+        }
+      });
+      final AppPreferencesController first =
+          await AppPreferencesController.load(
+            storage: PreferencesStore.inDirectory(directory),
+          );
+      addTearDown(first.dispose);
+
+      first.setLanguage(AppLanguage.english);
+      first.setThemeMode(ThemeMode.dark);
+
+      final AppPreferencesController second =
+          await AppPreferencesController.load(
+            storage: PreferencesStore.inDirectory(directory),
+          );
+      addTearDown(second.dispose);
+
+      expect(second.language, AppLanguage.english);
+      expect(second.themeMode, ThemeMode.dark);
     });
   });
 }

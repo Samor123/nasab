@@ -6,6 +6,7 @@ import '../features/trees/view/start_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'app_preferences.dart';
 import 'app_shell.dart';
+import 'restore_flow.dart';
 import 'theme/app_theme.dart';
 
 /// Root widget wiring localization, light/dark themes and the app shell.
@@ -121,7 +122,11 @@ class _NasabHome extends StatelessWidget {
       listenable: trees,
       builder: (BuildContext context, Widget? child) {
         if (!trees.hasTrees) {
-          return StartScreen(controller: trees);
+          return StartScreen(
+            controller: trees,
+            onRestoreBackup: (BuildContext context) =>
+                showRestoreBackupFlow(context, trees: trees),
+          );
         }
         return AppShell(preferences: preferences, trees: trees);
       },

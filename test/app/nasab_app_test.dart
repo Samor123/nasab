@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,11 +11,27 @@ import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
+import 'package:nasab/domain/ports/family_repository.dart';
+import 'package:nasab/features/backup/view/restore_screen.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/features/trees/state/trees_controller.dart';
 import 'package:nasab/main.dart' as entrypoint;
 
 import '../support/local_tree_fixtures.dart';
+
+class _EmptyRepository implements FamilyRepository {
+  @override
+  Future<void> deleteTree(FamilyTreeId id) async {}
+
+  @override
+  Future<List<FamilyTreeId>> listTreeIds() async => const <FamilyTreeId>[];
+
+  @override
+  Future<FamilyTree?> loadTree(FamilyTreeId id) async => null;
+
+  @override
+  Future<void> saveTree(FamilyTree tree) async {}
+}
 
 const List<String> _fontAssets = <String>[
   'assets/fonts/Tajawal-Regular.ttf',
@@ -557,7 +575,7 @@ void main() {
       final OutlinedButton restore = tester.widget<OutlinedButton>(
         find.byKey(const ValueKey<String>('start-restore-backup')),
       );
-      expect(restore.onPressed, isNull);
+      expect(restore.onPressed, isNotNull);
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('start-tree-name-field')),
@@ -593,6 +611,70 @@ void main() {
       expect(find.byKey(const ValueKey<String>('tree-panel')), findsOneWidget);
       expect(find.byType(TreeScreen), findsOneWidget);
       _expectNoOverflow(tester, 'first local tree');
+    },
+  );
+
+  testWidgets(
+    'start screen restore button is enabled and opens the restore screen',
+    (WidgetTester tester) async {
+      final Directory docs = Directory.systemTemp.createTempSync(
+        'nasab_start_restore_',
+      );
+      const MethodChannel pathProviderChannel = MethodChannel(
+        'plugins.flutter.io/path_provider',
+      );
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProviderChannel, (
+            MethodCall call,
+          ) async {
+            if (call.method == 'getApplicationDocumentsDirectory') {
+              return docs.path;
+            }
+            return null;
+          });
+      addTearDown(() async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(pathProviderChannel, null);
+        if (docs.existsSync()) {
+          docs.deleteSync(recursive: true);
+        }
+      });
+      final LocalTreesController trees = LocalTreesController(
+        repository: _EmptyRepository(),
+      );
+      addTearDown(trees.dispose);
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller, trees: trees);
+
+      final Finder restoreFinder = find.byKey(
+        const ValueKey<String>('start-restore-backup'),
+      );
+      final OutlinedButton restore = tester.widget<OutlinedButton>(
+        restoreFinder,
+      );
+      expect(restore.onPressed, isNotNull);
+
+      await tester.tap(restoreFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RestoreScreen), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('restore-pick-file')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-file-path')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-password')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-submit')),
+        findsOneWidget,
+      );
+      _expectNoOverflow(tester, 'start screen restore sheet');
     },
   );
 

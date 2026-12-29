@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/database/app_database.dart';
+import '../data/preferences/preferences_store.dart';
 import '../data/repositories/local_family_repository.dart';
 import '../domain/ports/family_repository.dart';
 import 'app_preferences.dart';
@@ -29,7 +30,9 @@ Future<void> bootstrap() async {
     );
     repository = db == null ? null : LocalFamilyRepository(db);
     final directory = await getApplicationDocumentsDirectory();
-    preferences = await AppPreferencesController.load(directory: directory);
+    preferences = await AppPreferencesController.load(
+      storage: PreferencesStore.inDirectory(directory),
+    );
   } catch (_) {
     repository = null;
     preferences = null;

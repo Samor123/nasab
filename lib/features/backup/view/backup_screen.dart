@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -144,7 +143,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   key: const ValueKey<String>('backup-save-to-files'),
                   onPressed: () async {
                     final String path = _controller.result!.destinationPath;
-                    final List<int> bytes = await File(path).readAsBytes();
+                    final List<int> bytes = await XFile(path).readAsBytes();
                     await FilePicker.saveFile(
                       fileName: path.split('/').last.split('\\').last,
                       bytes: Uint8List.fromList(bytes),

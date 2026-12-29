@@ -22,14 +22,26 @@ Widget _wrap(
   );
 }
 
+Future<void> _noopRestore(BuildContext context) async {}
+
 void main() {
   testWidgets(
     'start screen asks only for a tree name and shows the restore option',
     (WidgetTester tester) async {
       final LocalTreesController controller = LocalTreesController();
       addTearDown(controller.dispose);
+      bool restoreRequested = false;
 
-      await tester.pumpWidget(_wrap(StartScreen(controller: controller)));
+      await tester.pumpWidget(
+        _wrap(
+          StartScreen(
+            controller: controller,
+            onRestoreBackup: (BuildContext context) async {
+              restoreRequested = true;
+            },
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey<String>('page-start')), findsOneWidget);
@@ -54,8 +66,13 @@ void main() {
       final OutlinedButton restore = tester.widget<OutlinedButton>(
         find.byKey(const ValueKey<String>('start-restore-backup')),
       );
-      expect(restore.onPressed, isNull);
+      expect(restore.onPressed, isNotNull);
       expect(find.text('استعادة من نسخة احتياطية'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('start-restore-backup')),
+      );
+      await tester.pump();
+      expect(restoreRequested, isTrue);
       expect(
         find.byKey(const ValueKey<String>('app-navigation')),
         findsNothing,
@@ -71,7 +88,9 @@ void main() {
     final LocalTreesController controller = LocalTreesController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(_wrap(StartScreen(controller: controller)));
+    await tester.pumpWidget(
+      _wrap(StartScreen(controller: controller, onRestoreBackup: _noopRestore)),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey<String>('start-create-tree')));
@@ -117,7 +136,10 @@ void main() {
         final LocalTreesController controller = LocalTreesController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(
-          _wrap(StartScreen(controller: controller), locale: locale),
+          _wrap(
+            StartScreen(controller: controller, onRestoreBackup: _noopRestore),
+            locale: locale,
+          ),
         );
         await tester.pumpAndSettle();
         expect(
