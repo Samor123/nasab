@@ -90,7 +90,8 @@ void main() {
       expect(result.unions.single.personAId, PersonId('child1'));
       expect(result.ownerId, PersonId('child1'));
       // no duplicate exact links
-      final Set<(PersonId, PersonId, ParentRole)> keys = <(PersonId, PersonId, ParentRole)>{};
+      final Set<(PersonId, PersonId, ParentRole)> keys =
+          <(PersonId, PersonId, ParentRole)>{};
       for (final ParentLink l in result.parentLinks) {
         expect(keys.add((l.parentId, l.childId, l.role)), isTrue);
       }
@@ -160,7 +161,9 @@ void main() {
 
     test('split without merge record is rejected', () {
       final FamilyTree tree = _treeWith(<Person>[_person('a'), _person('b')]);
-      final FamilyTreeChange change = tree.trySplitPerson(keepId: PersonId('a'));
+      final FamilyTreeChange change = tree.trySplitPerson(
+        keepId: PersonId('a'),
+      );
       expect(change, isA<FamilyTreeRejected>());
     });
   });

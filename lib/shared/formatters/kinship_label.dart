@@ -36,8 +36,8 @@ class KinshipDisplayLabel {
     required this.isIncomplete,
     required this.isDeclaredOnly,
     required this.notice,
-  })  : allLabels = List<String>.unmodifiable(allLabels),
-        historicalLabels = List<String>.unmodifiable(historicalLabels);
+  }) : allLabels = List<String>.unmodifiable(allLabels),
+       historicalLabels = List<String>.unmodifiable(historicalLabels);
 
   final RelationCode primaryCode;
   final String primary;
@@ -364,8 +364,10 @@ class KinshipLabelFormatter {
     RelationCode.stepdaughter => localizations.relationStepdaughter,
     RelationCode.paternalUncleWife => localizations.relationPaternalUncleWife,
     RelationCode.maternalUncleWife => localizations.relationMaternalUncleWife,
-    RelationCode.paternalAuntHusband => localizations.relationPaternalAuntHusband,
-    RelationCode.maternalAuntHusband => localizations.relationMaternalAuntHusband,
+    RelationCode.paternalAuntHusband =>
+      localizations.relationPaternalAuntHusband,
+    RelationCode.maternalAuntHusband =>
+      localizations.relationMaternalAuntHusband,
     RelationCode.husbandsSistersHusband =>
       localizations.relationHusbandsSistersHusband,
     RelationCode.wifesBrothersWife => localizations.relationWifesBrothersWife,

@@ -10,8 +10,8 @@ class RestoreController extends ChangeNotifier {
     RestoreBackup? useCase,
     String Function()? suggestSourcePath,
     String Function()? sourcePathBuilder,
-  })  : _restoreBackup = restoreBackup ?? restore ?? useCase,
-        _suggestSourcePath = suggestSourcePath ?? sourcePathBuilder;
+  }) : _restoreBackup = restoreBackup ?? restore ?? useCase,
+       _suggestSourcePath = suggestSourcePath ?? sourcePathBuilder;
 
   final RestoreBackup? _restoreBackup;
   final String Function()? _suggestSourcePath;

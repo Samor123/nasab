@@ -198,11 +198,26 @@ void main() {
       );
       expect(arabic.labelForCode(RelationCode.sonsWife), 'كنّتي (زوجة ابني)');
       expect(arabic.labelForCode(RelationCode.brothersWife), 'زوجة أخي');
-      expect(arabic.labelForCode(RelationCode.sistersHusband), 'صهري (زوج أختي)');
-      expect(arabic.labelForCode(RelationCode.daughtersHusband), 'صهري (زوج ابنتي)');
-      expect(arabic.labelForCode(RelationCode.wifesSistersHusband), 'عديلي (زوج أخت زوجتي)');
-      expect(arabic.labelForCode(RelationCode.husbandsBrothersWife), 'سِلفتي (زوجة أخ زوجي)');
-      expect(arabic.labelForCode(RelationCode.coWife), 'ضرّتي (زوجة أخرى لزوجي)');
+      expect(
+        arabic.labelForCode(RelationCode.sistersHusband),
+        'صهري (زوج أختي)',
+      );
+      expect(
+        arabic.labelForCode(RelationCode.daughtersHusband),
+        'صهري (زوج ابنتي)',
+      );
+      expect(
+        arabic.labelForCode(RelationCode.wifesSistersHusband),
+        'عديلي (زوج أخت زوجتي)',
+      );
+      expect(
+        arabic.labelForCode(RelationCode.husbandsBrothersWife),
+        'سِلفتي (زوجة أخ زوجي)',
+      );
+      expect(
+        arabic.labelForCode(RelationCode.coWife),
+        'ضرّتي (زوجة أخرى لزوجي)',
+      );
     });
 
     test('never guesses sex or sibling type when evidence is missing', () {
@@ -388,11 +403,20 @@ void main() {
           _resolve(affinity, 'p1', 'p5'),
         );
         expect(inLaw.primary, 'صهري (زوج أختي)');
-        expect(inLaw.allLabels, <String>['صهري (زوج أختي)', 'عديلي (زوج أخت زوجتي)']);
+        expect(inLaw.allLabels, <String>[
+          'صهري (زوج أختي)',
+          'عديلي (زوج أخت زوجتي)',
+        ]);
         expect(inLaw.additionalBadge, '+١');
 
-        expect(_primaryLabel(arabic, affinity, 'p3', 'p4'), 'ضرّتي (زوجة أخرى لزوجي)');
-        expect(_primaryLabel(arabic, affinity, 'p4', 'p3'), 'ضرّتي (زوجة أخرى لزوجي)');
+        expect(
+          _primaryLabel(arabic, affinity, 'p3', 'p4'),
+          'ضرّتي (زوجة أخرى لزوجي)',
+        );
+        expect(
+          _primaryLabel(arabic, affinity, 'p4', 'p3'),
+          'ضرّتي (زوجة أخرى لزوجي)',
+        );
       },
     );
 

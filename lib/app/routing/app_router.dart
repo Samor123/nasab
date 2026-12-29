@@ -73,18 +73,18 @@ class AppRouter {
             ? null
             : (BuildContext context, PersonId personId) =>
                   onOpenPersonProfile(context, treeController, personId),
-         onBackupTree: onBackupTree == null
-             ? null
-             : (BuildContext context) => onBackupTree(context, treeController),
-         onRestoreTree: onRestoreTree == null
-             ? null
-             : (BuildContext context) => onRestoreTree(context, treeController),
-         onExportTree: onExportTree == null
-             ? null
-             : (BuildContext context) => onExportTree(context, treeController),
-         onDeleteTree: onDeleteTree == null
-             ? null
-             : (BuildContext context) => onDeleteTree(context, treeController),
+        onBackupTree: onBackupTree == null
+            ? null
+            : (BuildContext context) => onBackupTree(context, treeController),
+        onRestoreTree: onRestoreTree == null
+            ? null
+            : (BuildContext context) => onRestoreTree(context, treeController),
+        onExportTree: onExportTree == null
+            ? null
+            : (BuildContext context) => onExportTree(context, treeController),
+        onDeleteTree: onDeleteTree == null
+            ? null
+            : (BuildContext context) => onDeleteTree(context, treeController),
       ),
       AppDestination.people => _PeoplePage(
         controller: treeController,

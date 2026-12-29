@@ -105,13 +105,7 @@ class AffinityRules {
       targetId,
       collect,
     );
-    _collectSpouseParent(
-      tree,
-      centerUnions,
-      centerId,
-      targetId,
-      collect,
-    );
+    _collectSpouseParent(tree, centerUnions, centerId, targetId, collect);
     _collectSpouseSibling(
       tree,
       centerUnions,
@@ -120,25 +114,9 @@ class AffinityRules {
       targetId,
       collect,
     );
-    _collectParentSpouse(
-      tree,
-      centerId,
-      targetId,
-      collect,
-    );
-    _collectStepChild(
-      tree,
-      centerUnions,
-      centerId,
-      targetId,
-      collect,
-    );
-    _collectUncleAuntSpouse(
-      tree,
-      centerId,
-      targetId,
-      collect,
-    );
+    _collectParentSpouse(tree, centerId, targetId, collect);
+    _collectStepChild(tree, centerUnions, centerId, targetId, collect);
+    _collectUncleAuntSpouse(tree, centerId, targetId, collect);
     _collectHusbandsSistersHusband(
       tree,
       centerUnions,
@@ -157,12 +135,7 @@ class AffinityRules {
       targetId,
       collect,
     );
-    _collectGrandchildSpouse(
-      tree,
-      centerId,
-      targetId,
-      collect,
-    );
+    _collectGrandchildSpouse(tree, centerId, targetId, collect);
 
     if (evidencesByCode.isEmpty) {
       return const <RelationMeaning>[];
@@ -501,12 +474,20 @@ void _collectSpouseParent(
         if (targetSex == PersonSex.male) {
           collect(
             RelationCode.wifesFather,
-            SpouseParentEvidence(spouseId: spouseId, union: union, parentLink: link),
+            SpouseParentEvidence(
+              spouseId: spouseId,
+              union: union,
+              parentLink: link,
+            ),
           );
         } else if (targetSex == PersonSex.female) {
           collect(
             RelationCode.wifesMother,
-            SpouseParentEvidence(spouseId: spouseId, union: union, parentLink: link),
+            SpouseParentEvidence(
+              spouseId: spouseId,
+              union: union,
+              parentLink: link,
+            ),
           );
         }
       }
@@ -525,12 +506,20 @@ void _collectSpouseParent(
         if (targetSex == PersonSex.male) {
           collect(
             RelationCode.husbandsFather,
-            SpouseParentEvidence(spouseId: spouseId, union: union, parentLink: link),
+            SpouseParentEvidence(
+              spouseId: spouseId,
+              union: union,
+              parentLink: link,
+            ),
           );
         } else if (targetSex == PersonSex.female) {
           collect(
             RelationCode.husbandsMother,
-            SpouseParentEvidence(spouseId: spouseId, union: union, parentLink: link),
+            SpouseParentEvidence(
+              spouseId: spouseId,
+              union: union,
+              parentLink: link,
+            ),
           );
         }
       }
@@ -612,7 +601,10 @@ void _collectParentSpouse(
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   final bool targetIsParent = tree
       .parentLinksOfChild(centerId)
-      .any((ParentLink l) => l.establishesBiologicalLineage && l.parentId == targetId);
+      .any(
+        (ParentLink l) =>
+            l.establishesBiologicalLineage && l.parentId == targetId,
+      );
   if (targetIsParent) return;
   // fathersWife: center's father married target (female).
   for (final ParentLink link in tree.parentLinksOfChild(centerId)) {
@@ -626,7 +618,11 @@ void _collectParentSpouse(
       if (targetSex == PersonSex.female) {
         collect(
           RelationCode.fathersWife,
-          ParentSpouseEvidence(parentId: fatherId, parentLink: link, union: union),
+          ParentSpouseEvidence(
+            parentId: fatherId,
+            parentLink: link,
+            union: union,
+          ),
         );
       }
     }
@@ -643,7 +639,11 @@ void _collectParentSpouse(
       if (targetSex == PersonSex.male) {
         collect(
           RelationCode.mothersHusband,
-          ParentSpouseEvidence(parentId: motherId, parentLink: link, union: union),
+          ParentSpouseEvidence(
+            parentId: motherId,
+            parentLink: link,
+            union: union,
+          ),
         );
       }
     }
@@ -661,7 +661,10 @@ void _collectStepChild(
   // Skip if target is already a confirmed biological child of center.
   final bool targetIsChild = tree
       .parentLinksOfChild(targetId)
-      .any((ParentLink l) => l.establishesBiologicalLineage && l.parentId == centerId);
+      .any(
+        (ParentLink l) =>
+            l.establishesBiologicalLineage && l.parentId == centerId,
+      );
   if (targetIsChild) return;
   // center is spouse of target's parent.
   for (final UnionPeriod union in centerUnions) {
@@ -863,10 +866,18 @@ void _collectGrandchildSpouse(
     LineagePathEvidence? path;
     // find intermediate child
     for (final Person intermediate in tree.people) {
-      final ParentLink? link1 = _confirmedParentLink(tree, intermediate.id, grandchild.id);
+      final ParentLink? link1 = _confirmedParentLink(
+        tree,
+        intermediate.id,
+        grandchild.id,
+      );
       // link1: intermediate is parent of grandchild
       if (link1 == null) continue;
-      final ParentLink? link2 = _confirmedParentLink(tree, centerId, intermediate.id);
+      final ParentLink? link2 = _confirmedParentLink(
+        tree,
+        centerId,
+        intermediate.id,
+      );
       // link2: center is parent of intermediate
       if (link2 == null) continue;
       // build path: center -> intermediate (toChild) -> grandchild (toChild)
@@ -894,6 +905,7 @@ void _collectGrandchildSpouse(
     }
   }
 }
+
 ParentLink? _confirmedParentLink(
   FamilyTree tree,
   PersonId parentId,

@@ -625,7 +625,10 @@ int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
     if (order != 0) return order;
     order = _compareUnions(first.union, second.union);
     if (order != 0) return order;
-    return compareRelationEvidence(first.siblingEvidence, second.siblingEvidence);
+    return compareRelationEvidence(
+      first.siblingEvidence,
+      second.siblingEvidence,
+    );
   }
   if (first is ParentSpouseEvidence && second is ParentSpouseEvidence) {
     int order = _comparePersonIds(first.parentId, second.parentId);

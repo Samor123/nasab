@@ -109,8 +109,8 @@ class LocalTreesController extends ChangeNotifier {
         trees.add(tree);
       }
     }
-    final FamilyTreeId? preferred = (activeTreeId != null &&
-            trees.any((t) => t.id == activeTreeId))
+    final FamilyTreeId? preferred =
+        (activeTreeId != null && trees.any((t) => t.id == activeTreeId))
         ? activeTreeId
         : null;
     _catalog = trees.isEmpty

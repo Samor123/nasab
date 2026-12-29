@@ -615,16 +615,12 @@ class FamilyTree {
   /// unions, claims, suspicions and the owner card return exactly as they were.
   /// Returns [FamilyTreeRejected] with [GraphIssueCode.unknownPerson] when no
   /// matching merge record exists.
-  FamilyTreeChange _split({
-    required PersonId keepId,
-    PersonId? duplicateId,
-  }) {
+  FamilyTreeChange _split({required PersonId keepId, PersonId? duplicateId}) {
     MergeRecord? record;
     for (int i = mergeRecords.length - 1; i >= 0; i--) {
       final MergeRecord candidate = mergeRecords[i];
       if (candidate.keptPersonId == keepId &&
-          (duplicateId == null ||
-              candidate.duplicatePersonId == duplicateId)) {
+          (duplicateId == null || candidate.duplicatePersonId == duplicateId)) {
         record = candidate;
         break;
       }
@@ -654,7 +650,8 @@ class FamilyTree {
     PersonId? personId,
     PersonId? mergedId,
   }) {
-    final PersonId resolvedKeep = keepId ?? personId ?? mergedId ?? duplicateId!;
+    final PersonId resolvedKeep =
+        keepId ?? personId ?? mergedId ?? duplicateId!;
     return _split(keepId: resolvedKeep, duplicateId: duplicateId);
   }
 
@@ -662,43 +659,37 @@ class FamilyTree {
   FamilyTreeChange tryUnmergePeople({
     required PersonId keepId,
     required PersonId duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   /// Alias of [trySplitPerson].
   FamilyTreeChange tryUnmerge({
     required PersonId keepId,
     required PersonId duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   /// Alias of [trySplitPerson].
   FamilyTreeChange trySplitMergedPerson({
     required PersonId keepId,
     PersonId? duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   /// Alias of [trySplitPerson].
   FamilyTreeChange trySplitMerged({
     required PersonId keepId,
     PersonId? duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   /// Alias of [trySplitPerson].
   FamilyTreeChange unmergePerson({
     required PersonId keepId,
     PersonId? duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   /// Alias of [trySplitPerson].
   FamilyTreeChange splitPerson({
     required PersonId keepId,
     PersonId? duplicateId,
-  }) =>
-      _split(keepId: keepId, duplicateId: duplicateId);
+  }) => _split(keepId: keepId, duplicateId: duplicateId);
 
   FamilyTreeChange _apply({
     required PersonId? ownerId,

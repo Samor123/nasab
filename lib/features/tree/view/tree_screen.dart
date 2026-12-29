@@ -619,119 +619,121 @@ class _TreeScreenState extends State<TreeScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      localizations.treeShellTitle,
+                      key: const ValueKey<String>('page-title-tree'),
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    if (widget.showTreeName) ...<Widget>[
+                      const SizedBox(height: 2),
                       Text(
-                        localizations.treeShellTitle,
-                  key: const ValueKey<String>('page-title-tree'),
-                  style: theme.textTheme.headlineSmall,
-                ),
-                if (widget.showTreeName) ...<Widget>[
-                  const SizedBox(height: 2),
-                  Text(
-                    tree.name,
-                    key: const ValueKey<String>('tree-active-name'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                if (centerPerson != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      localizations.treePerspectiveTitle(
-                        centerPerson.displayName,
+                        tree.name,
+                        key: const ValueKey<String>('tree-active-name'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      key: const ValueKey<String>('tree-perspective-title'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                    ],
+                    const SizedBox(height: 4),
+                    if (centerPerson != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          localizations.treePerspectiveTitle(
+                            centerPerson.displayName,
+                          ),
+                          key: const ValueKey<String>('tree-perspective-title'),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (_controller.isPending)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      localizations.treePerspectivePending,
-                      key: const ValueKey<String>('tree-perspective-pending'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                    if (_controller.isPending)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          localizations.treePerspectivePending,
+                          key: const ValueKey<String>(
+                            'tree-perspective-pending',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (widget.showDemoNotice) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(
-                    localizations.treeDemoNotice,
-                    key: const ValueKey<String>('tree-demo-notice'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            ),
-            PositionedDirectional(
-              top: 12,
-              end: 16,
-              child: PopupMenuButton<String>(
-                key: const ValueKey<String>('tree-options'),
-              tooltip: localizations.treeOptionsMenu,
-              icon: const Icon(Icons.more_vert_rounded),
-              onSelected: (String value) {
-                switch (value) {
-                  case 'backup':
-                    if (widget.onBackupTree != null) {
-                      widget.onBackupTree!(context);
-                    }
-                    break;
-                  case 'restore':
-                    if (widget.onRestoreTree != null) {
-                      widget.onRestoreTree!(context);
-                    }
-                    break;
-                  case 'export':
-                    if (widget.onExportTree != null) {
-                      widget.onExportTree!(context);
-                    }
-                    break;
-                  case 'delete':
-                    if (widget.onDeleteTree != null) {
-                      widget.onDeleteTree!(context);
-                    }
-                    break;
-                }
-              },
-              itemBuilder: (BuildContext context) =>
-                  <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  key: const ValueKey<String>('tree-menu-backup'),
-                  value: 'backup',
-                  child: Text(localizations.treeMenuBackup),
+                    if (widget.showDemoNotice) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        localizations.treeDemoNotice,
+                        key: const ValueKey<String>('tree-demo-notice'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                PopupMenuItem<String>(
-                  key: const ValueKey<String>('tree-menu-restore'),
-                  value: 'restore',
-                  child: Text(localizations.treeMenuRestore),
+              ),
+              PositionedDirectional(
+                top: 12,
+                end: 16,
+                child: PopupMenuButton<String>(
+                  key: const ValueKey<String>('tree-options'),
+                  tooltip: localizations.treeOptionsMenu,
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onSelected: (String value) {
+                    switch (value) {
+                      case 'backup':
+                        if (widget.onBackupTree != null) {
+                          widget.onBackupTree!(context);
+                        }
+                        break;
+                      case 'restore':
+                        if (widget.onRestoreTree != null) {
+                          widget.onRestoreTree!(context);
+                        }
+                        break;
+                      case 'export':
+                        if (widget.onExportTree != null) {
+                          widget.onExportTree!(context);
+                        }
+                        break;
+                      case 'delete':
+                        if (widget.onDeleteTree != null) {
+                          widget.onDeleteTree!(context);
+                        }
+                        break;
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(
+                          key: const ValueKey<String>('tree-menu-backup'),
+                          value: 'backup',
+                          child: Text(localizations.treeMenuBackup),
+                        ),
+                        PopupMenuItem<String>(
+                          key: const ValueKey<String>('tree-menu-restore'),
+                          value: 'restore',
+                          child: Text(localizations.treeMenuRestore),
+                        ),
+                        PopupMenuItem<String>(
+                          key: const ValueKey<String>('tree-menu-export'),
+                          value: 'export',
+                          child: Text(localizations.treeMenuExport),
+                        ),
+                        PopupMenuItem<String>(
+                          key: const ValueKey<String>('tree-menu-delete'),
+                          value: 'delete',
+                          child: Text(localizations.treeMenuDelete),
+                        ),
+                      ],
                 ),
-                PopupMenuItem<String>(
-                  key: const ValueKey<String>('tree-menu-export'),
-                  value: 'export',
-                  child: Text(localizations.treeMenuExport),
-                ),
-                PopupMenuItem<String>(
-                  key: const ValueKey<String>('tree-menu-delete'),
-                  value: 'delete',
-                  child: Text(localizations.treeMenuDelete),
-                ),
-              ],
-            ),
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
           Expanded(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
