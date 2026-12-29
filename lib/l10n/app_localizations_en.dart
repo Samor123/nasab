@@ -747,6 +747,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeCollapsedBranch => 'Collapsed branch';
 
   @override
+  String get treeOptionsMenu => 'Tree options';
+
+  @override
+  String get treeMenuBackup => 'Encrypted backup';
+
+  @override
+  String get treeMenuRestore => 'Restore from backup';
+
+  @override
+  String get treeMenuExport => 'Export tree image';
+
+  @override
+  String get treeMenuDelete => 'Delete tree';
+
+  @override
+  String get treeOptionBackup => 'Encrypted backup';
+
+  @override
+  String get treeOptionRestore => 'Restore from backup';
+
+  @override
+  String get treeOptionExport => 'Export tree image';
+
+  @override
+  String get treeOptionDelete => 'Delete tree';
+
+  @override
+  String get treeBackup => 'Encrypted backup';
+
+  @override
+  String get treeRestore => 'Restore from backup';
+
+  @override
+  String get treeExport => 'Export tree image';
+
+  @override
+  String get treeDelete => 'Delete tree';
+
+  @override
   String get relationExplanationButton => 'How are we related?';
 
   @override

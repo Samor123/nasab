@@ -1397,6 +1397,84 @@ abstract class AppLocalizations {
   /// **'Collapsed branch'**
   String get treeCollapsedBranch;
 
+  /// No description provided for @treeOptionsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree options'**
+  String get treeOptionsMenu;
+
+  /// No description provided for @treeMenuBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup'**
+  String get treeMenuBackup;
+
+  /// No description provided for @treeMenuRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get treeMenuRestore;
+
+  /// No description provided for @treeMenuExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export tree image'**
+  String get treeMenuExport;
+
+  /// No description provided for @treeMenuDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tree'**
+  String get treeMenuDelete;
+
+  /// No description provided for @treeOptionBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup'**
+  String get treeOptionBackup;
+
+  /// No description provided for @treeOptionRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get treeOptionRestore;
+
+  /// No description provided for @treeOptionExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export tree image'**
+  String get treeOptionExport;
+
+  /// No description provided for @treeOptionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tree'**
+  String get treeOptionDelete;
+
+  /// No description provided for @treeBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted backup'**
+  String get treeBackup;
+
+  /// No description provided for @treeRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get treeRestore;
+
+  /// No description provided for @treeExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export tree image'**
+  String get treeExport;
+
+  /// No description provided for @treeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tree'**
+  String get treeDelete;
+
   /// No description provided for @relationExplanationButton.
   ///
   /// In en, this message translates to:

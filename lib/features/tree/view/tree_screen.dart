@@ -65,6 +65,10 @@ class TreeScreen extends StatefulWidget {
     this.explanationPanelBuilder,
     this.onAddRelative,
     this.onOpenPersonProfile,
+    this.onBackupTree,
+    this.onRestoreTree,
+    this.onExportTree,
+    this.onDeleteTree,
     this.showDemoNotice = true,
     this.showTreeName = false,
   });
@@ -89,6 +93,13 @@ class TreeScreen extends StatefulWidget {
   /// Optional launcher for the person profile of the current center supplied
   /// by the app layer. When it is absent the profile button is hidden.
   final TreeOpenPersonProfileLauncher? onOpenPersonProfile;
+
+  /// Optional handlers for the tree options menu. Each item is still shown
+  /// when its handler is absent; selecting it then does nothing.
+  final Future<void> Function(BuildContext context)? onBackupTree;
+  final Future<void> Function(BuildContext context)? onRestoreTree;
+  final Future<void> Function(BuildContext context)? onExportTree;
+  final Future<void> Function(BuildContext context)? onDeleteTree;
 
   /// Whether the synthetic demo notice is shown above the viewport.
   ///
@@ -603,13 +614,15 @@ class _TreeScreenState extends State<TreeScreen> {
         key: const ValueKey<String>('page-tree'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  localizations.treeShellTitle,
+          Stack(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        localizations.treeShellTitle,
                   key: const ValueKey<String>('page-title-tree'),
                   style: theme.textTheme.headlineSmall,
                 ),
@@ -660,7 +673,61 @@ class _TreeScreenState extends State<TreeScreen> {
                 ],
               ],
             ),
-          ),
+            ),
+            PopupMenuButton<String>(
+              key: const ValueKey<String>('tree-options'),
+              tooltip: localizations.treeOptionsMenu,
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (String value) {
+                switch (value) {
+                  case 'backup':
+                    if (widget.onBackupTree != null) {
+                      widget.onBackupTree!(context);
+                    }
+                    break;
+                  case 'restore':
+                    if (widget.onRestoreTree != null) {
+                      widget.onRestoreTree!(context);
+                    }
+                    break;
+                  case 'export':
+                    if (widget.onExportTree != null) {
+                      widget.onExportTree!(context);
+                    }
+                    break;
+                  case 'delete':
+                    if (widget.onDeleteTree != null) {
+                      widget.onDeleteTree!(context);
+                    }
+                    break;
+                }
+              },
+              itemBuilder: (BuildContext context) =>
+                  <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  key: const ValueKey<String>('tree-menu-backup'),
+                  value: 'backup',
+                  child: Text(localizations.treeMenuBackup),
+                ),
+                PopupMenuItem<String>(
+                  key: const ValueKey<String>('tree-menu-restore'),
+                  value: 'restore',
+                  child: Text(localizations.treeMenuRestore),
+                ),
+                PopupMenuItem<String>(
+                  key: const ValueKey<String>('tree-menu-export'),
+                  value: 'export',
+                  child: Text(localizations.treeMenuExport),
+                ),
+                PopupMenuItem<String>(
+                  key: const ValueKey<String>('tree-menu-delete'),
+                  value: 'delete',
+                  child: Text(localizations.treeMenuDelete),
+                ),
+              ],
+            ),
+          ],
+        ),
           Expanded(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {

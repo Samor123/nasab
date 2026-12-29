@@ -719,6 +719,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeCollapsedBranch => 'فرع مطوي';
 
   @override
+  String get treeOptionsMenu => 'خيارات الشجرة';
+
+  @override
+  String get treeMenuBackup => 'نسخة احتياطية مشفرة';
+
+  @override
+  String get treeMenuRestore => 'استعادة من نسخة';
+
+  @override
+  String get treeMenuExport => 'تصدير صورة الشجرة';
+
+  @override
+  String get treeMenuDelete => 'حذف الشجرة';
+
+  @override
+  String get treeOptionBackup => 'نسخة احتياطية مشفرة';
+
+  @override
+  String get treeOptionRestore => 'استعادة من نسخة';
+
+  @override
+  String get treeOptionExport => 'تصدير صورة الشجرة';
+
+  @override
+  String get treeOptionDelete => 'حذف الشجرة';
+
+  @override
+  String get treeBackup => 'نسخة احتياطية مشفرة';
+
+  @override
+  String get treeRestore => 'استعادة من نسخة';
+
+  @override
+  String get treeExport => 'تصدير صورة الشجرة';
+
+  @override
+  String get treeDelete => 'حذف الشجرة';
+
+  @override
   String get relationExplanationButton => 'كيف نرتبط؟';
 
   @override
