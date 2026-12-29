@@ -724,3 +724,9 @@ efs/heads/main.
   - الأوامر ونتائجها الفعلية: `dart format --output=none --set-exit-if-changed lib test` ← «Formatted 209 files (0 changed)»؛ `flutter analyze --no-pub` ← «No issues found!» (14.5s)؛ `flutter test --no-pub` ← «+578: All tests passed!»؛ `git diff --check` ← نظيف.
   - بناء Release نظيف: `flutter clean` ← نجاح؛ `flutter build apk --release` ← فشل عند `:app:validateSigningRelease`: «Keystore file 'C:\Users\PNN\nasab-release.jks' not found for signing config 'release'»؛ `android/key.properties` محلي ومتجاهل (غير متتبع) ويشير إلى مخزن مفاتيح غير موجود. لم يُعدّل `key.properties` أو إعدادات التوقيع ولم يُنشأ مخزن مفاتيح. الحالة: BLOCKED لإعداد توقيع محلي مفقود لدى المالك؛ لا توجد نسخة Release مبنية.
   - النتيجة النهائية: التنسيق مكتمل ومدفوع؛ بناء Release متوقف بانتظار توفير المالك لمخزن المفاتيح أو تصحيح مساره في `android/key.properties`.
+
+- 2026-12-29 (UTC+0) • F4-متابعة 2 • بناء Release نظيف موقّع مؤقتًا بمفتاح debug (اختيار المالك #2، للاختبار فقط).
+  - التغييرات: لا تغيير في الشيفرة أو إعدادات التوقيع. نُقل `android/key.properties` المحلي (غير المتتبع) مؤقتًا خارج المشروع أثناء البناء ثم أُعيد كما هو في `finally`؛ البناء استخدم فرع debug signing في `android/app/build.gradle.kts` عند غياب `key.properties`.
+  - الأوامر ونتائجها الفعلية: `flutter clean` ← نجاح؛ `flutter build apk --release` ← «√ Built build\app\outputs\flutter-apk\app-release.apk (61.8MB)» (195.2s، الحجم 64,850,812 بايت). تأكد استرجاع `android/key.properties` وعدم بقاء النسخة المؤقتة، و`git status` نظيف.
+  - ملاحظة: النسخة موقّعة بمفتاح debug وليست صالحة للنشر على المتجر؛ للنشر يلزم توفير مخزن مفاتيح الإصدار الصحيح.
+  - النتيجة النهائية: ✅ نسخة Release نظيفة مبنية للاختبار محليًا؛ التغييرات محفوظة في الخطة وتُدفع.
