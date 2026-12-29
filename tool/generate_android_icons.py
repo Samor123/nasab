@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Generate Nasab's Android launcher icons from assets/icon.png.
+"""Generate Nasab's Android launcher icons from the owner's source icon.
 
-The owner's source icon is a square artwork with a dark teal background and a
-bright emblem. This script keeps assets/icon.png untouched and writes:
+The owner's source icon (assets/icon.png when present, otherwise the single
+assets/icon.jpg) is a square artwork with a purple gradient background and a
+bright green/cream/yellow emblem. This script keeps the source untouched and
+writes:
 
 * legacy mipmap-*/ic_launcher.png (API 24-25, 48dp base),
 * adaptive icon layers in drawable-* (mdpi..xxxhdpi, 108dp canvas):
@@ -33,7 +35,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "assets" / "icon.png"
+ASSETS = ROOT / "assets"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
 PREVIEWS = ROOT / "docs" / "icon-previews"
 
@@ -48,11 +50,15 @@ LEGACY_DP = 48
 ADAPTIVE_DP = 108
 SAFE_RADIUS_DP = 33.0  # 66dp diameter safe zone inside the 108dp canvas
 
-# The source background is dark teal with red <= 5; the emblem interior has
-# red >= 35. The gap between them gives a clean alpha ramp on the antialiased
-# emblem edges without touching the owner's original file.
-BG_RED_MAX = 5
-FG_RED_MIN = 35
+# The source background is purple: G/B stays around 0.41-0.52 including the
+# soft drop shadow, while every emblem colour (cream, green, mint, yellow,
+# orange) has G/B >= 1.0. The ratio separates the emblem from both the
+# background and its shadow, and ramps linearly across antialiased edges.
+BG_SAMPLE_MIN_R = 96.0
+BG_SAMPLE_MIN_G = 80.0
+BG_CHROMA_MAX = 0.57
+FG_CHROMA_MIN = 1.0
+ALPHA_FLOOR = 0.035
 BG_POLY_DEGREE = 8
 
 PREVIEW_SIZE = 512
@@ -72,13 +78,49 @@ def design_matrix(u: np.ndarray, v: np.ndarray, terms: list[tuple[int, int]]) ->
     return np.stack([(u ** i) * (v ** j) for i, j in terms], axis=1)
 
 
-def fit_background(rgb: np.ndarray) -> tuple[np.ndarray, list[tuple[int, int]]]:
-    """Fit a smooth background model from pixels far from the emblem."""
-    h, w, _ = rgb.shape
+def find_source() -> Path:
+    """Prefer assets/icon.png, otherwise accept the single obvious replacement."""
+    preferred = ASSETS / "icon.png"
+    if preferred.is_file():
+        return preferred
+    alternatives = sorted(
+        p for p in ASSETS.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg"}
+    )
+    if len(alternatives) == 1:
+        return alternatives[0]
+    raise SystemExit(
+        "expected assets/icon.png or a single assets/icon.jpg; "
+        f"found {[str(p.relative_to(ROOT)) for p in alternatives] or 'nothing'}"
+    )
+
+
+def emerald_ratio(rgb: np.ndarray) -> np.ndarray:
+    """Green/blue ratio: ~0.45 on purple background, >=1 on the emblem."""
+    green = rgb[:, :, 1]
+    blue = np.maximum(rgb[:, :, 2], 1.0)
+    return green / blue
+
+
+def background_sample_mask(rgb: np.ndarray) -> np.ndarray:
     red = rgb[:, :, 0]
-    fg_seed = Image.fromarray(((red > BG_RED_MAX) * 255).astype(np.uint8))
-    dilated = np.asarray(fg_seed.filter(ImageFilter.MaxFilter(15))) > 0
-    ys, xs = np.where(~dilated)
+    green = rgb[:, :, 1]
+    ratio = emerald_ratio(rgb)
+    pure = (
+        (red > BG_SAMPLE_MIN_R)
+        & (green > BG_SAMPLE_MIN_G)
+        & (ratio < BG_CHROMA_MAX)
+    )
+    eroded = Image.fromarray((pure * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(15))
+    return np.asarray(eroded) > 0
+
+
+def fit_background(rgb: np.ndarray) -> tuple[np.ndarray, list[tuple[int, int]]]:
+    """Fit a smooth background model from pixels far from the emblem and shadow."""
+    h, w, _ = rgb.shape
+    mask = background_sample_mask(rgb)
+    ys, xs = np.where(mask)
+    if len(xs) < 1000:
+        raise SystemExit("could not find enough clean background samples")
     step = max(1, len(xs) // 160_000)
     xs_s, ys_s = xs[::step], ys[::step]
     u = xs_s / (w - 1) * 2.0 - 1.0
@@ -115,19 +157,22 @@ def extract_foreground(
     bg_fit: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return un-premultiplied emblem colours and alpha matte on the full source."""
-    red = rgb[:, :, 0].astype(np.float64)
-    bg_red = bg_fit[:, :, 0]
-    interior_red = np.where(red >= FG_RED_MIN, red, 0.0).astype(np.uint8)
-    local_fg_red = np.asarray(
-        Image.fromarray(interior_red).filter(ImageFilter.MaxFilter(9))
-    ).astype(np.float64)
-    denom = local_fg_red - bg_red
-    alpha = np.zeros_like(red)
-    valid = denom > 10.0
-    alpha[valid] = (red[valid] - bg_red[valid]) / denom[valid]
+    ratio = emerald_ratio(rgb)
+    bg_ratio = emerald_ratio(bg_fit)
+    interior_ratio = np.where(ratio >= FG_CHROMA_MIN, ratio, 0.0).astype(np.float32)
+    local_fg_ratio = (
+        np.asarray(
+            Image.fromarray(interior_ratio).filter(ImageFilter.MaxFilter(9)),
+            dtype=np.float64,
+        )
+    )
+    denom = local_fg_ratio - bg_ratio
+    alpha = np.zeros_like(ratio)
+    valid = denom > 0.1
+    alpha[valid] = (ratio[valid] - bg_ratio[valid]) / denom[valid]
     alpha = np.clip(alpha, 0.0, 1.0)
-    alpha[red >= FG_RED_MIN] = 1.0
-    alpha[alpha < 1.0 / 255.0] = 0.0
+    alpha[ratio >= FG_CHROMA_MIN] = 1.0
+    alpha[alpha < ALPHA_FLOOR] = 0.0
 
     fg_rgb = rgb.astype(np.float64).copy()
     partial = (alpha > 0.0) & (alpha < 1.0)
@@ -142,7 +187,7 @@ def extract_foreground(
     known = alpha >= 1.0
     known_rgb = rgb.astype(np.float64).copy()
     remaining = partial & ~reliable
-    for _ in range(8):
+    for _ in range(12):
         if not remaining.any():
             break
         acc = np.zeros_like(known_rgb)
@@ -370,12 +415,16 @@ def render_preview(crop: Image.Image, mask_kind: str, path: Path) -> None:
 
 
 def main() -> None:
-    source_bytes = SOURCE.read_bytes()
-    src = Image.open(SOURCE).convert("RGB")
+    source = find_source()
+    source_bytes = source.read_bytes()
+    src = Image.open(source).convert("RGB")
     w, h = src.size
     if w != h:
         raise SystemExit(f"expected a square source icon, got {w}x{h}")
-    print(f"source: {w}x{h} sha256={hashlib.sha256(source_bytes).hexdigest().upper()}")
+    print(
+        f"source: {source.relative_to(ROOT).as_posix()} {w}x{h} "
+        f"sha256={hashlib.sha256(source_bytes).hexdigest().upper()}"
+    )
 
     rgb = np.asarray(src).astype(np.float64)
     bg_coef, bg_terms = fit_background(rgb)
