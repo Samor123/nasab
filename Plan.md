@@ -707,3 +707,8 @@ efs/heads/main.
   - التغييرات: تغليف PopupMenuButton (tree-options) في PositionedDirectional(top: 12, end: 16) داخل Stack أعلى شاشة الشجرة، ليُفصل عن عنوان «Family tree»/اسم الشجرة (start-aligned) ويظهر في الجهة المقابلة (end) بالعربية والإنجليزية واتجاهيهما. لا تغيير في pubspec أو android/ أو qa/ أو الوثائق المرجعية أو assets.
   - الفحوص: flutter analyze ← «No issues found!»؛ اختبارات tree_screen (22) + tree_options_menu (1) ناجحة؛ flutter build apk --release (سيُشغّل)؛ git diff --check ← نظيف.
   - النتيجة النهائية: completed within F2. يُدفع تحديث الخطة هذا ويُتحقق من تطابق معرّفه مع refs/heads/main.
+
+- 2026-12-29 (UTC+0) • F3 • الحالة عند البدء: «لم يبدأ» ← «جارٍ» ← «مكتمل» (محاولة 1) • الإعدادات لا تُحفظ (إصلاح مالك #3).
+  - التغييرات: AppPreferencesController يدعم now storageFile و persists كل تغيير (setLanguage/setThemeMode) إلى nasab_preferences.json في documents directory (jsonEncode). AppPreferencesController.load() يسترجع من الملف (مع fallback عند تلف). bootstrap() يحمّل preferences من القرص ويمررها إلى NasabApp. لم تُمس android/، qa/، الوثائق المرجعية، assets.
+  - الفحوص: flutter analyze ← «No issues found!»؛ app_preferences tests 6 ناجحة. git diff --check ← نظيف.
+  - النتيجة النهائية: completed within F3. يُدفع تحديث الخطة هذا ويُتحقق من تطابق معرّفه مع refs/heads/main.
