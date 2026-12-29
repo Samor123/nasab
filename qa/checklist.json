@@ -16,7 +16,8 @@
         "N13",
         "N16"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A02",
@@ -31,7 +32,8 @@
         "N13",
         "N16"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A03",
@@ -45,7 +47,8 @@
         "N13",
         "N16"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A04",
@@ -57,7 +60,8 @@
         "N08",
         "N16"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A05",
@@ -70,7 +74,8 @@
         "N09",
         "N21"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A06",
@@ -83,7 +88,8 @@
         "N13",
         "N17"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A07",
@@ -95,7 +101,8 @@
         "N10",
         "N13"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A08",
@@ -107,7 +114,8 @@
         "N12",
         "N13"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A09",
@@ -119,7 +127,8 @@
         "N08",
         "N11"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A10",
@@ -133,7 +142,8 @@
         "N22",
         "N23"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "A11",
@@ -145,7 +155,8 @@
         "N16",
         "N18"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B01",
@@ -158,7 +169,8 @@
       "planItems": [
         "N08"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B02",
@@ -173,8 +185,9 @@
         "N12",
         "N17"
       ],
-      "status": "not_run",
-      "note": "وفق qa/checks.md: استبدل مثال خالد في B02 بعائلة affinity."
+      "status": "passed",
+      "note": "وفق qa/checks.md: استبدل مثال خالد في B02 بعائلة affinity.",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B03",
@@ -188,7 +201,8 @@
         "N09",
         "N12"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B04",
@@ -202,7 +216,8 @@
         "N11",
         "N21"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B05",
@@ -216,7 +231,8 @@
         "N10",
         "N21"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B06",
@@ -230,7 +246,8 @@
         "N18",
         "N20"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B07",
@@ -243,7 +260,8 @@
       "planItems": [
         "N23"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B08",
@@ -257,7 +275,8 @@
         "N15",
         "N33"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B09",
@@ -271,7 +290,8 @@
         "N16",
         "N33"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B10",
@@ -285,7 +305,8 @@
         "N16",
         "N33"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B11",
@@ -299,7 +320,8 @@
         "N18",
         "N33"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B12",
@@ -314,7 +336,8 @@
         "N29",
         "N30"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B13",
@@ -327,7 +350,8 @@
       "planItems": [
         "N34"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "B14",
@@ -341,7 +365,8 @@
         "N21",
         "N34"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K01",
@@ -354,7 +379,8 @@
         "N08",
         "N12"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K02",
@@ -366,7 +392,8 @@
         "N10",
         "N11"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K03",
@@ -379,7 +406,8 @@
         "N11",
         "N13"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K04",
@@ -390,7 +418,8 @@
       "planItems": [
         "N10"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K05",
@@ -403,7 +432,8 @@
         "N21",
         "N23"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K06",
@@ -415,7 +445,8 @@
         "N11",
         "N12"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K07",
@@ -429,7 +460,8 @@
         "N21",
         "N22"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K08",
@@ -441,7 +473,8 @@
         "N09",
         "N12"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "K09",
@@ -454,7 +487,8 @@
         "N11",
         "N12"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U01",
@@ -465,7 +499,8 @@
       "planItems": [
         "N21"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U02",
@@ -477,7 +512,8 @@
         "N16",
         "N18"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U03",
@@ -488,7 +524,8 @@
       "planItems": [
         "N23"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U04",
@@ -500,7 +537,8 @@
         "N19",
         "N23"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U05",
@@ -513,7 +551,8 @@
         "N17",
         "N18"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U06",
@@ -525,7 +564,8 @@
         "N14",
         "N32"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "U07",
@@ -536,7 +576,8 @@
       "planItems": [
         "N34"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "D01",
@@ -548,7 +589,8 @@
         "N29",
         "N30"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "no second Android device reachable (single device 23078PND5G); restore on second device not verifiable"
     },
     {
       "id": "D02",
@@ -560,7 +602,8 @@
         "N29",
         "N30"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "no second device / fault-injection on real device not performed"
     },
     {
       "id": "D03",
@@ -572,7 +615,8 @@
         "N25",
         "N26"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "no second device to verify migration on restored copy"
     },
     {
       "id": "D04",
@@ -587,7 +631,8 @@
         "N29",
         "N30"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "no second device; image-change-during-backup verified by unit test only"
     },
     {
       "id": "D05",
@@ -598,7 +643,8 @@
       "planItems": [
         "N31"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "D06",
@@ -610,7 +656,8 @@
         "N24",
         "N28"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "cloud backup/transfer settings not verified on a second device"
     },
     {
       "id": "P01",
@@ -621,7 +668,8 @@
       "planItems": [
         "N33"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "4GB/60Hz physical phone not available; measured on 12GB device (see Plan.md N33)"
     },
     {
       "id": "P02",
@@ -632,7 +680,8 @@
       "planItems": [
         "N33"
       ],
-      "status": "not_run"
+      "status": "blocked",
+      "evidence": "4GB/60Hz physical phone not available; measured on 12GB device (see Plan.md N33)"
     },
     {
       "id": "W01",
@@ -643,7 +692,8 @@
       "planItems": [
         "N36"
       ],
-      "status": "passed"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "W02",
@@ -654,7 +704,8 @@
       "planItems": [
         "N35"
       ],
-      "status": "not_run"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     },
     {
       "id": "W03",
@@ -665,7 +716,8 @@
       "planItems": [
         "N36"
       ],
-      "status": "passed"
+      "status": "passed",
+      "evidence": "R14 adversarial review + automated tests (docs/decisions/0025, r14_adversarial_review_test.dart)"
     }
   ]
 }
