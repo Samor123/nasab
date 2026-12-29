@@ -1475,6 +1475,36 @@ abstract class AppLocalizations {
   /// **'Delete tree'**
   String get treeDelete;
 
+  /// No description provided for @treeDeleteConfirmPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the tree name “{name}” to confirm.'**
+  String treeDeleteConfirmPrompt(String name);
+
+  /// No description provided for @treeDeleteNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree name'**
+  String get treeDeleteNameLabel;
+
+  /// No description provided for @treeDeleteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the tree.'**
+  String get treeDeleteError;
+
+  /// No description provided for @treeDeleteSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree deleted.'**
+  String get treeDeleteSuccess;
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelButton;
+
   /// No description provided for @relationExplanationButton.
   ///
   /// In en, this message translates to:

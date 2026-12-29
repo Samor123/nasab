@@ -423,7 +423,18 @@
   "treeRestore": "Restore from backup",
   "treeExport": "Export tree image",
   "treeDelete": "Delete tree",
-  "relationExplanationButton": "How are we related?",
+  "treeDeleteConfirmPrompt": "Type the tree name “{name}” to confirm.",
+  "@treeDeleteConfirmPrompt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeDeleteNameLabel": "Tree name",
+  "treeDeleteError": "Could not delete the tree.",
+  "treeDeleteSuccess": "Tree deleted.",
+  "cancelButton": "Cancel",  "relationExplanationButton": "How are we related?",
   "relationExplanationTitle": "How are we related?",
   "relationExplanationClose": "Close explanation",
   "relationExplanationSubtitle": "{target} from {center}'s perspective",

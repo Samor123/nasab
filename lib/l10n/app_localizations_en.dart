@@ -786,6 +786,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeDelete => 'Delete tree';
 
   @override
+  String treeDeleteConfirmPrompt(String name) {
+    return 'Type the tree name “$name” to confirm.';
+  }
+
+  @override
+  String get treeDeleteNameLabel => 'Tree name';
+
+  @override
+  String get treeDeleteError => 'Could not delete the tree.';
+
+  @override
+  String get treeDeleteSuccess => 'Tree deleted.';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
   String get relationExplanationButton => 'How are we related?';
 
   @override

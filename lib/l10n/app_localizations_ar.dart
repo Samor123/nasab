@@ -758,6 +758,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeDelete => 'حذف الشجرة';
 
   @override
+  String treeDeleteConfirmPrompt(String name) {
+    return 'اكتب اسم الشجرة «$name» للتأكيد.';
+  }
+
+  @override
+  String get treeDeleteNameLabel => 'اسم الشجرة';
+
+  @override
+  String get treeDeleteError => 'تعذّر حذف الشجرة.';
+
+  @override
+  String get treeDeleteSuccess => 'تم حذف الشجرة.';
+
+  @override
+  String get cancelButton => 'إلغاء';
+
+  @override
   String get relationExplanationButton => 'كيف نرتبط؟';
 
   @override

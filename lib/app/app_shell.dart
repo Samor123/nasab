@@ -298,7 +298,108 @@ class _AppShellState extends State<AppShell> {
   Future<void> _showDelete(
     BuildContext context,
     TreeController controller,
-  ) async {}
+  ) async {
+    final FamilyTree tree = controller.tree;
+    final AppLocalizations localizations = AppLocalizations.of(context);
+    final TextEditingController nameController = TextEditingController();
+    bool confirmed = false;
+    try {
+      confirmed =
+          await showDialog<bool>(
+            context: context,
+            builder: (BuildContext dialogContext) {
+              return StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  final bool matches =
+                      nameController.text.trim() == tree.name.trim();
+                  return AlertDialog(
+                    key: const ValueKey<String>('delete-tree-dialog'),
+                    title: Text(localizations.treeMenuDelete),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text(localizations.treeDeleteConfirmPrompt(tree.name)),
+                        const SizedBox(height: 12),
+                        TextField(
+                          key: const ValueKey<String>('delete-tree-name-field'),
+                          controller: nameController,
+                          autofocus: true,
+                          decoration: InputDecoration(
+                            labelText: localizations.treeDeleteNameLabel,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ],
+                    ),
+                    actions: <Widget>[
+                      TextButton(
+                        key: const ValueKey<String>('delete-tree-cancel'),
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: Text(localizations.cancelButton),
+                      ),
+                      FilledButton(
+                        key: const ValueKey<String>('delete-tree-confirm'),
+                        onPressed: matches
+                            ? () => Navigator.of(dialogContext).pop(true)
+                            : null,
+                        child: Text(localizations.treeMenuDelete),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ) ??
+          false;
+    } finally {
+      nameController.dispose();
+    }
+    if (!confirmed || !context.mounted) {
+      return;
+    }
+
+    // Collect media refs before the tree rows disappear.
+    final Set<String> refs = <String>{
+      for (final person in tree.people)
+        if (person.photoRef != null && person.photoRef!.isNotEmpty)
+          person.photoRef!,
+    };
+
+    final FamilyRepository? repository = widget.trees.repository;
+    try {
+      await widget.trees.deleteTree(tree.id);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.treeDeleteError)),
+        );
+      }
+      return;
+    }
+
+    // Release media refs after the DB rows are gone. Releasing drops the count
+    // to zero (and removes the bytes) when no other tree references them.
+    if (repository != null) {
+      final docs = await getApplicationDocumentsDirectory();
+      final LocalMediaStore mediaStore = LocalMediaStore(
+        p.join(docs.path, 'nasab_media'),
+      );
+      for (final String ref in refs) {
+        try {
+          await mediaStore.release(ref);
+        } catch (_) {
+          // Best-effort cleanup; the DB rows are already gone.
+        }
+      }
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.treeDeleteSuccess)),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

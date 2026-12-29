@@ -119,6 +119,20 @@ class LocalTreesController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes one tree from the catalog and its persisted rows.
+  ///
+  /// The active selection moves to another tree (or becomes empty) when the
+  /// removed tree was active. Media referenced by the removed tree is not
+  /// touched here; callers that own a [MediaStore] should release those refs.
+  Future<void> deleteTree(FamilyTreeId id) async {
+    _catalog = _catalog.removeTree(id);
+    notifyListeners();
+    final FamilyRepository? repository = _repository;
+    if (repository != null) {
+      await repository.deleteTree(id);
+    }
+  }
+
   /// Replaces one stored tree with an edited tree of the same identity.
   ///
   /// Notifies listeners only when data changed. Other trees and the active

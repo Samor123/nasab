@@ -173,6 +173,26 @@ class LocalTreeCatalog {
     return LocalTreeCatalog._(updated, activeTreeId);
   }
 
+  /// Returns a catalog with [id] removed.
+  ///
+  /// The active selection moves to the first remaining tree when the removed
+  /// tree was active, or becomes `null` when the catalog becomes empty. Throws
+  /// [ArgumentError] for an unknown identifier.
+  LocalTreeCatalog removeTree(FamilyTreeId id) {
+    if (!_byId.containsKey(id)) {
+      throw ArgumentError.value(id.value, 'id', 'tree is not in the catalog');
+    }
+    final List<FamilyTree> remaining = <FamilyTree>[
+      for (final FamilyTree tree in trees)
+        if (tree.id != id) tree,
+    ];
+    FamilyTreeId? nextActive = activeTreeId;
+    if (nextActive == id) {
+      nextActive = remaining.isEmpty ? null : remaining.first.id;
+    }
+    return LocalTreeCatalog._(remaining, nextActive);
+  }
+
   FamilyTreeId _nextTreeId() {
     int index = 1;
     while (_byId.containsKey(FamilyTreeId('tree-$index'))) {

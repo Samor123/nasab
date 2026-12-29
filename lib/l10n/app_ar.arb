@@ -244,7 +244,18 @@
   "treeRestore": "استعادة من نسخة",
   "treeExport": "تصدير صورة الشجرة",
   "treeDelete": "حذف الشجرة",
-  "relationExplanationButton": "كيف نرتبط؟",
+  "treeDeleteConfirmPrompt": "اكتب اسم الشجرة «{name}» للتأكيد.",
+  "@treeDeleteConfirmPrompt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeDeleteNameLabel": "اسم الشجرة",
+  "treeDeleteError": "تعذّر حذف الشجرة.",
+  "treeDeleteSuccess": "تم حذف الشجرة.",
+  "cancelButton": "إلغاء",  "relationExplanationButton": "كيف نرتبط؟",
   "relationExplanationTitle": "كيف نرتبط؟",
   "relationExplanationClose": "إغلاق الشرح",
   "relationExplanationSubtitle": "{target} من منظور {center}",
