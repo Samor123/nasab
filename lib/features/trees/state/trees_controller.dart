@@ -11,6 +11,9 @@ import '../../../domain/ports/family_repository.dart';
 /// by identity and replacing tree data without touching any other tree.
 class LocalTreesController extends ChangeNotifier {
   final FamilyRepository? _repository;
+
+  /// Repository backing this controller, if any.
+  FamilyRepository? get repository => _repository;
   final List<Future<void>> _pendingSaves = <Future<void>>[];
 
   LocalTreesController({LocalTreeCatalog? initial, this._repository})

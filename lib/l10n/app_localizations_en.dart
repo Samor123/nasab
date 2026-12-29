@@ -1610,4 +1610,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get personErrorRejected =>
       'The edit could not be saved because of a data conflict.';
+
+  @override
+  String get backupTitle => 'Encrypted backup';
+
+  @override
+  String get backupPasswordLabel => 'Password';
+
+  @override
+  String get backupPasswordConfirmLabel => 'Confirm password';
+
+  @override
+  String get backupCreateButton => 'Create backup';
+
+  @override
+  String get backupCreating => 'Creating backup...';
+
+  @override
+  String get backupSuccess => 'Backup created successfully';
+
+  @override
+  String get backupFileName => 'File name';
+
+  @override
+  String get backupPasswordRequired => 'Enter a password';
+
+  @override
+  String get backupPasswordMismatch => 'Passwords do not match';
+
+  @override
+  String get backupError => 'Failed to create backup';
 }

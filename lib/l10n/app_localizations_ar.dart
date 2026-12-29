@@ -1573,4 +1573,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get personErrorRejected => 'تعذر حفظ التعديل بسبب تعارض في البيانات.';
+
+  @override
+  String get backupTitle => 'نسخة احتياطية مشفرة';
+
+  @override
+  String get backupPasswordLabel => 'كلمة السر';
+
+  @override
+  String get backupPasswordConfirmLabel => 'تأكيد كلمة السر';
+
+  @override
+  String get backupCreateButton => 'إنشاء نسخة احتياطية';
+
+  @override
+  String get backupCreating => 'جارٍ إنشاء النسخة...';
+
+  @override
+  String get backupSuccess => 'تم إنشاء النسخة الاحتياطية بنجاح';
+
+  @override
+  String get backupFileName => 'اسم الملف';
+
+  @override
+  String get backupPasswordRequired => 'أدخل كلمة سر';
+
+  @override
+  String get backupPasswordMismatch => 'كلمتا السر غير متطابقتين';
+
+  @override
+  String get backupError => 'فشل إنشاء النسخة الاحتياطية';
 }

@@ -618,5 +618,15 @@
   "personErrorDeathDayRequired": "أدخل يوم الوفاة.",
   "personErrorDeathDayInvalid": "يوم الوفاة غير صالح لهذا الشهر والتقويم.",
   "personErrorDeathBeforeBirth": "تاريخ الوفاة يسبق تاريخ الميلاد قطعًا؛ صحّح التاريخين.",
-  "personErrorRejected": "تعذر حفظ التعديل بسبب تعارض في البيانات."
+  "personErrorRejected": "تعذر حفظ التعديل بسبب تعارض في البيانات.",
+  "backupTitle": "نسخة احتياطية مشفرة",
+  "backupPasswordLabel": "كلمة السر",
+  "backupPasswordConfirmLabel": "تأكيد كلمة السر",
+  "backupCreateButton": "إنشاء نسخة احتياطية",
+  "backupCreating": "جارٍ إنشاء النسخة...",
+  "backupSuccess": "تم إنشاء النسخة الاحتياطية بنجاح",
+  "backupFileName": "اسم الملف",
+  "backupPasswordRequired": "أدخل كلمة سر",
+  "backupPasswordMismatch": "كلمتا السر غير متطابقتين",
+  "backupError": "فشل إنشاء النسخة الاحتياطية"
 }

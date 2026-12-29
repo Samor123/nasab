@@ -824,7 +824,13 @@
   "addErrorDuplicateClaim": "This relationship is already recorded.",
   "addErrorRejected": "The edit could not be saved because of a data conflict.",
   "personProfileTitle": "{name}'s profile",
-  "@personProfileTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@personProfileTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileSubtitle": "Edit the person's details and partial dates. Optional fields stay empty when unknown.",
   "personProfileClose": "Close",
   "personProfileSave": "Save",
@@ -874,33 +880,117 @@
   "personProfileSummaryTitle": "Saved details",
   "personProfileSummaryEmpty": "No profile details saved yet.",
   "personProfileBirthValue": "Birth: {value}",
-  "@personProfileBirthValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileBirthValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileDeathValue": "Death: {value}",
-  "@personProfileDeathValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileDeathValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileBirthPlaceValue": "Birth place: {value}",
-  "@personProfileBirthPlaceValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileBirthPlaceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileDeathPlaceValue": "Death place: {value}",
-  "@personProfileDeathPlaceValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileDeathPlaceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileOccupationValue": "Occupation: {value}",
-  "@personProfileOccupationValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileOccupationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileEducationValue": "Education: {value}",
-  "@personProfileEducationValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileEducationValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileResidenceValue": "Residence: {value}",
-  "@personProfileResidenceValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileResidenceValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileBioValue": "Bio: {value}",
-  "@personProfileBioValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileBioValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileNotesValue": "Notes: {value}",
-  "@personProfileNotesValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileNotesValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileSexValue": "Sex: {value}",
-  "@personProfileSexValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileSexValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfileLifeStatusValue": "Life status: {value}",
-  "@personProfileLifeStatusValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfileLifeStatusValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "personProfilePhotoValue": "Photo: {value}",
-  "@personProfilePhotoValue": {"placeholders": {"value": {"type": "String"}}},
+  "@personProfilePhotoValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "treePersonProfile": "{name}'s profile",
-  "@treePersonProfile": {"placeholders": {"name": {"type": "String"}}},
+  "@treePersonProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "treePersonProfileButton": "Open {name}'s profile",
-  "@treePersonProfileButton": {"placeholders": {"name": {"type": "String"}}},
+  "@treePersonProfileButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "personErrorTreeMismatch": "The tree identity changed; reopen the person profile.",
   "personErrorPersonMissing": "The person is no longer in the tree; the edit stopped and was not redirected.",
   "personErrorNameRequired": "Enter a display name.",
@@ -919,5 +1009,15 @@
   "personErrorDeathDayRequired": "Enter the death day.",
   "personErrorDeathDayInvalid": "The death day is invalid for this month and calendar.",
   "personErrorDeathBeforeBirth": "The death date is definitely before the birth date; correct the dates.",
-  "personErrorRejected": "The edit could not be saved because of a data conflict."
+  "personErrorRejected": "The edit could not be saved because of a data conflict.",
+  "backupTitle": "Encrypted backup",
+  "backupPasswordLabel": "Password",
+  "backupPasswordConfirmLabel": "Confirm password",
+  "backupCreateButton": "Create backup",
+  "backupCreating": "Creating backup...",
+  "backupSuccess": "Backup created successfully",
+  "backupFileName": "File name",
+  "backupPasswordRequired": "Enter a password",
+  "backupPasswordMismatch": "Passwords do not match",
+  "backupError": "Failed to create backup"
 }
