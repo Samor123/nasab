@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../family/family_tree.dart';
 import '../family/parent_link.dart';
+import '../family/partial_date.dart';
 import '../family/person.dart';
 import '../family/union_period.dart';
 import 'edge_route.dart';
@@ -205,6 +206,10 @@ class TreeLayout {
           (PersonId first, PersonId second) =>
               first.value.compareTo(second.value),
         );
+    final Map<PersonId, PartialDate?> birthDateByPerson =
+        <PersonId, PartialDate?>{
+          for (final Person person in tree.people) person.id: person.birthDate,
+        };
     if (people.isEmpty) {
       return TreeLayout._(
         tree: tree,
@@ -503,6 +508,12 @@ class TreeLayout {
         } else if (secondCenter != null) {
           return 1;
         }
+        // Sibling order by birth date when known, then by stable unit key.
+        final int firstBirth = _unitBirthKey(first, birthDateByPerson);
+        final int secondBirth = _unitBirthKey(second, birthDateByPerson);
+        if (firstBirth != secondBirth) {
+          return firstBirth.compareTo(secondBirth);
+        }
         return first.key.compareTo(second.key);
       });
 
@@ -719,6 +730,15 @@ Map<PersonId, int>? _solveGenerations({
     for (final PersonId personId in people) personId: 0,
   };
 
+  // Bidirectional relaxation:
+  //   * forward:  child generation >= parent generation + 1
+  //   * backward: parent generation <= child generation - 1
+  //   * partners: equal generation (couple row is one) when alignPartners.
+  // Cross-generational marriages (uncle-niece and similar) make the partner
+  // equality conflict with the parent-child constraint; such a conflict does
+  // not converge within the bound below and yields null, so the caller falls
+  // back to the parent-only pass (partners may end up on different rows) and
+  // documents the exception instead of breaking the couple row silently.
   bool relaxOnce() {
     bool changed = false;
     for (final ParentLink link in links) {
@@ -726,6 +746,18 @@ Map<PersonId, int>? _solveGenerations({
       if (generations[link.childId]! < candidate) {
         generations[link.childId] = candidate;
         changed = true;
+      }
+    }
+    if (!alignPartners) {
+      // Parent-only fallback (used when partner alignment is infeasible, e.g.
+      // cross-generational marriages): push parents above their children so a
+      // spouse's parents still land in the same row as the partner's parents.
+      for (final ParentLink link in links) {
+        final int candidate = generations[link.childId]! - 1;
+        if (generations[link.parentId]! > candidate) {
+          generations[link.parentId] = candidate;
+          changed = true;
+        }
       }
     }
     if (alignPartners) {
@@ -744,12 +776,15 @@ Map<PersonId, int>? _solveGenerations({
     return changed;
   }
 
-  for (int round = 0; round < people.length; round++) {
+  // Bound generous enough for deep trees but small enough to detect a
+  // non-converging (cyclic) constraint set quickly.
+  final int maxRounds = people.length * 4 + 8;
+  for (int round = 0; round < maxRounds; round++) {
     final bool changed = relaxOnce();
     if (!changed) {
       return generations;
     }
-    if (round == people.length - 1) {
+    if (round == maxRounds - 1) {
       return null;
     }
   }
@@ -818,6 +853,25 @@ int _compareNodes(NodePosition first, NodePosition second) {
     return comparison;
   }
   return first.occurrenceId.value.compareTo(second.occurrenceId.value);
+}
+
+int _unitBirthKey(
+  _UnitDraft unit,
+  Map<PersonId, PartialDate?> birthDateByPerson,
+) {
+  int? best;
+  for (final PersonId personId in unit.personIds) {
+    final PartialDate? date = birthDateByPerson[personId];
+    if (date == null) {
+      continue;
+    }
+    final int key =
+        date.year * 10000 + (date.month ?? 6) * 100 + (date.day ?? 15);
+    if (best == null || key < best) {
+      best = key;
+    }
+  }
+  return best ?? (1 << 30);
 }
 
 (PersonId, PersonId) _orderedPair(PersonId first, PersonId second) =>
