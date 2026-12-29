@@ -2936,6 +2936,18 @@ abstract class AppLocalizations {
   /// **'File name'**
   String get backupFileName;
 
+  /// No description provided for @backupShareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share backup'**
+  String get backupShareButton;
+
+  /// No description provided for @backupSaveToFilesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to files'**
+  String get backupSaveToFilesButton;
+
   /// No description provided for @backupPasswordRequired.
   ///
   /// In en, this message translates to:
@@ -2965,6 +2977,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup file'**
   String get restoreFileLabel;
+
+  /// No description provided for @restorePickFileButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get restorePickFileButton;
 
   /// No description provided for @restoreFileRequired.
   ///

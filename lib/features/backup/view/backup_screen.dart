@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../application/backup/create_backup.dart';
 import '../../../l10n/app_localizations.dart';
@@ -118,6 +123,38 @@ class _BackupScreenState extends State<BackupScreen> {
             Text(
               '${localizations.backupFileName}: ${_controller.result!.destinationPath.split('/').last.split('\\').last}',
               key: const ValueKey<String>('backup-file-name'),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                FilledButton.icon(
+                  key: const ValueKey<String>('backup-share'),
+                  onPressed: () async {
+                    final String path = _controller.result!.destinationPath;
+                    await SharePlus.instance.share(
+                      ShareParams(files: <XFile>[XFile(path)]),
+                    );
+                  },
+                  icon: const Icon(Icons.share_rounded),
+                  label: Text(localizations.backupShareButton),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('backup-save-to-files'),
+                  onPressed: () async {
+                    final String path = _controller.result!.destinationPath;
+                    final List<int> bytes = await File(path).readAsBytes();
+                    await FilePicker.saveFile(
+                      fileName: path.split('/').last.split('\\').last,
+                      bytes: Uint8List.fromList(bytes),
+                      mimeType: 'application/zip',
+                    );
+                  },
+                  icon: const Icon(Icons.save_alt_rounded),
+                  label: Text(localizations.backupSaveToFilesButton),
+                ),
+              ],
             ),
           ],
         ],

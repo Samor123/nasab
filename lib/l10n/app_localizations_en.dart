@@ -1646,6 +1646,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupFileName => 'File name';
 
   @override
+  String get backupShareButton => 'Share backup';
+
+  @override
+  String get backupSaveToFilesButton => 'Save to files';
+
+  @override
   String get backupPasswordRequired => 'Enter a password';
 
   @override
@@ -1659,6 +1665,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreFileLabel => 'Backup file';
+
+  @override
+  String get restorePickFileButton => 'Choose file';
 
   @override
   String get restoreFileRequired => 'Choose a backup file';

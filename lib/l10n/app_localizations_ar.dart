@@ -1609,6 +1609,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupFileName => 'اسم الملف';
 
   @override
+  String get backupShareButton => 'مشاركة النسخة';
+
+  @override
+  String get backupSaveToFilesButton => 'حفظ في ملفات الهاتف';
+
+  @override
   String get backupPasswordRequired => 'أدخل كلمة سر';
 
   @override
@@ -1622,6 +1628,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get restoreFileLabel => 'ملف النسخة الاحتياطية';
+
+  @override
+  String get restorePickFileButton => 'اختيار ملف';
 
   @override
   String get restoreFileRequired => 'اختر ملف نسخة';

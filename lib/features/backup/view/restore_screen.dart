@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../application/backup/restore_backup.dart';
@@ -84,6 +85,19 @@ class _RestoreScreenState extends State<RestoreScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          OutlinedButton.icon(
+            key: const ValueKey<String>('restore-pick-file'),
+            onPressed: () async {
+              final List<PlatformFile> result = await FilePicker.pickFiles();
+              if (result.isNotEmpty && result.single.path != null) {
+                _pathController.text = result.single.path!;
+                _controller.setSourcePath(result.single.path!);
+              }
+            },
+            icon: const Icon(Icons.folder_open_rounded),
+            label: Text(localizations.restorePickFileButton),
+          ),
+          const SizedBox(height: 8),
           TextField(
             key: const ValueKey<String>('restore-file-path'),
             controller: _pathController,
