@@ -763,9 +763,37 @@ class AddRelativePlanner {
       }
       candidate = next;
     } else if (relation.isSibling) {
+      // Only the parents that the sibling kind actually shares are copied, and
+      // only when they are already confirmed biological links of the relation
+      // owner. Unspecified sibling kinds never fabricate a shared parent: they
+      // stay as an explicit declaration instead.
+      final bool copyFather;
+      final bool copyMother;
+      switch (relation) {
+        case AddRelativeKind.fullBrother || AddRelativeKind.fullSister:
+          copyFather = true;
+          copyMother = true;
+        case AddRelativeKind.paternalBrother || AddRelativeKind.paternalSister:
+          copyFather = true;
+          copyMother = false;
+        case AddRelativeKind.maternalBrother || AddRelativeKind.maternalSister:
+          copyFather = false;
+          copyMother = true;
+        case AddRelativeKind.brotherUnspecified ||
+            AddRelativeKind.sisterUnspecified ||
+            AddRelativeKind.siblingUnspecified:
+          copyFather = false;
+          copyMother = false;
+        default:
+          copyFather = false;
+          copyMother = false;
+      }
       final List<ParentLink> lineageLinks = <ParentLink>[
         for (final ParentLink link in candidate.parentLinksOfChild(subjectId))
-          if (link.establishesBiologicalLineage) link,
+          if (link.establishesBiologicalLineage &&
+              ((link.role == ParentRole.father && copyFather) ||
+                  (link.role == ParentRole.mother && copyMother)))
+            link,
       ];
       if (lineageLinks.isNotEmpty) {
         for (final ParentLink parentLink in lineageLinks) {
