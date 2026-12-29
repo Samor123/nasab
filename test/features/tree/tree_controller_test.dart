@@ -13,6 +13,7 @@ import 'package:nasab/domain/layout/tree_layout.dart';
 import 'package:nasab/features/tree/state/tree_controller.dart';
 
 import '../../support/kinship_builders.dart';
+import '../../support/layout_fixtures.dart';
 import '../../support/qa_domain_tree.dart';
 import '../../support/qa_family.dart';
 
@@ -46,6 +47,43 @@ void main() {
     final QaFamilyDataset dataset = QaFamilyDataset.load();
     base = domainTreeFromFixture(dataset.treeById('base')!);
     affinity = domainTreeFromFixture(dataset.treeById('affinity')!);
+  });
+
+  test('F5: asymmetric in-law layout keeps at least 80% positions stable across center changes', () {
+    final FamilyTree tree = asymmetricInLawTree(
+      id: 'f5-stable',
+      deeperOnHusbandSide: true,
+    );
+    final TreeController controller = TreeController(
+      tree: tree,
+      initialCenterId: PersonId('husband'),
+    );
+    addTearDown(controller.dispose);
+
+    final Map<String, LayoutRect> before = _rects(controller.layout);
+    expect(before, isNotEmpty);
+    for (final String id in <String>[
+      'wife',
+      'wifeFather',
+      'husbandGrandfather',
+      'wifeMother',
+      'husband',
+    ]) {
+      controller.selectCenter(PersonId(id));
+      final Map<String, LayoutRect> after = _rects(controller.layout);
+      expect(after.keys.toSet(), before.keys.toSet());
+      int stable = 0;
+      for (final MapEntry<String, LayoutRect> entry in before.entries) {
+        if (after[entry.key] == entry.value) {
+          stable++;
+        }
+      }
+      expect(
+        stable / before.length,
+        greaterThanOrEqualTo(0.8),
+        reason: 'center $id moved too many cards',
+      );
+    }
   });
 
   test(

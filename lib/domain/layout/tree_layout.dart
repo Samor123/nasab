@@ -323,23 +323,19 @@ class TreeLayout {
       partners[second]!.add(first);
     }
 
-    // Align partners in one generation and keep children below parents.
-    // Pathological parent/child unions create an infeasible equality cycle;
-    // the fallback keeps a deterministic, overlap-free parent-only layout.
-    final Map<PersonId, int>? aligned = _solveGenerations(
+    // Align partners in one generation and place every parent directly above
+    // each child (parent = child - 1). Cross-generational marriages (for
+    // example an uncle marrying his niece) make the partner equality conflict
+    // with the direct-parent rule; the declared exception keeps each couple on
+    // one row and uses a deterministic parent-only fallback instead.
+    final Map<PersonId, int>? aligned = _solveExactGenerations(
       people: people,
       links: links,
       pairs: sortedPairs,
-      alignPartners: true,
     );
     final Map<PersonId, int> rawGenerations =
         aligned ??
-        _solveGenerations(
-          people: people,
-          links: links,
-          pairs: sortedPairs,
-          alignPartners: false,
-        ) ??
+        _solveParentOnlyGenerations(people: people, links: links) ??
         <PersonId, int>{for (final PersonId personId in people) personId: 0};
     final int minimumGeneration = rawGenerations.values.reduce(math.min);
     final Map<PersonId, int> generations = <PersonId, int>{
@@ -720,25 +716,91 @@ class _OccurrenceDraft {
   NodePosition? position;
 }
 
-Map<PersonId, int>? _solveGenerations({
+/// Solves exact generation offsets in O(people + links + pairs):
+///   * every parent-child link spans exactly one row (child = parent + 1),
+///   * every partner pair shares one row (partnerA = partnerB).
+///
+/// Returns null when the exact constraints conflict, which happens for
+/// cross-generational marriages such as an uncle marrying his niece. Each
+/// disconnected component is shifted so its minimum generation is zero, which
+/// keeps unrelated roots on the top row and input order irrelevant.
+Map<PersonId, int>? _solveExactGenerations({
   required List<PersonId> people,
   required List<ParentLink> links,
   required List<(PersonId, PersonId)> pairs,
-  required bool alignPartners,
+}) {
+  final Map<PersonId, List<(PersonId, int)>> adjacency =
+      <PersonId, List<(PersonId, int)>>{
+        for (final PersonId personId in people) personId: <(PersonId, int)>[],
+      };
+  void addConstraint(PersonId from, PersonId to, int delta) {
+    adjacency[from]!.add((to, delta));
+  }
+
+  for (final ParentLink link in links) {
+    addConstraint(link.parentId, link.childId, 1);
+    addConstraint(link.childId, link.parentId, -1);
+  }
+  for (final (PersonId first, PersonId second) in pairs) {
+    addConstraint(first, second, 0);
+    addConstraint(second, first, 0);
+  }
+
+  final Map<PersonId, int> generations = <PersonId, int>{};
+  for (final PersonId start in people) {
+    if (generations.containsKey(start)) {
+      continue;
+    }
+    final List<PersonId> component = <PersonId>[];
+    final List<PersonId> queue = <PersonId>[start];
+    generations[start] = 0;
+    int head = 0;
+    while (head < queue.length) {
+      final PersonId current = queue[head++];
+      component.add(current);
+      final int currentGeneration = generations[current]!;
+      for (final (PersonId next, int delta) in adjacency[current]!) {
+        final int expected = currentGeneration + delta;
+        final int? existing = generations[next];
+        if (existing == null) {
+          generations[next] = expected;
+          queue.add(next);
+        } else if (existing != expected) {
+          return null;
+        }
+      }
+    }
+    int minimum = generations[start]!;
+    for (final PersonId personId in component) {
+      final int generation = generations[personId]!;
+      if (generation < minimum) {
+        minimum = generation;
+      }
+    }
+    if (minimum != 0) {
+      for (final PersonId personId in component) {
+        generations[personId] = generations[personId]! - minimum;
+      }
+    }
+  }
+  return generations;
+}
+
+/// Parent-only fallback used when exact couple/parent constraints conflict.
+///
+/// Keeps the declared R13 exception for cross-generational marriages: every
+/// parent stays above each child (`child >= parent + 1`), while couple rows
+/// are preserved later by drawing partner pairs as one unit. Repeated cards
+/// still appear for a person with partners in different unit rows, sharing
+/// one identity. The input tree is a validated DAG of parent links, so the
+/// relaxation converges deterministically.
+Map<PersonId, int>? _solveParentOnlyGenerations({
+  required List<PersonId> people,
+  required List<ParentLink> links,
 }) {
   final Map<PersonId, int> generations = <PersonId, int>{
     for (final PersonId personId in people) personId: 0,
   };
-
-  // Bidirectional relaxation:
-  //   * forward:  child generation >= parent generation + 1
-  //   * backward: parent generation <= child generation - 1
-  //   * partners: equal generation (couple row is one) when alignPartners.
-  // Cross-generational marriages (uncle-niece and similar) make the partner
-  // equality conflict with the parent-child constraint; such a conflict does
-  // not converge within the bound below and yields null, so the caller falls
-  // back to the parent-only pass (partners may end up on different rows) and
-  // documents the exception instead of breaking the couple row silently.
   bool relaxOnce() {
     bool changed = false;
     for (final ParentLink link in links) {
@@ -748,36 +810,16 @@ Map<PersonId, int>? _solveGenerations({
         changed = true;
       }
     }
-    if (!alignPartners) {
-      // Parent-only fallback (used when partner alignment is infeasible, e.g.
-      // cross-generational marriages): push parents above their children so a
-      // spouse's parents still land in the same row as the partner's parents.
-      for (final ParentLink link in links) {
-        final int candidate = generations[link.childId]! - 1;
-        if (generations[link.parentId]! > candidate) {
-          generations[link.parentId] = candidate;
-          changed = true;
-        }
-      }
-    }
-    if (alignPartners) {
-      for (final (PersonId first, PersonId second) in pairs) {
-        final int firstGeneration = generations[first]!;
-        final int secondGeneration = generations[second]!;
-        if (firstGeneration < secondGeneration) {
-          generations[first] = secondGeneration;
-          changed = true;
-        } else if (secondGeneration < firstGeneration) {
-          generations[second] = firstGeneration;
-          changed = true;
-        }
+    for (final ParentLink link in links) {
+      final int candidate = generations[link.childId]! - 1;
+      if (generations[link.parentId]! > candidate) {
+        generations[link.parentId] = candidate;
+        changed = true;
       }
     }
     return changed;
   }
 
-  // Bound generous enough for deep trees but small enough to detect a
-  // non-converging (cyclic) constraint set quickly.
   final int maxRounds = people.length * 4 + 8;
   for (int round = 0; round < maxRounds; round++) {
     final bool changed = relaxOnce();

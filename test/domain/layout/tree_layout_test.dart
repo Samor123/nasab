@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
+import 'package:nasab/domain/family/partial_date.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/family/union_period.dart';
 import 'package:nasab/domain/layout/edge_route.dart';
@@ -190,6 +191,42 @@ void _expectSameLayout(TreeLayout first, TreeLayout second) {
     second.registry.primaryOccurrenceOf(PersonId('p1')),
     first.registry.primaryOccurrenceOf(PersonId('p1')),
   );
+}
+
+void _expectDirectParentRows(
+  FamilyTree tree,
+  TreeLayout layout, {
+  required String reason,
+}) {
+  for (final ParentLink link in tree.parentLinks) {
+    final NodePosition parent = layout.primaryOccurrenceOf(link.parentId)!;
+    final NodePosition child = layout.primaryOccurrenceOf(link.childId)!;
+    expect(
+      child.generation,
+      parent.generation + 1,
+      reason:
+          '$reason ${link.parentId.value}->${link.childId.value}: '
+          'parent row ${parent.generation}, child row ${child.generation}',
+    );
+    expect(child.bounds.top, greaterThan(parent.bounds.bottom), reason: reason);
+  }
+}
+
+void _expectUnionPartnersOnOneRow(
+  FamilyTree tree,
+  TreeLayout layout, {
+  required String reason,
+}) {
+  for (final UnionPeriod union in tree.unions) {
+    final NodePosition first = layout.primaryOccurrenceOf(union.personAId)!;
+    final NodePosition second = layout.primaryOccurrenceOf(union.personBId)!;
+    expect(
+      first.generation,
+      second.generation,
+      reason: '${union.id.value} $reason',
+    );
+    expect(first.bounds.top, second.bounds.top, reason: union.id.value);
+  }
 }
 
 bool _areAdjacentCouple(
@@ -664,9 +701,457 @@ void main() {
         expect(layout.parentChildEdges, hasLength(10));
         expect(layout.unionEdges, hasLength(4));
         expect(layout.primaryOccurrenceOf(PersonId('z'))!.generation, 3);
+        _expectDirectParentRows(tree, layout, reason: 'cousin marriage');
+        _expectUnionPartnersOnOneRow(tree, layout, reason: 'cousin marriage');
         _expectCleanLayout(layout);
       },
     );
+
+    test('F5: wife parents sit beside husband parents directly under grandparents, in both directions', () {
+      for (final bool deeperOnHusbandSide in <bool>[true, false]) {
+        final FamilyTree tree = asymmetricInLawTree(
+          id: deeperOnHusbandSide ? 'deep-husband' : 'deep-wife',
+          deeperOnHusbandSide: deeperOnHusbandSide,
+        );
+        final TreeLayout layout = TreeLayout.compute(tree);
+        final String reason = deeperOnHusbandSide
+            ? 'deep husband side'
+            : 'deep wife side';
+        final String deepGrandfather = deeperOnHusbandSide
+            ? 'husbandGrandfather'
+            : 'wifeGrandfather';
+        final String deepGrandmother = deeperOnHusbandSide
+            ? 'husbandGrandmother'
+            : 'wifeGrandmother';
+
+        expect(layout.generationCount, 3, reason: reason);
+        for (final String id in <String>[deepGrandfather, deepGrandmother]) {
+          expect(
+            layout.primaryOccurrenceOf(PersonId(id))!.generation,
+            0,
+            reason: '$reason $id',
+          );
+        }
+        final int parentsRow = layout
+            .primaryOccurrenceOf(PersonId('husbandFather'))!
+            .generation;
+        expect(parentsRow, 1, reason: reason);
+        for (final String id in <String>[
+          'husbandFather',
+          'husbandMother',
+          'wifeFather',
+          'wifeMother',
+        ]) {
+          expect(
+            layout.primaryOccurrenceOf(PersonId(id))!.generation,
+            parentsRow,
+            reason: '$reason $id',
+          );
+        }
+        for (final String id in <String>['husband', 'wife']) {
+          expect(
+            layout.primaryOccurrenceOf(PersonId(id))!.generation,
+            2,
+            reason: '$reason $id',
+          );
+        }
+        for (final ParentLink link in tree.parentLinks) {
+          expect(
+            layout.primaryOccurrenceOf(link.childId)!.generation -
+                layout.primaryOccurrenceOf(link.parentId)!.generation,
+            1,
+            reason: '$reason ${link.parentId.value}->${link.childId.value}',
+          );
+        }
+        _expectAdjacentCouple(
+          layout,
+          layout.primaryOccurrenceOf(PersonId('husband'))!,
+          layout.primaryOccurrenceOf(PersonId('wife'))!,
+        );
+        _expectCleanLayout(layout);
+        _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+      }
+    });
+
+    test('F5: polygamy and remarriage keep every spouse and parent row directly above', () {
+      final FamilyTree tree = testTree(
+        id: 'f5-polygamy',
+        people: <Person>[
+          testPerson('h', sex: PersonSex.male),
+          testPerson('w1', sex: PersonSex.female),
+          testPerson('w2', sex: PersonSex.female),
+          testPerson('h2', sex: PersonSex.male),
+          testPerson('hf', sex: PersonSex.male),
+          testPerson('hm', sex: PersonSex.female),
+          testPerson('w1f', sex: PersonSex.male),
+          testPerson('w1m', sex: PersonSex.female),
+          testPerson('w2f', sex: PersonSex.male),
+          testPerson('w2m', sex: PersonSex.female),
+          testPerson('hgf', sex: PersonSex.male),
+          testPerson('hgm', sex: PersonSex.female),
+          testPerson('c1', sex: PersonSex.male),
+          testPerson('c2', sex: PersonSex.female),
+          testPerson('c3', sex: PersonSex.male),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('hgf', 'hf'),
+          motherLink('hgm', 'hf'),
+          fatherLink('hf', 'h'),
+          motherLink('hm', 'h'),
+          fatherLink('w1f', 'w1'),
+          motherLink('w1m', 'w1'),
+          fatherLink('w2f', 'w2'),
+          motherLink('w2m', 'w2'),
+          fatherLink('h', 'c1'),
+          motherLink('w1', 'c1'),
+          fatherLink('h', 'c2'),
+          motherLink('w2', 'c2'),
+          fatherLink('h2', 'c3'),
+          motherLink('w1', 'c3'),
+        ],
+        unions: <UnionPeriod>[
+          testUnion('u1', 'h', 'w1', state: UnionState.revocablyDivorced),
+          testUnion('u2', 'h', 'w2'),
+          testUnion('u3', 'h2', 'w1'),
+          testUnion('u4', 'hgf', 'hgm'),
+          testUnion('u5', 'hf', 'hm'),
+          testUnion('u6', 'w1f', 'w1m'),
+          testUnion('u7', 'w2f', 'w2m'),
+        ],
+      );
+      final TreeLayout layout = TreeLayout.compute(tree);
+
+      expect(layout.generationCount, 4);
+      const Map<String, int> expected = <String, int>{
+        'hgf': 0,
+        'hgm': 0,
+        'hf': 1,
+        'hm': 1,
+        'w1f': 1,
+        'w1m': 1,
+        'w2f': 1,
+        'w2m': 1,
+        'h': 2,
+        'w1': 2,
+        'w2': 2,
+        'h2': 2,
+        'c1': 3,
+        'c2': 3,
+        'c3': 3,
+      };
+      for (final MapEntry<String, int> entry in expected.entries) {
+        for (final NodePosition node in layout.occurrencesOf(
+          PersonId(entry.key),
+        )) {
+          expect(node.generation, entry.value, reason: entry.key);
+        }
+      }
+      _expectDirectParentRows(tree, layout, reason: 'polygamy');
+      _expectUnionPartnersOnOneRow(tree, layout, reason: 'polygamy');
+      expect(layout.registry.repeatedPersonIds, <PersonId>[
+        PersonId('h'),
+        PersonId('w1'),
+      ]);
+      expect(layout.registry.occurrenceCountOf(PersonId('h')), 2);
+      expect(layout.registry.occurrenceCountOf(PersonId('w1')), 2);
+      _expectCleanLayout(layout);
+      _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+    });
+
+    test('F5: single parent and uneven ancestor depths align directly above the couple', () {
+      for (final bool singleMother in <bool>[true, false]) {
+        final FamilyTree tree = testTree(
+          id: singleMother ? 'f5-single-mother' : 'f5-single-father',
+          people: <Person>[
+            testPerson('child', sex: PersonSex.male),
+            testPerson('spouse', sex: PersonSex.female),
+            testPerson('deepGrandfather', sex: PersonSex.male),
+            testPerson('deepGrandmother', sex: PersonSex.female),
+            testPerson('spouseFather', sex: PersonSex.male),
+            testPerson('spouseMother', sex: PersonSex.female),
+            testPerson(
+              'singleParent',
+              sex: singleMother ? PersonSex.female : PersonSex.male,
+            ),
+          ],
+          parentLinks: <ParentLink>[
+            fatherLink('deepGrandfather', 'spouseFather'),
+            motherLink('deepGrandmother', 'spouseFather'),
+            fatherLink('spouseFather', 'spouse'),
+            motherLink('spouseMother', 'spouse'),
+            if (singleMother)
+              motherLink('singleParent', 'child')
+            else
+              fatherLink('singleParent', 'child'),
+          ],
+          unions: <UnionPeriod>[
+            testUnion('u-couple', 'child', 'spouse'),
+            testUnion('u-spouse-parents', 'spouseFather', 'spouseMother'),
+            testUnion(
+              'u-spouse-grandparents',
+              'deepGrandfather',
+              'deepGrandmother',
+            ),
+          ],
+        );
+        final TreeLayout layout = TreeLayout.compute(tree);
+
+        expect(layout.generationCount, 3);
+        expect(
+          layout.primaryOccurrenceOf(PersonId('deepGrandfather'))!.generation,
+          0,
+        );
+        expect(
+          layout.primaryOccurrenceOf(PersonId('deepGrandmother'))!.generation,
+          0,
+        );
+        for (final String id in <String>[
+          'spouseFather',
+          'spouseMother',
+          'singleParent',
+        ]) {
+          expect(
+            layout.primaryOccurrenceOf(PersonId(id))!.generation,
+            1,
+            reason: id,
+          );
+        }
+        for (final String id in <String>['child', 'spouse']) {
+          expect(
+            layout.primaryOccurrenceOf(PersonId(id))!.generation,
+            2,
+            reason: id,
+          );
+        }
+        _expectDirectParentRows(tree, layout, reason: 'single parent');
+        _expectUnionPartnersOnOneRow(tree, layout, reason: 'single parent');
+        _expectCleanLayout(layout);
+        _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+      }
+    });
+
+    test('F5: co-parents without a union and uneven depths still align one row above', () {
+      final FamilyTree tree = testTree(
+        id: 'f5-coparents-uneven',
+        people: <Person>[
+          testPerson('g1', sex: PersonSex.male),
+          testPerson('g2', sex: PersonSex.female),
+          testPerson('ap', sex: PersonSex.male),
+          testPerson('bp', sex: PersonSex.female),
+          testPerson('a', sex: PersonSex.male),
+          testPerson('b', sex: PersonSex.female),
+          testPerson('c'),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('g1', 'ap'),
+          motherLink('g2', 'ap'),
+          fatherLink('ap', 'a'),
+          motherLink('bp', 'b'),
+          fatherLink('a', 'c'),
+          motherLink('b', 'c'),
+        ],
+      );
+      final TreeLayout layout = TreeLayout.compute(tree);
+
+      expect(layout.unionEdges, isEmpty);
+      expect(layout.generationCount, 4);
+      for (final String id in <String>['g1', 'g2']) {
+        expect(layout.primaryOccurrenceOf(PersonId(id))!.generation, 0);
+      }
+      for (final String id in <String>['ap', 'bp']) {
+        expect(
+          layout.primaryOccurrenceOf(PersonId(id))!.generation,
+          1,
+          reason: id,
+        );
+      }
+      for (final String id in <String>['a', 'b']) {
+        expect(
+          layout.primaryOccurrenceOf(PersonId(id))!.generation,
+          2,
+          reason: id,
+        );
+      }
+      expect(layout.primaryOccurrenceOf(PersonId('c'))!.generation, 3);
+      _expectAdjacentCouple(
+        layout,
+        layout.primaryOccurrenceOf(PersonId('g1'))!,
+        layout.primaryOccurrenceOf(PersonId('g2'))!,
+      );
+      _expectAdjacentCouple(
+        layout,
+        layout.primaryOccurrenceOf(PersonId('a'))!,
+        layout.primaryOccurrenceOf(PersonId('b'))!,
+      );
+      _expectDirectParentRows(tree, layout, reason: 'co-parents');
+      _expectCleanLayout(layout);
+      _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+    });
+
+    test('F5: deep uneven ancestors, children, grandchildren and sibling order stay clean', () {
+      final FamilyTree tree = testTree(
+        id: 'f5-deep-uneven',
+        people: <Person>[
+          testPerson('ggf', sex: PersonSex.male),
+          testPerson('gf', sex: PersonSex.male),
+          testPerson('hf', sex: PersonSex.male),
+          testPerson('hm', sex: PersonSex.female),
+          testPerson('wf', sex: PersonSex.male),
+          testPerson('wm', sex: PersonSex.female),
+          testPerson('h', sex: PersonSex.male),
+          testPerson('w', sex: PersonSex.female),
+          Person(
+            id: PersonId('olderSon'),
+            displayName: 'olderSon',
+            sex: PersonSex.male,
+            birthDate: PartialDate.year(2000),
+          ),
+          Person(
+            id: PersonId('youngerDaughter'),
+            displayName: 'youngerDaughter',
+            sex: PersonSex.female,
+            birthDate: PartialDate.year(2004),
+          ),
+          testPerson('sonWife', sex: PersonSex.female),
+          testPerson('grandson', sex: PersonSex.male),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('ggf', 'gf'),
+          fatherLink('gf', 'hf'),
+          fatherLink('hf', 'h'),
+          motherLink('hm', 'h'),
+          fatherLink('wf', 'w'),
+          motherLink('wm', 'w'),
+          fatherLink('h', 'olderSon'),
+          motherLink('w', 'olderSon'),
+          fatherLink('h', 'youngerDaughter'),
+          motherLink('w', 'youngerDaughter'),
+          fatherLink('olderSon', 'grandson'),
+          motherLink('sonWife', 'grandson'),
+        ],
+        unions: <UnionPeriod>[
+          testUnion('u-hw', 'h', 'w'),
+          testUnion('u-son', 'olderSon', 'sonWife'),
+        ],
+      );
+      final TreeLayout layout = TreeLayout.compute(tree);
+
+      expect(layout.generationCount, 6);
+      const Map<String, int> expected = <String, int>{
+        'ggf': 0,
+        'gf': 1,
+        'hf': 2,
+        'hm': 2,
+        'wf': 2,
+        'wm': 2,
+        'h': 3,
+        'w': 3,
+        'olderSon': 4,
+        'youngerDaughter': 4,
+        'sonWife': 4,
+        'grandson': 5,
+      };
+      for (final MapEntry<String, int> entry in expected.entries) {
+        expect(
+          layout.primaryOccurrenceOf(PersonId(entry.key))!.generation,
+          entry.value,
+          reason: entry.key,
+        );
+      }
+      _expectDirectParentRows(tree, layout, reason: 'deep uneven');
+      _expectUnionPartnersOnOneRow(tree, layout, reason: 'deep uneven');
+      expect(
+        layout.primaryOccurrenceOf(PersonId('olderSon'))!.bounds.left,
+        lessThan(
+          layout.primaryOccurrenceOf(PersonId('youngerDaughter'))!.bounds.left,
+        ),
+        reason: 'older sibling is placed first',
+      );
+      _expectCleanLayout(layout);
+      _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+    });
+
+    test('F5: cross-generational marriage keeps each couple row and repeats identity when needed', () {
+      final FamilyTree tree = testTree(
+        id: 'f5-cross-generation',
+        people: <Person>[
+          testPerson('gf', sex: PersonSex.male),
+          testPerson('gm', sex: PersonSex.female),
+          testPerson('uncle', sex: PersonSex.male),
+          testPerson('mother', sex: PersonSex.female),
+          testPerson('niece', sex: PersonSex.female),
+          testPerson('peerWife', sex: PersonSex.female),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('gf', 'uncle'),
+          motherLink('gm', 'uncle'),
+          fatherLink('gf', 'mother'),
+          motherLink('gm', 'mother'),
+          motherLink('mother', 'niece'),
+        ],
+        unions: <UnionPeriod>[
+          testUnion('u-grandparents', 'gf', 'gm'),
+          testUnion('u-cross', 'uncle', 'niece'),
+          testUnion('u-peer', 'uncle', 'peerWife'),
+        ],
+      );
+      final TreeLayout layout = TreeLayout.compute(tree);
+
+      expect(layout.generationCount, 3);
+      expect(layout.primaryOccurrenceOf(PersonId('gf'))!.generation, 0);
+      expect(layout.primaryOccurrenceOf(PersonId('gm'))!.generation, 0);
+      expect(layout.primaryOccurrenceOf(PersonId('mother'))!.generation, 1);
+      expect(layout.primaryOccurrenceOf(PersonId('niece'))!.generation, 2);
+      expect(layout.primaryOccurrenceOf(PersonId('peerWife'))!.generation, 1);
+      expect(layout.registry.occurrenceCountOf(PersonId('uncle')), 2);
+      expect(
+        layout
+            .occurrencesOf(PersonId('uncle'))
+            .map((NodePosition node) => node.generation)
+            .toSet(),
+        <int>{1, 2},
+      );
+      final NodePosition peerWife = layout.primaryOccurrenceOf(
+        PersonId('peerWife'),
+      )!;
+      final NodePosition niece = layout.primaryOccurrenceOf(PersonId('niece'))!;
+      final List<NodePosition> uncleOccurrences = layout.occurrencesOf(
+        PersonId('uncle'),
+      );
+      expect(
+        uncleOccurrences.where(
+          (NodePosition node) => _areAdjacentCouple(layout, node, peerWife),
+        ),
+        hasLength(1),
+      );
+      expect(
+        uncleOccurrences.where(
+          (NodePosition node) => _areAdjacentCouple(layout, node, niece),
+        ),
+        hasLength(1),
+      );
+      for (final UnionPeriod union in tree.unions) {
+        final NodePosition first = layout
+            .occurrencesOf(union.personAId)
+            .firstWhere(
+              (NodePosition candidate) => layout
+                  .occurrencesOf(union.personBId)
+                  .any(
+                    (NodePosition partner) =>
+                        _areAdjacentCouple(layout, candidate, partner),
+                  ),
+            );
+        final NodePosition second = layout
+            .occurrencesOf(union.personBId)
+            .firstWhere(
+              (NodePosition candidate) =>
+                  _areAdjacentCouple(layout, first, candidate),
+            );
+        expect(first.generation, second.generation, reason: union.id.value);
+      }
+      _expectCleanLayout(layout);
+      _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
+    });
 
     test('reversing every input list produces the same layout', () {
       final FamilyTree base = domainTreeFromFixture(dataset.treeById('base')!);
