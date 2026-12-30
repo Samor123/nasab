@@ -315,8 +315,19 @@ void main() {
         fullOne.tree.parentLinksOfChild(fullOneSibling).single.role,
         ParentRole.father,
       );
-      expect(fullOne.tree.claims.single.relation, ClaimRelation.fullBrother);
-      expect(fullOne.tree.claims.single.status, ClaimStatus.declared);
+      expect(fullOne.tree.claims, hasLength(2));
+      expect(
+        fullOne.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{ClaimRelation.fullBrother},
+      );
+      expect(
+        fullOne.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
 
       // Paternal with father: father only and no claim.
       final AddPersonSaved paternalWithFather = build(
@@ -342,9 +353,12 @@ void main() {
         paternalNoFather.tree.parentLinksOfChild(siblingIdOf(paternalNoFather)),
         isEmpty,
       );
+      expect(paternalNoFather.tree.claims, hasLength(2));
       expect(
-        paternalNoFather.tree.claims.single.relation,
-        ClaimRelation.paternalBrother,
+        paternalNoFather.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{ClaimRelation.paternalBrother},
       );
 
       // Maternal with mother: mother only and no claim.
@@ -373,9 +387,15 @@ void main() {
         maternalNoMother.tree.parentLinksOfChild(siblingIdOf(maternalNoMother)),
         isEmpty,
       );
+      expect(maternalNoMother.tree.claims, hasLength(2));
       expect(
-        maternalNoMother.tree.claims.single.relation,
-        ClaimRelation.maternalSister,
+        maternalNoMother.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{
+          ClaimRelation.maternalSister,
+          ClaimRelation.maternalBrother,
+        },
       );
 
       // Unspecified: explicit claim only, no shared parent copied.
@@ -388,11 +408,19 @@ void main() {
         unspecified.tree.parentLinksOfChild(siblingIdOf(unspecified)),
         isEmpty,
       );
+      expect(unspecified.tree.claims, hasLength(2));
       expect(
-        unspecified.tree.claims.single.relation,
-        ClaimRelation.brotherUnspecified,
+        unspecified.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{ClaimRelation.brotherUnspecified},
       );
-      expect(unspecified.tree.claims.single.status, ClaimStatus.declared);
+      expect(
+        unspecified.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
     });
 
     test('duplicate and contradicting companion claims are rejected or kept under review', () {
@@ -413,6 +441,7 @@ void main() {
       contradict.setRelation(AddRelativeKind.maternalBrother);
       contradict.setTargetMode(AddTargetMode.existingPerson);
       contradict.setExistingTarget(PersonId('p2'));
+      contradict.setSharedParentUnknown(ParentRole.mother);
       expect(
         contradict.plan.problems.where(
           (p) => p.code == AddPersonProblemCode.duplicateClaim,
@@ -421,10 +450,19 @@ void main() {
       );
       final AddPersonSaved saved =
           contradict.save(latestTree: tree) as AddPersonSaved;
-      final RelationClaim stored = saved.tree.claims.last;
-      expect(stored.relation, ClaimRelation.maternalBrother);
-      expect(stored.status, ClaimStatus.underReview);
+      expect(saved.tree.claims, hasLength(2));
+      expect(
+        saved.tree.claims.every(
+          (RelationClaim claim) =>
+              claim.relation == ClaimRelation.maternalBrother &&
+              claim.status == ClaimStatus.underReview,
+        ),
+        isTrue,
+      );
 
+      // Re-adding the same sibling relation to an existing target repairs an
+      // old unilateral claim by keeping the matching direction and adding the
+      // missing reverse claim without consuming a new id for the match.
       final FamilyTree withClaim = testTree(
         id: 'claim-duplicate',
         people: tree.people,
@@ -445,11 +483,58 @@ void main() {
       duplicate.setRelation(AddRelativeKind.maternalBrother);
       duplicate.setTargetMode(AddTargetMode.existingPerson);
       duplicate.setExistingTarget(PersonId('p2'));
+      duplicate.setSharedParentUnknown(ParentRole.mother);
       expect(
-        _codes(duplicate.plan),
-        contains(AddPersonProblemCode.duplicateClaim),
+        duplicate.plan.canSave,
+        isTrue,
+        reason: '${duplicate.plan.problems}',
       );
-      expect(duplicate.save(latestTree: withClaim), isA<AddPersonRejected>());
+      final AddPersonSaved repaired =
+          duplicate.save(latestTree: withClaim) as AddPersonSaved;
+      expect(repaired.tree.claims, hasLength(2));
+      expect(
+        repaired.tree.claims
+            .map((RelationClaim claim) => claim.id.value)
+            .toSet(),
+        <String>{'claim-1', 'claim-2'},
+      );
+      expect(
+        repaired.tree.claims.every(
+          (RelationClaim c) => c.relation == ClaimRelation.maternalBrother,
+        ),
+        isTrue,
+      );
+
+      // A conflicting sibling claim between the same pair is rejected atomically.
+      final FamilyTree conflicting = testTree(
+        id: 'claim-conflict',
+        people: tree.people,
+        parentLinks: tree.parentLinks,
+        claims: <RelationClaim>[
+          testClaim(
+            'claim-1',
+            subjectId: 'p1',
+            relativeId: 'p2',
+            relation: ClaimRelation.siblingUnspecified,
+          ),
+        ],
+      );
+      final AddPersonSession conflictingSession = AddPersonSession(
+        tree: conflicting,
+        subjectId: PersonId('p1'),
+      );
+      conflictingSession.setRelation(AddRelativeKind.maternalBrother);
+      conflictingSession.setTargetMode(AddTargetMode.existingPerson);
+      conflictingSession.setExistingTarget(PersonId('p2'));
+      conflictingSession.setSharedParentUnknown(ParentRole.mother);
+      expect(
+        _codes(conflictingSession.plan),
+        contains(AddPersonProblemCode.conflictingSiblingClaim),
+      );
+      expect(
+        conflictingSession.save(latestTree: conflicting),
+        isA<AddPersonRejected>(),
+      );
     });
 
     test('R02: unknown sex can never fill a parent role and nothing is saved partially', () {
@@ -563,9 +648,29 @@ void main() {
       expect(saved.createdPersonId, isNull);
       expect(saved.tree.personById(PersonId('p2'))!.displayName, 'نور');
       expect(saved.tree.personById(PersonId('p2'))!.sex, isNull);
+      expect(saved.tree.claims, hasLength(2));
+      final List<RelationClaim> pairClaims = saved.tree.claims.toList();
       expect(
-        saved.tree.claims.single.relation,
+        pairClaims
+            .where(
+              (RelationClaim claim) =>
+                  claim.subjectId == PersonId('p1') &&
+                  claim.relativeId == PersonId('p2'),
+            )
+            .single
+            .relation,
         ClaimRelation.siblingUnspecified,
+      );
+      expect(
+        pairClaims
+            .where(
+              (RelationClaim claim) =>
+                  claim.subjectId == PersonId('p2') &&
+                  claim.relativeId == PersonId('p1'),
+            )
+            .single
+            .relation,
+        ClaimRelation.brotherUnspecified,
       );
 
       final AddPersonSession conflict = AddPersonSession(
@@ -769,9 +874,15 @@ void main() {
       );
       final AddPersonSaved siblingRowSaved =
           siblingRow.save(latestTree: siblingTree) as AddPersonSaved;
+      expect(siblingRowSaved.tree.claims, hasLength(2));
       expect(
-        siblingRowSaved.tree.claims.single.relation,
-        ClaimRelation.brotherUnspecified,
+        siblingRowSaved.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{
+          ClaimRelation.siblingUnspecified,
+          ClaimRelation.brotherUnspecified,
+        },
       );
       expect(siblingRowSaved.tree.personById(PersonId('p2'))!.sex, isNull);
     });

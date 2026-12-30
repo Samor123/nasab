@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../family/claim.dart';
 import '../family/family_tree.dart';
 import '../family/parent_link.dart';
 import '../family/partial_date.dart';
@@ -333,15 +334,24 @@ class TreeLayout {
       links: links,
       pairs: sortedPairs,
     );
-    final Map<PersonId, int> rawGenerations =
-        aligned ??
-        _solveParentOnlyGenerations(people: people, links: links) ??
-        <PersonId, int>{for (final PersonId personId in people) personId: 0};
-    final int minimumGeneration = rawGenerations.values.reduce(math.min);
-    final Map<PersonId, int> generations = <PersonId, int>{
-      for (final MapEntry<PersonId, int> entry in rawGenerations.entries)
-        entry.key: entry.value - minimumGeneration,
-    };
+    final Map<PersonId, int> generations;
+    if (aligned != null) {
+      generations = _applyClaimGenerationConstraints(
+        people: people,
+        links: links,
+        pairs: sortedPairs,
+        claims: tree.claims,
+      );
+    } else {
+      final Map<PersonId, int> rawGenerations =
+          _solveParentOnlyGenerations(people: people, links: links) ??
+          <PersonId, int>{for (final PersonId personId in people) personId: 0};
+      final int minimumGeneration = rawGenerations.values.reduce(math.min);
+      generations = <PersonId, int>{
+        for (final MapEntry<PersonId, int> entry in rawGenerations.entries)
+          entry.key: entry.value - minimumGeneration,
+      };
+    }
 
     // One drawing unit per partner pair or standalone person. Sorted keys keep
     // occurrence ids and primary occurrences independent of input order.
@@ -831,6 +841,152 @@ Map<PersonId, int>? _solveParentOnlyGenerations({
     }
   }
   return null;
+}
+
+/// Applies non-under-review claim constraints softly after the hard
+/// generation solution, using a weighted disjoint-set with full component
+/// shifts and one final normalization per merged component.
+Map<PersonId, int> _applyClaimGenerationConstraints({
+  required List<PersonId> people,
+  required List<ParentLink> links,
+  required List<(PersonId, PersonId)> pairs,
+  required List<RelationClaim> claims,
+}) {
+  final Map<PersonId, int> indexById = <PersonId, int>{
+    for (int index = 0; index < people.length; index++) people[index]: index,
+  };
+  final List<int> parent = <int>[for (int i = 0; i < people.length; i++) i];
+  final List<int> weight = <int>[for (int i = 0; i < people.length; i++) 0];
+  final List<int> size = <int>[for (int i = 0; i < people.length; i++) 1];
+
+  (int, int) find(int node) {
+    if (parent[node] == node) {
+      return (node, 0);
+    }
+    final (int root, int above) = find(parent[node]);
+    weight[node] += above;
+    parent[node] = root;
+    return (root, weight[node]);
+  }
+
+  void unionConstraint(int a, int b, int delta) {
+    final (int rootA, int weightA) = find(a);
+    final (int rootB, int weightB) = find(b);
+    if (rootA == rootB) {
+      return;
+    }
+    // Desired: gen(b) - gen(a) = delta.
+    // weightA = gen(a) - gen(rootA), weightB = gen(b) - gen(rootB).
+    final int rootBMinusRootA = delta + weightA - weightB;
+    if (size[rootA] >= size[rootB]) {
+      parent[rootB] = rootA;
+      weight[rootB] = rootBMinusRootA;
+      size[rootA] += size[rootB];
+    } else {
+      parent[rootA] = rootB;
+      weight[rootA] = -rootBMinusRootA;
+      size[rootB] += size[rootA];
+    }
+  }
+
+  for (final ParentLink link in links) {
+    final int? parentIndex = indexById[link.parentId];
+    final int? childIndex = indexById[link.childId];
+    if (parentIndex != null && childIndex != null) {
+      unionConstraint(parentIndex, childIndex, 1);
+    }
+  }
+  for (final (PersonId first, PersonId second) in pairs) {
+    final int? firstIndex = indexById[first];
+    final int? secondIndex = indexById[second];
+    if (firstIndex != null && secondIndex != null) {
+      unionConstraint(firstIndex, secondIndex, 0);
+    }
+  }
+
+  // Sort canonically independent of input claim order: subject, relative,
+  // relation index, then id value (all string/integer comparisons).
+  final List<RelationClaim> sortedClaims =
+      <RelationClaim>[
+        for (final RelationClaim claim in claims)
+          if (claim.status != ClaimStatus.underReview &&
+              indexById.containsKey(claim.subjectId) &&
+              indexById.containsKey(claim.relativeId) &&
+              _claimGenerationDelta(claim.relation) != null)
+            claim,
+      ]..sort((RelationClaim first, RelationClaim second) {
+        int comparison = first.subjectId.value.compareTo(
+          second.subjectId.value,
+        );
+        if (comparison != 0) {
+          return comparison;
+        }
+        comparison = first.relativeId.value.compareTo(second.relativeId.value);
+        if (comparison != 0) {
+          return comparison;
+        }
+        comparison = first.relation.index.compareTo(second.relation.index);
+        if (comparison != 0) {
+          return comparison;
+        }
+        return first.id.value.compareTo(second.id.value);
+      });
+
+  for (final RelationClaim claim in sortedClaims) {
+    final int subjectIndex = indexById[claim.subjectId]!;
+    final int relativeIndex = indexById[claim.relativeId]!;
+    final int delta = _claimGenerationDelta(claim.relation)!;
+    final (int rootSubject, _) = find(subjectIndex);
+    final (int rootRelative, _) = find(relativeIndex);
+    if (rootSubject == rootRelative) {
+      // Already connected: accept silently when the current difference
+      // matches, otherwise ignore the soft constraint without touching values.
+      continue;
+    }
+    unionConstraint(subjectIndex, relativeIndex, delta);
+  }
+
+  final List<int> rootOf = <int>[for (int i = 0; i < people.length; i++) 0];
+  final List<int> potentialOf = <int>[
+    for (int i = 0; i < people.length; i++) 0,
+  ];
+  final Map<int, int> minByRoot = <int, int>{};
+  for (int index = 0; index < people.length; index++) {
+    final (int root, int potential) = find(index);
+    rootOf[index] = root;
+    potentialOf[index] = potential;
+    final int? currentMin = minByRoot[root];
+    if (currentMin == null || potential < currentMin) {
+      minByRoot[root] = potential;
+    }
+  }
+  return <PersonId, int>{
+    for (int index = 0; index < people.length; index++)
+      people[index]: potentialOf[index] - minByRoot[rootOf[index]]!,
+  };
+}
+
+int? _claimGenerationDelta(ClaimRelation relation) {
+  return switch (relation) {
+    ClaimRelation.fullBrother ||
+    ClaimRelation.fullSister ||
+    ClaimRelation.fullSiblingUnspecified ||
+    ClaimRelation.paternalBrother ||
+    ClaimRelation.paternalSister ||
+    ClaimRelation.paternalSiblingUnspecified ||
+    ClaimRelation.maternalBrother ||
+    ClaimRelation.maternalSister ||
+    ClaimRelation.maternalSiblingUnspecified ||
+    ClaimRelation.brotherUnspecified ||
+    ClaimRelation.sisterUnspecified ||
+    ClaimRelation.siblingUnspecified => 0,
+    ClaimRelation.paternalUncle ||
+    ClaimRelation.paternalAunt ||
+    ClaimRelation.fatherSiblingUnspecified ||
+    ClaimRelation.maternalUncle ||
+    ClaimRelation.maternalAunt ||
+    ClaimRelation.motherSiblingUnspecified => -1,
+  };
 }
 
 List<LayoutPoint> _routeParentChild({

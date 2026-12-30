@@ -6,6 +6,15 @@ import '../../domain/family/union_period.dart';
 import '../../domain/validation/graph_validator.dart';
 import 'add_relative.dart';
 import 'people_directory.dart';
+import 'shared_parent_sibling.dart';
+
+export 'shared_parent_sibling.dart'
+    show
+        AddPersonSiblingKind,
+        AddPersonSiblingKindInfo,
+        needsSiblingClaim,
+        requiredSharedParentRoles,
+        siblingClaimFor;
 
 /// Explicit sex choice of the unified add-person draft.
 ///
@@ -58,14 +67,49 @@ extension AddPersonRelativeKindInfo on AddPersonRelativeKind {
   };
 }
 
-/// Sibling kind selected on a brother/sister row.
-enum AddPersonSiblingKind { full, paternal, maternal, unspecified }
-
 /// Closed selection model for the other parent of a subject's child.
 enum AddPersonOtherParentChoice { unknown, existing, newPerson }
 
+/// Closed selection model for one required shared parent of a sibling add.
+enum AddPersonSharedParentChoice { unset, unknown, existing, newPerson }
+
 /// Field context carried by an [AddPersonProblem], when applicable.
-enum AddPersonProblemField { otherParent, otherParentNewName }
+enum AddPersonProblemField {
+  otherParent,
+  otherParentNewName,
+  sharedFather,
+  sharedFatherNewName,
+  sharedMother,
+  sharedMotherNewName,
+}
+
+/// Per-role view of the shared-parent section rendered by the add sheet.
+class AddPersonSharedParentSlot {
+  const AddPersonSharedParentSlot({
+    required this.role,
+    required this.choice,
+    required this.pinned,
+    this.personId,
+    this.displayName,
+    this.trimmedNewName = '',
+    this.problems = const <AddPersonProblem>[],
+  });
+
+  final ParentRole role;
+  final AddPersonSharedParentChoice choice;
+  final bool pinned;
+  final PersonId? personId;
+  final String? displayName;
+  final String trimmedNewName;
+  final List<AddPersonProblem> problems;
+
+  bool get hasProblem => problems.isNotEmpty;
+
+  @override
+  String toString() =>
+      'AddPersonSharedParentSlot(${role.name}, ${choice.name}, '
+      'pinned:$pinned${personId == null ? '' : ', ${personId!.value}'})';
+}
 
 /// One registered partner of the subject offered in the other-parent section.
 class AddOtherParentPartnerOption {
@@ -209,6 +253,12 @@ class AddPersonDraft {
     this.otherParentId,
     this.otherParentNewName = '',
     this.linkParentsAsCurrentSpouse = false,
+    this.sharedFatherChoice = AddPersonSharedParentChoice.unset,
+    this.sharedFatherId,
+    this.sharedFatherNewName = '',
+    this.sharedMotherChoice = AddPersonSharedParentChoice.unset,
+    this.sharedMotherId,
+    this.sharedMotherNewName = '',
   });
 
   final AddRelativeKind? relation;
@@ -221,6 +271,12 @@ class AddPersonDraft {
   final PersonId? otherParentId;
   final String otherParentNewName;
   final bool linkParentsAsCurrentSpouse;
+  final AddPersonSharedParentChoice sharedFatherChoice;
+  final PersonId? sharedFatherId;
+  final String sharedFatherNewName;
+  final AddPersonSharedParentChoice sharedMotherChoice;
+  final PersonId? sharedMotherId;
+  final String sharedMotherNewName;
 
   AddPersonDraft copyWith({
     Object? relation = _unset,
@@ -233,6 +289,12 @@ class AddPersonDraft {
     Object? otherParentId = _unset,
     String? otherParentNewName,
     bool? linkParentsAsCurrentSpouse,
+    AddPersonSharedParentChoice? sharedFatherChoice,
+    Object? sharedFatherId = _unset,
+    String? sharedFatherNewName,
+    AddPersonSharedParentChoice? sharedMotherChoice,
+    Object? sharedMotherId = _unset,
+    String? sharedMotherNewName,
   }) {
     return AddPersonDraft(
       relation: identical(relation, _unset)
@@ -252,6 +314,16 @@ class AddPersonDraft {
       otherParentNewName: otherParentNewName ?? this.otherParentNewName,
       linkParentsAsCurrentSpouse:
           linkParentsAsCurrentSpouse ?? this.linkParentsAsCurrentSpouse,
+      sharedFatherChoice: sharedFatherChoice ?? this.sharedFatherChoice,
+      sharedFatherId: identical(sharedFatherId, _unset)
+          ? this.sharedFatherId
+          : sharedFatherId as PersonId?,
+      sharedFatherNewName: sharedFatherNewName ?? this.sharedFatherNewName,
+      sharedMotherChoice: sharedMotherChoice ?? this.sharedMotherChoice,
+      sharedMotherId: identical(sharedMotherId, _unset)
+          ? this.sharedMotherId
+          : sharedMotherId as PersonId?,
+      sharedMotherNewName: sharedMotherNewName ?? this.sharedMotherNewName,
     );
   }
 
@@ -267,7 +339,13 @@ class AddPersonDraft {
       other.otherParentChoice == otherParentChoice &&
       other.otherParentId == otherParentId &&
       other.otherParentNewName == otherParentNewName &&
-      other.linkParentsAsCurrentSpouse == linkParentsAsCurrentSpouse;
+      other.linkParentsAsCurrentSpouse == linkParentsAsCurrentSpouse &&
+      other.sharedFatherChoice == sharedFatherChoice &&
+      other.sharedFatherId == sharedFatherId &&
+      other.sharedFatherNewName == sharedFatherNewName &&
+      other.sharedMotherChoice == sharedMotherChoice &&
+      other.sharedMotherId == sharedMotherId &&
+      other.sharedMotherNewName == sharedMotherNewName;
 
   @override
   int get hashCode => Object.hash(
@@ -281,6 +359,12 @@ class AddPersonDraft {
     otherParentId,
     otherParentNewName,
     linkParentsAsCurrentSpouse,
+    sharedFatherChoice,
+    sharedFatherId,
+    sharedFatherNewName,
+    sharedMotherChoice,
+    sharedMotherId,
+    sharedMotherNewName,
   );
 }
 
@@ -319,6 +403,12 @@ enum AddPersonProblemCode {
   otherParentSameAsSubject,
   otherParentIsTarget,
   otherParentNameRequired,
+  sharedParentRequired,
+  sharedParentNameRequired,
+  sharedParentIsCenter,
+  sharedParentIsTarget,
+  sharedParentDuplicate,
+  conflictingSiblingClaim,
   duplicateParentRow,
   rowPersonConflict,
   duplicateRowPerson,
@@ -405,6 +495,11 @@ class AddPersonPlan {
     required this.problems,
     required this.canSave,
     required this.siblingSuggestions,
+    this.requiredSharedParentRoles = const <ParentRole>[],
+    this.pinnedSharedParentIds = const <ParentRole, PersonId>{},
+    this.sharedParentSlots = const <AddPersonSharedParentSlot>[],
+    this.missingSharedParentRoles = const <ParentRole>[],
+    this.pendingSharedParentNewNames = const <ParentRole, String>{},
   });
 
   final FamilyTreeId treeId;
@@ -467,6 +562,30 @@ class AddPersonPlan {
   final List<AddPersonProblem> problems;
   final bool canSave;
   final List<AddRelativeSiblingSuggestion> siblingSuggestions;
+  final List<ParentRole> requiredSharedParentRoles;
+  final Map<ParentRole, PersonId> pinnedSharedParentIds;
+  final List<AddPersonSharedParentSlot> sharedParentSlots;
+  final List<ParentRole> missingSharedParentRoles;
+  final Map<ParentRole, String> pendingSharedParentNewNames;
+
+  AddPersonSharedParentSlot? sharedParentSlotFor(ParentRole role) {
+    for (final AddPersonSharedParentSlot slot in sharedParentSlots) {
+      if (slot.role == role) {
+        return slot;
+      }
+    }
+    return null;
+  }
+
+  bool get hasSharedParentSection => requiredSharedParentRoles.isNotEmpty;
+
+  bool get hasSharedParentProblems => problems.any(
+    (AddPersonProblem problem) =>
+        problem.field == AddPersonProblemField.sharedFather ||
+        problem.field == AddPersonProblemField.sharedFatherNewName ||
+        problem.field == AddPersonProblemField.sharedMother ||
+        problem.field == AddPersonProblemField.sharedMotherNewName,
+  );
 
   bool get hasSimilarNewName => similarNewNameEntries.isNotEmpty;
 
@@ -504,6 +623,8 @@ final class AddPersonSaved extends AddPersonSaveResult {
     required this.siblingConfirmed,
     this.savedOtherParentId,
     this.savedSpouseId,
+    this.sharedParentGuidance = false,
+    this.sharedParentUnderReview = false,
   });
 
   final FamilyTree tree;
@@ -519,6 +640,13 @@ final class AddPersonSaved extends AddPersonSaveResult {
 
   /// Saved spouse target of a saved husband/wife relation, when applicable.
   final PersonId? savedSpouseId;
+
+  /// Whether a typed sibling save left an explicit unknown shared parent and
+  /// therefore should show the guidance notice in the saved banner.
+  final bool sharedParentGuidance;
+
+  /// Whether a claim between the sibling pair ended under review after save.
+  final bool sharedParentUnderReview;
 
   /// Person that becomes the center after saving the first person.
   PersonId? get centerId => firstPerson ? createdPersonId : subjectId;
@@ -539,6 +667,8 @@ class _AddPersonEvaluation {
     this.createdPersonId,
     this.linkedPersonId, {
     this.savedOtherParentId,
+    this.sharedParentGuidance = false,
+    this.sharedParentUnderReview = false,
   });
 
   final AddPersonPlan plan;
@@ -546,6 +676,32 @@ class _AddPersonEvaluation {
   final PersonId? createdPersonId;
   final PersonId? linkedPersonId;
   final PersonId? savedOtherParentId;
+  final bool sharedParentGuidance;
+  final bool sharedParentUnderReview;
+}
+
+class _SharedParentResolution {
+  const _SharedParentResolution({
+    this.requiredRoles = const <ParentRole>[],
+    this.pinnedIds = const <ParentRole, PersonId>{},
+    this.existingIds = const <ParentRole, PersonId>{},
+    this.newPersonNames = const <ParentRole, String>{},
+    this.slots = const <AddPersonSharedParentSlot>[],
+    this.missingRoles = const <ParentRole>[],
+    this.problems = const <AddPersonProblem>[],
+  });
+
+  final List<ParentRole> requiredRoles;
+  final Map<ParentRole, PersonId> pinnedIds;
+
+  /// Chosen existing parents for roles without a pinned parent.
+  final Map<ParentRole, PersonId> existingIds;
+
+  /// Trimmed names for roles choosing a new parent.
+  final Map<ParentRole, String> newPersonNames;
+  final List<AddPersonSharedParentSlot> slots;
+  final List<ParentRole> missingRoles;
+  final List<AddPersonProblem> problems;
 }
 
 class _PendingClaim {
@@ -632,6 +788,12 @@ class AddPersonPlanner {
         !isFirstPerson && relation != null && relation.isChildOfSubject;
     final bool parentOfCenter =
         !isFirstPerson && relation != null && relation.isParentOfSubject;
+    final bool siblingOfCenter =
+        !isFirstPerson && relation != null && relation.isSibling;
+    final AddPersonSiblingKind siblingKind = siblingOfCenter
+        ? _siblingKindForRelation(relation)
+        : AddPersonSiblingKind.unspecified;
+    final bool typedSibling = siblingOfCenter && siblingKind.isTyped;
     final ParentRole? centerParentRole = subject == null
         ? null
         : _roleForSex(subject.sex);
@@ -989,6 +1151,15 @@ class AddPersonPlanner {
     // Row validation (new target only).
     final Map<PersonId, int> existingRowIds = <PersonId, int>{};
     for (final AddPersonRelativeRow row in activeRows) {
+      if (siblingOfCenter && row.kind.isParent) {
+        problems.add(
+          AddPersonProblem(
+            AddPersonProblemCode.rowPersonConflict,
+            rowKey: row.key,
+          ),
+        );
+        continue;
+      }
       if (row.isExisting) {
         final PersonId id = row.existingPersonId!;
         final Person? person = tree.personById(id);
@@ -1112,6 +1283,7 @@ class AddPersonPlanner {
     );
 
     final bool canLinkParentsAsSpouse =
+        !siblingOfCenter &&
         targetIsNew &&
         parents.fatherKey != null &&
         parents.motherKey != null &&
@@ -1224,6 +1396,18 @@ class AddPersonPlanner {
             parentRole: lastSavedParentRole,
           );
 
+    final _SharedParentResolution sharedParents = _resolveSharedParents(
+      tree: tree,
+      subject: subject,
+      subjectId: subjectId,
+      siblingOfCenter: siblingOfCenter,
+      siblingKind: siblingKind,
+      targetIsNew: targetIsNew,
+      existingTarget: existingTarget,
+      draft: draft,
+      problems: problems,
+    );
+
     // Build the candidate tree only when cheap checks pass.
     FamilyTree? candidateTree;
     PersonId? createdPersonId;
@@ -1246,6 +1430,9 @@ class AddPersonPlanner {
         childOfCenter: childOfCenter,
         parents: parents,
         otherParent: otherParent,
+        siblingOfCenter: siblingOfCenter,
+        siblingKind: siblingKind,
+        sharedParents: sharedParents,
       );
       if (build.problems.isNotEmpty) {
         problems.addAll(build.problems);
@@ -1254,6 +1441,29 @@ class AddPersonPlanner {
         createdPersonId = build.createdPersonId;
         linkedPersonId = build.linkedPersonId;
         savedOtherParentId = build.savedOtherParentId;
+      }
+    }
+
+    final bool sharedParentGuidance =
+        typedSibling &&
+        sharedParents.slots.any(
+          (AddPersonSharedParentSlot slot) =>
+              !slot.pinned &&
+              slot.choice == AddPersonSharedParentChoice.unknown,
+        );
+    bool sharedParentUnderReview = false;
+    final PersonId? resolvedTargetId = existingTarget?.id ?? createdPersonId;
+    if (candidateTree != null && siblingOfCenter && resolvedTargetId != null) {
+      for (final RelationClaim claim in candidateTree.claims) {
+        final bool betweenPair =
+            (claim.subjectId == subjectId &&
+                claim.relativeId == resolvedTargetId) ||
+            (claim.subjectId == resolvedTargetId &&
+                claim.relativeId == subjectId);
+        if (betweenPair && claim.status == ClaimStatus.underReview) {
+          sharedParentUnderReview = true;
+          break;
+        }
       }
     }
 
@@ -1298,6 +1508,21 @@ class AddPersonPlanner {
       siblingSuggestions: List<AddRelativeSiblingSuggestion>.unmodifiable(
         suggestions,
       ),
+      requiredSharedParentRoles: List<ParentRole>.unmodifiable(
+        sharedParents.requiredRoles,
+      ),
+      pinnedSharedParentIds: Map<ParentRole, PersonId>.unmodifiable(
+        sharedParents.pinnedIds,
+      ),
+      sharedParentSlots: List<AddPersonSharedParentSlot>.unmodifiable(
+        sharedParents.slots,
+      ),
+      missingSharedParentRoles: List<ParentRole>.unmodifiable(
+        sharedParents.missingRoles,
+      ),
+      pendingSharedParentNewNames: Map<ParentRole, String>.unmodifiable(
+        sharedParents.newPersonNames,
+      ),
     );
     return _AddPersonEvaluation(
       plan,
@@ -1305,6 +1530,296 @@ class AddPersonPlanner {
       createdPersonId,
       linkedPersonId,
       savedOtherParentId: savedOtherParentId,
+      sharedParentGuidance: sharedParentGuidance,
+      sharedParentUnderReview: sharedParentUnderReview,
+    );
+  }
+
+  _SharedParentResolution _resolveSharedParents({
+    required FamilyTree tree,
+    required Person? subject,
+    required PersonId? subjectId,
+    required bool siblingOfCenter,
+    required AddPersonSiblingKind siblingKind,
+    required bool targetIsNew,
+    required Person? existingTarget,
+    required AddPersonDraft draft,
+    required List<AddPersonProblem> problems,
+  }) {
+    if (!siblingOfCenter ||
+        !siblingKind.isTyped ||
+        subject == null ||
+        subjectId == null) {
+      return const _SharedParentResolution();
+    }
+    final List<ParentRole> requiredRoles = requiredSharedParentRoles(
+      siblingKind,
+    );
+    if (!targetIsNew && existingTarget == null) {
+      // The section is hidden until an existing target is chosen; do not
+      // surface shared-parent errors before that.
+      return _SharedParentResolution(requiredRoles: requiredRoles);
+    }
+    final Map<ParentRole, PersonId> pinnedIds = <ParentRole, PersonId>{};
+    final Map<ParentRole, PersonId> existingIds = <ParentRole, PersonId>{};
+    final Map<ParentRole, String> newNames = <ParentRole, String>{};
+    final Map<ParentRole, AddPersonSharedParentChoice> slotChoices =
+        <ParentRole, AddPersonSharedParentChoice>{};
+    final Map<ParentRole, PersonId?> slotPersonIds = <ParentRole, PersonId?>{};
+    final Map<ParentRole, String?> slotDisplayNames = <ParentRole, String?>{};
+    final Map<ParentRole, String> slotNewNames = <ParentRole, String>{};
+    final Map<ParentRole, List<AddPersonProblem>> roleProblems =
+        <ParentRole, List<AddPersonProblem>>{
+          for (final ParentRole role in requiredRoles)
+            role: <AddPersonProblem>[],
+        };
+    final List<ParentRole> missingRoles = <ParentRole>[];
+
+    AddPersonProblemField roleField(ParentRole role) =>
+        role == ParentRole.father
+        ? AddPersonProblemField.sharedFather
+        : AddPersonProblemField.sharedMother;
+    AddPersonProblemField roleNewNameField(ParentRole role) =>
+        role == ParentRole.father
+        ? AddPersonProblemField.sharedFatherNewName
+        : AddPersonProblemField.sharedMotherNewName;
+
+    PersonId? confirmedParent(PersonId childId, ParentRole role) {
+      for (final ParentLink link in tree.parentLinksOfChild(childId)) {
+        if (link.establishesBiologicalLineage && link.role == role) {
+          return link.parentId;
+        }
+      }
+      return null;
+    }
+
+    void addRoleProblem(ParentRole role, AddPersonProblem problem) {
+      roleProblems[role]!.add(problem);
+      problems.add(problem);
+    }
+
+    for (final ParentRole role in requiredRoles) {
+      final PersonId? centerParent = confirmedParent(subjectId, role);
+      final PersonId? targetParent = !targetIsNew && existingTarget != null
+          ? confirmedParent(existingTarget.id, role)
+          : null;
+      if (centerParent != null && targetParent != null) {
+        if (centerParent == targetParent) {
+          pinnedIds[role] = centerParent;
+          slotChoices[role] = AddPersonSharedParentChoice.existing;
+          slotPersonIds[role] = centerParent;
+          slotDisplayNames[role] = tree.personById(centerParent)?.displayName;
+          continue;
+        }
+        addRoleProblem(
+          role,
+          AddPersonProblem(
+            AddPersonProblemCode.conflictingBiologicalParent,
+            field: roleField(role),
+            personIds: <PersonId>[
+              subjectId,
+              if (existingTarget != null) existingTarget.id,
+              centerParent,
+              targetParent,
+            ],
+          ),
+        );
+        slotChoices[role] = AddPersonSharedParentChoice.unset;
+        continue;
+      }
+      if (centerParent != null || targetParent != null) {
+        final PersonId pinned = centerParent ?? targetParent!;
+        pinnedIds[role] = pinned;
+        slotChoices[role] = AddPersonSharedParentChoice.existing;
+        slotPersonIds[role] = pinned;
+        slotDisplayNames[role] = tree.personById(pinned)?.displayName;
+        continue;
+      }
+
+      final AddPersonSharedParentChoice choice = role == ParentRole.father
+          ? draft.sharedFatherChoice
+          : draft.sharedMotherChoice;
+      final PersonId? chosenId = role == ParentRole.father
+          ? draft.sharedFatherId
+          : draft.sharedMotherId;
+      final String chosenNewName = role == ParentRole.father
+          ? draft.sharedFatherNewName
+          : draft.sharedMotherNewName;
+      final String trimmedNewName = chosenNewName.trim();
+      slotChoices[role] = choice;
+      switch (choice) {
+        case AddPersonSharedParentChoice.unset:
+          missingRoles.add(role);
+          addRoleProblem(
+            role,
+            AddPersonProblem(
+              AddPersonProblemCode.sharedParentRequired,
+              field: roleField(role),
+            ),
+          );
+        case AddPersonSharedParentChoice.unknown:
+          break;
+        case AddPersonSharedParentChoice.existing:
+          slotPersonIds[role] = chosenId;
+          final Person? chosen = chosenId == null
+              ? null
+              : tree.personById(chosenId);
+          if (chosenId == null || chosen == null) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.targetMissing,
+                field: roleField(role),
+                personIds: <PersonId>[?chosenId],
+              ),
+            );
+            break;
+          }
+          slotDisplayNames[role] = chosen.displayName;
+          if (chosen.id == subjectId) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.sharedParentIsCenter,
+                field: roleField(role),
+                personIds: <PersonId>[chosen.id],
+              ),
+            );
+            break;
+          }
+          if (existingTarget != null && chosen.id == existingTarget.id) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.sharedParentIsTarget,
+                field: roleField(role),
+                personIds: <PersonId>[chosen.id],
+              ),
+            );
+            break;
+          }
+          final PersonSex? chosenSex = chosen.sex;
+          if (chosenSex == null) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.unknownParentSex,
+                field: roleField(role),
+                personIds: <PersonId>[chosen.id],
+              ),
+            );
+            break;
+          }
+          if (_roleForSex(chosenSex) != role) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.sexRoleConflict,
+                field: roleField(role),
+                personIds: <PersonId>[chosen.id],
+              ),
+            );
+            break;
+          }
+          if (_hasOppositeParentRole(tree, chosen.id, role)) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.parentRoleConflict,
+                field: roleField(role),
+                personIds: <PersonId>[chosen.id],
+              ),
+            );
+            break;
+          }
+          existingIds[role] = chosen.id;
+        case AddPersonSharedParentChoice.newPerson:
+          slotNewNames[role] = trimmedNewName;
+          if (trimmedNewName.isEmpty) {
+            addRoleProblem(
+              role,
+              AddPersonProblem(
+                AddPersonProblemCode.sharedParentNameRequired,
+                field: roleNewNameField(role),
+              ),
+            );
+          } else {
+            newNames[role] = trimmedNewName;
+          }
+      }
+    }
+
+    // A single existing person cannot fill both parent roles.
+    if (requiredRoles.contains(ParentRole.father) &&
+        requiredRoles.contains(ParentRole.mother)) {
+      final PersonId? fatherId =
+          pinnedIds[ParentRole.father] ??
+          existingIds[ParentRole.father] ??
+          (slotChoices[ParentRole.father] ==
+                  AddPersonSharedParentChoice.existing
+              ? slotPersonIds[ParentRole.father]
+              : null);
+      final PersonId? motherId =
+          pinnedIds[ParentRole.mother] ??
+          existingIds[ParentRole.mother] ??
+          (slotChoices[ParentRole.mother] ==
+                  AddPersonSharedParentChoice.existing
+              ? slotPersonIds[ParentRole.mother]
+              : null);
+      if (fatherId != null && fatherId == motherId) {
+        final PersonId duplicateId = fatherId;
+        final bool motherPinned = pinnedIds.containsKey(ParentRole.mother);
+        final bool fatherPinned = pinnedIds.containsKey(ParentRole.father);
+        final ParentRole blameRole = motherPinned && !fatherPinned
+            ? ParentRole.father
+            : ParentRole.mother;
+        final Person? duplicatePerson = tree.personById(duplicateId);
+        final ParentRole oppositeRole = blameRole == ParentRole.father
+            ? ParentRole.mother
+            : ParentRole.father;
+        final bool oppositeLinkExists =
+            duplicatePerson != null &&
+            _hasOppositeParentRole(tree, duplicateId, oppositeRole);
+        final AddPersonProblem conflicting = AddPersonProblem(
+          oppositeLinkExists
+              ? AddPersonProblemCode.parentRoleConflict
+              : AddPersonProblemCode.sharedParentDuplicate,
+          field: roleField(blameRole),
+          personIds: <PersonId>[duplicateId, subjectId],
+        );
+        roleProblems[blameRole]!.add(conflicting);
+        problems.add(conflicting);
+      }
+    }
+
+    final List<AddPersonSharedParentSlot> slots = <AddPersonSharedParentSlot>[];
+    for (final ParentRole role in requiredRoles) {
+      final AddPersonSharedParentChoice choice =
+          slotChoices[role] ?? AddPersonSharedParentChoice.unset;
+      final bool pinned = pinnedIds.containsKey(role);
+      slots.add(
+        AddPersonSharedParentSlot(
+          role: role,
+          choice: pinned ? AddPersonSharedParentChoice.existing : choice,
+          pinned: pinned,
+          personId: pinned ? pinnedIds[role] : slotPersonIds[role],
+          displayName: slotDisplayNames[role],
+          trimmedNewName: slotNewNames[role] ?? '',
+          problems: List<AddPersonProblem>.unmodifiable(
+            roleProblems[role] ?? const <AddPersonProblem>[],
+          ),
+        ),
+      );
+    }
+
+    return _SharedParentResolution(
+      requiredRoles: requiredRoles,
+      pinnedIds: pinnedIds,
+      existingIds: existingIds,
+      newPersonNames: newNames,
+      slots: slots,
+      missingRoles: missingRoles,
+      problems: const <AddPersonProblem>[],
     );
   }
 
@@ -1775,6 +2290,9 @@ class AddPersonPlanner {
     required bool childOfCenter,
     required _ParentResolution parents,
     required Person? otherParent,
+    required bool siblingOfCenter,
+    required AddPersonSiblingKind siblingKind,
+    required _SharedParentResolution sharedParents,
   }) {
     final List<AddPersonProblem> problems = <AddPersonProblem>[];
     final List<Person> people = List<Person>.of(tree.people);
@@ -1817,6 +2335,29 @@ class AddPersonPlanner {
     } else {
       targetId = existingTarget!.id;
       linkedPersonId = targetId;
+    }
+
+    // Shared parents of a typed sibling are allocated right after the new
+    // target (father first, then mother) so pN allocation stays deterministic.
+    final Map<ParentRole, PersonId> sharedParentIds = <ParentRole, PersonId>{
+      ...sharedParents.pinnedIds,
+      ...sharedParents.existingIds,
+    };
+    for (final ParentRole role in <ParentRole>[
+      ParentRole.father,
+      ParentRole.mother,
+    ]) {
+      if (!sharedParents.requiredRoles.contains(role) ||
+          sharedParents.pinnedIds.containsKey(role)) {
+        continue;
+      }
+      final String? newName = sharedParents.newPersonNames[role];
+      if (newName != null && newName.isNotEmpty) {
+        sharedParentIds[role] = addPerson(
+          newName,
+          role == ParentRole.father ? PersonSex.male : PersonSex.female,
+        );
+      }
     }
 
     final ParentRole? otherParentRole = centerParentRole == null
@@ -2008,6 +2549,7 @@ class AddPersonPlanner {
       ParentRole role, {
       int? rowKey,
       bool skipExactDuplicate = false,
+      AddPersonProblemField? field,
     }) {
       if (hasConfirmedLink(parentId, childId, role)) {
         if (skipExactDuplicate) {
@@ -2017,6 +2559,7 @@ class AddPersonPlanner {
           AddPersonProblem(
             AddPersonProblemCode.duplicateParentLink,
             rowKey: rowKey,
+            field: field,
             personIds: <PersonId>[parentId, childId],
           ),
         );
@@ -2027,6 +2570,7 @@ class AddPersonPlanner {
           AddPersonProblem(
             AddPersonProblemCode.selfParentLink,
             rowKey: rowKey,
+            field: field,
             personIds: <PersonId>[parentId],
           ),
         );
@@ -2038,6 +2582,7 @@ class AddPersonPlanner {
           AddPersonProblem(
             AddPersonProblemCode.targetMissing,
             rowKey: rowKey,
+            field: field,
             personIds: <PersonId>[parentId],
           ),
         );
@@ -2049,6 +2594,7 @@ class AddPersonPlanner {
           AddPersonProblem(
             AddPersonProblemCode.unknownParentSex,
             rowKey: rowKey,
+            field: field,
             personIds: <PersonId>[parentId],
           ),
         );
@@ -2059,6 +2605,7 @@ class AddPersonPlanner {
           AddPersonProblem(
             AddPersonProblemCode.sexRoleConflict,
             rowKey: rowKey,
+            field: field,
             personIds: <PersonId>[parentId],
           ),
         );
@@ -2073,6 +2620,7 @@ class AddPersonPlanner {
             AddPersonProblem(
               AddPersonProblemCode.parentRoleConflict,
               rowKey: rowKey,
+              field: field,
               personIds: <PersonId>[parentId],
             ),
           );
@@ -2085,6 +2633,7 @@ class AddPersonPlanner {
             AddPersonProblem(
               AddPersonProblemCode.conflictingBiologicalParent,
               rowKey: rowKey,
+              field: field,
               personIds: <PersonId>[childId, link.parentId, parentId],
             ),
           );
@@ -2102,32 +2651,140 @@ class AddPersonPlanner {
       );
     }
 
-    ClaimRelation siblingClaim(
-      AddPersonSiblingKind kind,
-      PersonSex? targetSex,
-    ) {
-      return switch (kind) {
-        AddPersonSiblingKind.full => switch (targetSex) {
-          PersonSex.male => ClaimRelation.fullBrother,
-          PersonSex.female => ClaimRelation.fullSister,
-          null => ClaimRelation.fullSiblingUnspecified,
-        },
-        AddPersonSiblingKind.paternal => switch (targetSex) {
-          PersonSex.male => ClaimRelation.paternalBrother,
-          PersonSex.female => ClaimRelation.paternalSister,
-          null => ClaimRelation.paternalSiblingUnspecified,
-        },
-        AddPersonSiblingKind.maternal => switch (targetSex) {
-          PersonSex.male => ClaimRelation.maternalBrother,
-          PersonSex.female => ClaimRelation.maternalSister,
-          null => ClaimRelation.maternalSiblingUnspecified,
-        },
-        AddPersonSiblingKind.unspecified => switch (targetSex) {
-          PersonSex.male => ClaimRelation.brotherUnspecified,
-          PersonSex.female => ClaimRelation.sisterUnspecified,
-          null => ClaimRelation.siblingUnspecified,
-        },
-      };
+    /// Adds the missing confirmed biological link for a parent that already
+    /// exists as confirmed biological parent of the other sibling. The existing
+    /// fact is copied as-is (no sex inference or correction); GraphValidator
+    /// still rejects cycles, role ambiguity and duplicate links.
+    void addPinnedParentLink(
+      PersonId parentId,
+      PersonId childId,
+      ParentRole role, {
+      AddPersonProblemField? field,
+    }) {
+      if (parentId == childId) {
+        problems.add(
+          AddPersonProblem(
+            AddPersonProblemCode.selfParentLink,
+            field: field,
+            personIds: <PersonId>[parentId],
+          ),
+        );
+        return;
+      }
+      if (parentLinks.any(
+        (ParentLink link) =>
+            link.parentId == parentId &&
+            link.childId == childId &&
+            link.role == role &&
+            link.type == ParentLinkType.biological &&
+            link.status == ParentLinkStatus.confirmed,
+      )) {
+        return;
+      }
+      parentLinks.add(
+        ParentLink(
+          parentId: parentId,
+          childId: childId,
+          role: role,
+          type: ParentLinkType.biological,
+          status: ParentLinkStatus.confirmed,
+        ),
+      );
+    }
+
+    bool claimExists({
+      required PersonId subject,
+      required PersonId relative,
+      required ClaimRelation relation,
+    }) {
+      if (claims.any(
+        (RelationClaim claim) =>
+            claim.subjectId == subject &&
+            claim.relativeId == relative &&
+            claim.relation == relation,
+      )) {
+        return true;
+      }
+      return pendingClaims.any(
+        (_PendingClaim claim) =>
+            claim.subjectId == subject &&
+            claim.relativeId == relative &&
+            claim.relation == relation,
+      );
+    }
+
+    bool addSiblingClaimsBetween({
+      required PersonId firstId,
+      required PersonId secondId,
+      required AddPersonSiblingKind kind,
+      required PersonSex? firstSex,
+      required PersonSex? secondSex,
+      int? rowKey,
+    }) {
+      final ClaimRelation forward = siblingClaimFor(kind, secondSex);
+      final ClaimRelation reverse = siblingClaimFor(kind, firstSex);
+      bool conflicts = false;
+      for (final RelationClaim claim in claims) {
+        if (claim.subjectId == firstId && claim.relativeId == secondId) {
+          if (claim.relation != forward) {
+            conflicts = true;
+          }
+        } else if (claim.subjectId == secondId && claim.relativeId == firstId) {
+          if (claim.relation != reverse) {
+            conflicts = true;
+          }
+        }
+      }
+      for (final _PendingClaim claim in pendingClaims) {
+        if (claim.subjectId == firstId && claim.relativeId == secondId) {
+          if (claim.relation != forward) {
+            conflicts = true;
+          }
+        } else if (claim.subjectId == secondId && claim.relativeId == firstId) {
+          if (claim.relation != reverse) {
+            conflicts = true;
+          }
+        }
+      }
+      if (conflicts) {
+        problems.add(
+          AddPersonProblem(
+            AddPersonProblemCode.conflictingSiblingClaim,
+            rowKey: rowKey,
+            personIds: <PersonId>[firstId, secondId],
+          ),
+        );
+        return false;
+      }
+      if (!claimExists(
+        subject: firstId,
+        relative: secondId,
+        relation: forward,
+      )) {
+        pendingClaims.add(
+          _PendingClaim(
+            subjectId: firstId,
+            relativeId: secondId,
+            relation: forward,
+            rowKey: rowKey,
+          ),
+        );
+      }
+      if (!claimExists(
+        subject: secondId,
+        relative: firstId,
+        relation: reverse,
+      )) {
+        pendingClaims.add(
+          _PendingClaim(
+            subjectId: secondId,
+            relativeId: firstId,
+            relation: reverse,
+            rowKey: rowKey,
+          ),
+        );
+      }
+      return true;
     }
 
     void applySibling({
@@ -2135,7 +2792,6 @@ class AddPersonPlanner {
       required PersonId targetPersonId,
       required AddPersonSiblingKind kind,
       int? rowKey,
-      ClaimRelation? claimOverride,
     }) {
       PersonId? sourceFather;
       PersonId? sourceMother;
@@ -2149,7 +2805,6 @@ class AddPersonPlanner {
           sourceMother ??= link.parentId;
         }
       }
-      final Person? targetPerson = peopleById[targetPersonId];
       if (kind == AddPersonSiblingKind.full ||
           kind == AddPersonSiblingKind.paternal) {
         if (sourceFather != null) {
@@ -2174,22 +2829,18 @@ class AddPersonPlanner {
           );
         }
       }
-      final bool needsClaim;
-      switch (kind) {
-        case AddPersonSiblingKind.full:
-          needsClaim = sourceFather == null || sourceMother == null;
-        case AddPersonSiblingKind.paternal:
-          needsClaim = sourceFather == null;
-        case AddPersonSiblingKind.maternal:
-          needsClaim = sourceMother == null;
-        case AddPersonSiblingKind.unspecified:
-          needsClaim = true;
-      }
+      final bool needsClaim = needsSiblingClaim(
+        kind,
+        hasSharedFather: sourceFather != null,
+        hasSharedMother: sourceMother != null,
+      );
       if (needsClaim) {
-        addPendingClaim(
-          sourceId,
-          targetPersonId,
-          claimOverride ?? siblingClaim(kind, targetPerson?.sex),
+        addSiblingClaimsBetween(
+          firstId: sourceId,
+          secondId: targetPersonId,
+          kind: kind,
+          firstSex: peopleById[sourceId]?.sex,
+          secondSex: peopleById[targetPersonId]?.sex,
           rowKey: rowKey,
         );
       }
@@ -2240,6 +2891,41 @@ class AddPersonPlanner {
       pendingUnions.add(_PendingUnion(a, b, rowKey: rowKey));
     }
 
+    // 0. Shared parent links for a typed sibling of the center.
+    if (siblingOfCenter &&
+        siblingKind.isTyped &&
+        centerId != null &&
+        sharedParents.requiredRoles.isNotEmpty) {
+      for (final ParentRole role in sharedParents.requiredRoles) {
+        final PersonId? parentId = sharedParentIds[role];
+        if (parentId == null) {
+          continue;
+        }
+        final AddPersonProblemField field = role == ParentRole.father
+            ? AddPersonProblemField.sharedFather
+            : AddPersonProblemField.sharedMother;
+        if (sharedParents.pinnedIds.containsKey(role)) {
+          addPinnedParentLink(parentId, centerId, role, field: field);
+          addPinnedParentLink(parentId, targetId, role, field: field);
+        } else {
+          addParentLink(
+            parentId,
+            centerId,
+            role,
+            skipExactDuplicate: true,
+            field: field,
+          );
+          addParentLink(
+            parentId,
+            targetId,
+            role,
+            skipExactDuplicate: true,
+            field: field,
+          );
+        }
+      }
+    }
+
     // 1. Center relation to the subject.
     if (relation != null && !isFirstPerson && centerId != null) {
       if (relation.isParentOfSubject) {
@@ -2265,21 +2951,36 @@ class AddPersonPlanner {
       } else if (relation.isSpouse) {
         addCurrentUnion(centerId, targetId);
       } else if (relation.isSibling) {
-        final AddPersonSiblingKind kind = switch (relation) {
-          AddRelativeKind.fullBrother ||
-          AddRelativeKind.fullSister => AddPersonSiblingKind.full,
-          AddRelativeKind.paternalBrother ||
-          AddRelativeKind.paternalSister => AddPersonSiblingKind.paternal,
-          AddRelativeKind.maternalBrother ||
-          AddRelativeKind.maternalSister => AddPersonSiblingKind.maternal,
-          _ => AddPersonSiblingKind.unspecified,
-        };
-        applySibling(
-          sourceId: centerId,
-          targetPersonId: targetId,
-          kind: kind,
-          claimOverride: relation.claimRelation,
+        bool sharedFather = false;
+        bool sharedMother = false;
+        final PersonId? sharedFatherId = sharedParentIds[ParentRole.father];
+        if (sharedFatherId != null &&
+            hasConfirmedLink(sharedFatherId, centerId, ParentRole.father) &&
+            hasConfirmedLink(sharedFatherId, targetId, ParentRole.father)) {
+          sharedFather = true;
+        }
+        final PersonId? sharedMotherId = sharedParentIds[ParentRole.mother];
+        if (sharedMotherId != null &&
+            hasConfirmedLink(sharedMotherId, centerId, ParentRole.mother) &&
+            hasConfirmedLink(sharedMotherId, targetId, ParentRole.mother)) {
+          sharedMother = true;
+        }
+        final bool needsClaim = needsSiblingClaim(
+          siblingKind,
+          hasSharedFather: sharedFather,
+          hasSharedMother: sharedMother,
         );
+        if (needsClaim) {
+          addSiblingClaimsBetween(
+            firstId: centerId,
+            secondId: targetId,
+            kind: siblingKind,
+            firstSex: subject?.sex,
+            secondSex: targetIsNew
+                ? effectiveSex.personSex
+                : existingTarget?.sex,
+          );
+        }
       } else if (relation.claimRelation != null) {
         addPendingClaim(centerId, targetId, relation.claimRelation!);
       }
@@ -2321,7 +3022,6 @@ class AddPersonPlanner {
           targetPersonId: siblingId,
           kind: row.siblingKind,
           rowKey: row.key,
-          claimOverride: siblingClaim(row.siblingKind, row.kind.personSex),
         );
       }
       // 4. Child rows of the new person.
@@ -2345,7 +3045,7 @@ class AddPersonPlanner {
     }
 
     // 5. Explicit current union option (one pending union source).
-    if (draft.linkParentsAsCurrentSpouse) {
+    if (!siblingOfCenter && draft.linkParentsAsCurrentSpouse) {
       if (childOfCenter) {
         if (savedOtherParentId != null &&
             centerId != null &&
@@ -2504,7 +3204,15 @@ class AddPersonPlanner {
         savedOtherParentId: savedOtherParentId,
       );
     } on FamilyGraphException catch (error) {
-      problems.addAll(_problemsFromGraphIssues(error.issues));
+      problems.addAll(
+        _problemsFromGraphIssues(
+          error.issues,
+          siblingOfCenter: siblingOfCenter,
+          siblingKind: siblingKind,
+          sharedParents: sharedParents,
+          sharedParentIds: sharedParentIds,
+        ),
+      );
       return _BuildResult(
         null,
         problems,
@@ -2651,6 +3359,18 @@ ParentRole? _roleForSex(PersonSex? sex) {
   };
 }
 
+AddPersonSiblingKind _siblingKindForRelation(AddRelativeKind? relation) {
+  return switch (relation) {
+    AddRelativeKind.fullBrother ||
+    AddRelativeKind.fullSister => AddPersonSiblingKind.full,
+    AddRelativeKind.paternalBrother ||
+    AddRelativeKind.paternalSister => AddPersonSiblingKind.paternal,
+    AddRelativeKind.maternalBrother ||
+    AddRelativeKind.maternalSister => AddPersonSiblingKind.maternal,
+    _ => AddPersonSiblingKind.unspecified,
+  };
+}
+
 bool _hasOppositeParentRole(
   FamilyTree tree,
   PersonId personId,
@@ -2664,11 +3384,45 @@ bool _hasOppositeParentRole(
   return false;
 }
 
-List<AddPersonProblem> _problemsFromGraphIssues(List<GraphIssue> issues) {
+List<AddPersonProblem> _problemsFromGraphIssues(
+  List<GraphIssue> issues, {
+  bool siblingOfCenter = false,
+  AddPersonSiblingKind siblingKind = AddPersonSiblingKind.unspecified,
+  _SharedParentResolution? sharedParents,
+  Map<ParentRole, PersonId> sharedParentIds = const <ParentRole, PersonId>{},
+}) {
+  AddPersonProblemField? fieldFor(GraphIssue issue) {
+    if (!siblingOfCenter ||
+        !siblingKind.isTyped ||
+        sharedParents == null ||
+        sharedParents.requiredRoles.isEmpty) {
+      return null;
+    }
+    AddPersonProblemField roleField(ParentRole role) =>
+        role == ParentRole.father
+        ? AddPersonProblemField.sharedFather
+        : AddPersonProblemField.sharedMother;
+    final ParentRole? role = issue.role;
+    if (role != null && sharedParents.requiredRoles.contains(role)) {
+      return roleField(role);
+    }
+    final List<PersonId> ids = issue.cycle.isNotEmpty
+        ? issue.cycle
+        : issue.personIds;
+    for (final ParentRole requiredRole in sharedParents.requiredRoles) {
+      final PersonId? parentId = sharedParentIds[requiredRole];
+      if (parentId != null && ids.contains(parentId)) {
+        return roleField(requiredRole);
+      }
+    }
+    return null;
+  }
+
   return <AddPersonProblem>[
     for (final GraphIssue issue in issues)
       AddPersonProblem(
         _problemCodeForGraphIssue(issue.code),
+        field: fieldFor(issue),
         graphIssueCode: issue.code,
         personIds: issue.personIds,
         message: issue.message,
@@ -2846,6 +3600,12 @@ class AddPersonSession {
       otherParentId: null,
       otherParentNewName: '',
       linkParentsAsCurrentSpouse: false,
+      sharedFatherChoice: AddPersonSharedParentChoice.unset,
+      sharedFatherId: null,
+      sharedFatherNewName: '',
+      sharedMotherChoice: AddPersonSharedParentChoice.unset,
+      sharedMotherId: null,
+      sharedMotherNewName: '',
     );
     _dirty = true;
     _siblingConfirmedNotice = false;
@@ -2861,6 +3621,12 @@ class AddPersonSession {
     _draft = _draft.copyWith(
       targetMode: mode,
       linkParentsAsCurrentSpouse: false,
+      sharedFatherChoice: AddPersonSharedParentChoice.unset,
+      sharedFatherId: null,
+      sharedFatherNewName: '',
+      sharedMotherChoice: AddPersonSharedParentChoice.unset,
+      sharedMotherId: null,
+      sharedMotherNewName: '',
     );
     _dirty = true;
     _invalidate();
@@ -2872,7 +3638,15 @@ class AddPersonSession {
       return false;
     }
     _shortcutSpouseId = null;
-    _draft = _draft.copyWith(existingTargetId: personId);
+    _draft = _draft.copyWith(
+      existingTargetId: personId,
+      sharedFatherChoice: AddPersonSharedParentChoice.unset,
+      sharedFatherId: null,
+      sharedFatherNewName: '',
+      sharedMotherChoice: AddPersonSharedParentChoice.unset,
+      sharedMotherId: null,
+      sharedMotherNewName: '',
+    );
     _dirty = true;
     _invalidate();
     return true;
@@ -2976,6 +3750,12 @@ class AddPersonSession {
       otherParentChoice: AddPersonOtherParentChoice.existing,
       otherParentId: suggestion.otherParentId,
       linkParentsAsCurrentSpouse: false,
+      sharedFatherChoice: AddPersonSharedParentChoice.unset,
+      sharedFatherId: null,
+      sharedFatherNewName: '',
+      sharedMotherChoice: AddPersonSharedParentChoice.unset,
+      sharedMotherId: null,
+      sharedMotherNewName: '',
     );
     if (draftChanged) {
       _dirty = true;
@@ -3013,9 +3793,125 @@ class AddPersonSession {
       otherParentId: spouseId,
       otherParentNewName: '',
       linkParentsAsCurrentSpouse: false,
+      sharedFatherChoice: AddPersonSharedParentChoice.unset,
+      sharedFatherId: null,
+      sharedFatherNewName: '',
+      sharedMotherChoice: AddPersonSharedParentChoice.unset,
+      sharedMotherId: null,
+      sharedMotherNewName: '',
     );
     _dirty = true;
     _siblingConfirmedNotice = false;
+    _invalidate();
+    return true;
+  }
+
+  bool setSharedParentUnknown(ParentRole role) {
+    final AddPersonSharedParentChoice oldChoice = role == ParentRole.father
+        ? _draft.sharedFatherChoice
+        : _draft.sharedMotherChoice;
+    final PersonId? oldId = role == ParentRole.father
+        ? _draft.sharedFatherId
+        : _draft.sharedMotherId;
+    final String oldName = role == ParentRole.father
+        ? _draft.sharedFatherNewName
+        : _draft.sharedMotherNewName;
+    if (oldChoice == AddPersonSharedParentChoice.unknown &&
+        oldId == null &&
+        oldName.isEmpty) {
+      return false;
+    }
+    _draft = role == ParentRole.father
+        ? _draft.copyWith(
+            sharedFatherChoice: AddPersonSharedParentChoice.unknown,
+            sharedFatherId: null,
+            sharedFatherNewName: '',
+          )
+        : _draft.copyWith(
+            sharedMotherChoice: AddPersonSharedParentChoice.unknown,
+            sharedMotherId: null,
+            sharedMotherNewName: '',
+          );
+    _dirty = true;
+    _invalidate();
+    return true;
+  }
+
+  bool setSharedParentNewPerson(ParentRole role) {
+    final AddPersonSharedParentChoice oldChoice = role == ParentRole.father
+        ? _draft.sharedFatherChoice
+        : _draft.sharedMotherChoice;
+    final PersonId? oldId = role == ParentRole.father
+        ? _draft.sharedFatherId
+        : _draft.sharedMotherId;
+    if (oldChoice == AddPersonSharedParentChoice.newPerson && oldId == null) {
+      return false;
+    }
+    _draft = role == ParentRole.father
+        ? _draft.copyWith(
+            sharedFatherChoice: AddPersonSharedParentChoice.newPerson,
+            sharedFatherId: null,
+            sharedFatherNewName: '',
+          )
+        : _draft.copyWith(
+            sharedMotherChoice: AddPersonSharedParentChoice.newPerson,
+            sharedMotherId: null,
+            sharedMotherNewName: '',
+          );
+    _dirty = true;
+    _invalidate();
+    return true;
+  }
+
+  bool setSharedParentExisting(ParentRole role, PersonId? personId) {
+    final AddPersonSharedParentChoice oldChoice = role == ParentRole.father
+        ? _draft.sharedFatherChoice
+        : _draft.sharedMotherChoice;
+    final PersonId? oldId = role == ParentRole.father
+        ? _draft.sharedFatherId
+        : _draft.sharedMotherId;
+    if (oldChoice == AddPersonSharedParentChoice.existing &&
+        oldId == personId) {
+      return false;
+    }
+    _draft = role == ParentRole.father
+        ? _draft.copyWith(
+            sharedFatherChoice: AddPersonSharedParentChoice.existing,
+            sharedFatherId: personId,
+            sharedFatherNewName: '',
+          )
+        : _draft.copyWith(
+            sharedMotherChoice: AddPersonSharedParentChoice.existing,
+            sharedMotherId: personId,
+            sharedMotherNewName: '',
+          );
+    _dirty = true;
+    _invalidate();
+    return true;
+  }
+
+  bool setSharedParentNewName(ParentRole role, String name) {
+    final AddPersonSharedParentChoice oldChoice = role == ParentRole.father
+        ? _draft.sharedFatherChoice
+        : _draft.sharedMotherChoice;
+    final String oldName = role == ParentRole.father
+        ? _draft.sharedFatherNewName
+        : _draft.sharedMotherNewName;
+    if (oldChoice == AddPersonSharedParentChoice.newPerson && oldName == name) {
+      return false;
+    }
+    _draft = role == ParentRole.father
+        ? _draft.copyWith(
+            sharedFatherChoice: AddPersonSharedParentChoice.newPerson,
+            sharedFatherId: null,
+            sharedFatherNewName: name,
+          )
+        : _draft.copyWith(
+            sharedMotherChoice: AddPersonSharedParentChoice.newPerson,
+            sharedMotherId: null,
+            sharedMotherNewName: name,
+          );
+    _dirty = true;
     _invalidate();
     return true;
   }
@@ -3263,6 +4159,8 @@ class AddPersonSession {
       siblingConfirmed: false,
       savedOtherParentId: evaluation.savedOtherParentId,
       savedSpouseId: savedSpouseId,
+      sharedParentGuidance: evaluation.sharedParentGuidance,
+      sharedParentUnderReview: evaluation.sharedParentUnderReview,
     );
   }
 

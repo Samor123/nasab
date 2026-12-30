@@ -404,9 +404,29 @@ void main() {
       await _tapKey(tester, 'add-relative-save');
       expect(handle.changes, 1);
       expect(handle.latest.people.last.sex, isNull);
+      expect(handle.latest.claims, hasLength(2));
+      final PersonId neutralId = handle.latest.people.last.id;
       expect(
-        handle.latest.claims.single.relation,
+        handle.latest.claims
+            .where(
+              (RelationClaim claim) =>
+                  claim.subjectId == PersonId('p1') &&
+                  claim.relativeId == neutralId,
+            )
+            .single
+            .relation,
         ClaimRelation.siblingUnspecified,
+      );
+      expect(
+        handle.latest.claims
+            .where(
+              (RelationClaim claim) =>
+                  claim.subjectId == neutralId &&
+                  claim.relativeId == PersonId('p1'),
+            )
+            .single
+            .relation,
+        ClaimRelation.brotherUnspecified,
       );
       expect(tester.takeException(), isNull);
     },
@@ -468,10 +488,19 @@ void main() {
       await _tapKey(tester, 'add-relative-save');
       expect(handle.changes, 1);
       expect(handle.latest.people, hasLength(3));
-      expect(handle.latest.claims.single.relativeId, PersonId('p2'));
+      expect(handle.latest.claims, hasLength(2));
       expect(
-        handle.latest.claims.single.relation,
-        ClaimRelation.siblingUnspecified,
+        handle.latest.claims
+            .map((RelationClaim claim) => claim.relativeId)
+            .toSet(),
+        <PersonId>{PersonId('p2'), PersonId('p1')},
+      );
+      expect(
+        handle.latest.claims.every(
+          (RelationClaim claim) =>
+              claim.relation == ClaimRelation.brotherUnspecified,
+        ),
+        isTrue,
       );
       // Later save resets the form, keeps relation, and announces success.
       expect(
@@ -624,7 +653,13 @@ void main() {
         handle.latest.parentLinksOfChild(brotherId).single.role,
         ParentRole.father,
       );
-      expect(handle.latest.claims.single.relation, ClaimRelation.fullBrother);
+      expect(handle.latest.claims, hasLength(2));
+      expect(
+        handle.latest.claims.every(
+          (RelationClaim claim) => claim.relation == ClaimRelation.fullBrother,
+        ),
+        isTrue,
+      );
       // After save section is collapsed and clean; select target existing hides it.
       await _tapKey(tester, 'add-target-existing');
       expect(

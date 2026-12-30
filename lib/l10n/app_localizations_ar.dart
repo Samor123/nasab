@@ -2111,4 +2111,142 @@ class AppLocalizationsAr extends AppLocalizations {
   String existingPickerRequiredSexHint(String sex) {
     return 'يعرض فقط: $sex';
   }
+
+  @override
+  String get addSharedParentTitle => 'الوالد المشترك';
+
+  @override
+  String get addSharedParentHint =>
+      'اختر الوالد المشترك صراحةً. لا يُختلق والد، ولا تُسجَّل زيجة تلقائيًا.';
+
+  @override
+  String get addSharedParentRoleFather => 'الأب';
+
+  @override
+  String get addSharedParentRoleMother => 'الأم';
+
+  @override
+  String get addSharedParentExisting => 'شخص موجود';
+
+  @override
+  String get addSharedParentNew => 'شخص جديد';
+
+  @override
+  String get addSharedParentUnknown => 'غير معروف';
+
+  @override
+  String get addSharedParentChange => 'تغيير';
+
+  @override
+  String addSharedParentPinned(String role, String name, String subject) {
+    return '$role المثبت: $name — مستخدم تلقائيًا من صلة $subject';
+  }
+
+  @override
+  String get addSharedParentNewNameLabel => 'اسم الوالد المشترك';
+
+  @override
+  String get addSharedParentNewNameRequired => 'أدخل اسم الوالد المشترك.';
+
+  @override
+  String get addSharedParentNewSexFather => 'الجنس: ذكر — يحدده دور الأب';
+
+  @override
+  String get addSharedParentNewSexMother => 'الجنس: أنثى — يحددها دور الأم';
+
+  @override
+  String addSharedParentUnknownGuidance(String subject) {
+    return 'لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، ولا تُشتق علاقات لأطراف ثالثة من الإفادة وحدها. لإظهار بقية الصلات أضف الوالد الناقص لـ$subject وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.';
+  }
+
+  @override
+  String addSharedParentSummaryPinned(String role, String name, String id) {
+    return '$role: مثبت — $name ($id)';
+  }
+
+  @override
+  String addSharedParentSummaryExisting(String role, String name, String id) {
+    return '$role: موجود — $name ($id)';
+  }
+
+  @override
+  String addSharedParentSummaryNew(String role, String name) {
+    return '$role: جديد — $name';
+  }
+
+  @override
+  String addSharedParentSummaryUnknown(String role) {
+    return '$role: غير معروف — ستُسجَّل إفادة';
+  }
+
+  @override
+  String get addSharedParentMissingFather => 'اختر الأب';
+
+  @override
+  String get addSharedParentMissingMother => 'اختر الأم';
+
+  @override
+  String get addSharedParentSavedGuidance =>
+      'سُجِّلت إفادة أخوة في الاتجاهين لأن أحد الوالدين المشتركين غير معروف. أضف الوالد الناقص لاحقًا أو أعد إضافة صلة الأخوة نفسها لإكمال الإثبات.';
+
+  @override
+  String get addSharedParentSavedUnderReview =>
+      'إفادة الأخوة قيد المراجعة لأنها تتعارض مع وقائع مسجلة أخرى.';
+
+  @override
+  String get addSharedParentErrorRequired => 'اختر الأب أو الأم المشترك.';
+
+  @override
+  String get addSharedParentErrorName => 'أدخل اسم الوالد المشترك.';
+
+  @override
+  String get addSharedParentErrorSameAsCenter =>
+      'لا يمكن أن يكون الوالد المشترك هو صاحب العلاقة.';
+
+  @override
+  String get addSharedParentErrorSameAsTarget =>
+      'لا يمكن أن يكون الوالد المشترك هو الأخ أو الأخت المضافة.';
+
+  @override
+  String get addSharedParentErrorDuplicate =>
+      'لا يمكن أن يكون الأب والأم الشخص نفسه.';
+
+  @override
+  String get addSharedParentErrorConflictingClaim =>
+      'توجد إفادة أخوة أخرى مسجلة بالفعل بين هذين الشخصين.';
+
+  @override
+  String get addSharedParentErrorParentConflict =>
+      'هذا الشخص يشغل بالفعل دور والد آخر مؤكد.';
+
+  @override
+  String get addSharedParentErrorRoleConflict =>
+      'لا يمكن لهذا الشخص شغل دور الوالد الآخر.';
+
+  @override
+  String get addSharedParentErrorSex => 'الجنس المسجل لا يطابق دور الوالد هذا.';
+
+  @override
+  String get addSharedParentErrorMissing =>
+      'الوالد المشترك المختار لم يعد موجودًا في الشجرة.';
+
+  @override
+  String get addSharedParentRowParentNotAllowed =>
+      'صفوف الأب والأم لا تُستخدم لصلة الأخوة. أزل هذا الصف واستخدم قسم الوالد المشترك.';
+
+  @override
+  String get addSharedParentPickerTitleFather => 'اختر الأب';
+
+  @override
+  String get addSharedParentPickerTitleMother => 'اختر الأم';
+
+  @override
+  String addSharedParentOptionLabel(String role, String option) {
+    return '$role: $option';
+  }
+
+  @override
+  String addSharedParentPinnedSemantics(String role, String name) {
+    return '$role المثبت: $name';
+  }
 }

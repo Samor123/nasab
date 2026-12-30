@@ -1333,7 +1333,7 @@ void main() {
         people: <Person>[testPerson('f', sex: PersonSex.male, name: 'سالم')],
       );
       await _openSheet(tester, tree: tree, subjectId: PersonId('f'));
-      await _tapKey(tester, 'add-direct-kind-brother');
+      await _tapKey(tester, 'add-direct-kind-father');
       await _enterKey(tester, 'add-relative-name-field', 'خالد');
       await _tapKey(tester, 'add-person-relatives-toggle');
       await _tapKey(tester, 'add-person-add-relative');

@@ -3775,6 +3775,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing only: {sex}'**
   String existingPickerRequiredSexHint(String sex);
+
+  /// No description provided for @addSharedParentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared parent'**
+  String get addSharedParentTitle;
+
+  /// No description provided for @addSharedParentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the shared parent explicitly. No parent is invented, and no marriage is recorded automatically.'**
+  String get addSharedParentHint;
+
+  /// No description provided for @addSharedParentRoleFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get addSharedParentRoleFather;
+
+  /// No description provided for @addSharedParentRoleMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get addSharedParentRoleMother;
+
+  /// No description provided for @addSharedParentExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing person'**
+  String get addSharedParentExisting;
+
+  /// No description provided for @addSharedParentNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New person'**
+  String get addSharedParentNew;
+
+  /// No description provided for @addSharedParentUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get addSharedParentUnknown;
+
+  /// No description provided for @addSharedParentChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get addSharedParentChange;
+
+  /// No description provided for @addSharedParentPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} pinned: {name} — used automatically from {subject}\'s relation'**
+  String addSharedParentPinned(String role, String name, String subject);
+
+  /// No description provided for @addSharedParentNewNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared parent name'**
+  String get addSharedParentNewNameLabel;
+
+  /// No description provided for @addSharedParentNewNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the shared parent\'s name.'**
+  String get addSharedParentNewNameRequired;
+
+  /// No description provided for @addSharedParentNewSexFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex: male — set by the father role'**
+  String get addSharedParentNewSexFather;
+
+  /// No description provided for @addSharedParentNewSexMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex: female — set by the mother role'**
+  String get addSharedParentNewSexMother;
+
+  /// No description provided for @addSharedParentUnknownGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.'**
+  String addSharedParentUnknownGuidance(String subject);
+
+  /// No description provided for @addSharedParentSummaryPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{role}: pinned — {name} ({id})'**
+  String addSharedParentSummaryPinned(String role, String name, String id);
+
+  /// No description provided for @addSharedParentSummaryExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'{role}: existing — {name} ({id})'**
+  String addSharedParentSummaryExisting(String role, String name, String id);
+
+  /// No description provided for @addSharedParentSummaryNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{role}: new — {name}'**
+  String addSharedParentSummaryNew(String role, String name);
+
+  /// No description provided for @addSharedParentSummaryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{role}: unknown — a declaration will be recorded'**
+  String addSharedParentSummaryUnknown(String role);
+
+  /// No description provided for @addSharedParentMissingFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the father'**
+  String get addSharedParentMissingFather;
+
+  /// No description provided for @addSharedParentMissingMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the mother'**
+  String get addSharedParentMissingMother;
+
+  /// No description provided for @addSharedParentSavedGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'A sibling declaration was recorded in both directions because a shared parent is unknown. Add the missing parent later or re-add the same sibling relation to complete the proof.'**
+  String get addSharedParentSavedGuidance;
+
+  /// No description provided for @addSharedParentSavedUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'A sibling declaration is under review because it contradicts other recorded facts.'**
+  String get addSharedParentSavedUnderReview;
+
+  /// No description provided for @addSharedParentErrorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the shared father or mother.'**
+  String get addSharedParentErrorRequired;
+
+  /// No description provided for @addSharedParentErrorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the shared parent\'s name.'**
+  String get addSharedParentErrorName;
+
+  /// No description provided for @addSharedParentErrorSameAsCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared parent cannot be the relation owner.'**
+  String get addSharedParentErrorSameAsCenter;
+
+  /// No description provided for @addSharedParentErrorSameAsTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'The shared parent cannot be the sibling being added.'**
+  String get addSharedParentErrorSameAsTarget;
+
+  /// No description provided for @addSharedParentErrorDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'The father and mother cannot be the same person.'**
+  String get addSharedParentErrorDuplicate;
+
+  /// No description provided for @addSharedParentErrorConflictingClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Another sibling relation is already recorded between these two people.'**
+  String get addSharedParentErrorConflictingClaim;
+
+  /// No description provided for @addSharedParentErrorParentConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This person already fills another confirmed parent role.'**
+  String get addSharedParentErrorParentConflict;
+
+  /// No description provided for @addSharedParentErrorRoleConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This person cannot fill the other parent role.'**
+  String get addSharedParentErrorRoleConflict;
+
+  /// No description provided for @addSharedParentErrorSex.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded sex does not match this parent role.'**
+  String get addSharedParentErrorSex;
+
+  /// No description provided for @addSharedParentErrorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected shared parent is no longer in the tree.'**
+  String get addSharedParentErrorMissing;
+
+  /// No description provided for @addSharedParentRowParentNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Father and mother rows are not used for a sibling. Remove this row and use the shared parent section.'**
+  String get addSharedParentRowParentNotAllowed;
+
+  /// No description provided for @addSharedParentPickerTitleFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the father'**
+  String get addSharedParentPickerTitleFather;
+
+  /// No description provided for @addSharedParentPickerTitleMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the mother'**
+  String get addSharedParentPickerTitleMother;
+
+  /// No description provided for @addSharedParentOptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{role}: {option}'**
+  String addSharedParentOptionLabel(String role, String option);
+
+  /// No description provided for @addSharedParentPinnedSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} pinned: {name}'**
+  String addSharedParentPinnedSemantics(String role, String name);
 }
 
 class _AppLocalizationsDelegate

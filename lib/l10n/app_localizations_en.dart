@@ -2155,4 +2155,147 @@ class AppLocalizationsEn extends AppLocalizations {
   String existingPickerRequiredSexHint(String sex) {
     return 'Showing only: $sex';
   }
+
+  @override
+  String get addSharedParentTitle => 'Shared parent';
+
+  @override
+  String get addSharedParentHint =>
+      'Choose the shared parent explicitly. No parent is invented, and no marriage is recorded automatically.';
+
+  @override
+  String get addSharedParentRoleFather => 'Father';
+
+  @override
+  String get addSharedParentRoleMother => 'Mother';
+
+  @override
+  String get addSharedParentExisting => 'Existing person';
+
+  @override
+  String get addSharedParentNew => 'New person';
+
+  @override
+  String get addSharedParentUnknown => 'Unknown';
+
+  @override
+  String get addSharedParentChange => 'Change';
+
+  @override
+  String addSharedParentPinned(String role, String name, String subject) {
+    return '$role pinned: $name — used automatically from $subject\'s relation';
+  }
+
+  @override
+  String get addSharedParentNewNameLabel => 'Shared parent name';
+
+  @override
+  String get addSharedParentNewNameRequired =>
+      'Enter the shared parent\'s name.';
+
+  @override
+  String get addSharedParentNewSexFather =>
+      'Sex: male — set by the father role';
+
+  @override
+  String get addSharedParentNewSexMother =>
+      'Sex: female — set by the mother role';
+
+  @override
+  String addSharedParentUnknownGuidance(String subject) {
+    return 'No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for $subject and for the other party later, or re-add the same sibling relation.';
+  }
+
+  @override
+  String addSharedParentSummaryPinned(String role, String name, String id) {
+    return '$role: pinned — $name ($id)';
+  }
+
+  @override
+  String addSharedParentSummaryExisting(String role, String name, String id) {
+    return '$role: existing — $name ($id)';
+  }
+
+  @override
+  String addSharedParentSummaryNew(String role, String name) {
+    return '$role: new — $name';
+  }
+
+  @override
+  String addSharedParentSummaryUnknown(String role) {
+    return '$role: unknown — a declaration will be recorded';
+  }
+
+  @override
+  String get addSharedParentMissingFather => 'Choose the father';
+
+  @override
+  String get addSharedParentMissingMother => 'Choose the mother';
+
+  @override
+  String get addSharedParentSavedGuidance =>
+      'A sibling declaration was recorded in both directions because a shared parent is unknown. Add the missing parent later or re-add the same sibling relation to complete the proof.';
+
+  @override
+  String get addSharedParentSavedUnderReview =>
+      'A sibling declaration is under review because it contradicts other recorded facts.';
+
+  @override
+  String get addSharedParentErrorRequired =>
+      'Choose the shared father or mother.';
+
+  @override
+  String get addSharedParentErrorName => 'Enter the shared parent\'s name.';
+
+  @override
+  String get addSharedParentErrorSameAsCenter =>
+      'The shared parent cannot be the relation owner.';
+
+  @override
+  String get addSharedParentErrorSameAsTarget =>
+      'The shared parent cannot be the sibling being added.';
+
+  @override
+  String get addSharedParentErrorDuplicate =>
+      'The father and mother cannot be the same person.';
+
+  @override
+  String get addSharedParentErrorConflictingClaim =>
+      'Another sibling relation is already recorded between these two people.';
+
+  @override
+  String get addSharedParentErrorParentConflict =>
+      'This person already fills another confirmed parent role.';
+
+  @override
+  String get addSharedParentErrorRoleConflict =>
+      'This person cannot fill the other parent role.';
+
+  @override
+  String get addSharedParentErrorSex =>
+      'The recorded sex does not match this parent role.';
+
+  @override
+  String get addSharedParentErrorMissing =>
+      'The selected shared parent is no longer in the tree.';
+
+  @override
+  String get addSharedParentRowParentNotAllowed =>
+      'Father and mother rows are not used for a sibling. Remove this row and use the shared parent section.';
+
+  @override
+  String get addSharedParentPickerTitleFather => 'Choose the father';
+
+  @override
+  String get addSharedParentPickerTitleMother => 'Choose the mother';
+
+  @override
+  String addSharedParentOptionLabel(String role, String option) {
+    return '$role: $option';
+  }
+
+  @override
+  String addSharedParentPinnedSemantics(String role, String name) {
+    return '$role pinned: $name';
+  }
 }

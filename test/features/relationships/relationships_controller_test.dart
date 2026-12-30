@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nasab/application/family/add_person.dart';
 import 'package:nasab/application/family/add_relative.dart';
 import 'package:nasab/domain/family/family_tree.dart';
+import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/features/relationships/state/relationships_controller.dart';
 
@@ -165,6 +166,78 @@ void main() {
         controller.draft.otherParentChoice,
         AddPersonOtherParentChoice.unknown,
       );
+    });
+
+    test('F13 shared-parent controller notifies once per effective change and clears results', () {
+      final FamilyTree tree = testTree(
+        id: 'controller-shared',
+        people: <Person>[
+          testPerson('p1', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('p2', sex: PersonSex.female, name: 'نورة'),
+          testPerson('p3', sex: PersonSex.male, name: 'خالد'),
+          testPerson('p4', sex: PersonSex.female, name: 'سلمى'),
+        ],
+      );
+      final RelationshipsController controller = RelationshipsController(
+        tree: tree,
+        subjectId: PersonId('p1'),
+      );
+      addTearDown(controller.dispose);
+      int notifications = 0;
+      controller.addListener(() => notifications++);
+      controller.setRelation(AddRelativeKind.fullSister);
+      expect(notifications, 1);
+      controller.setSharedParentUnknown(ParentRole.father);
+      expect(notifications, 2);
+      controller.setSharedParentUnknown(ParentRole.father);
+      expect(notifications, 2);
+      controller.setSharedParentNewPerson(ParentRole.father);
+      expect(notifications, 3);
+      controller.setSharedParentNewPerson(ParentRole.father);
+      expect(notifications, 3);
+      controller.setSharedParentNewName(ParentRole.father, 'أب');
+      expect(notifications, 4);
+      controller.setSharedParentNewName(ParentRole.father, 'أب');
+      expect(notifications, 4);
+      controller.setSharedParentNewName(ParentRole.father, 'أب ثانٍ');
+      expect(notifications, 5);
+      controller.setSharedParentExisting(ParentRole.mother, PersonId('p4'));
+      expect(notifications, 6);
+      controller.setSharedParentExisting(ParentRole.mother, PersonId('p4'));
+      expect(notifications, 6);
+      controller.setSharedParentExisting(ParentRole.mother, PersonId('p2'));
+      expect(notifications, 7);
+      controller.setTargetMode(AddTargetMode.existingPerson);
+      expect(notifications, 8);
+      controller.setExistingTarget(PersonId('p2'));
+      expect(notifications, 9);
+      expect(
+        controller.draft.sharedFatherChoice,
+        AddPersonSharedParentChoice.unset,
+      );
+      expect(
+        controller.draft.sharedMotherChoice,
+        AddPersonSharedParentChoice.unset,
+      );
+
+      // Result invalidation on an effective change and clearing on rejection.
+      controller.setSharedParentUnknown(ParentRole.father);
+      controller.setSharedParentUnknown(ParentRole.mother);
+      final AddPersonSaved saved =
+          controller.save(latestTree: tree) as AddPersonSaved;
+      expect(controller.lastSaved, saved);
+      expect(controller.lastProblems, isEmpty);
+      controller.setSharedParentNewPerson(ParentRole.father);
+      expect(controller.lastSaved, isNull);
+      controller.setSharedParentNewName(ParentRole.father, 'أب');
+      expect(controller.save(latestTree: null), isA<AddPersonRejected>());
+      expect(
+        controller.lastProblems.single.code,
+        AddPersonProblemCode.treeMismatch,
+      );
+      controller.setSharedParentUnknown(ParentRole.father);
+      expect(controller.lastProblems, isEmpty);
+      expect(controller.lastSaved, isNull);
     });
 
     test(

@@ -1418,5 +1418,125 @@
         "type": "String"
       }
     }
+  },
+  "addSharedParentTitle": "Shared parent",
+  "addSharedParentHint": "Choose the shared parent explicitly. No parent is invented, and no marriage is recorded automatically.",
+  "addSharedParentRoleFather": "Father",
+  "addSharedParentRoleMother": "Mother",
+  "addSharedParentExisting": "Existing person",
+  "addSharedParentNew": "New person",
+  "addSharedParentUnknown": "Unknown",
+  "addSharedParentChange": "Change",
+  "addSharedParentPinned": "{role} pinned: {name} — used automatically from {subject}'s relation",
+  "@addSharedParentPinned": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentNewNameLabel": "Shared parent name",
+  "addSharedParentNewNameRequired": "Enter the shared parent's name.",
+  "addSharedParentNewSexFather": "Sex: male — set by the father role",
+  "addSharedParentNewSexMother": "Sex: female — set by the mother role",
+  "addSharedParentUnknownGuidance": "No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.",
+  "@addSharedParentUnknownGuidance": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryPinned": "{role}: pinned — {name} ({id})",
+  "@addSharedParentSummaryPinned": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryExisting": "{role}: existing — {name} ({id})",
+  "@addSharedParentSummaryExisting": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryNew": "{role}: new — {name}",
+  "@addSharedParentSummaryNew": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryUnknown": "{role}: unknown — a declaration will be recorded",
+  "@addSharedParentSummaryUnknown": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentMissingFather": "Choose the father",
+  "addSharedParentMissingMother": "Choose the mother",
+  "addSharedParentSavedGuidance": "A sibling declaration was recorded in both directions because a shared parent is unknown. Add the missing parent later or re-add the same sibling relation to complete the proof.",
+  "addSharedParentSavedUnderReview": "A sibling declaration is under review because it contradicts other recorded facts.",
+  "addSharedParentErrorRequired": "Choose the shared father or mother.",
+  "addSharedParentErrorName": "Enter the shared parent's name.",
+  "addSharedParentErrorSameAsCenter": "The shared parent cannot be the relation owner.",
+  "addSharedParentErrorSameAsTarget": "The shared parent cannot be the sibling being added.",
+  "addSharedParentErrorDuplicate": "The father and mother cannot be the same person.",
+  "addSharedParentErrorConflictingClaim": "Another sibling relation is already recorded between these two people.",
+  "addSharedParentErrorParentConflict": "This person already fills another confirmed parent role.",
+  "addSharedParentErrorRoleConflict": "This person cannot fill the other parent role.",
+  "addSharedParentErrorSex": "The recorded sex does not match this parent role.",
+  "addSharedParentErrorMissing": "The selected shared parent is no longer in the tree.",
+  "addSharedParentRowParentNotAllowed": "Father and mother rows are not used for a sibling. Remove this row and use the shared parent section.",
+  "addSharedParentPickerTitleFather": "Choose the father",
+  "addSharedParentPickerTitleMother": "Choose the mother",
+  "addSharedParentOptionLabel": "{role}: {option}",
+  "@addSharedParentOptionLabel": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentPinnedSemantics": "{role} pinned: {name}",
+  "@addSharedParentPinnedSemantics": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

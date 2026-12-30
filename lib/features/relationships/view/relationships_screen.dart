@@ -11,6 +11,7 @@ import '../state/relationships_controller.dart';
 import '../widgets/existing_person_picker.dart';
 import '../widgets/other_parent_section.dart';
 import '../widgets/same_other_parent_suggestion_card.dart';
+import '../widgets/shared_parent_section.dart';
 import '../widgets/spouse_shortcut_buttons.dart';
 
 /// Unified add-person / add-relative sheet for one pinned relation owner.
@@ -65,6 +66,37 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
   final Map<int, TextEditingController> _rowNameControllers =
       <int, TextEditingController>{};
   final Map<int, FocusNode> _rowFocusNodes = <int, FocusNode>{};
+  final Map<ParentRole, TextEditingController> _sharedNewNameControllers =
+      <ParentRole, TextEditingController>{
+        ParentRole.father: TextEditingController(),
+        ParentRole.mother: TextEditingController(),
+      };
+  final Map<ParentRole, FocusNode> _sharedExistingFocusNodes =
+      <ParentRole, FocusNode>{
+        ParentRole.father: FocusNode(),
+        ParentRole.mother: FocusNode(),
+      };
+  final Map<ParentRole, FocusNode> _sharedChangeFocusNodes =
+      <ParentRole, FocusNode>{
+        ParentRole.father: FocusNode(),
+        ParentRole.mother: FocusNode(),
+      };
+  final Map<ParentRole, FocusNode> _sharedNameFocusNodes =
+      <ParentRole, FocusNode>{
+        ParentRole.father: FocusNode(),
+        ParentRole.mother: FocusNode(),
+      };
+  final Map<ParentRole, FocusNode> _sharedRoleFocusNodes =
+      <ParentRole, FocusNode>{
+        ParentRole.father: FocusNode(),
+        ParentRole.mother: FocusNode(),
+      };
+  final Map<ParentRole, GlobalKey> _sharedRoleAnchorKeys =
+      <ParentRole, GlobalKey>{
+        ParentRole.father: GlobalKey(),
+        ParentRole.mother: GlobalKey(),
+      };
+  final Set<ParentRole> _sharedTouchedRoles = <ParentRole>{};
   bool _relativesExpanded = false;
   bool _nameTouched = false;
   bool _allowPop = false;
@@ -94,6 +126,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       _disposeRowControllers();
       _nameController.clear();
       _otherParentNewNameController.clear();
+      _syncSharedNewNameControllers();
+      _sharedTouchedRoles.clear();
       _relativesExpanded = false;
       _nameTouched = false;
       _allowPop = false;
@@ -106,7 +140,24 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     }
     _syncRowControllers();
     _syncOtherParentNameController();
+    _syncSharedNewNameControllers();
     setState(() {});
+  }
+
+  void _syncSharedNewNameControllers() {
+    for (final ParentRole role in ParentRole.values) {
+      final String draftName = role == ParentRole.father
+          ? _controller.draft.sharedFatherNewName
+          : _controller.draft.sharedMotherNewName;
+      final TextEditingController controller = _sharedNewNameControllers[role]!;
+      if (controller.text == draftName) {
+        continue;
+      }
+      controller.value = TextEditingValue(
+        text: draftName,
+        selection: TextSelection.collapsed(offset: draftName.length),
+      );
+    }
   }
 
   void _syncOtherParentNameController() {
@@ -168,6 +219,18 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     _suggestionUseFocusNode.dispose();
     _shortcutSonFocusNode.dispose();
     _disposeRowControllers();
+    for (final TextEditingController controller
+        in _sharedNewNameControllers.values) {
+      controller.dispose();
+    }
+    for (final FocusNode node in <FocusNode>[
+      ..._sharedExistingFocusNodes.values,
+      ..._sharedChangeFocusNodes.values,
+      ..._sharedNameFocusNodes.values,
+      ..._sharedRoleFocusNodes.values,
+    ]) {
+      node.dispose();
+    }
     super.dispose();
   }
 
@@ -235,6 +298,10 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final AddPersonSaveResult result = _controller.save(
       latestTree: widget.readLatestTree(),
     );
+    if (result is AddPersonRejected) {
+      _focusSharedParentAfterRejection(result);
+      return;
+    }
     if (result is! AddPersonSaved) {
       return;
     }
@@ -243,6 +310,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       _disposeRowControllers();
       _nameController.clear();
       _otherParentNewNameController.clear();
+      _syncSharedNewNameControllers();
+      _sharedTouchedRoles.clear();
       _forceClose();
       return;
     }
@@ -250,6 +319,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     _disposeRowControllers();
     _nameController.clear();
     _otherParentNewNameController.clear();
+    _syncSharedNewNameControllers();
+    _sharedTouchedRoles.clear();
     setState(() {
       _relativesExpanded = false;
       _nameTouched = false;
@@ -315,6 +386,145 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     if (result is AddPersonSaved) {
       widget.onTreeChanged(result.tree);
     }
+  }
+
+  AddPersonSharedParentChoice _sharedChoice(ParentRole role) =>
+      role == ParentRole.father
+      ? _controller.draft.sharedFatherChoice
+      : _controller.draft.sharedMotherChoice;
+
+  PersonId? _sharedId(ParentRole role) => role == ParentRole.father
+      ? _controller.draft.sharedFatherId
+      : _controller.draft.sharedMotherId;
+
+  Future<void> _pickSharedParentExisting(
+    ParentRole role, {
+    bool fromChange = false,
+  }) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ParentRole otherRole = role == ParentRole.father
+        ? ParentRole.mother
+        : ParentRole.father;
+    final Set<PersonId> excluded = <PersonId>{
+      if (_controller.subjectId != null) _controller.subjectId!,
+      if (_controller.draft.existingTargetId != null)
+        _controller.draft.existingTargetId!,
+      ?_controller.plan.pinnedSharedParentIds[otherRole],
+      if (_sharedChoice(otherRole) == AddPersonSharedParentChoice.existing &&
+          _sharedId(otherRole) != null)
+        _sharedId(otherRole)!,
+    };
+    final String title = role == ParentRole.father
+        ? l10n.addSharedParentPickerTitleFather
+        : l10n.addSharedParentPickerTitleMother;
+    final PersonId? picked = await showExistingPersonPicker(
+      context,
+      tree: _controller.tree,
+      anchorId: _controller.subjectId,
+      excluded: excluded,
+      selectedId: _sharedId(role),
+      title: title,
+      requiredSex: role == ParentRole.father
+          ? PersonSex.male
+          : PersonSex.female,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (picked != null) {
+      _sharedTouchedRoles.add(role);
+      _controller.setSharedParentExisting(role, picked);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _sharedChangeFocusNodes[role]!.requestFocus();
+        }
+      });
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        if (fromChange) {
+          _sharedChangeFocusNodes[role]!.requestFocus();
+        } else {
+          _sharedExistingFocusNodes[role]!.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _selectSharedParentNew(ParentRole role) {
+    _sharedTouchedRoles.add(role);
+    _controller.setSharedParentNewPerson(role);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final BuildContext? anchor = _sharedRoleAnchorKeys[role]!.currentContext;
+      if (anchor != null) {
+        Scrollable.ensureVisible(anchor, alignment: 0.1);
+      }
+      _sharedNameFocusNodes[role]!.requestFocus();
+    });
+  }
+
+  void _selectSharedParentUnknown(ParentRole role) {
+    _sharedTouchedRoles.add(role);
+    _controller.setSharedParentUnknown(role);
+  }
+
+  void _onSharedParentNewNameChanged(ParentRole role, String value) {
+    _sharedTouchedRoles.add(role);
+    _controller.setSharedParentNewName(role, value);
+  }
+
+  void _focusSharedParentAfterRejection(AddPersonRejected rejected) {
+    ParentRole? role;
+    bool preferNameField = false;
+    for (final AddPersonProblem problem in rejected.problems) {
+      switch (problem.field) {
+        case AddPersonProblemField.sharedFather:
+          role = ParentRole.father;
+        case AddPersonProblemField.sharedFatherNewName:
+          role = ParentRole.father;
+          preferNameField = true;
+        case AddPersonProblemField.sharedMother:
+          role = ParentRole.mother;
+        case AddPersonProblemField.sharedMotherNewName:
+          role = ParentRole.mother;
+          preferNameField = true;
+        case null:
+        case AddPersonProblemField.otherParent:
+        case AddPersonProblemField.otherParentNewName:
+          break;
+      }
+      if (role != null) {
+        break;
+      }
+    }
+    role ??= _controller.plan.missingSharedParentRoles.isEmpty
+        ? null
+        : _controller.plan.missingSharedParentRoles.first;
+    if (role == null) {
+      return;
+    }
+    final ParentRole targetRole = role;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final BuildContext? anchor =
+          _sharedRoleAnchorKeys[targetRole]!.currentContext;
+      if (anchor != null) {
+        Scrollable.ensureVisible(anchor, alignment: 0.1);
+      }
+      if (preferNameField &&
+          _sharedChoice(targetRole) == AddPersonSharedParentChoice.newPerson) {
+        _sharedNameFocusNodes[targetRole]!.requestFocus();
+      } else {
+        _sharedRoleFocusNodes[targetRole]!.requestFocus();
+      }
+    });
   }
 
   String _kindLabel(AppLocalizations l10n, AddRelativeKind kind) {
@@ -395,6 +605,15 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         l10n.addErrorOtherParentIsTarget,
       AddPersonProblemCode.otherParentNameRequired =>
         l10n.addErrorOtherParentNameRequired,
+      AddPersonProblemCode.sharedParentRequired ||
+      AddPersonProblemCode.sharedParentNameRequired ||
+      AddPersonProblemCode.sharedParentIsCenter ||
+      AddPersonProblemCode.sharedParentIsTarget ||
+      AddPersonProblemCode.sharedParentDuplicate ||
+      AddPersonProblemCode.conflictingSiblingClaim => sharedParentProblemLabel(
+        l10n,
+        problem,
+      ),
       AddPersonProblemCode.duplicateParentRow =>
         l10n.addErrorDuplicateParentRow,
       AddPersonProblemCode.rowPersonConflict => l10n.addErrorRowPersonConflict,
@@ -435,7 +654,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                 problem.code != AddPersonProblemCode.relationRequired &&
                 problem.code != AddPersonProblemCode.blankName &&
                 problem.code != AddPersonProblemCode.sexRequired &&
-                problem.code != AddPersonProblemCode.targetMissing,
+                problem.code != AddPersonProblemCode.targetMissing &&
+                problem.code != AddPersonProblemCode.sharedParentRequired,
           );
     final Set<String> lines = <String>{};
     for (final AddPersonProblem problem in source) {
@@ -649,6 +869,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     );
     final bool isChildRelation =
         plan.relation != null && plan.relation!.isChildOfSubject;
+    final bool isSiblingRelation =
+        plan.relation != null && plan.relation!.isSibling;
     ParentRole? centerParentRole;
     final Person? subject = plan.subjectEntry?.person;
     if (plan.relation != null &&
@@ -681,7 +903,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                       children: <Widget>[
                         for (final AddPersonRelativeKind kind
                             in AddPersonRelativeKind.values)
-                          if (!(isChildRelation && kind.isParent))
+                          if (!((isChildRelation || isSiblingRelation) &&
+                              kind.isParent))
                             ChoiceChip(
                               key: ValueKey<String>(
                                 'add-row-kind-${kind.name}',
@@ -807,6 +1030,13 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     }
     if (!targetNew && plan.existingTargetId == null) {
       missing.add(l10n.addPersonMissingTarget);
+    }
+    for (final ParentRole role in plan.missingSharedParentRoles) {
+      missing.add(
+        role == ParentRole.father
+            ? l10n.addSharedParentMissingFather
+            : l10n.addSharedParentMissingMother,
+      );
     }
     if (plan.problems.any(
       (AddPersonProblem problem) => problem.rowKey != null,
@@ -992,9 +1222,15 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final List<AddPersonProblem> rowProblems = plan.problems
         .where((AddPersonProblem problem) => problem.rowKey == row.key)
         .toList(growable: false);
+    final bool siblingParentRow =
+        row.kind.isParent && plan.relation != null && plan.relation!.isSibling;
     final Set<String> errorLines = <String>{
       for (final AddPersonProblem problem in rowProblems)
-        _problemLabel(l10n, problem),
+        if (siblingParentRow &&
+            problem.code == AddPersonProblemCode.rowPersonConflict)
+          l10n.addSharedParentRowParentNotAllowed
+        else
+          _problemLabel(l10n, problem),
     };
     return Card(
       key: ValueKey<String>('add-person-row-${row.key}'),
@@ -1311,6 +1547,69 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     );
   }
 
+  String? _sharedParentSummaryLine(
+    AppLocalizations l10n,
+    AddPersonPlan plan,
+    AddPersonDraft draft,
+    ParentRole role,
+  ) {
+    final AddPersonSharedParentSlot? slot = plan.sharedParentSlotFor(role);
+    if (slot == null) {
+      return null;
+    }
+    final String roleLabel = role == ParentRole.father
+        ? l10n.addSharedParentRoleFather
+        : l10n.addSharedParentRoleMother;
+    if (slot.pinned) {
+      final String name = slot.displayName ?? slot.personId?.value ?? '';
+      return l10n.addSharedParentSummaryPinned(
+        roleLabel,
+        '\u2066$name\u2069',
+        '\u2066${slot.personId?.value ?? ''}\u2069',
+      );
+    }
+    final AddPersonSharedParentChoice choice = role == ParentRole.father
+        ? draft.sharedFatherChoice
+        : draft.sharedMotherChoice;
+    final PersonId? pickedId = role == ParentRole.father
+        ? draft.sharedFatherId
+        : draft.sharedMotherId;
+    final String trimmedNewName =
+        (role == ParentRole.father
+                ? draft.sharedFatherNewName
+                : draft.sharedMotherNewName)
+            .trim();
+    return switch (choice) {
+      AddPersonSharedParentChoice.unset => null,
+      AddPersonSharedParentChoice.unknown => l10n.addSharedParentSummaryUnknown(
+        roleLabel,
+      ),
+      AddPersonSharedParentChoice.existing => () {
+        if (pickedId == null) {
+          return null;
+        }
+        final String? name =
+            slot.displayName ??
+            _controller.tree.personById(pickedId)?.displayName;
+        if (name == null) {
+          return null;
+        }
+        return l10n.addSharedParentSummaryExisting(
+          roleLabel,
+          '\u2066$name\u2069',
+          '\u2066${pickedId.value}\u2069',
+        );
+      }(),
+      AddPersonSharedParentChoice.newPerson =>
+        trimmedNewName.isEmpty
+            ? null
+            : l10n.addSharedParentSummaryNew(
+                roleLabel,
+                '\u2066$trimmedNewName\u2069',
+              ),
+    };
+  }
+
   String? _summaryText(AppLocalizations l10n, AddPersonPlan plan) {
     if (plan.isFirstPerson) {
       if (plan.trimmedNewName.isEmpty) {
@@ -1363,6 +1662,18 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         targetIsNew && (isFirstPerson || relation != null);
     final bool childOfCenter =
         !isFirstPerson && relation != null && relation.isChildOfSubject;
+    final bool siblingOfCenter =
+        !isFirstPerson && relation != null && relation.isSibling;
+    final bool typedSibling =
+        siblingOfCenter &&
+        (relation == AddRelativeKind.fullBrother ||
+            relation == AddRelativeKind.fullSister ||
+            relation == AddRelativeKind.paternalBrother ||
+            relation == AddRelativeKind.paternalSister ||
+            relation == AddRelativeKind.maternalBrother ||
+            relation == AddRelativeKind.maternalSister);
+    final bool sharedSectionVisible =
+        typedSibling && (targetIsNew || plan.existingTarget != null);
     final AddSameOtherParentSuggestion? sameParentSuggestion =
         _controller.sameOtherParentSuggestion;
     final Person? suggestionOtherParent = sameParentSuggestion == null
@@ -1661,6 +1972,30 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
           )
         : const SizedBox.shrink();
 
+    final Widget sharedParentSection = sharedSectionVisible
+        ? SharedParentSection(
+            plan: plan,
+            draft: draft,
+            subjectName: subjectEntry?.person.displayName ?? '',
+            newNameControllers: _sharedNewNameControllers,
+            existingFocusNodes: _sharedExistingFocusNodes,
+            changeFocusNodes: _sharedChangeFocusNodes,
+            nameFocusNodes: _sharedNameFocusNodes,
+            roleFocusNodes: _sharedRoleFocusNodes,
+            roleAnchorKeys: _sharedRoleAnchorKeys,
+            touchedRoles: _sharedTouchedRoles,
+            showAllErrors: lastProblems.isNotEmpty,
+            lastProblems: lastProblems,
+            onSelectExisting: (ParentRole role) =>
+                _pickSharedParentExisting(role),
+            onChangeExisting: (ParentRole role) =>
+                _pickSharedParentExisting(role, fromChange: true),
+            onSelectNew: _selectSharedParentNew,
+            onSelectUnknown: _selectSharedParentUnknown,
+            onNewNameChanged: _onSharedParentNewNameChanged,
+          )
+        : const SizedBox.shrink();
+
     final Widget relativesSection = showRelatives
         ? _buildRelativesSection(context, l10n, plan, draft)
         : const SizedBox.shrink();
@@ -1669,6 +2004,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         targetIsNew &&
             (isFirstPerson || relation != null) &&
             !childOfCenter &&
+            !siblingOfCenter &&
             plan.canLinkParentsAsSpouse
         ? Card(
             key: const ValueKey<String>('add-person-parents-union-card'),
@@ -1762,6 +2098,21 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                 ),
               ),
             ],
+            if (sharedSectionVisible)
+              for (final ParentRole role in plan.requiredSharedParentRoles)
+                if (_sharedParentSummaryLine(l10n, plan, draft, role)
+                    case final String line) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    line,
+                    key: ValueKey<String>(
+                      'add-shared-parent-summary-${role.name}',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
             if (otherParentSummary != null) ...<Widget>[
               const SizedBox(height: 4),
               Text(
@@ -1880,6 +2231,31 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (lastSaved.sharedParentGuidance) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.addSharedParentSavedGuidance,
+                    key: const ValueKey<String>(
+                      'add-shared-parent-saved-guidance',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onTertiaryContainer,
+                    ),
+                  ),
+                ],
+                if (lastSaved.sharedParentUnderReview) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.addSharedParentSavedUnderReview,
+                    key: const ValueKey<String>(
+                      'add-shared-parent-saved-under-review',
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onTertiaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 if (showShortcuts) ...<Widget>[
                   const SizedBox(height: 8),
                   SpouseShortcutButtons(
@@ -2081,7 +2457,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                               newTargetFields,
                               existingTargetSection,
                               similarNewSection,
-                              otherParentSection,
+                              sharedParentSection,
                               relativesSection,
                               parentsUnionOption,
                               summaryCard,

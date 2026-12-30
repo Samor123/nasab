@@ -922,5 +922,125 @@
         "type": "String"
       }
     }
+  },
+  "addSharedParentTitle": "الوالد المشترك",
+  "addSharedParentHint": "اختر الوالد المشترك صراحةً. لا يُختلق والد، ولا تُسجَّل زيجة تلقائيًا.",
+  "addSharedParentRoleFather": "الأب",
+  "addSharedParentRoleMother": "الأم",
+  "addSharedParentExisting": "شخص موجود",
+  "addSharedParentNew": "شخص جديد",
+  "addSharedParentUnknown": "غير معروف",
+  "addSharedParentChange": "تغيير",
+  "addSharedParentPinned": "{role} المثبت: {name} — مستخدم تلقائيًا من صلة {subject}",
+  "@addSharedParentPinned": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentNewNameLabel": "اسم الوالد المشترك",
+  "addSharedParentNewNameRequired": "أدخل اسم الوالد المشترك.",
+  "addSharedParentNewSexFather": "الجنس: ذكر — يحدده دور الأب",
+  "addSharedParentNewSexMother": "الجنس: أنثى — يحددها دور الأم",
+  "addSharedParentUnknownGuidance": "لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، ولا تُشتق علاقات لأطراف ثالثة من الإفادة وحدها. لإظهار بقية الصلات أضف الوالد الناقص لـ{subject} وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.",
+  "@addSharedParentUnknownGuidance": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryPinned": "{role}: مثبت — {name} ({id})",
+  "@addSharedParentSummaryPinned": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryExisting": "{role}: موجود — {name} ({id})",
+  "@addSharedParentSummaryExisting": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryNew": "{role}: جديد — {name}",
+  "@addSharedParentSummaryNew": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentSummaryUnknown": "{role}: غير معروف — ستُسجَّل إفادة",
+  "@addSharedParentSummaryUnknown": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentMissingFather": "اختر الأب",
+  "addSharedParentMissingMother": "اختر الأم",
+  "addSharedParentSavedGuidance": "سُجِّلت إفادة أخوة في الاتجاهين لأن أحد الوالدين المشتركين غير معروف. أضف الوالد الناقص لاحقًا أو أعد إضافة صلة الأخوة نفسها لإكمال الإثبات.",
+  "addSharedParentSavedUnderReview": "إفادة الأخوة قيد المراجعة لأنها تتعارض مع وقائع مسجلة أخرى.",
+  "addSharedParentErrorRequired": "اختر الأب أو الأم المشترك.",
+  "addSharedParentErrorName": "أدخل اسم الوالد المشترك.",
+  "addSharedParentErrorSameAsCenter": "لا يمكن أن يكون الوالد المشترك هو صاحب العلاقة.",
+  "addSharedParentErrorSameAsTarget": "لا يمكن أن يكون الوالد المشترك هو الأخ أو الأخت المضافة.",
+  "addSharedParentErrorDuplicate": "لا يمكن أن يكون الأب والأم الشخص نفسه.",
+  "addSharedParentErrorConflictingClaim": "توجد إفادة أخوة أخرى مسجلة بالفعل بين هذين الشخصين.",
+  "addSharedParentErrorParentConflict": "هذا الشخص يشغل بالفعل دور والد آخر مؤكد.",
+  "addSharedParentErrorRoleConflict": "لا يمكن لهذا الشخص شغل دور الوالد الآخر.",
+  "addSharedParentErrorSex": "الجنس المسجل لا يطابق دور الوالد هذا.",
+  "addSharedParentErrorMissing": "الوالد المشترك المختار لم يعد موجودًا في الشجرة.",
+  "addSharedParentRowParentNotAllowed": "صفوف الأب والأم لا تُستخدم لصلة الأخوة. أزل هذا الصف واستخدم قسم الوالد المشترك.",
+  "addSharedParentPickerTitleFather": "اختر الأب",
+  "addSharedParentPickerTitleMother": "اختر الأم",
+  "addSharedParentOptionLabel": "{role}: {option}",
+  "@addSharedParentOptionLabel": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "addSharedParentPinnedSemantics": "{role} المثبت: {name}",
+  "@addSharedParentPinnedSemantics": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

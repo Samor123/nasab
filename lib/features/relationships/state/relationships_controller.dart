@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/family/add_person.dart';
 import '../../../application/family/add_relative.dart';
 import '../../../domain/family/family_tree.dart';
+import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
 
 /// View state controller for the unified add-person / add-relative flow.
@@ -122,6 +123,22 @@ class RelationshipsController extends ChangeNotifier {
 
   void setLinkParentsAsCurrentSpouse(bool value) {
     _afterChange(_session.setLinkParentsAsCurrentSpouse(value));
+  }
+
+  void setSharedParentUnknown(ParentRole role) {
+    _afterChange(_session.setSharedParentUnknown(role));
+  }
+
+  void setSharedParentNewPerson(ParentRole role) {
+    _afterChange(_session.setSharedParentNewPerson(role));
+  }
+
+  void setSharedParentExisting(ParentRole role, PersonId? personId) {
+    _afterChange(_session.setSharedParentExisting(role, personId));
+  }
+
+  void setSharedParentNewName(ParentRole role, String name) {
+    _afterChange(_session.setSharedParentNewName(role, name));
   }
 
   int addRow(
