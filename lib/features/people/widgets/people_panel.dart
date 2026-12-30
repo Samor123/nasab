@@ -343,10 +343,14 @@ class _PeopleRow extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isCenter ? colors.secondary : colors.outlineVariant,
-          width: isCenter ? 2 : 1,
-        ),
+        side: theme.brightness == Brightness.light
+            ? (isCenter
+                  ? BorderSide(color: colors.secondary, width: 2)
+                  : BorderSide.none)
+            : BorderSide(
+                color: isCenter ? colors.secondary : colors.outlineVariant,
+                width: isCenter ? 2 : 1,
+              ),
       ),
       child: Semantics(
         button: true,

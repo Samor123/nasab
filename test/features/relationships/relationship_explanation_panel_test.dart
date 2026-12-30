@@ -167,6 +167,34 @@ void main() {
         ),
         findsOneWidget,
       );
+      final Material selectedPath = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>('relation-explanation-path-0'),
+              ),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      final Material unselectedPath = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(
+                const ValueKey<String>('relation-explanation-path-1'),
+              ),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(
+        (selectedPath.shape! as RoundedRectangleBorder).side,
+        BorderSide(color: AppTheme.light.colorScheme.primary, width: 1.6),
+      );
+      expect(
+        (unselectedPath.shape! as RoundedRectangleBorder).side,
+        BorderSide.none,
+      );
 
       await tester.tap(
         find.byKey(const ValueKey<String>('relation-explanation-path-1')),

@@ -246,6 +246,10 @@
   "treeCollapseBranch": "طي الفرع",
   "treeExpandBranch": "فتح الفرع",
   "treeCollapsedBranch": "فرع مطوي",
+  "treeExplainTargetsTitle": "اختر شخصًا لشرح القرابة",
+  "@treeExplainTargetsTitle": {
+    "description": "Title of the picker for choosing a non-center person whose relation to the center will be explained."
+  },
   "treeOptionsMenu": "خيارات الشجرة",
   "treeMenuBackup": "نسخة احتياطية مشفرة",
   "treeMenuRestore": "استعادة من نسخة",

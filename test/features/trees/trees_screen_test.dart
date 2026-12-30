@@ -92,6 +92,20 @@ void main() {
       expect(find.byIcon(Icons.add_rounded), findsOneWidget);
       expect(find.text('١'), findsOneWidget);
       expect(find.text('٢'), findsOneWidget);
+      final Card activeTreeCard = tester.widget<Card>(
+        find.byKey(const ValueKey<String>('tree-item-tree-a')),
+      );
+      final Card inactiveTreeCard = tester.widget<Card>(
+        find.byKey(const ValueKey<String>('tree-item-tree-b')),
+      );
+      expect(
+        (activeTreeCard.shape! as RoundedRectangleBorder).side,
+        BorderSide(color: AppTheme.light.colorScheme.primary, width: 2),
+      );
+      expect(
+        (inactiveTreeCard.shape! as RoundedRectangleBorder).side,
+        BorderSide.none,
+      );
 
       await tester.tap(
         find.byKey(const ValueKey<String>('tree-item-tap-tree-b')),

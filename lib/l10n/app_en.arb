@@ -516,6 +516,10 @@
   "treeCollapseBranch": "Collapse branch",
   "treeExpandBranch": "Expand branch",
   "treeCollapsedBranch": "Collapsed branch",
+  "treeExplainTargetsTitle": "Choose a person to explain",
+  "@treeExplainTargetsTitle": {
+    "description": "Title of the picker for choosing a non-center person whose relation to the center will be explained."
+  },
   "treeOptionsMenu": "Tree options",
   "treeMenuBackup": "Encrypted backup",
   "treeMenuRestore": "Restore from backup",

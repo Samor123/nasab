@@ -1487,6 +1487,12 @@ abstract class AppLocalizations {
   /// **'Collapsed branch'**
   String get treeCollapsedBranch;
 
+  /// Title of the picker for choosing a non-center person whose relation to the center will be explained.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person to explain'**
+  String get treeExplainTargetsTitle;
+
   /// No description provided for @treeOptionsMenu.
   ///
   /// In en, this message translates to:

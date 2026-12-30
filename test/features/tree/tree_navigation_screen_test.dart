@@ -142,13 +142,24 @@ Future<void> _tapExplain(
   TreeLayout layout,
   String personId,
 ) async {
-  final NodePosition node = _primary(layout, personId);
-  final Finder button = find.byKey(
-    ValueKey<String>('tree-card-explain-${node.occurrenceId.value}'),
-  );
+  final Finder button = find.byKey(const ValueKey<String>('tree-explain'));
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
+  await tester.pumpAndSettle();
+  final Finder row = find.byKey(
+    ValueKey<String>('tree-explain-target-$personId'),
+  );
+  await tester.scrollUntilVisible(
+    row,
+    120,
+    scrollable: find.descendant(
+      of: find.byKey(const ValueKey<String>('tree-explain-targets')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 

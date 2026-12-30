@@ -91,6 +91,8 @@ void main() {
     expect(english.settingsLanguageEnglish, 'English');
     expect(arabic.settingsThemeDark, 'داكن');
     expect(english.settingsThemeDark, 'Dark');
+    expect(arabic.treeExplainTargetsTitle, 'اختر شخصًا لشرح القرابة');
+    expect(english.treeExplainTargetsTitle, 'Choose a person to explain');
     expect(
       <String>{
         arabic.navTree,

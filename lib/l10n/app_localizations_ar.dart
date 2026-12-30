@@ -789,6 +789,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeCollapsedBranch => 'فرع مطوي';
 
   @override
+  String get treeExplainTargetsTitle => 'اختر شخصًا لشرح القرابة';
+
+  @override
   String get treeOptionsMenu => 'خيارات الشجرة';
 
   @override

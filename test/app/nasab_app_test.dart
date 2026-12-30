@@ -359,7 +359,7 @@ void main() {
     page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
     expect(controller.themeMode, ThemeMode.light);
     expect(Theme.of(page).brightness, Brightness.light);
-    expect(Theme.of(page).colorScheme.surface, AppColors.paper);
+    expect(Theme.of(page).colorScheme.surface, AppColors.daySky);
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.light,
@@ -385,7 +385,7 @@ void main() {
     await tester.pumpAndSettle();
     page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
     expect(Theme.of(page).brightness, Brightness.light);
-    expect(Theme.of(page).colorScheme.surface, AppColors.paper);
+    expect(Theme.of(page).colorScheme.surface, AppColors.daySky);
     _expectNoOverflow(tester, 'theme switching');
   });
 
@@ -511,18 +511,32 @@ void main() {
       final TreeScreen screen = tester.widget<TreeScreen>(
         find.byType(TreeScreen),
       );
-      final TreeLayout layout = TreeLayout.compute(screen.tree);
-      final NodePosition occurrence = layout.registry.primaryOccurrenceOf(
-        PersonId('s4'),
-      )!;
+      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
       final Finder explainButton = find.byKey(
-        ValueKey<String>('tree-card-explain-${occurrence.occurrenceId.value}'),
+        const ValueKey<String>('tree-explain'),
       );
       expect(explainButton, findsOneWidget);
-      await tester.ensureVisible(explainButton);
-      await tester.pumpAndSettle();
       await tester.tap(explainButton);
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('tree-explain-targets')),
+        findsOneWidget,
+      );
+      final Finder targetRow = find.byKey(
+        const ValueKey<String>('tree-explain-target-s4'),
+      );
+      await tester.scrollUntilVisible(
+        targetRow,
+        120,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey<String>('tree-explain-targets')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(targetRow);
+      await tester.pumpAndSettle();
+      expect(screen.tree.people, isNotEmpty);
 
       expect(
         tester

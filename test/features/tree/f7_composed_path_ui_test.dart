@@ -66,13 +66,30 @@ Finder _relationFinder(TreeLayout layout, String personId) {
   );
 }
 
-Finder _explainFinder(TreeLayout layout, String personId) {
-  final NodePosition node = layout.registry.primaryOccurrenceOf(
-    PersonId(personId),
-  )!;
-  return find.byKey(
-    ValueKey<String>('tree-card-explain-${node.occurrenceId.value}'),
+Future<void> _openExplainPicker(WidgetTester tester) async {
+  final Finder button = find.byKey(const ValueKey<String>('tree-explain'));
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _explainFor(WidgetTester tester, String personId) async {
+  await _openExplainPicker(tester);
+  final Finder row = find.byKey(
+    ValueKey<String>('tree-explain-target-$personId'),
   );
+  await tester.scrollUntilVisible(
+    row,
+    120,
+    scrollable: find.descendant(
+      of: find.byKey(const ValueKey<String>('tree-explain-targets')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
 }
 
 FamilyTree _mixedNameTree() {
@@ -203,18 +220,38 @@ void main() {
         isTrue,
       );
 
-      final Finder namedExplain = find.descendant(
-        of: card,
-        matching: find.byWidgetPredicate(
-          (Widget widget) =>
-              widget is Semantics &&
-              (widget.properties.label?.contains('محمد') ?? false) &&
-              (widget.properties.label?.contains('كيف نرتبط') ?? false),
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byWidgetPredicate(
+            (Widget widget) =>
+                widget is Semantics &&
+                (widget.properties.label?.contains('محمد') ?? false) &&
+                (widget.properties.label?.contains('كيف نرتبط') ?? false),
+          ),
         ),
+        findsNothing,
       );
-      expect(namedExplain, findsOneWidget);
+      expect(
+        find.byKey(
+          ValueKey<String>(
+            'tree-card-explain-${layout.registry.primaryOccurrenceOf(PersonId('mohamed'))!.occurrenceId.value}',
+          ),
+        ),
+        findsNothing,
+      );
 
-      await tester.tap(_explainFinder(layout, 'mohamed'));
+      await _openExplainPicker(tester);
+      final Finder targetRow = find.byKey(
+        const ValueKey<String>('tree-explain-target-mohamed'),
+      );
+      expect(targetRow, findsOneWidget);
+      final Semantics rowSemantics = tester.widget<Semantics>(targetRow);
+      expect(rowSemantics.properties.label, contains('محمد'));
+      expect(rowSemantics.properties.label, contains('كيف نرتبط'));
+      await tester.ensureVisible(targetRow);
+      await tester.pumpAndSettle();
+      await tester.tap(targetRow);
       await tester.pumpAndSettle();
       expect(controller.centerId, PersonId('salem'));
       expect(
@@ -437,7 +474,6 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final GlobalKey<_LocaleHostState> hostKey = GlobalKey<_LocaleHostState>();
       final FamilyTree tree = f7ReferenceFamily();
-      final TreeLayout layout = TreeLayout.compute(tree);
       await tester.pumpWidget(
         _LocaleHost(
           key: hostKey,
@@ -446,8 +482,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(_explainFinder(layout, 'mohamed'));
-      await tester.pumpAndSettle();
+      await _explainFor(tester, 'mohamed');
       expect(
         find.byKey(const ValueKey<String>('relation-explanation-panel')),
         findsOneWidget,

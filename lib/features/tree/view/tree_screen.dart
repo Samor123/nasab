@@ -12,6 +12,7 @@ import '../../../shared/formatters/kinship_label.dart';
 import '../../../shared/formatters/localized_digits.dart';
 import '../state/tree_controller.dart';
 import '../../../shared/widgets/person_avatar.dart';
+import '../widgets/explain_target_picker.dart';
 import '../widgets/tree_panel.dart';
 
 /// Builds the "how are we related?" panel from feature-neutral view data.
@@ -556,6 +557,34 @@ class _TreeScreenState extends State<TreeScreen> {
     );
   }
 
+  bool _hasExplainTargets(PerspectiveSnapshot snapshot) {
+    for (final PersonId personId in snapshot.targetIds) {
+      if (personId != snapshot.centerId &&
+          _controller.tree.hasPerson(personId)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _openExplainTargets() async {
+    final PerspectiveSnapshot? snapshot = _controller.snapshot;
+    if (snapshot == null ||
+        _controller.isPending ||
+        !_hasExplainTargets(snapshot)) {
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (BuildContext sheetContext) =>
+          ExplainTargetPicker(controller: _controller, snapshot: snapshot),
+    );
+  }
+
   RelationExplanationViewData? _buildExplanationData() {
     if (widget.explanationPanelBuilder == null) {
       return null;
@@ -592,6 +621,13 @@ class _TreeScreenState extends State<TreeScreen> {
     final RelationPathHighlight highlight = _controller.pathHighlight;
     final RelationExplanationViewData? explanationData =
         _buildExplanationData();
+    final bool hasExplainTargets =
+        snapshot != null && _hasExplainTargets(snapshot);
+    final bool explainEnabled =
+        widget.explanationPanelBuilder != null &&
+        !_controller.isPending &&
+        snapshot != null &&
+        hasExplainTargets;
     final int zoomPercent = (_controller.zoom * 100).round();
     final String zoomText = localizations.treeZoomLevel(
       formatLocalizedDigits(
@@ -603,6 +639,30 @@ class _TreeScreenState extends State<TreeScreen> {
         _controller.canGoBack || _controller.hasOpenExplanation;
     final bool hasOwner = _controller.canReturnToMe;
     final double detailOpacity = _detailOpacityForZoom(_controller.zoom);
+    final Widget? explanationPanel;
+    if (explanationData == null) {
+      explanationPanel = null;
+    } else {
+      final TreeExplanationPanelBuilder builder =
+          widget.explanationPanelBuilder!;
+      final double screenHeight = MediaQuery.sizeOf(context).height;
+      final double availableHeight = (screenHeight - 72).clamp(0.0, 10000.0);
+      explanationPanel = Positioned(
+        left: 12,
+        right: 12,
+        bottom: 56,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 520,
+              maxHeight: availableHeight * 0.7,
+            ),
+            child: builder(context, explanationData),
+          ),
+        ),
+      );
+    }
 
     return PopScope(
       canPop: !canGoBack,
@@ -612,519 +672,611 @@ class _TreeScreenState extends State<TreeScreen> {
         }
         _handleBack();
       },
-      child: Column(
+      child: Stack(
         key: const ValueKey<String>('page-tree'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        clipBehavior: Clip.none,
         children: <Widget>[
-          Stack(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      localizations.treeShellTitle,
-                      key: const ValueKey<String>('page-title-tree'),
-                      style: theme.textTheme.headlineSmall,
+              Stack(
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          localizations.treeShellTitle,
+                          key: const ValueKey<String>('page-title-tree'),
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        if (widget.showTreeName) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Text(
+                            tree.name,
+                            key: const ValueKey<String>('tree-active-name'),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        if (centerPerson != null)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              localizations.treePerspectiveTitle(
+                                centerPerson.displayName,
+                              ),
+                              key: const ValueKey<String>(
+                                'tree-perspective-title',
+                              ),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        if (_controller.isPending)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              localizations.treePerspectivePending,
+                              key: const ValueKey<String>(
+                                'tree-perspective-pending',
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        if (widget.showDemoNotice) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            localizations.treeDemoNotice,
+                            key: const ValueKey<String>('tree-demo-notice'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (widget.showTreeName) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(
-                        tree.name,
-                        key: const ValueKey<String>('tree-active-name'),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    if (centerPerson != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          localizations.treePerspectiveTitle(
-                            centerPerson.displayName,
-                          ),
-                          key: const ValueKey<String>('tree-perspective-title'),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    if (_controller.isPending)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          localizations.treePerspectivePending,
-                          key: const ValueKey<String>(
-                            'tree-perspective-pending',
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    if (widget.showDemoNotice) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        localizations.treeDemoNotice,
-                        key: const ValueKey<String>('tree-demo-notice'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  PositionedDirectional(
+                    top: 12,
+                    end: 16,
+                    child: PopupMenuButton<String>(
+                      key: const ValueKey<String>('tree-options'),
+                      tooltip: localizations.treeOptionsMenu,
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onSelected: (String value) {
+                        switch (value) {
+                          case 'backup':
+                            if (widget.onBackupTree != null) {
+                              widget.onBackupTree!(context);
+                            }
+                            break;
+                          case 'restore':
+                            if (widget.onRestoreTree != null) {
+                              widget.onRestoreTree!(context);
+                            }
+                            break;
+                          case 'export':
+                            if (widget.onExportTree != null) {
+                              widget.onExportTree!(context);
+                            }
+                            break;
+                          case 'delete':
+                            if (widget.onDeleteTree != null) {
+                              widget.onDeleteTree!(context);
+                            }
+                            break;
+                        }
+                      },
+                      itemBuilder: (BuildContext context) =>
+                          <PopupMenuEntry<String>>[
+                            PopupMenuItem<String>(
+                              key: const ValueKey<String>('tree-menu-backup'),
+                              value: 'backup',
+                              child: Text(localizations.treeMenuBackup),
+                            ),
+                            PopupMenuItem<String>(
+                              key: const ValueKey<String>('tree-menu-restore'),
+                              value: 'restore',
+                              child: Text(localizations.treeMenuRestore),
+                            ),
+                            PopupMenuItem<String>(
+                              key: const ValueKey<String>('tree-menu-export'),
+                              value: 'export',
+                              child: Text(localizations.treeMenuExport),
+                            ),
+                            PopupMenuItem<String>(
+                              key: const ValueKey<String>('tree-menu-delete'),
+                              value: 'delete',
+                              child: Text(localizations.treeMenuDelete),
+                            ),
+                          ],
+                    ),
+                  ),
+                ],
               ),
-              PositionedDirectional(
-                top: 12,
-                end: 16,
-                child: PopupMenuButton<String>(
-                  key: const ValueKey<String>('tree-options'),
-                  tooltip: localizations.treeOptionsMenu,
-                  icon: const Icon(Icons.more_vert_rounded),
-                  onSelected: (String value) {
-                    switch (value) {
-                      case 'backup':
-                        if (widget.onBackupTree != null) {
-                          widget.onBackupTree!(context);
-                        }
-                        break;
-                      case 'restore':
-                        if (widget.onRestoreTree != null) {
-                          widget.onRestoreTree!(context);
-                        }
-                        break;
-                      case 'export':
-                        if (widget.onExportTree != null) {
-                          widget.onExportTree!(context);
-                        }
-                        break;
-                      case 'delete':
-                        if (widget.onDeleteTree != null) {
-                          widget.onDeleteTree!(context);
-                        }
-                        break;
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final double zoom = _controller.zoom;
+                    final bool virtualize =
+                        layout.nodes.length > _virtualizeThreshold;
+                    final ScrollPosition? horizontalPosition =
+                        _horizontalScroll.hasClients
+                        ? _horizontalScroll.position
+                        : null;
+                    final double hPixels = horizontalPosition?.pixels ?? 0;
+                    final double vPixels = _verticalScroll.hasClients
+                        ? _verticalScroll.position.pixels
+                        : 0;
+                    _lastBuiltScrollX = hPixels;
+                    _lastBuiltScrollY = vPixels;
+                    Rect? visibleBounds;
+                    if (virtualize) {
+                      final double viewportHeight =
+                          constraints.maxHeight.isFinite
+                          ? constraints.maxHeight
+                          : 0;
+                      final bool horizontalReversed = horizontalPosition != null
+                          ? horizontalPosition.axisDirection ==
+                                AxisDirection.left
+                          : Directionality.of(context) == TextDirection.rtl;
+                      final double left;
+                      final double right;
+                      if (horizontalReversed) {
+                        // RTL horizontal SingleChildScrollView places content from
+                        // the right edge: offset 0 shows the right end of the canvas.
+                        final double childWidth =
+                            layout.canvasWidth * zoom + 2 * _horizontalPadding;
+                        final double leftInChild =
+                            childWidth - constraints.maxWidth - hPixels;
+                        left = (leftInChild - _horizontalPadding) / zoom;
+                        right =
+                            (leftInChild -
+                                _horizontalPadding +
+                                constraints.maxWidth) /
+                            zoom;
+                      } else {
+                        left = (hPixels - _horizontalPadding) / zoom;
+                        right =
+                            (hPixels -
+                                _horizontalPadding +
+                                constraints.maxWidth) /
+                            zoom;
+                      }
+                      visibleBounds = Rect.fromLTRB(
+                        left - _virtualizeOverscan,
+                        (vPixels - _verticalTopPadding) / zoom -
+                            _virtualizeOverscan,
+                        right + _virtualizeOverscan,
+                        (vPixels - _verticalTopPadding + viewportHeight) /
+                                zoom +
+                            _virtualizeOverscan,
+                      );
                     }
-                  },
-                  itemBuilder: (BuildContext context) =>
-                      <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(
-                          key: const ValueKey<String>('tree-menu-backup'),
-                          value: 'backup',
-                          child: Text(localizations.treeMenuBackup),
+                    final KinshipLabelFormatter formatter =
+                        KinshipLabelFormatter(localizations);
+                    Map<PersonId, KinshipDisplayLabel>? labels;
+                    if (snapshot != null) {
+                      final Map<PersonId, KinshipDisplayLabel> formatted =
+                          <PersonId, KinshipDisplayLabel>{};
+                      if (visibleBounds == null) {
+                        for (final Person person in tree.people) {
+                          final KinshipResolution? resolution = snapshot
+                              .resolutionFor(person.id);
+                          if (resolution != null) {
+                            formatted[person.id] = formatter.formatResolution(
+                              resolution,
+                              tree: tree,
+                            );
+                          }
+                        }
+                      } else {
+                        for (final NodePosition node in layout.nodes) {
+                          if (!_nodeInsideBounds(node, visibleBounds) ||
+                              !_controller.visibility.isOccurrenceVisible(
+                                node.occurrenceId,
+                              )) {
+                            continue;
+                          }
+                          if (formatted.containsKey(node.personId)) {
+                            continue;
+                          }
+                          final KinshipResolution? resolution = snapshot
+                              .resolutionFor(node.personId);
+                          if (resolution != null) {
+                            formatted[node.personId] = formatter
+                                .formatResolution(resolution, tree: tree);
+                          }
+                        }
+                      }
+                      labels = formatted;
+                    }
+                    KinshipDisplayLabel? labelOf(PersonId personId) {
+                      if (snapshot == null) {
+                        return null;
+                      }
+                      final KinshipResolution? resolution = snapshot
+                          .resolutionFor(personId);
+                      return resolution == null
+                          ? null
+                          : formatter.formatResolution(resolution, tree: tree);
+                    }
+
+                    final Widget panel = SizedBox(
+                      width: layout.canvasWidth,
+                      height: layout.canvasHeight,
+                      child: TreePanel(
+                        key: const ValueKey<String>('tree-panel'),
+                        tree: tree,
+                        layout: layout,
+                        visibleBounds: visibleBounds,
+                        centerId: centerId,
+                        labels: labels,
+                        samePersonLabel: localizations.treeSamePersonBadge,
+                        centerBadgeLabel: localizations.treeCenterBadge,
+                        onNodeTap: _handleNodeTap,
+                        highlightedPersonIds: highlight.personIds,
+                        highlightedEdgeIds: highlight.edgeIds,
+                        visibility: _controller.visibility,
+                        collapsedPersonIds: _controller.collapsedPersonIds,
+                        onToggleBranch: _handleBranchToggle,
+                        collapseBranchLabel: localizations.treeCollapseBranch,
+                        expandBranchLabel: localizations.treeExpandBranch,
+                        collapsedBranchLabel: localizations.treeCollapsedBranch,
+                        detailOpacity: detailOpacity,
+                      ),
+                    );
+                    final Widget zoomedPanel = SizedBox(
+                      width: layout.canvasWidth * zoom,
+                      height: layout.canvasHeight * zoom,
+                      child: FittedBox(
+                        fit: BoxFit.fill,
+                        alignment: Alignment.topLeft,
+                        child: panel,
+                      ),
+                    );
+                    final Widget treeView = Listener(
+                      behavior: HitTestBehavior.translucent,
+                      onPointerDown: _handlePointerDown,
+                      onPointerMove: _handlePointerMove,
+                      onPointerUp: (PointerUpEvent event) {
+                        _handlePointerEnd(event.pointer);
+                      },
+                      onPointerCancel: (PointerCancelEvent event) {
+                        _handlePointerEnd(event.pointer);
+                      },
+                      child: SingleChildScrollView(
+                        key: const ValueKey<String>('tree-horizontal-scroll'),
+                        controller: _horizontalScroll,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(
+                          _horizontalPadding,
+                          _verticalTopPadding,
+                          _horizontalPadding,
+                          24,
                         ),
-                        PopupMenuItem<String>(
-                          key: const ValueKey<String>('tree-menu-restore'),
-                          value: 'restore',
-                          child: Text(localizations.treeMenuRestore),
+                        child: SingleChildScrollView(
+                          key: const ValueKey<String>('tree-vertical-scroll'),
+                          controller: _verticalScroll,
+                          child: Padding(
+                            // Let bottom cards scroll clear of the overlay toolbar.
+                            padding: const EdgeInsets.only(bottom: 48),
+                            child: zoomedPanel,
+                          ),
                         ),
-                        PopupMenuItem<String>(
-                          key: const ValueKey<String>('tree-menu-export'),
-                          value: 'export',
-                          child: Text(localizations.treeMenuExport),
-                        ),
-                        PopupMenuItem<String>(
-                          key: const ValueKey<String>('tree-menu-delete'),
-                          value: 'delete',
-                          child: Text(localizations.treeMenuDelete),
+                      ),
+                    );
+                    final bool isDarkTheme =
+                        theme.brightness == Brightness.dark;
+                    final Color? toolbarActive = isDarkTheme
+                        ? null
+                        : _dayToolbarActive;
+                    final Color? toolbarDisabled = isDarkTheme
+                        ? null
+                        : _dayToolbarDisabled;
+                    final Widget toolbarRow = Row(
+                      children: <Widget>[
+                        if (widget.explanationPanelBuilder != null)
+                          Tooltip(
+                            message: localizations.relationExplanationButton,
+                            child: Semantics(
+                              button: true,
+                              enabled: explainEnabled,
+                              label: localizations.relationExplanationButton,
+                              child: IconButton(
+                                key: const ValueKey<String>('tree-explain'),
+                                onPressed: explainEnabled
+                                    ? _openExplainTargets
+                                    : null,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 48,
+                                  height: 48,
+                                ),
+                                visualDensity: VisualDensity.standard,
+                                iconSize: 20,
+                                color: toolbarActive,
+                                disabledColor: toolbarDisabled,
+                                icon: const Icon(Icons.hub_outlined),
+                              ),
+                            ),
+                          ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                IconButton(
+                                  key: const ValueKey<String>('tree-back'),
+                                  tooltip: localizations.treeBack,
+                                  onPressed: canGoBack ? _handleBack : null,
+                                  color: toolbarActive,
+                                  disabledColor: toolbarDisabled,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 48,
+                                    height: 48,
+                                  ),
+                                  visualDensity: VisualDensity.standard,
+                                  iconSize: 20,
+                                  icon: const Icon(Icons.arrow_back_rounded),
+                                ),
+                                IconButton(
+                                  key: const ValueKey<String>('tree-zoom-out'),
+                                  tooltip: localizations.treeZoomOut,
+                                  onPressed: _controller.canZoomOut
+                                      ? () => _applyZoom(
+                                          _controller.zoom -
+                                              _controller.zoomStep,
+                                        )
+                                      : null,
+                                  color: toolbarActive,
+                                  disabledColor: toolbarDisabled,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 48,
+                                    height: 48,
+                                  ),
+                                  visualDensity: VisualDensity.standard,
+                                  iconSize: 20,
+                                  icon: const Icon(Icons.zoom_out_rounded),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    zoomText,
+                                    key: const ValueKey<String>(
+                                      'tree-zoom-level',
+                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(color: toolbarActive),
+                                  ),
+                                ),
+                                IconButton(
+                                  key: const ValueKey<String>('tree-zoom-in'),
+                                  tooltip: localizations.treeZoomIn,
+                                  onPressed: _controller.canZoomIn
+                                      ? () => _applyZoom(
+                                          _controller.zoom +
+                                              _controller.zoomStep,
+                                        )
+                                      : null,
+                                  color: toolbarActive,
+                                  disabledColor: toolbarDisabled,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 48,
+                                    height: 48,
+                                  ),
+                                  visualDensity: VisualDensity.standard,
+                                  iconSize: 20,
+                                  icon: const Icon(Icons.zoom_in_rounded),
+                                ),
+                                IconButton(
+                                  key: const ValueKey<String>(
+                                    'tree-accessible-list-toggle',
+                                  ),
+                                  tooltip: _accessibleList
+                                      ? localizations.treeCanvasView
+                                      : localizations.treeAccessibleListView,
+                                  onPressed: () {
+                                    setState(
+                                      () => _accessibleList = !_accessibleList,
+                                    );
+                                  },
+                                  color: toolbarActive,
+                                  disabledColor: toolbarDisabled,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 48,
+                                    height: 48,
+                                  ),
+                                  visualDensity: VisualDensity.standard,
+                                  iconSize: 20,
+                                  icon: Icon(
+                                    _accessibleList
+                                        ? Icons.account_tree_rounded
+                                        : Icons.list_rounded,
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  key: const ValueKey<String>(
+                                    'tree-return-to-me',
+                                  ),
+                                  onPressed: hasOwner
+                                      ? _handleReturnToMe
+                                      : null,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: toolbarActive,
+                                    disabledForegroundColor: toolbarDisabled,
+                                    minimumSize: const Size(0, 48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    visualDensity: VisualDensity.standard,
+                                    tapTargetSize: MaterialTapTargetSize.padded,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.person_pin_circle_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    hasOwner
+                                        ? localizations.treeReturnToMe
+                                        : localizations.treeSetMyCard,
+                                  ),
+                                ),
+                                if (widget.onAddRelative != null)
+                                  TextButton.icon(
+                                    key: const ValueKey<String>(
+                                      'tree-add-relative',
+                                    ),
+                                    onPressed: () => widget.onAddRelative!(
+                                      context,
+                                      centerId,
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: toolbarActive,
+                                      disabledForegroundColor: toolbarDisabled,
+                                      minimumSize: const Size(0, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      visualDensity: VisualDensity.standard,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.person_add_alt_1_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      centerId == null
+                                          ? localizations.addFirstPersonButton
+                                          : localizations.addRelativeButton,
+                                    ),
+                                  ),
+                                if (widget.onOpenPersonProfile != null &&
+                                    centerPerson != null)
+                                  TextButton.icon(
+                                    key: const ValueKey<String>(
+                                      'tree-open-profile',
+                                    ),
+                                    onPressed: () =>
+                                        widget.onOpenPersonProfile!(
+                                          context,
+                                          centerPerson.id,
+                                        ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: toolbarActive,
+                                      disabledForegroundColor: toolbarDisabled,
+                                      minimumSize: const Size(0, 48),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      visualDensity: VisualDensity.standard,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.padded,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.account_circle_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      localizations.treePersonProfile(
+                                        centerPerson.displayName,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
+                    );
+                    final Widget toolbar = isDarkTheme
+                        ? Material(
+                            key: const ValueKey<String>('tree-toolbar'),
+                            color: colors.surface.withValues(alpha: 0.94),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              side: BorderSide(color: colors.outlineVariant),
+                            ),
+                            clipBehavior: Clip.none,
+                            child: toolbarRow,
+                          )
+                        : DecoratedBox(
+                            key: const ValueKey<String>('tree-toolbar'),
+                            decoration: const ShapeDecoration(
+                              shape: StadiumBorder(),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  _dayToolbarTop,
+                                  _dayToolbarBottom,
+                                ],
+                              ),
+                              shadows: <BoxShadow>[
+                                BoxShadow(
+                                  color: _dayToolbarShadow,
+                                  blurRadius: 16,
+                                  offset: Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              elevation: 0,
+                              surfaceTintColor: Colors.transparent,
+                              shape: const StadiumBorder(side: BorderSide.none),
+                              clipBehavior: Clip.antiAlias,
+                              child: toolbarRow,
+                            ),
+                          );
+                    final Widget mainView = _accessibleList
+                        ? _buildAccessibleList(
+                            context: context,
+                            tree: tree,
+                            centerId: centerId,
+                            labelOf: labelOf,
+                            localizations: localizations,
+                          )
+                        : treeView;
+                    // The tree view stays at the same element slot whether or not
+                    // the explanation panel is open so scroll offsets never reset.
+                    // The 48px toolbar overlays the bottom edge of the viewport
+                    // (the vertical scroll keeps clearance for its cards).
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: <Widget>[
+                        Positioned.fill(child: mainView),
+                        Positioned(
+                          left: 8,
+                          right: 8,
+                          bottom: 0,
+                          child: toolbar,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
           ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final double zoom = _controller.zoom;
-                final bool virtualize =
-                    layout.nodes.length > _virtualizeThreshold;
-                final ScrollPosition? horizontalPosition =
-                    _horizontalScroll.hasClients
-                    ? _horizontalScroll.position
-                    : null;
-                final double hPixels = horizontalPosition?.pixels ?? 0;
-                final double vPixels = _verticalScroll.hasClients
-                    ? _verticalScroll.position.pixels
-                    : 0;
-                _lastBuiltScrollX = hPixels;
-                _lastBuiltScrollY = vPixels;
-                Rect? visibleBounds;
-                if (virtualize) {
-                  final double viewportHeight = constraints.maxHeight.isFinite
-                      ? constraints.maxHeight
-                      : 0;
-                  final bool horizontalReversed = horizontalPosition != null
-                      ? horizontalPosition.axisDirection == AxisDirection.left
-                      : Directionality.of(context) == TextDirection.rtl;
-                  final double left;
-                  final double right;
-                  if (horizontalReversed) {
-                    // RTL horizontal SingleChildScrollView places content from
-                    // the right edge: offset 0 shows the right end of the canvas.
-                    final double childWidth =
-                        layout.canvasWidth * zoom + 2 * _horizontalPadding;
-                    final double leftInChild =
-                        childWidth - constraints.maxWidth - hPixels;
-                    left = (leftInChild - _horizontalPadding) / zoom;
-                    right =
-                        (leftInChild -
-                            _horizontalPadding +
-                            constraints.maxWidth) /
-                        zoom;
-                  } else {
-                    left = (hPixels - _horizontalPadding) / zoom;
-                    right =
-                        (hPixels - _horizontalPadding + constraints.maxWidth) /
-                        zoom;
-                  }
-                  visibleBounds = Rect.fromLTRB(
-                    left - _virtualizeOverscan,
-                    (vPixels - _verticalTopPadding) / zoom -
-                        _virtualizeOverscan,
-                    right + _virtualizeOverscan,
-                    (vPixels - _verticalTopPadding + viewportHeight) / zoom +
-                        _virtualizeOverscan,
-                  );
-                }
-                final KinshipLabelFormatter formatter = KinshipLabelFormatter(
-                  localizations,
-                );
-                Map<PersonId, KinshipDisplayLabel>? labels;
-                if (snapshot != null) {
-                  final Map<PersonId, KinshipDisplayLabel> formatted =
-                      <PersonId, KinshipDisplayLabel>{};
-                  if (visibleBounds == null) {
-                    for (final Person person in tree.people) {
-                      final KinshipResolution? resolution = snapshot
-                          .resolutionFor(person.id);
-                      if (resolution != null) {
-                        formatted[person.id] = formatter.formatResolution(
-                          resolution,
-                          tree: tree,
-                        );
-                      }
-                    }
-                  } else {
-                    for (final NodePosition node in layout.nodes) {
-                      if (!_nodeInsideBounds(node, visibleBounds) ||
-                          !_controller.visibility.isOccurrenceVisible(
-                            node.occurrenceId,
-                          )) {
-                        continue;
-                      }
-                      if (formatted.containsKey(node.personId)) {
-                        continue;
-                      }
-                      final KinshipResolution? resolution = snapshot
-                          .resolutionFor(node.personId);
-                      if (resolution != null) {
-                        formatted[node.personId] = formatter.formatResolution(
-                          resolution,
-                          tree: tree,
-                        );
-                      }
-                    }
-                  }
-                  labels = formatted;
-                }
-                KinshipDisplayLabel? labelOf(PersonId personId) {
-                  if (snapshot == null) {
-                    return null;
-                  }
-                  final KinshipResolution? resolution = snapshot.resolutionFor(
-                    personId,
-                  );
-                  return resolution == null
-                      ? null
-                      : formatter.formatResolution(resolution, tree: tree);
-                }
-
-                final Widget panel = SizedBox(
-                  width: layout.canvasWidth,
-                  height: layout.canvasHeight,
-                  child: TreePanel(
-                    key: const ValueKey<String>('tree-panel'),
-                    tree: tree,
-                    layout: layout,
-                    visibleBounds: visibleBounds,
-                    centerId: centerId,
-                    labels: labels,
-                    samePersonLabel: localizations.treeSamePersonBadge,
-                    centerBadgeLabel: localizations.treeCenterBadge,
-                    onNodeTap: _handleNodeTap,
-                    highlightedPersonIds: highlight.personIds,
-                    highlightedEdgeIds: highlight.edgeIds,
-                    explainLabel: localizations.relationExplanationButton,
-                    onExplainTap: widget.explanationPanelBuilder == null
-                        ? null
-                        : (PersonId personId) {
-                            _controller.openExplanation(personId);
-                          },
-                    visibility: _controller.visibility,
-                    collapsedPersonIds: _controller.collapsedPersonIds,
-                    onToggleBranch: _handleBranchToggle,
-                    collapseBranchLabel: localizations.treeCollapseBranch,
-                    expandBranchLabel: localizations.treeExpandBranch,
-                    collapsedBranchLabel: localizations.treeCollapsedBranch,
-                    detailOpacity: detailOpacity,
-                  ),
-                );
-                final Widget zoomedPanel = SizedBox(
-                  width: layout.canvasWidth * zoom,
-                  height: layout.canvasHeight * zoom,
-                  child: FittedBox(
-                    fit: BoxFit.fill,
-                    alignment: Alignment.topLeft,
-                    child: panel,
-                  ),
-                );
-                final Widget treeView = Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: _handlePointerDown,
-                  onPointerMove: _handlePointerMove,
-                  onPointerUp: (PointerUpEvent event) {
-                    _handlePointerEnd(event.pointer);
-                  },
-                  onPointerCancel: (PointerCancelEvent event) {
-                    _handlePointerEnd(event.pointer);
-                  },
-                  child: SingleChildScrollView(
-                    key: const ValueKey<String>('tree-horizontal-scroll'),
-                    controller: _horizontalScroll,
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(
-                      _horizontalPadding,
-                      _verticalTopPadding,
-                      _horizontalPadding,
-                      24,
-                    ),
-                    child: SingleChildScrollView(
-                      key: const ValueKey<String>('tree-vertical-scroll'),
-                      controller: _verticalScroll,
-                      child: Padding(
-                        // Let bottom cards scroll clear of the overlay toolbar.
-                        padding: const EdgeInsets.only(bottom: 48),
-                        child: zoomedPanel,
-                      ),
-                    ),
-                  ),
-                );
-                final Widget toolbar = Material(
-                  color: colors.surface.withValues(alpha: 0.94),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22),
-                    side: BorderSide(color: colors.outlineVariant),
-                  ),
-                  clipBehavior: Clip.none,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        IconButton(
-                          key: const ValueKey<String>('tree-back'),
-                          tooltip: localizations.treeBack,
-                          onPressed: canGoBack ? _handleBack : null,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 48,
-                            height: 48,
-                          ),
-                          visualDensity: VisualDensity.standard,
-                          iconSize: 20,
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                        IconButton(
-                          key: const ValueKey<String>('tree-zoom-out'),
-                          tooltip: localizations.treeZoomOut,
-                          onPressed: _controller.canZoomOut
-                              ? () => _applyZoom(
-                                  _controller.zoom - _controller.zoomStep,
-                                )
-                              : null,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 48,
-                            height: 48,
-                          ),
-                          visualDensity: VisualDensity.standard,
-                          iconSize: 20,
-                          icon: const Icon(Icons.zoom_out_rounded),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Text(
-                            zoomText,
-                            key: const ValueKey<String>('tree-zoom-level'),
-                            style: theme.textTheme.labelMedium,
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey<String>('tree-zoom-in'),
-                          tooltip: localizations.treeZoomIn,
-                          onPressed: _controller.canZoomIn
-                              ? () => _applyZoom(
-                                  _controller.zoom + _controller.zoomStep,
-                                )
-                              : null,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 48,
-                            height: 48,
-                          ),
-                          visualDensity: VisualDensity.standard,
-                          iconSize: 20,
-                          icon: const Icon(Icons.zoom_in_rounded),
-                        ),
-                        IconButton(
-                          key: const ValueKey<String>(
-                            'tree-accessible-list-toggle',
-                          ),
-                          tooltip: _accessibleList
-                              ? localizations.treeCanvasView
-                              : localizations.treeAccessibleListView,
-                          onPressed: () {
-                            setState(() => _accessibleList = !_accessibleList);
-                          },
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 48,
-                            height: 48,
-                          ),
-                          visualDensity: VisualDensity.standard,
-                          iconSize: 20,
-                          icon: Icon(
-                            _accessibleList
-                                ? Icons.account_tree_rounded
-                                : Icons.list_rounded,
-                          ),
-                        ),
-                        TextButton.icon(
-                          key: const ValueKey<String>('tree-return-to-me'),
-                          onPressed: hasOwner ? _handleReturnToMe : null,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            visualDensity: VisualDensity.standard,
-                            tapTargetSize: MaterialTapTargetSize.padded,
-                          ),
-                          icon: const Icon(
-                            Icons.person_pin_circle_outlined,
-                            size: 18,
-                          ),
-                          label: Text(
-                            hasOwner
-                                ? localizations.treeReturnToMe
-                                : localizations.treeSetMyCard,
-                          ),
-                        ),
-                        if (widget.onAddRelative != null)
-                          TextButton.icon(
-                            key: const ValueKey<String>('tree-add-relative'),
-                            onPressed: () =>
-                                widget.onAddRelative!(context, centerId),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              visualDensity: VisualDensity.standard,
-                              tapTargetSize: MaterialTapTargetSize.padded,
-                            ),
-                            icon: const Icon(
-                              Icons.person_add_alt_1_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              centerId == null
-                                  ? localizations.addFirstPersonButton
-                                  : localizations.addRelativeButton,
-                            ),
-                          ),
-                        if (widget.onOpenPersonProfile != null &&
-                            centerPerson != null)
-                          TextButton.icon(
-                            key: const ValueKey<String>('tree-open-profile'),
-                            onPressed: () => widget.onOpenPersonProfile!(
-                              context,
-                              centerPerson.id,
-                            ),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              visualDensity: VisualDensity.standard,
-                              tapTargetSize: MaterialTapTargetSize.padded,
-                            ),
-                            icon: const Icon(
-                              Icons.account_circle_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              localizations.treePersonProfile(
-                                centerPerson.displayName,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-                final Widget? explanationPanel;
-                if (explanationData == null) {
-                  explanationPanel = null;
-                } else {
-                  final TreeExplanationPanelBuilder builder =
-                      widget.explanationPanelBuilder!;
-                  final double availableHeight = constraints.maxHeight.isFinite
-                      ? (constraints.maxHeight - 56).clamp(0.0, 10000.0)
-                      : 320.0;
-                  explanationPanel = Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 56,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: 520,
-                          maxHeight: availableHeight * 0.7,
-                        ),
-                        child: builder(context, explanationData),
-                      ),
-                    ),
-                  );
-                }
-                final Widget mainView = _accessibleList
-                    ? _buildAccessibleList(
-                        context: context,
-                        tree: tree,
-                        centerId: centerId,
-                        labelOf: labelOf,
-                        localizations: localizations,
-                      )
-                    : treeView;
-                // The tree view stays at the same element slot whether or not
-                // the explanation panel is open so scroll offsets never reset.
-                // The 48px toolbar overlays the bottom edge of the viewport
-                // (the vertical scroll keeps clearance for its cards).
-                return Stack(
-                  children: <Widget>[
-                    Positioned.fill(child: mainView),
-                    ?explanationPanel,
-                    Positioned(left: 8, right: 8, bottom: 0, child: toolbar),
-                  ],
-                );
-              },
-            ),
-          ),
+          ?explanationPanel,
         ],
       ),
     );
@@ -1175,3 +1327,11 @@ double _contentCenterAtOffset(ScrollPosition position, double offset) {
   };
   return value;
 }
+
+// Day toolbar literals mirroring AppColors / decision 0034 (features cannot
+// import the app layer).
+const Color _dayToolbarTop = Color(0xFFF7FCFF);
+const Color _dayToolbarBottom = Color(0xFFDDEFFA);
+const Color _dayToolbarShadow = Color(0x1F0B2A3A);
+const Color _dayToolbarActive = Color(0xFF014242);
+const Color _dayToolbarDisabled = Color(0xFF58717F);

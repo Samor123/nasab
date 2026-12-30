@@ -146,6 +146,20 @@ void main() {
           reason: id,
         );
       }
+      final Card centerRow = tester.widget<Card>(
+        find.byKey(const ValueKey<String>('person-row-p1')),
+      );
+      final Card regularRow = tester.widget<Card>(
+        find.byKey(const ValueKey<String>('person-row-p2')),
+      );
+      expect(
+        (centerRow.shape! as RoundedRectangleBorder).side,
+        BorderSide(color: AppTheme.light.colorScheme.secondary, width: 2),
+      );
+      expect(
+        (regularRow.shape! as RoundedRectangleBorder).side,
+        BorderSide.none,
+      );
       expect(find.text('المعرّف: p1'), findsOneWidget);
       expect(find.text('المعرّف: p2'), findsOneWidget);
       expect(

@@ -179,15 +179,6 @@ TreeScreen _explainableScreen({
   );
 }
 
-Finder _explainButton(TreeLayout layout, String personId) {
-  final NodePosition occurrence = layout.registry.primaryOccurrenceOf(
-    PersonId(personId),
-  )!;
-  return find.byKey(
-    ValueKey<String>('tree-card-explain-${occurrence.occurrenceId.value}'),
-  );
-}
-
 TreeEdgePainter _edgePainter(WidgetTester tester) {
   final CustomPaint customPaint = tester.widget<CustomPaint>(
     find.byKey(const ValueKey<String>('tree-edges')),
@@ -200,10 +191,24 @@ Future<void> _tapExplain(
   TreeLayout layout,
   String personId,
 ) async {
-  final Finder finder = _explainButton(layout, personId);
-  await tester.ensureVisible(finder);
+  final Finder button = find.byKey(const ValueKey<String>('tree-explain'));
+  await tester.ensureVisible(button);
   await tester.pumpAndSettle();
-  await tester.tap(finder);
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  final Finder row = find.byKey(
+    ValueKey<String>('tree-explain-target-$personId'),
+  );
+  await tester.scrollUntilVisible(
+    row,
+    120,
+    scrollable: find.descendant(
+      of: find.byKey(const ValueKey<String>('tree-explain-targets')),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
@@ -1067,7 +1072,12 @@ void main() {
         ),
         findsNothing,
       );
-      expect(find.byIcon(Icons.help_outline_rounded), findsNWidgets(7));
+      expect(
+        find.byKey(const ValueKey<String>('tree-explain')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.hub_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
       final Map<String, Offset> positionsBefore = <String, Offset>{
         for (final NodePosition node in layout.nodes)
           node.occurrenceId.value: tester.getTopLeft(
@@ -1475,6 +1485,14 @@ void main() {
         findsNothing,
       );
       expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const ValueKey<String>('tree-explain')),
+            )
+            .onPressed,
+        isNull,
+      );
       _expectHighlight(tester, layout, RelationPathHighlight.empty());
       expect(_relationTextOf(tester, layout, 'p4'), isEmpty);
 

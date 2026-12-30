@@ -148,3 +148,11 @@
 ## التراجع
 
 إرجاع `lib/app/theme/app_colors.dart` و`app_theme.dart` (`AppTheme.light` و`ThemeData` والثيمات المكوّنة) و`app_shell.dart` (إن عُدّل) و`tree_panel.dart` و`tree_screen.dart` و`explain_target_picker.dart` (حذفه) وملفات الشاشات المحدودة المعدّلة في people/trees/relationships/person/settings وملفات l10n المولدة (بإعادة `flutter gen-l10n --format` من ARB السابق) إلى حالة ما قبل F14؛ حذف الاختبارات الجديدة الثلاثة وإرجاع تحديثات اختبارات القائمة؛ حذف `docs/decisions/0034-light-theme-and-clean-card-design.md` وإرجاع `docs/FileMap.md` و`Plan.md` إلى صف F14 قبل التنفيذ. لا تغيير في بيانات أو تخزين أو حزم أو ملفات محمية.
+
+## ملاحظات التنفيذ (F14)
+
+- التزمت ملفات `lib/features/tree/` بقاعدة حدود الاستيراد التي تمنع استيراد طبقة `app` من الميزات؛ لذلك تحمل `tree_panel.dart` و`tree_screen.dart` ثوابت ألوان النهاري الخاصة محليًا بقيم مطابقة حرفيًا لرموز `AppColors.day*` و`branch*` و`dayToolbar*` في `app_colors.dart` (المصدر الموثق للثيم والاختبارات). لم تُعدَّل قاعدة حدود الاستيراد ولا اختباراتها.
+- نُقلت لوحة الشرح في `TreeScreen` إلى `Stack` الجذر فوق الرأس ومحتوى الشجرة لضمان ألا يغطيها الشريط السفلي ولا تُقص عند 320×640 مع تكبير 200%، مع إبقاء الشريط داخل منطقة العرض السفلية وحشوة تمرير 48 وإزاحة لوحة 56 كما في السابق (والحد الأقصى للارتفاع محسوب من ارتفاع الشاشة) وتفعيل `Clip.none` لظل الشريط.
+- بطاقة الشجرة: الخلفية والظل والحد عبر `DecoratedBox` خارج `Material` شفاف الحد `BorderSide.none`؛ الوضع الليلي يحتفظ بقيمه الحرفية السابقة، والنهاري يستعمل `dayCard`/`dayHighlighted`/`dayCenter` وظلالها وحدودها وجدول ألوان أيقونات الطرف. أُزيل `PersonAvatar` وزر الشرح/علامة الاستفهام من البطاقة فقط، وبقيت أيقونات الطي/الفتح ومؤشر الفرع المطوي.
+- منتقي الأهداف `ExplainTargetPicker` جديد في `lib/features/tree/widgets/explain_target_picker.dart` (مُدرج في `docs/FileMap.md`): `ListView.builder` كسول، ترتيب حتمي بالاسم المطبَّع (`trim().toLowerCase()`) ثم `PersonId.value`، صف بمعرّف `tree-explain-target-<personId>` و`Semantics` بالاسم و`relationExplanationButtonFor(name)`، وإغلاق تلقائي عند تغير المركز/الشجرة أو طلوع اللقطة.
+- الاختبارات الجديدة: `tree_light_theme_test.dart` (4)، `tree_person_card_theme_test.dart` (6)، `tree_explanation_trigger_test.dart` (8)، مع تحديث مقصود لاختبارات الثيم والشجرة والتنقل وF7 والتطبيق دون إضعاف التأكيدات.

@@ -100,10 +100,11 @@ class RelationshipExplanationPanel extends StatelessWidget {
                     : colors.surfaceContainerLow,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: selected ? colors.primary : colors.outlineVariant,
-                    width: selected ? 1.6 : 1,
-                  ),
+                  side: selected
+                      ? BorderSide(color: colors.primary, width: 1.6)
+                      : theme.brightness == Brightness.light
+                      ? BorderSide.none
+                      : BorderSide(color: colors.outlineVariant),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(

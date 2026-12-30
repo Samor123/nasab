@@ -818,6 +818,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeCollapsedBranch => 'Collapsed branch';
 
   @override
+  String get treeExplainTargetsTitle => 'Choose a person to explain';
+
+  @override
   String get treeOptionsMenu => 'Tree options';
 
   @override

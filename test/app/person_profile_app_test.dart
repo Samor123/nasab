@@ -174,13 +174,17 @@ void main() {
         expect(lifespan.data, 'أوائل الأربعينيات');
       }
       expect(
+        find.byKey(const ValueKey<String>('person-avatar-photo-s1')),
+        findsOneWidget,
+      );
+      expect(
         find.descendant(
           of: find.byKey(const ValueKey<String>('tree-panel')),
           matching: find.byKey(
             const ValueKey<String>('person-avatar-photo-s1'),
           ),
         ),
-        findsNWidgets(occurrencesOfS1),
+        findsNothing,
       );
       expect(find.text('جوهرة'), findsWidgets);
 
@@ -188,6 +192,16 @@ void main() {
       expect(
         find.byKey(const ValueKey<String>('person-profile-sheet')),
         findsNothing,
+      );
+      await _tapKey(tester, 'tree-accessible-list-toggle');
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('tree-accessible-list')),
+          matching: find.byKey(
+            const ValueKey<String>('person-avatar-photo-s1'),
+          ),
+        ),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },

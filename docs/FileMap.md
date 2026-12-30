@@ -34,7 +34,7 @@
 | `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `branch_visibility.dart`، `scene_history.dart` |
 | `lib/features/tree/view/` | شاشة الشجرة | `tree_screen.dart` |
 | `lib/features/tree/state/` | حالة الشجرة | `tree_controller.dart` |
-| `lib/features/tree/widgets/` | مكونات الشجرة | `tree_panel.dart` |
+| `lib/features/tree/widgets/` | مكونات الشجرة | `tree_panel.dart`، `explain_target_picker.dart` |
 | `lib/features/trees/view/` | شاشة إدارة الأشجار | `trees_screen.dart` |
 | `lib/features/trees/state/` | حالة إدارة الأشجار | `trees_controller.dart` |
 | `lib/features/trees/widgets/` | مكونات إدارة الأشجار | `trees_panel.dart` |

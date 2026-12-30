@@ -142,10 +142,14 @@ class _TreeTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isActive ? colors.primary : colors.outlineVariant,
-          width: isActive ? 2 : 1,
-        ),
+        side: theme.brightness == Brightness.light
+            ? (isActive
+                  ? BorderSide(color: colors.primary, width: 2)
+                  : BorderSide.none)
+            : BorderSide(
+                color: isActive ? colors.primary : colors.outlineVariant,
+                width: isActive ? 2 : 1,
+              ),
       ),
       child: Semantics(
         button: true,
