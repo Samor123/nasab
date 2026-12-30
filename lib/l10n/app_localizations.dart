@@ -3535,6 +3535,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the relative\'s name or choose an existing person.'**
   String get addErrorRowMissingName;
+
+  /// No description provided for @unionStateCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current (currently married)'**
+  String get unionStateCurrent;
+
+  /// No description provided for @unionStateContracted.
+  ///
+  /// In en, this message translates to:
+  /// **'Contracted (marriage contract only)'**
+  String get unionStateContracted;
+
+  /// No description provided for @unionStateRevocablyDivorced.
+  ///
+  /// In en, this message translates to:
+  /// **'Revocably divorced'**
+  String get unionStateRevocablyDivorced;
+
+  /// No description provided for @unionStateIrrevocablyDivorced.
+  ///
+  /// In en, this message translates to:
+  /// **'Irrevocably divorced'**
+  String get unionStateIrrevocablyDivorced;
+
+  /// No description provided for @unionStateWaitingPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting period (iddah)'**
+  String get unionStateWaitingPeriod;
+
+  /// No description provided for @unionStateWidowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Widowed (spouse died)'**
+  String get unionStateWidowed;
+
+  /// No description provided for @unionStateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get unionStateUnknown;
+
+  /// No description provided for @addOtherParentPartnerOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — {state}'**
+  String addOtherParentPartnerOption(String name, String state);
+
+  /// No description provided for @addOtherParentCoParentMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother of registered children — no registered marriage'**
+  String get addOtherParentCoParentMother;
+
+  /// No description provided for @addOtherParentCoParentFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father of registered children — no registered marriage'**
+  String get addOtherParentCoParentFather;
+
+  /// No description provided for @addOtherParentDisabledSexUnsuitable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex unsuitable for this role'**
+  String get addOtherParentDisabledSexUnsuitable;
+
+  /// No description provided for @addOtherParentDisabledUnknownSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex not specified'**
+  String get addOtherParentDisabledUnknownSex;
+
+  /// No description provided for @addOtherParentNewOption.
+  ///
+  /// In en, this message translates to:
+  /// **'New person'**
+  String get addOtherParentNewOption;
+
+  /// No description provided for @addOtherParentNewNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent\'s name'**
+  String get addOtherParentNewNameLabel;
+
+  /// No description provided for @addOtherParentNewSexNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex: {sex} — determined by the role'**
+  String addOtherParentNewSexNote(String sex);
+
+  /// No description provided for @addOtherParentNewSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar name exists: {names}'**
+  String addOtherParentNewSimilar(String names);
+
+  /// No description provided for @addOtherParentNewUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use existing {id}'**
+  String addOtherParentNewUse(String id);
+
+  /// No description provided for @addOtherParentExistingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Another existing person…'**
+  String get addOtherParentExistingButton;
+
+  /// No description provided for @addOtherParentExistingPickerTitleMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the mother'**
+  String get addOtherParentExistingPickerTitleMother;
+
+  /// No description provided for @addOtherParentExistingPickerTitleFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the father'**
+  String get addOtherParentExistingPickerTitleFather;
+
+  /// No description provided for @addOtherParentRecordUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a current union between {subject} and {other}'**
+  String addOtherParentRecordUnion(String subject, String other);
+
+  /// No description provided for @addOtherParentExistingUnionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A current union is already recorded: {state}.'**
+  String addOtherParentExistingUnionNote(String state);
+
+  /// No description provided for @addErrorOtherParentNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the other parent\'s name.'**
+  String get addErrorOtherParentNameRequired;
+
+  /// No description provided for @addErrorOtherParentSexUnsuitable.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected person\'s sex does not fit the other parent\'s role.'**
+  String get addErrorOtherParentSexUnsuitable;
+
+  /// No description provided for @addSameOtherParentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} of the next child: {name}?'**
+  String addSameOtherParentTitle(String role, String name);
+
+  /// No description provided for @addSameOtherParentUseMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, same mother'**
+  String get addSameOtherParentUseMother;
+
+  /// No description provided for @addSameOtherParentUseFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, same father'**
+  String get addSameOtherParentUseFather;
+
+  /// No description provided for @addSameOtherParentDismissMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Not the same mother'**
+  String get addSameOtherParentDismissMother;
+
+  /// No description provided for @addSameOtherParentDismissFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Not the same father'**
+  String get addSameOtherParentDismissFather;
+
+  /// No description provided for @addSameOtherParentRoleMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get addSameOtherParentRoleMother;
+
+  /// No description provided for @addSameOtherParentRoleFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get addSameOtherParentRoleFather;
+
+  /// No description provided for @addSameOtherParentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you do not choose, the other parent stays unknown.'**
+  String get addSameOtherParentHint;
+
+  /// No description provided for @addSavedWithSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{saved} {suggestion}'**
+  String addSavedWithSuggestion(String saved, String suggestion);
+
+  /// No description provided for @addSpouseShortcutSon.
+  ///
+  /// In en, this message translates to:
+  /// **'Son with {name}'**
+  String addSpouseShortcutSon(String name);
+
+  /// No description provided for @addSpouseShortcutDaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter with {name}'**
+  String addSpouseShortcutDaughter(String name);
+
+  /// No description provided for @addRelativeSummaryOtherUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'A current union will be recorded between {subject} and {other}.'**
+  String addRelativeSummaryOtherUnion(String subject, String other);
+
+  /// No description provided for @addRelativeSummaryNoOtherUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'No current union will be recorded between {subject} and the other parent.'**
+  String addRelativeSummaryNoOtherUnion(String subject);
+
+  /// No description provided for @addRelativeSummaryExistingOtherUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'A current union is already recorded between {subject} and {other}.'**
+  String addRelativeSummaryExistingOtherUnion(String subject, String other);
+
+  /// No description provided for @addSummaryChildOtherParentNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Other parent: new — {name}.'**
+  String addSummaryChildOtherParentNew(String name);
+
+  /// No description provided for @existingPickerRequiredSexHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing only: {sex}'**
+  String existingPickerRequiredSexHint(String sex);
 }
 
 class _AppLocalizationsDelegate

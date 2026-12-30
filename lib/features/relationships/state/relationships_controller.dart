@@ -40,6 +40,11 @@ class RelationshipsController extends ChangeNotifier {
 
   List<AddPersonProblem> get lastProblems => _lastProblems;
 
+  AddSameOtherParentSuggestion? get sameOtherParentSuggestion =>
+      _session.sameOtherParentSuggestion;
+
+  PersonId? get spouseShortcutSpouseId => _session.spouseShortcutSpouseId;
+
   void _clearResult() {
     _lastSaved = null;
     _lastProblems = const <AddPersonProblem>[];
@@ -75,6 +80,44 @@ class RelationshipsController extends ChangeNotifier {
 
   void setOtherParent(PersonId? personId) {
     _afterChange(_session.setOtherParent(personId));
+  }
+
+  void setOtherParentUnknown() {
+    _afterChange(_session.setOtherParentUnknown());
+  }
+
+  void setOtherParentNewPerson() {
+    _afterChange(_session.setOtherParentNewPerson());
+  }
+
+  void setOtherParentNewName(String name) {
+    _afterChange(_session.setOtherParentNewName(name));
+  }
+
+  bool useSameOtherParentSuggestion() {
+    final bool changed = _session.useSameOtherParentSuggestion();
+    if (changed) {
+      _clearResult();
+      _notify();
+    }
+    return changed;
+  }
+
+  bool dismissSameOtherParentSuggestion() {
+    final bool changed = _session.dismissSameOtherParentSuggestion();
+    if (changed) {
+      _notify();
+    }
+    return changed;
+  }
+
+  bool useSpouseShortcut(AddRelativeKind childRelation) {
+    final bool changed = _session.useSpouseShortcut(childRelation);
+    if (changed) {
+      _clearResult();
+      _notify();
+    }
+    return changed;
   }
 
   void setLinkParentsAsCurrentSpouse(bool value) {
@@ -172,6 +215,7 @@ class RelationshipsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _session.clearSuggestionAndShortcuts();
     _disposed = true;
     super.dispose();
   }

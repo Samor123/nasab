@@ -204,16 +204,20 @@ void main() {
 
       Future<void> addChild(String name, String? motherId) async {
         await _enterName(tester, name);
-        await _tapKey(
-          tester,
-          motherId == null
-              ? 'add-other-parent-unknown'
-              : 'add-other-parent-$motherId',
-        );
+        if (motherId == null) {
+          await _tapKey(tester, 'add-other-parent-unknown');
+        } else {
+          await _tapKey(tester, 'add-other-parent-existing');
+          await _tapKey(tester, 'existing-picker-option-$motherId');
+        }
         await _tapKey(tester, 'add-relative-save');
       }
 
       await addChild('فهد', 'm1');
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
       await addChild('لولوة', 'm2');
       await addChild('بدر', null);
 
@@ -311,6 +315,182 @@ void main() {
         'القرابة من منظور أحمد',
       );
       expect(controller.centerId, PersonId('p1'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'F10 saves a wife, adds a son via shortcut, suggests the same mother for a daughter, and never attributes an unselected child',
+    (WidgetTester tester) async {
+      final FamilyTree tree = testTree(
+        id: 'f10-app',
+        ownerId: PersonId('f'),
+        people: <Person>[testPerson('f', sex: PersonSex.male, name: 'سالم')],
+      );
+      final LocalTreesController trees = await _pumpApp(tester, tree);
+      final TreeController controller = _treeController(tester);
+      expect(controller.centerId, PersonId('f'));
+
+      await _tapKey(tester, 'tree-add-relative');
+      await _selectKind(tester, AddRelativeKind.wife);
+      await _enterName(tester, 'نورة');
+      await _tapKey(tester, 'add-relative-save');
+      expect(trees.activeTree!.people, hasLength(2));
+      expect(trees.activeTree!.unions, hasLength(1));
+      expect(trees.activeTree!.people.last.id, PersonId('p1'));
+      expect(
+        find.byKey(const ValueKey<String>('add-spouse-shortcut-son-p1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('add-spouse-shortcut-daughter-p1')),
+        findsOneWidget,
+      );
+
+      // Shortcut starts the son flow with the saved wife visibly selected.
+      await _tapKey(tester, 'add-spouse-shortcut-son-p1');
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey<String>('add-direct-kind-son')),
+            )
+            .selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('add-other-parent-title')),
+            )
+            .data,
+        'الأم',
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey<String>('add-other-parent-partner-p1')),
+            )
+            .selected,
+        isTrue,
+      );
+      await _enterName(tester, 'فهد');
+      await _tapKey(tester, 'add-relative-save');
+      expect(trees.activeTree!.people, hasLength(3));
+      expect(
+        trees.activeTree!
+            .parentLinksOfChild(PersonId('p2'))
+            .map((link) => (link.parentId.value, link.role))
+            .toSet(),
+        <(String, ParentRole)>{
+          ('f', ParentRole.father),
+          ('p1', ParentRole.mother),
+        },
+      );
+      expect(trees.activeTree!.unions, hasLength(1));
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-use-p1')),
+        findsOneWidget,
+      );
+
+      // Staying within child relations keeps the suggestion; explicit use
+      // selects the same mother for the daughter.
+      await _tapKey(tester, 'add-direct-kind-daughter');
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      await _tapKey(tester, 'add-same-other-parent-use-p1');
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey<String>('add-other-parent-partner-p1')),
+            )
+            .selected,
+        isTrue,
+      );
+      await _enterName(tester, 'لولوة');
+      await _tapKey(tester, 'add-relative-save');
+      expect(trees.activeTree!.people, hasLength(4));
+      expect(
+        trees.activeTree!
+            .parentLinksOfChild(PersonId('p3'))
+            .map((link) => (link.parentId.value, link.role))
+            .toSet(),
+        <(String, ParentRole)>{
+          ('f', ParentRole.father),
+          ('p1', ParentRole.mother),
+        },
+      );
+      expect(trees.activeTree!.unions, hasLength(1));
+
+      // Typing the next child without touching the suggestion must not
+      // attribute any mother to that child.
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      await _enterName(tester, 'بدر');
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey<String>('add-other-parent-unknown')),
+            )
+            .selected,
+        isTrue,
+      );
+      await _tapKey(tester, 'add-relative-save');
+      final FamilyTree updated = trees.activeTree!;
+      expect(updated.people, hasLength(5));
+      expect(updated.unions, hasLength(1));
+      expect(updated.unions.single.involves(PersonId('f')), isTrue);
+      expect(updated.unions.single.involves(PersonId('p1')), isTrue);
+      expect(
+        updated
+            .parentLinksOfChild(PersonId('p4'))
+            .map((link) => (link.parentId.value, link.role)),
+        <(String, ParentRole)>[('f', ParentRole.father)],
+      );
+      // No child ended up with a mother that was not explicitly selected.
+      for (final String childId in const <String>['p2', 'p3']) {
+        expect(
+          updated
+              .parentLinksOfChild(PersonId(childId))
+              .where((link) => link.parentId == PersonId('p1')),
+          hasLength(1),
+        );
+      }
+      expect(updated.parentLinksOfChild(PersonId('p4')), hasLength(1));
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsNothing,
+      );
+
+      await _tapKey(tester, 'add-relative-close');
+      expect(
+        find.byKey(const ValueKey<String>('add-relative-sheet')),
+        findsNothing,
+      );
+      expect(controller.centerId, PersonId('f'));
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('tree-perspective-title')),
+            )
+            .data,
+        'القرابة من منظور سالم',
+      );
       expect(tester.takeException(), isNull);
     },
   );

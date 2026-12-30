@@ -270,7 +270,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         if (motherId != null) {
-          await _tapKey(tester, 'add-other-parent-$motherId');
+          await _tapKey(tester, 'add-other-parent-existing');
+          await _tapKey(tester, 'existing-picker-option-$motherId');
+          expect(
+            find.byKey(ValueKey<String>('add-other-parent-existing-$motherId')),
+            findsOneWidget,
+          );
         } else {
           await _tapKey(tester, 'add-other-parent-unknown');
         }
@@ -287,10 +292,49 @@ void main() {
             .selected,
         isTrue,
       );
-      await addChild('لولوة', 'm2');
+      // The saved child with a known mother shows the same-parent suggestion.
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-use-m1')),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('add-relative-name-field')),
+        'لولوة',
+      );
+      await tester.pumpAndSettle();
+      // Typing the next child keeps the suggestion, but does not auto-select.
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey<String>('add-other-parent-unknown')),
+            )
+            .selected,
+        isTrue,
+      );
+      // Choosing a different mother manually clears the suggestion.
+      await _tapKey(tester, 'add-other-parent-existing');
+      await _tapKey(tester, 'existing-picker-option-m2');
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsNothing,
+      );
+      await _tapKey(tester, 'add-relative-save');
+      expect(latest.people, hasLength(5));
       await addChild('بدر', null);
       expect(latest.people, hasLength(6));
       expect(latest.unions, isEmpty);
+      expect(
+        find.byKey(const ValueKey<String>('add-same-other-parent-suggestion')),
+        findsNothing,
+      );
       expect(
         latest
             .parentLinksOfChild(PersonId('p1'))

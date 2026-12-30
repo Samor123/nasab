@@ -113,6 +113,113 @@ void main() {
       expect(controller.draft.otherParentId, isNull);
       expect(controller.plan.otherParent, isNull);
       expect(first.tree.people, hasLength(4));
+      expect(
+        controller.draft.otherParentChoice,
+        AddPersonOtherParentChoice.unknown,
+      );
+      expect(
+        controller.sameOtherParentSuggestion?.otherParentId,
+        PersonId('m1'),
+      );
+      expect(controller.lastSaved, isNotNull);
+
+      // Normal draft edits clear the saved banner but keep the independent
+      // suggestion so typing the next child name does not hide it.
+      controller.setNewPersonName('لولوة');
+      expect(controller.lastSaved, isNull);
+      expect(controller.lastProblems, isEmpty);
+      expect(
+        controller.sameOtherParentSuggestion?.otherParentId,
+        PersonId('m1'),
+      );
+      expect(
+        controller.draft.otherParentChoice,
+        AddPersonOtherParentChoice.unknown,
+      );
+      expect(controller.isDirty, isTrue);
+
+      expect(controller.useSameOtherParentSuggestion(), isTrue);
+      expect(controller.sameOtherParentSuggestion, isNull);
+      expect(controller.draft.otherParentId, PersonId('m1'));
+      expect(
+        controller.draft.otherParentChoice,
+        AddPersonOtherParentChoice.existing,
+      );
+      expect(controller.useSameOtherParentSuggestion(), isFalse);
+      final AddPersonSaved second =
+          controller.save(latestTree: controller.tree) as AddPersonSaved;
+      expect(
+        controller.sameOtherParentSuggestion?.otherParentId,
+        PersonId('m1'),
+      );
+      expect(controller.lastSaved, second);
+      expect(controller.dismissSameOtherParentSuggestion(), isTrue);
+      expect(controller.sameOtherParentSuggestion, isNull);
+      expect(controller.lastSaved, second);
+      controller.setOtherParentNewPerson();
+      expect(controller.lastSaved, isNull);
+      controller.setOtherParentNewName('أم');
+      expect(controller.plan.trimmedOtherParentNewName, 'أم');
+      controller.setOtherParentUnknown();
+      expect(
+        controller.draft.otherParentChoice,
+        AddPersonOtherParentChoice.unknown,
+      );
     });
+
+    test(
+      'spouse shortcuts and transient state update through the controller',
+      () {
+        final FamilyTree tree = testTree(
+          id: 'controller-spouse',
+          people: <Person>[
+            testPerson('f', sex: PersonSex.male, name: 'سالم'),
+            testPerson('w', sex: PersonSex.female, name: 'نورة'),
+          ],
+        );
+        final RelationshipsController controller = RelationshipsController(
+          tree: tree,
+          subjectId: PersonId('f'),
+        );
+        addTearDown(controller.dispose);
+        controller.setRelation(AddRelativeKind.wife);
+        controller.setTargetMode(AddTargetMode.existingPerson);
+        controller.setExistingTarget(PersonId('w'));
+        controller.save(latestTree: tree);
+        expect(controller.spouseShortcutSpouseId, PersonId('w'));
+        expect(controller.lastSaved?.savedSpouseId, PersonId('w'));
+        expect(controller.isDirty, isFalse);
+
+        controller.setNewPersonName('اسم');
+        expect(controller.spouseShortcutSpouseId, isNull);
+        expect(controller.lastSaved, isNull);
+        expect(controller.useSpouseShortcut(AddRelativeKind.son), isFalse);
+
+        final RelationshipsController second = RelationshipsController(
+          tree: tree,
+          subjectId: PersonId('f'),
+        );
+        addTearDown(second.dispose);
+        second.setRelation(AddRelativeKind.wife);
+        second.setTargetMode(AddTargetMode.existingPerson);
+        second.setExistingTarget(PersonId('w'));
+        second.save(latestTree: tree);
+        expect(second.useSpouseShortcut(AddRelativeKind.son), isTrue);
+        expect(second.spouseShortcutSpouseId, isNull);
+        expect(second.lastSaved, isNull);
+        expect(second.draft.relation, AddRelativeKind.son);
+        expect(second.draft.targetMode, AddTargetMode.newPerson);
+        expect(second.draft.otherParentId, PersonId('w'));
+        expect(second.isDirty, isTrue);
+
+        // Leaving child relation clears suggestion and shortcuts at session level.
+        second.setNewPersonName('فهد');
+        second.save(latestTree: second.tree);
+        expect(second.sameOtherParentSuggestion?.otherParentId, PersonId('w'));
+        second.setRelation(AddRelativeKind.daughter);
+        second.setRelation(AddRelativeKind.wife);
+        expect(second.sameOtherParentSuggestion, isNull);
+      },
+    );
   });
 }

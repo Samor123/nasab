@@ -1999,4 +1999,160 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get addErrorRowMissingName =>
       'Enter the relative\'s name or choose an existing person.';
+
+  @override
+  String get unionStateCurrent => 'Current (currently married)';
+
+  @override
+  String get unionStateContracted => 'Contracted (marriage contract only)';
+
+  @override
+  String get unionStateRevocablyDivorced => 'Revocably divorced';
+
+  @override
+  String get unionStateIrrevocablyDivorced => 'Irrevocably divorced';
+
+  @override
+  String get unionStateWaitingPeriod => 'Waiting period (iddah)';
+
+  @override
+  String get unionStateWidowed => 'Widowed (spouse died)';
+
+  @override
+  String get unionStateUnknown => 'Unknown';
+
+  @override
+  String addOtherParentPartnerOption(String name, String state) {
+    return '$name — $state';
+  }
+
+  @override
+  String get addOtherParentCoParentMother =>
+      'Mother of registered children — no registered marriage';
+
+  @override
+  String get addOtherParentCoParentFather =>
+      'Father of registered children — no registered marriage';
+
+  @override
+  String get addOtherParentDisabledSexUnsuitable =>
+      'Sex unsuitable for this role';
+
+  @override
+  String get addOtherParentDisabledUnknownSex => 'Sex not specified';
+
+  @override
+  String get addOtherParentNewOption => 'New person';
+
+  @override
+  String get addOtherParentNewNameLabel => 'Other parent\'s name';
+
+  @override
+  String addOtherParentNewSexNote(String sex) {
+    return 'Sex: $sex — determined by the role';
+  }
+
+  @override
+  String addOtherParentNewSimilar(String names) {
+    return 'Similar name exists: $names';
+  }
+
+  @override
+  String addOtherParentNewUse(String id) {
+    return 'Use existing $id';
+  }
+
+  @override
+  String get addOtherParentExistingButton => 'Another existing person…';
+
+  @override
+  String get addOtherParentExistingPickerTitleMother => 'Choose the mother';
+
+  @override
+  String get addOtherParentExistingPickerTitleFather => 'Choose the father';
+
+  @override
+  String addOtherParentRecordUnion(String subject, String other) {
+    return 'Record a current union between $subject and $other';
+  }
+
+  @override
+  String addOtherParentExistingUnionNote(String state) {
+    return 'A current union is already recorded: $state.';
+  }
+
+  @override
+  String get addErrorOtherParentNameRequired =>
+      'Enter the other parent\'s name.';
+
+  @override
+  String get addErrorOtherParentSexUnsuitable =>
+      'The selected person\'s sex does not fit the other parent\'s role.';
+
+  @override
+  String addSameOtherParentTitle(String role, String name) {
+    return '$role of the next child: $name?';
+  }
+
+  @override
+  String get addSameOtherParentUseMother => 'Yes, same mother';
+
+  @override
+  String get addSameOtherParentUseFather => 'Yes, same father';
+
+  @override
+  String get addSameOtherParentDismissMother => 'Not the same mother';
+
+  @override
+  String get addSameOtherParentDismissFather => 'Not the same father';
+
+  @override
+  String get addSameOtherParentRoleMother => 'Mother';
+
+  @override
+  String get addSameOtherParentRoleFather => 'Father';
+
+  @override
+  String get addSameOtherParentHint =>
+      'If you do not choose, the other parent stays unknown.';
+
+  @override
+  String addSavedWithSuggestion(String saved, String suggestion) {
+    return '$saved $suggestion';
+  }
+
+  @override
+  String addSpouseShortcutSon(String name) {
+    return 'Son with $name';
+  }
+
+  @override
+  String addSpouseShortcutDaughter(String name) {
+    return 'Daughter with $name';
+  }
+
+  @override
+  String addRelativeSummaryOtherUnion(String subject, String other) {
+    return 'A current union will be recorded between $subject and $other.';
+  }
+
+  @override
+  String addRelativeSummaryNoOtherUnion(String subject) {
+    return 'No current union will be recorded between $subject and the other parent.';
+  }
+
+  @override
+  String addRelativeSummaryExistingOtherUnion(String subject, String other) {
+    return 'A current union is already recorded between $subject and $other.';
+  }
+
+  @override
+  String addSummaryChildOtherParentNew(String name) {
+    return 'Other parent: new — $name.';
+  }
+
+  @override
+  String existingPickerRequiredSexHint(String sex) {
+    return 'Showing only: $sex';
+  }
 }

@@ -16,6 +16,7 @@ Future<PersonId?> showExistingPersonPicker(
   Set<PersonId> excluded = const <PersonId>{},
   PersonId? selectedId,
   String title = '',
+  PersonSex? requiredSex,
 }) {
   return Navigator.of(context).push<PersonId>(
     MaterialPageRoute<PersonId>(
@@ -26,6 +27,7 @@ Future<PersonId?> showExistingPersonPicker(
         excluded: excluded,
         selectedId: selectedId,
         title: title,
+        requiredSex: requiredSex,
       ),
     ),
   );
@@ -40,6 +42,7 @@ class ExistingPersonPicker extends StatefulWidget {
     this.excluded = const <PersonId>{},
     this.selectedId,
     this.title = '',
+    this.requiredSex,
   });
 
   final FamilyTree tree;
@@ -47,6 +50,9 @@ class ExistingPersonPicker extends StatefulWidget {
   final Set<PersonId> excluded;
   final PersonId? selectedId;
   final String title;
+
+  /// When set, only people with exactly this recorded sex are listed.
+  final PersonSex? requiredSex;
 
   @override
   State<ExistingPersonPicker> createState() => _ExistingPersonPickerState();
@@ -75,6 +81,10 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
     final List<PeopleEntry> entries = directory.entries
         .where((PeopleEntry entry) {
           if (widget.excluded.contains(entry.person.id)) {
+            return false;
+          }
+          if (widget.requiredSex != null &&
+              entry.person.sex != widget.requiredSex) {
             return false;
           }
           if (normalizedQuery.isEmpty) {
@@ -124,6 +134,21 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
                 ),
               ),
             ),
+            if (widget.requiredSex != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  l10n.existingPickerRequiredSexHint(
+                    widget.requiredSex == PersonSex.male
+                        ? l10n.addPersonSexMale
+                        : l10n.addPersonSexFemale,
+                  ),
+                  key: const ValueKey<String>(
+                    'existing-picker-required-sex-hint',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ),
             Expanded(
               child: entries.isEmpty
                   ? Padding(

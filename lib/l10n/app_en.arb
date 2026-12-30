@@ -1255,5 +1255,168 @@
   "addErrorUnionLimit": "The current-union limit for this person was exceeded.",
   "addErrorForbiddenUnion": "This union is forbidden or impossible.",
   "addErrorOtherParentIsTarget": "The other parent cannot be the child themselves.",
-  "addErrorRowMissingName": "Enter the relative's name or choose an existing person."
+  "addErrorRowMissingName": "Enter the relative's name or choose an existing person.",
+  "unionStateCurrent": "Current (currently married)",
+  "unionStateContracted": "Contracted (marriage contract only)",
+  "unionStateRevocablyDivorced": "Revocably divorced",
+  "unionStateIrrevocablyDivorced": "Irrevocably divorced",
+  "unionStateWaitingPeriod": "Waiting period (iddah)",
+  "unionStateWidowed": "Widowed (spouse died)",
+  "unionStateUnknown": "Unknown",
+  "addOtherParentPartnerOption": "{name} — {state}",
+  "@addOtherParentPartnerOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentCoParentMother": "Mother of registered children — no registered marriage",
+  "addOtherParentCoParentFather": "Father of registered children — no registered marriage",
+  "addOtherParentDisabledSexUnsuitable": "Sex unsuitable for this role",
+  "addOtherParentDisabledUnknownSex": "Sex not specified",
+  "addOtherParentNewOption": "New person",
+  "addOtherParentNewNameLabel": "Other parent's name",
+  "addOtherParentNewSexNote": "Sex: {sex} — determined by the role",
+  "@addOtherParentNewSexNote": {
+    "placeholders": {
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentNewSimilar": "Similar name exists: {names}",
+  "@addOtherParentNewSimilar": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentNewUse": "Use existing {id}",
+  "@addOtherParentNewUse": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentExistingButton": "Another existing person…",
+  "addOtherParentExistingPickerTitleMother": "Choose the mother",
+  "addOtherParentExistingPickerTitleFather": "Choose the father",
+  "addOtherParentRecordUnion": "Record a current union between {subject} and {other}",
+  "@addOtherParentRecordUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentExistingUnionNote": "A current union is already recorded: {state}.",
+  "@addOtherParentExistingUnionNote": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "addErrorOtherParentNameRequired": "Enter the other parent's name.",
+  "addErrorOtherParentSexUnsuitable": "The selected person's sex does not fit the other parent's role.",
+  "addSameOtherParentTitle": "{role} of the next child: {name}?",
+  "@addSameOtherParentTitle": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSameOtherParentUseMother": "Yes, same mother",
+  "addSameOtherParentUseFather": "Yes, same father",
+  "addSameOtherParentDismissMother": "Not the same mother",
+  "addSameOtherParentDismissFather": "Not the same father",
+  "addSameOtherParentRoleMother": "Mother",
+  "addSameOtherParentRoleFather": "Father",
+  "addSameOtherParentHint": "If you do not choose, the other parent stays unknown.",
+  "addSavedWithSuggestion": "{saved} {suggestion}",
+  "@addSavedWithSuggestion": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "suggestion": {
+        "type": "String"
+      }
+    }
+  },
+  "addSpouseShortcutSon": "Son with {name}",
+  "@addSpouseShortcutSon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSpouseShortcutDaughter": "Daughter with {name}",
+  "@addSpouseShortcutDaughter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryOtherUnion": "A current union will be recorded between {subject} and {other}.",
+  "@addRelativeSummaryOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryNoOtherUnion": "No current union will be recorded between {subject} and the other parent.",
+  "@addRelativeSummaryNoOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryExistingOtherUnion": "A current union is already recorded between {subject} and {other}.",
+  "@addRelativeSummaryExistingOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherParentNew": "Other parent: new — {name}.",
+  "@addSummaryChildOtherParentNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "existingPickerRequiredSexHint": "Showing only: {sex}",
+  "@existingPickerRequiredSexHint": {
+    "placeholders": {
+      "sex": {
+        "type": "String"
+      }
+    }
+  }
 }

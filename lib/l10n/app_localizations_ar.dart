@@ -1958,4 +1958,157 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addErrorRowMissingName => 'اكتب اسم القريب أو اختر شخصًا موجودًا.';
+
+  @override
+  String get unionStateCurrent => 'قائمة (متزوجان حاليًا)';
+
+  @override
+  String get unionStateContracted => 'معقود (عقد قران فقط)';
+
+  @override
+  String get unionStateRevocablyDivorced => 'طلاق رجعي (يمكن الرجوع فيه)';
+
+  @override
+  String get unionStateIrrevocablyDivorced => 'طلاق بائن (لا رجعة فيه)';
+
+  @override
+  String get unionStateWaitingPeriod => 'في العدة (لم تنته بعد)';
+
+  @override
+  String get unionStateWidowed => 'ترمّل (وفاة الزوج/الزوجة)';
+
+  @override
+  String get unionStateUnknown => 'غير معروفة';
+
+  @override
+  String addOtherParentPartnerOption(String name, String state) {
+    return '$name — $state';
+  }
+
+  @override
+  String get addOtherParentCoParentMother => 'أم أطفال مسجلين — بلا زيجة مسجلة';
+
+  @override
+  String get addOtherParentCoParentFather => 'أب أطفال مسجلين — بلا زيجة مسجلة';
+
+  @override
+  String get addOtherParentDisabledSexUnsuitable =>
+      'الجنس غير مناسب لهذا الدور';
+
+  @override
+  String get addOtherParentDisabledUnknownSex => 'الجنس غير محدد';
+
+  @override
+  String get addOtherParentNewOption => 'شخص جديد';
+
+  @override
+  String get addOtherParentNewNameLabel => 'اسم الوالد الآخر';
+
+  @override
+  String addOtherParentNewSexNote(String sex) {
+    return 'الجنس: $sex — يحدده الدور';
+  }
+
+  @override
+  String addOtherParentNewSimilar(String names) {
+    return 'يوجد اسم مشابه: $names';
+  }
+
+  @override
+  String addOtherParentNewUse(String id) {
+    return 'استخدام الموجود $id';
+  }
+
+  @override
+  String get addOtherParentExistingButton => 'شخص موجود آخر…';
+
+  @override
+  String get addOtherParentExistingPickerTitleMother => 'اختر الأم';
+
+  @override
+  String get addOtherParentExistingPickerTitleFather => 'اختر الأب';
+
+  @override
+  String addOtherParentRecordUnion(String subject, String other) {
+    return 'تسجيل اتحاد حالي بين $subject و$other';
+  }
+
+  @override
+  String addOtherParentExistingUnionNote(String state) {
+    return 'يوجد اتحاد حالي مسجل بالفعل: $state.';
+  }
+
+  @override
+  String get addErrorOtherParentNameRequired => 'أدخل اسم الوالد الآخر.';
+
+  @override
+  String get addErrorOtherParentSexUnsuitable =>
+      'جنس الشخص المختار لا يناسب دور الوالد الآخر.';
+
+  @override
+  String addSameOtherParentTitle(String role, String name) {
+    return '$role الطفل التالي: $name؟';
+  }
+
+  @override
+  String get addSameOtherParentUseMother => 'نعم، نفس الأم';
+
+  @override
+  String get addSameOtherParentUseFather => 'نعم، نفس الأب';
+
+  @override
+  String get addSameOtherParentDismissMother => 'ليس نفس الأم';
+
+  @override
+  String get addSameOtherParentDismissFather => 'ليس نفس الأب';
+
+  @override
+  String get addSameOtherParentRoleMother => 'أم';
+
+  @override
+  String get addSameOtherParentRoleFather => 'أب';
+
+  @override
+  String get addSameOtherParentHint =>
+      'إن لم تختر سيبقى الوالد الآخر غير معروف.';
+
+  @override
+  String addSavedWithSuggestion(String saved, String suggestion) {
+    return '$saved $suggestion';
+  }
+
+  @override
+  String addSpouseShortcutSon(String name) {
+    return 'ابن من $name';
+  }
+
+  @override
+  String addSpouseShortcutDaughter(String name) {
+    return 'ابنة من $name';
+  }
+
+  @override
+  String addRelativeSummaryOtherUnion(String subject, String other) {
+    return 'سيُسجَّل اتحاد حالي بين $subject و$other.';
+  }
+
+  @override
+  String addRelativeSummaryNoOtherUnion(String subject) {
+    return 'لن يُسجَّل اتحاد حالي بين $subject والوالد الآخر.';
+  }
+
+  @override
+  String addRelativeSummaryExistingOtherUnion(String subject, String other) {
+    return 'يوجد اتحاد حالي مسجل بالفعل بين $subject و$other.';
+  }
+
+  @override
+  String addSummaryChildOtherParentNew(String name) {
+    return 'الوالد الآخر: جديد — $name.';
+  }
+
+  @override
+  String existingPickerRequiredSexHint(String sex) {
+    return 'يعرض فقط: $sex';
+  }
 }

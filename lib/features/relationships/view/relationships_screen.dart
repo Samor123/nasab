@@ -9,6 +9,9 @@ import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
 import '../state/relationships_controller.dart';
 import '../widgets/existing_person_picker.dart';
+import '../widgets/other_parent_section.dart';
+import '../widgets/same_other_parent_suggestion_card.dart';
+import '../widgets/spouse_shortcut_buttons.dart';
 
 /// Unified add-person / add-relative sheet for one pinned relation owner.
 ///
@@ -51,9 +54,14 @@ class RelationshipsScreen extends StatefulWidget {
 class _RelationshipsScreenState extends State<RelationshipsScreen> {
   late RelationshipsController _controller;
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _otherParentNewNameController =
+      TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _nameFocusNode = FocusNode();
   final FocusNode _addRowFocusNode = FocusNode();
+  final FocusNode _suggestionUseFocusNode = FocusNode();
+  final FocusNode _shortcutSonFocusNode = FocusNode();
+  final GlobalKey _nameFieldAnchorKey = GlobalKey();
   final Map<int, TextEditingController> _rowNameControllers =
       <int, TextEditingController>{};
   final Map<int, FocusNode> _rowFocusNodes = <int, FocusNode>{};
@@ -85,6 +93,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       _controller.addListener(_onControllerChanged);
       _disposeRowControllers();
       _nameController.clear();
+      _otherParentNewNameController.clear();
       _relativesExpanded = false;
       _nameTouched = false;
       _allowPop = false;
@@ -96,7 +105,19 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       return;
     }
     _syncRowControllers();
+    _syncOtherParentNameController();
     setState(() {});
+  }
+
+  void _syncOtherParentNameController() {
+    final String draftName = _controller.draft.otherParentNewName;
+    if (_otherParentNewNameController.text == draftName) {
+      return;
+    }
+    _otherParentNewNameController.value = TextEditingValue(
+      text: draftName,
+      selection: TextSelection.collapsed(offset: draftName.length),
+    );
   }
 
   void _syncRowControllers() {
@@ -140,9 +161,12 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     _nameController.dispose();
+    _otherParentNewNameController.dispose();
     _scrollController.dispose();
     _nameFocusNode.dispose();
     _addRowFocusNode.dispose();
+    _suggestionUseFocusNode.dispose();
+    _shortcutSonFocusNode.dispose();
     _disposeRowControllers();
     super.dispose();
   }
@@ -218,12 +242,14 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     if (result.firstPerson) {
       _disposeRowControllers();
       _nameController.clear();
+      _otherParentNewNameController.clear();
       _forceClose();
       return;
     }
     // Later save: keep the owner and relation, reset everything else.
     _disposeRowControllers();
     _nameController.clear();
+    _otherParentNewNameController.clear();
     setState(() {
       _relativesExpanded = false;
       _nameTouched = false;
@@ -236,8 +262,49 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       if (_scrollController.hasClients) {
         _scrollController.jumpTo(0);
       }
+      if (_controller.sameOtherParentSuggestion != null) {
+        _suggestionUseFocusNode.requestFocus();
+        return;
+      }
+      if (_controller.spouseShortcutSpouseId != null) {
+        _shortcutSonFocusNode.requestFocus();
+        return;
+      }
       _nameFocusNode.requestFocus();
     });
+  }
+
+  void _focusNameField() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final BuildContext? anchorContext = _nameFieldAnchorKey.currentContext;
+      if (anchorContext != null) {
+        Scrollable.ensureVisible(anchorContext, alignment: 0.1);
+      }
+      _nameFocusNode.requestFocus();
+    });
+  }
+
+  void _useSameParentSuggestion() {
+    if (_controller.useSameOtherParentSuggestion()) {
+      _focusNameField();
+    }
+  }
+
+  void _dismissSameParentSuggestion() {
+    _controller.dismissSameOtherParentSuggestion();
+  }
+
+  void _useSpouseShortcut(AddRelativeKind childRelation) {
+    if (_controller.useSpouseShortcut(childRelation)) {
+      setState(() {
+        _relativesExpanded = false;
+        _nameTouched = false;
+      });
+      _focusNameField();
+    }
   }
 
   void _confirmSibling(AddRelativeSiblingSuggestion suggestion) {
@@ -326,6 +393,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         l10n.addErrorOtherParentSame,
       AddPersonProblemCode.otherParentIsTarget =>
         l10n.addErrorOtherParentIsTarget,
+      AddPersonProblemCode.otherParentNameRequired =>
+        l10n.addErrorOtherParentNameRequired,
       AddPersonProblemCode.duplicateParentRow =>
         l10n.addErrorDuplicateParentRow,
       AddPersonProblemCode.rowPersonConflict => l10n.addErrorRowPersonConflict,
@@ -370,6 +439,9 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
           );
     final Set<String> lines = <String>{};
     for (final AddPersonProblem problem in source) {
+      if (problem.field == AddPersonProblemField.otherParentNewName) {
+        continue;
+      }
       lines.add(_problemLabel(l10n, problem));
     }
     return lines.toList(growable: false);
@@ -575,6 +647,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final bool hasMotherRow = plan.rows.any(
       (AddPersonRelativeRow row) => row.kind == AddPersonRelativeKind.mother,
     );
+    final bool isChildRelation =
+        plan.relation != null && plan.relation!.isChildOfSubject;
     ParentRole? centerParentRole;
     final Person? subject = plan.subjectEntry?.person;
     if (plan.relation != null &&
@@ -607,22 +681,25 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                       children: <Widget>[
                         for (final AddPersonRelativeKind kind
                             in AddPersonRelativeKind.values)
-                          ChoiceChip(
-                            key: ValueKey<String>('add-row-kind-${kind.name}'),
-                            label: Text(_rowKindLabel(l10n, kind)),
-                            selected: false,
-                            onSelected:
-                                (kind == AddPersonRelativeKind.father &&
-                                        (hasFatherRow ||
-                                            centerParentRole ==
-                                                ParentRole.father)) ||
-                                    (kind == AddPersonRelativeKind.mother &&
-                                        (hasMotherRow ||
-                                            centerParentRole ==
-                                                ParentRole.mother))
-                                ? null
-                                : (_) => Navigator.of(sheetContext).pop(kind),
-                          ),
+                          if (!(isChildRelation && kind.isParent))
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                'add-row-kind-${kind.name}',
+                              ),
+                              label: Text(_rowKindLabel(l10n, kind)),
+                              selected: false,
+                              onSelected:
+                                  (kind == AddPersonRelativeKind.father &&
+                                          (hasFatherRow ||
+                                              centerParentRole ==
+                                                  ParentRole.father)) ||
+                                      (kind == AddPersonRelativeKind.mother &&
+                                          (hasMotherRow ||
+                                              centerParentRole ==
+                                                  ParentRole.mother))
+                                  ? null
+                                  : (_) => Navigator.of(sheetContext).pop(kind),
+                            ),
                       ],
                     ),
                   ],
@@ -668,8 +745,40 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     });
   }
 
-  Future<void> _selectOtherParent(PersonId? personId) async {
-    _controller.setOtherParent(personId);
+  Future<void> _pickOtherParentExisting() async {
+    final AddPersonPlan plan = _controller.plan;
+    final ParentRole? role = plan.otherParentRole;
+    if (role == null) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String title = role == ParentRole.mother
+        ? l10n.addOtherParentExistingPickerTitleMother
+        : l10n.addOtherParentExistingPickerTitleFather;
+    final PersonId? picked = await showExistingPersonPicker(
+      context,
+      tree: _controller.tree,
+      anchorId: _controller.subjectId,
+      excluded: <PersonId>{
+        if (_controller.subjectId != null) _controller.subjectId!,
+        if (_controller.draft.existingTargetId != null)
+          _controller.draft.existingTargetId!,
+        for (final AddOtherParentPartnerOption option
+            in plan.otherParentPartners)
+          option.personId,
+        for (final AddOtherParentCoParentOption option
+            in plan.otherParentCoParents)
+          option.personId,
+      },
+      selectedId: _controller.draft.otherParentId,
+      title: title,
+      requiredSex: role == ParentRole.mother
+          ? PersonSex.female
+          : PersonSex.male,
+    );
+    if (picked != null && mounted) {
+      _controller.setOtherParent(picked);
+    }
   }
 
   List<String> _footerMissing(
@@ -1252,6 +1361,25 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         isFirstPerson || plan.targetMode == AddTargetMode.newPerson;
     final bool showRelatives =
         targetIsNew && (isFirstPerson || relation != null);
+    final bool childOfCenter =
+        !isFirstPerson && relation != null && relation.isChildOfSubject;
+    final AddSameOtherParentSuggestion? sameParentSuggestion =
+        _controller.sameOtherParentSuggestion;
+    final Person? suggestionOtherParent = sameParentSuggestion == null
+        ? null
+        : _controller.tree.personById(sameParentSuggestion.otherParentId);
+    final AddSameOtherParentSuggestion? visibleSuggestion =
+        sameParentSuggestion != null && suggestionOtherParent != null
+        ? sameParentSuggestion
+        : null;
+    final PersonId? shortcutSpouseId = _controller.spouseShortcutSpouseId;
+    final Person? shortcutSpouse = shortcutSpouseId == null
+        ? null
+        : _controller.tree.personById(shortcutSpouseId);
+    final PersonId? visibleShortcutSpouseId =
+        shortcutSpouseId != null && shortcutSpouse != null
+        ? shortcutSpouseId
+        : null;
 
     final Widget subjectCard = subjectEntry == null
         ? const SizedBox.shrink()
@@ -1365,6 +1493,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Padding(
+                key: _nameFieldAnchorKey,
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextField(
                   key: const ValueKey<String>('add-relative-name-field'),
@@ -1511,52 +1640,24 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
           )
         : const SizedBox.shrink();
 
-    final List<Person> otherParentCandidates = isFirstPerson
-        ? const <Person>[]
-        : _controller.tree.people
-              .where(
-                (Person person) =>
-                    person.id != plan.subjectId &&
-                    person.id != plan.existingTargetId,
-              )
-              .toList(growable: false);
-    final Widget otherParentSection =
-        !isFirstPerson && relation != null && relation.isChildOfSubject
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(l10n.addOtherParentLabel, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  ChoiceChip(
-                    key: const ValueKey<String>('add-other-parent-unknown'),
-                    label: Text(l10n.addOtherParentUnknown),
-                    selected: draft.otherParentId == null,
-                    onSelected: (_) => _selectOtherParent(null),
-                  ),
-                  for (final Person person in otherParentCandidates)
-                    ChoiceChip(
-                      key: ValueKey<String>(
-                        'add-other-parent-${person.id.value}',
-                      ),
-                      label: Text('${person.displayName} (${person.id.value})'),
-                      selected: draft.otherParentId == person.id,
-                      onSelected: (_) => _selectOtherParent(person.id),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.addOtherParentHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
+    final Widget otherParentSection = childOfCenter
+        ? OtherParentSection(
+            plan: plan,
+            draft: draft,
+            subjectName: subjectEntry?.person.displayName ?? '',
+            newNameController: _otherParentNewNameController,
+            showNameError:
+                draft.otherParentChoice ==
+                    AddPersonOtherParentChoice.newPerson &&
+                plan.trimmedOtherParentNewName.isEmpty,
+            onSelectUnknown: _controller.setOtherParentUnknown,
+            onSelectPartner: _controller.setOtherParent,
+            onSelectCoParent: _controller.setOtherParent,
+            onSelectNew: _controller.setOtherParentNewPerson,
+            onNewNameChanged: _controller.setOtherParentNewName,
+            onPickExisting: _pickOtherParentExisting,
+            onUseSimilar: _controller.setOtherParent,
+            onToggleUnion: _controller.setLinkParentsAsCurrentSpouse,
           )
         : const SizedBox.shrink();
 
@@ -1567,6 +1668,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final Widget parentsUnionOption =
         targetIsNew &&
             (isFirstPerson || relation != null) &&
+            !childOfCenter &&
             plan.canLinkParentsAsSpouse
         ? Card(
             key: const ValueKey<String>('add-person-parents-union-card'),
@@ -1584,14 +1686,40 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         : const SizedBox.shrink();
 
     final String? summaryText = _summaryText(l10n, plan);
-    final String? otherParentSummary =
-        !isFirstPerson && relation != null && relation.isChildOfSubject
-        ? (plan.otherParent?.displayName ??
-              (plan.subjectEntry?.person.sex == PersonSex.male
-                  ? plan.motherDisplayName
-                  : plan.fatherDisplayName) ??
-              l10n.addOtherParentUnknown)
+    final String summarySubjectName =
+        subjectEntry?.person.displayName ?? plan.subjectId?.value ?? '';
+    final String childOtherName =
+        draft.otherParentChoice == AddPersonOtherParentChoice.newPerson
+        ? plan.trimmedOtherParentNewName
+        : (plan.otherParent?.displayName ?? '');
+    final String? otherParentSummary = childOfCenter
+        ? switch (draft.otherParentChoice) {
+            AddPersonOtherParentChoice.unknown =>
+              l10n.addSummaryChildOtherUnknown,
+            AddPersonOtherParentChoice.existing =>
+              plan.otherParent == null
+                  ? l10n.addSummaryChildOtherUnknown
+                  : l10n.addSummaryChildOtherParent(
+                      plan.otherParent!.displayName,
+                    ),
+            AddPersonOtherParentChoice.newPerson =>
+              plan.trimmedOtherParentNewName.isEmpty
+                  ? null
+                  : l10n.addSummaryChildOtherParentNew(
+                      plan.trimmedOtherParentNewName,
+                    ),
+          }
         : null;
+    final String? childUnionSummary = !childOfCenter
+        ? null
+        : plan.otherParentHasExistingCurrentUnion
+        ? l10n.addRelativeSummaryExistingOtherUnion(
+            summarySubjectName,
+            childOtherName,
+          )
+        : plan.willCreateOtherParentsUnion
+        ? l10n.addRelativeSummaryOtherUnion(summarySubjectName, childOtherName)
+        : l10n.addRelativeSummaryNoOtherUnion(summarySubjectName);
     final Widget summaryCard = Card(
       key: const ValueKey<String>('add-relative-summary'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -1637,13 +1765,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             if (otherParentSummary != null) ...<Widget>[
               const SizedBox(height: 4),
               Text(
-                plan.otherParent == null &&
-                        (plan.subjectEntry?.person.sex == PersonSex.male
-                                ? plan.motherDisplayName
-                                : plan.fatherDisplayName) ==
-                            null
-                    ? l10n.addSummaryChildOtherUnknown
-                    : l10n.addSummaryChildOtherParent(otherParentSummary),
+                otherParentSummary,
                 key: const ValueKey<String>(
                   'add-relative-summary-other-parent',
                 ),
@@ -1652,7 +1774,17 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                 ),
               ),
             ],
-            if (targetIsNew && (isFirstPerson || relation != null)) ...<Widget>[
+            if (childUnionSummary != null) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                childUnionSummary,
+                key: const ValueKey<String>('add-relative-summary-other-union'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!childOfCenter && plan.canLinkParentsAsSpouse) ...<Widget>[
               const SizedBox(height: 4),
               Text(
                 plan.willCreateParentsUnion
@@ -1704,28 +1836,75 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             ),
           );
 
-    final Widget savedBanner = lastSaved == null
-        ? const SizedBox.shrink()
-        : Semantics(
-            liveRegion: true,
-            container: true,
-            child: Card(
-              key: const ValueKey<String>('add-relative-saved'),
-              margin: const EdgeInsets.only(bottom: 12),
-              color: colors.tertiaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  lastSaved.siblingConfirmed
-                      ? l10n.addSiblingConfirmed
-                      : l10n.addSavedBanner,
+    final Widget savedBanner;
+    if (lastSaved == null) {
+      savedBanner = const SizedBox.shrink();
+    } else {
+      final String baseMessage = lastSaved.siblingConfirmed
+          ? l10n.addSiblingConfirmed
+          : l10n.addSavedBanner;
+      final bool showSuggestionWithBanner =
+          !lastSaved.siblingConfirmed &&
+          visibleSuggestion != null &&
+          suggestionOtherParent != null;
+      final String bannerText = showSuggestionWithBanner
+          ? l10n.addSavedWithSuggestion(
+              baseMessage,
+              SameOtherParentSuggestionCard.titleFor(
+                l10n,
+                visibleSuggestion,
+                suggestionOtherParent.displayName,
+              ),
+            )
+          : baseMessage;
+      final bool showShortcuts =
+          !lastSaved.siblingConfirmed &&
+          visibleShortcutSpouseId != null &&
+          shortcutSpouse != null;
+      savedBanner = Semantics(
+        liveRegion: true,
+        container: true,
+        child: Card(
+          key: const ValueKey<String>('add-relative-saved'),
+          margin: const EdgeInsets.only(bottom: 12),
+          color: colors.tertiaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  bannerText,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onTertiaryContainer,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
+                if (showShortcuts) ...<Widget>[
+                  const SizedBox(height: 8),
+                  SpouseShortcutButtons(
+                    spouseId: visibleShortcutSpouseId,
+                    spouseName: shortcutSpouse.displayName,
+                    onAddChild: _useSpouseShortcut,
+                    sonFocusNode: _shortcutSonFocusNode,
+                  ),
+                ],
+              ],
             ),
+          ),
+        ),
+      );
+    }
+
+    final Widget suggestionCard =
+        visibleSuggestion == null || suggestionOtherParent == null
+        ? const SizedBox.shrink()
+        : SameOtherParentSuggestionCard(
+            suggestion: visibleSuggestion,
+            otherParentName: suggestionOtherParent.displayName,
+            onUse: _useSameParentSuggestion,
+            onDismiss: _dismissSameParentSuggestion,
+            useFocusNode: _suggestionUseFocusNode,
           );
 
     final Widget siblingSuggestions = plan.siblingSuggestions.isEmpty
@@ -1876,21 +2055,39 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        savedBanner,
-                        subjectCard,
-                        relationField,
-                        targetModeSelector,
-                        newTargetFields,
-                        existingTargetSection,
-                        similarNewSection,
-                        otherParentSection,
-                        relativesSection,
-                        parentsUnionOption,
-                        summaryCard,
-                        problemsCard,
-                        siblingSuggestions,
-                      ],
+                      children: childOfCenter
+                          ? <Widget>[
+                              savedBanner,
+                              suggestionCard,
+                              subjectCard,
+                              relationField,
+                              targetModeSelector,
+                              existingTargetSection,
+                              otherParentSection,
+                              newTargetFields,
+                              similarNewSection,
+                              relativesSection,
+                              parentsUnionOption,
+                              summaryCard,
+                              problemsCard,
+                              siblingSuggestions,
+                            ]
+                          : <Widget>[
+                              savedBanner,
+                              suggestionCard,
+                              subjectCard,
+                              relationField,
+                              targetModeSelector,
+                              newTargetFields,
+                              existingTargetSection,
+                              similarNewSection,
+                              otherParentSection,
+                              relativesSection,
+                              parentsUnionOption,
+                              summaryCard,
+                              problemsCard,
+                              siblingSuggestions,
+                            ],
                     ),
                   ),
                 ),

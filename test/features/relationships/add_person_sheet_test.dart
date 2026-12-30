@@ -533,21 +533,22 @@ void main() {
         findsNothing,
       );
       await _tapKey(tester, 'add-person-relatives-toggle');
-      // Center is male, so the locked father row is shown and father kind disabled.
+      // Center is male, so the locked father row is shown and parent rows are
+      // hidden from the relatives picker for a child relation.
       expect(
         find.byKey(const ValueKey<String>('add-person-center-parent-locked')),
         findsOneWidget,
       );
       await _tapKey(tester, 'add-person-add-relative');
       expect(
-        tester
-            .widget<ChoiceChip>(
-              find.byKey(const ValueKey<String>('add-row-kind-father')),
-            )
-            .onSelected,
-        isNull,
+        find.byKey(const ValueKey<String>('add-row-kind-father')),
+        findsNothing,
       );
-      await _tapKey(tester, 'add-row-kind-mother');
+      expect(
+        find.byKey(const ValueKey<String>('add-row-kind-mother')),
+        findsNothing,
+      );
+      await _tapKey(tester, 'add-row-kind-brother');
       // Empty added row blocks save and shows its own error.
       expect(
         find.byKey(const ValueKey<String>('add-person-row-error-1')),
@@ -565,38 +566,38 @@ void main() {
             .onPressed,
         isNull,
       );
-      await _enterKey(tester, 'add-person-row-name-1', 'نورة');
-      await _tapKey(tester, 'add-person-add-relative');
-      await _tapKey(tester, 'add-row-kind-brother');
-      await _enterKey(tester, 'add-person-row-name-2', 'سامر');
+      await _enterKey(tester, 'add-person-row-name-1', 'سامر');
       // Sibling type defaults to unspecified and can be changed.
       expect(
         tester
             .widget<ChoiceChip>(
               find.byKey(
                 const ValueKey<String>(
-                  'add-person-row-sibling-kind-2-unspecified',
+                  'add-person-row-sibling-kind-1-unspecified',
                 ),
               ),
             )
             .selected,
         isTrue,
       );
-      await _tapKey(tester, 'add-person-row-sibling-kind-2-full');
-      // Delete mother row; brother text and kind remain stable.
-      final Finder deleteMother = find.byKey(
-        const ValueKey<String>('add-person-row-delete-1'),
+      await _tapKey(tester, 'add-person-row-sibling-kind-1-full');
+      await _tapKey(tester, 'add-person-add-relative');
+      await _tapKey(tester, 'add-row-kind-sister');
+      await _enterKey(tester, 'add-person-row-name-2', 'هند');
+      // Delete the sister row; brother text and kind remain stable.
+      final Finder deleteSister = find.byKey(
+        const ValueKey<String>('add-person-row-delete-2'),
       );
-      expect(tester.widget<IconButton>(deleteMother).tooltip, contains('نورة'));
-      await _tapKey(tester, 'add-person-row-delete-1');
+      expect(tester.widget<IconButton>(deleteSister).tooltip, contains('هند'));
+      await _tapKey(tester, 'add-person-row-delete-2');
       expect(
-        find.byKey(const ValueKey<String>('add-person-row-name-1')),
+        find.byKey(const ValueKey<String>('add-person-row-name-2')),
         findsNothing,
       );
       expect(
         tester
             .widget<TextField>(
-              find.byKey(const ValueKey<String>('add-person-row-name-2')),
+              find.byKey(const ValueKey<String>('add-person-row-name-1')),
             )
             .controller!
             .text,
@@ -606,7 +607,7 @@ void main() {
         tester
             .widget<ChoiceChip>(
               find.byKey(
-                const ValueKey<String>('add-person-row-sibling-kind-2-full'),
+                const ValueKey<String>('add-person-row-sibling-kind-1-full'),
               ),
             )
             .selected,
@@ -754,6 +755,25 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           await _tapKey(tester, 'add-direct-kind-son');
+          // Other-parent section is available before the child name field.
+          await _tapKey(tester, 'add-other-parent-new');
+          await _enterKey(
+            tester,
+            'add-other-parent-new-name',
+            'أم طويلة الاسم Mixed Latin 123',
+          );
+          // The long mixed name at 200% makes this tile taller than the
+          // scroll viewport; scroll it in and tap a visible point near its top.
+          final Finder unionTile = find.byKey(
+            const ValueKey<String>('add-other-parent-record-union'),
+          );
+          await tester.ensureVisible(unionTile);
+          await tester.pumpAndSettle();
+          final Rect unionRect = tester.getRect(unionTile);
+          await tester.tapAt(Offset(unionRect.center.dx, unionRect.top + 24));
+          await tester.pumpAndSettle();
+          expect(tester.widget<CheckboxListTile>(unionTile).value, isTrue);
+          expect(tester.takeException(), isNull);
           await _enterKey(
             tester,
             'add-relative-name-field',
@@ -762,25 +782,25 @@ void main() {
           expect(tester.takeException(), isNull);
           await _tapKey(tester, 'add-person-relatives-toggle');
           await _tapKey(tester, 'add-person-add-relative');
-          await _tapKey(tester, 'add-row-kind-mother');
-          await _enterKey(
-            tester,
-            'add-person-row-name-1',
-            'والدة باسم طويل جدًا للاختبار',
-          );
-          await _tapKey(tester, 'add-person-add-relative');
           await _tapKey(tester, 'add-row-kind-brother');
           await _enterKey(
             tester,
-            'add-person-row-name-2',
+            'add-person-row-name-1',
             'أخ باسم طويل جدًا للاختبار',
           );
           await _tapKey(tester, 'add-person-add-relative');
           await _tapKey(tester, 'add-row-kind-sister');
           await _enterKey(
             tester,
-            'add-person-row-name-3',
+            'add-person-row-name-2',
             'أخت باسم طويل جدًا للاختبار',
+          );
+          await _tapKey(tester, 'add-person-add-relative');
+          await _tapKey(tester, 'add-row-kind-son');
+          await _enterKey(
+            tester,
+            'add-person-row-name-3',
+            'ابن باسم طويل جدًا للاختبار',
           );
           expect(tester.takeException(), isNull);
           // 48dp delete targets and semantic expanded state.

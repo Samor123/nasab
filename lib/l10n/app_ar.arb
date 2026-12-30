@@ -759,5 +759,168 @@
   "addErrorUnionLimit": "تجاوز حد الزيجات الحالية المسموح لهذا الشخص.",
   "addErrorForbiddenUnion": "هذه الزيجة محرمة أو غير ممكنة.",
   "addErrorOtherParentIsTarget": "لا يمكن أن يكون الوالد الآخر هو الطفل نفسه.",
-  "addErrorRowMissingName": "اكتب اسم القريب أو اختر شخصًا موجودًا."
+  "addErrorRowMissingName": "اكتب اسم القريب أو اختر شخصًا موجودًا.",
+  "unionStateCurrent": "قائمة (متزوجان حاليًا)",
+  "unionStateContracted": "معقود (عقد قران فقط)",
+  "unionStateRevocablyDivorced": "طلاق رجعي (يمكن الرجوع فيه)",
+  "unionStateIrrevocablyDivorced": "طلاق بائن (لا رجعة فيه)",
+  "unionStateWaitingPeriod": "في العدة (لم تنته بعد)",
+  "unionStateWidowed": "ترمّل (وفاة الزوج/الزوجة)",
+  "unionStateUnknown": "غير معروفة",
+  "addOtherParentPartnerOption": "{name} — {state}",
+  "@addOtherParentPartnerOption": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentCoParentMother": "أم أطفال مسجلين — بلا زيجة مسجلة",
+  "addOtherParentCoParentFather": "أب أطفال مسجلين — بلا زيجة مسجلة",
+  "addOtherParentDisabledSexUnsuitable": "الجنس غير مناسب لهذا الدور",
+  "addOtherParentDisabledUnknownSex": "الجنس غير محدد",
+  "addOtherParentNewOption": "شخص جديد",
+  "addOtherParentNewNameLabel": "اسم الوالد الآخر",
+  "addOtherParentNewSexNote": "الجنس: {sex} — يحدده الدور",
+  "@addOtherParentNewSexNote": {
+    "placeholders": {
+      "sex": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentNewSimilar": "يوجد اسم مشابه: {names}",
+  "@addOtherParentNewSimilar": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentNewUse": "استخدام الموجود {id}",
+  "@addOtherParentNewUse": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentExistingButton": "شخص موجود آخر…",
+  "addOtherParentExistingPickerTitleMother": "اختر الأم",
+  "addOtherParentExistingPickerTitleFather": "اختر الأب",
+  "addOtherParentRecordUnion": "تسجيل اتحاد حالي بين {subject} و{other}",
+  "@addOtherParentRecordUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addOtherParentExistingUnionNote": "يوجد اتحاد حالي مسجل بالفعل: {state}.",
+  "@addOtherParentExistingUnionNote": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "addErrorOtherParentNameRequired": "أدخل اسم الوالد الآخر.",
+  "addErrorOtherParentSexUnsuitable": "جنس الشخص المختار لا يناسب دور الوالد الآخر.",
+  "addSameOtherParentTitle": "{role} الطفل التالي: {name}؟",
+  "@addSameOtherParentTitle": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSameOtherParentUseMother": "نعم، نفس الأم",
+  "addSameOtherParentUseFather": "نعم، نفس الأب",
+  "addSameOtherParentDismissMother": "ليس نفس الأم",
+  "addSameOtherParentDismissFather": "ليس نفس الأب",
+  "addSameOtherParentRoleMother": "أم",
+  "addSameOtherParentRoleFather": "أب",
+  "addSameOtherParentHint": "إن لم تختر سيبقى الوالد الآخر غير معروف.",
+  "addSavedWithSuggestion": "{saved} {suggestion}",
+  "@addSavedWithSuggestion": {
+    "placeholders": {
+      "saved": {
+        "type": "String"
+      },
+      "suggestion": {
+        "type": "String"
+      }
+    }
+  },
+  "addSpouseShortcutSon": "ابن من {name}",
+  "@addSpouseShortcutSon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSpouseShortcutDaughter": "ابنة من {name}",
+  "@addSpouseShortcutDaughter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryOtherUnion": "سيُسجَّل اتحاد حالي بين {subject} و{other}.",
+  "@addRelativeSummaryOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryNoOtherUnion": "لن يُسجَّل اتحاد حالي بين {subject} والوالد الآخر.",
+  "@addRelativeSummaryNoOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "addRelativeSummaryExistingOtherUnion": "يوجد اتحاد حالي مسجل بالفعل بين {subject} و{other}.",
+  "@addRelativeSummaryExistingOtherUnion": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "addSummaryChildOtherParentNew": "الوالد الآخر: جديد — {name}.",
+  "@addSummaryChildOtherParentNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "existingPickerRequiredSexHint": "يعرض فقط: {sex}",
+  "@existingPickerRequiredSexHint": {
+    "placeholders": {
+      "sex": {
+        "type": "String"
+      }
+    }
+  }
 }

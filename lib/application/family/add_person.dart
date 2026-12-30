@@ -61,6 +61,82 @@ extension AddPersonRelativeKindInfo on AddPersonRelativeKind {
 /// Sibling kind selected on a brother/sister row.
 enum AddPersonSiblingKind { full, paternal, maternal, unspecified }
 
+/// Closed selection model for the other parent of a subject's child.
+enum AddPersonOtherParentChoice { unknown, existing, newPerson }
+
+/// Field context carried by an [AddPersonProblem], when applicable.
+enum AddPersonProblemField { otherParent, otherParentNewName }
+
+/// One registered partner of the subject offered in the other-parent section.
+class AddOtherParentPartnerOption {
+  const AddOtherParentPartnerOption({
+    required this.personId,
+    required this.displayName,
+    required this.unionId,
+    required this.unionState,
+    required this.enabled,
+    this.disabledReason,
+  });
+
+  final PersonId personId;
+  final String displayName;
+  final UnionId unionId;
+  final UnionState unionState;
+  final bool enabled;
+  final AddPersonProblemCode? disabledReason;
+
+  @override
+  String toString() =>
+      'AddOtherParentPartnerOption(${personId.value}, ${unionId.value}, '
+      '${unionState.name}${enabled ? '' : ', disabled:$disabledReason'})';
+}
+
+/// One co-parent derived from confirmed biological parent links only.
+class AddOtherParentCoParentOption {
+  const AddOtherParentCoParentOption({
+    required this.personId,
+    required this.displayName,
+    required this.role,
+    required this.enabled,
+    this.disabledReason,
+  });
+
+  final PersonId personId;
+  final String displayName;
+  final ParentRole role;
+  final bool enabled;
+  final AddPersonProblemCode? disabledReason;
+
+  @override
+  String toString() =>
+      'AddOtherParentCoParentOption(${personId.value}, ${role.name}'
+      '${enabled ? '' : ', disabled:$disabledReason'})';
+}
+
+/// Independent suggestion shown after saving a child with a known other parent.
+class AddSameOtherParentSuggestion {
+  const AddSameOtherParentSuggestion({
+    required this.otherParentId,
+    required this.role,
+  });
+
+  final PersonId otherParentId;
+  final ParentRole role;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AddSameOtherParentSuggestion &&
+      other.otherParentId == otherParentId &&
+      other.role == role;
+
+  @override
+  int get hashCode => Object.hash(otherParentId, role);
+
+  @override
+  String toString() =>
+      'AddSameOtherParentSuggestion(${otherParentId.value}, ${role.name})';
+}
+
 /// One optional direct relative row belonging to the new person.
 ///
 /// [key] is a stable caller-owned key, never an index, so removing a row keeps
@@ -129,7 +205,9 @@ class AddPersonDraft {
     this.newPersonName = '',
     this.targetSex = AddPersonSex.unset,
     this.rows = const <AddPersonRelativeRow>[],
+    this.otherParentChoice = AddPersonOtherParentChoice.unknown,
     this.otherParentId,
+    this.otherParentNewName = '',
     this.linkParentsAsCurrentSpouse = false,
   });
 
@@ -139,7 +217,9 @@ class AddPersonDraft {
   final String newPersonName;
   final AddPersonSex targetSex;
   final List<AddPersonRelativeRow> rows;
+  final AddPersonOtherParentChoice otherParentChoice;
   final PersonId? otherParentId;
+  final String otherParentNewName;
   final bool linkParentsAsCurrentSpouse;
 
   AddPersonDraft copyWith({
@@ -149,7 +229,9 @@ class AddPersonDraft {
     String? newPersonName,
     AddPersonSex? targetSex,
     List<AddPersonRelativeRow>? rows,
+    AddPersonOtherParentChoice? otherParentChoice,
     Object? otherParentId = _unset,
+    String? otherParentNewName,
     bool? linkParentsAsCurrentSpouse,
   }) {
     return AddPersonDraft(
@@ -163,9 +245,11 @@ class AddPersonDraft {
       newPersonName: newPersonName ?? this.newPersonName,
       targetSex: targetSex ?? this.targetSex,
       rows: rows ?? this.rows,
+      otherParentChoice: otherParentChoice ?? this.otherParentChoice,
       otherParentId: identical(otherParentId, _unset)
           ? this.otherParentId
           : otherParentId as PersonId?,
+      otherParentNewName: otherParentNewName ?? this.otherParentNewName,
       linkParentsAsCurrentSpouse:
           linkParentsAsCurrentSpouse ?? this.linkParentsAsCurrentSpouse,
     );
@@ -180,7 +264,9 @@ class AddPersonDraft {
       other.newPersonName == newPersonName &&
       other.targetSex == targetSex &&
       _sameRows(other.rows, rows) &&
+      other.otherParentChoice == otherParentChoice &&
       other.otherParentId == otherParentId &&
+      other.otherParentNewName == otherParentNewName &&
       other.linkParentsAsCurrentSpouse == linkParentsAsCurrentSpouse;
 
   @override
@@ -191,7 +277,9 @@ class AddPersonDraft {
     newPersonName,
     targetSex,
     Object.hashAll(rows),
+    otherParentChoice,
     otherParentId,
+    otherParentNewName,
     linkParentsAsCurrentSpouse,
   );
 }
@@ -230,6 +318,7 @@ enum AddPersonProblemCode {
   targetIsSubject,
   otherParentSameAsSubject,
   otherParentIsTarget,
+  otherParentNameRequired,
   duplicateParentRow,
   rowPersonConflict,
   duplicateRowPerson,
@@ -256,6 +345,7 @@ class AddPersonProblem {
   const AddPersonProblem(
     this.code, {
     this.rowKey,
+    this.field,
     this.personIds = const <PersonId>[],
     this.graphIssueCode,
     this.message,
@@ -265,6 +355,9 @@ class AddPersonProblem {
 
   /// Stable key of the relative row this problem belongs to, when any.
   final int? rowKey;
+
+  /// Form field this problem belongs to, when any.
+  final AddPersonProblemField? field;
   final List<PersonId> personIds;
   final GraphIssueCode? graphIssueCode;
   final String? message;
@@ -273,6 +366,7 @@ class AddPersonProblem {
   String toString() =>
       'AddPersonProblem(${code.name}'
       '${rowKey == null ? '' : ', row $rowKey'}'
+      '${field == null ? '' : ', ${field!.name}'}'
       '${graphIssueCode == null ? '' : ', ${graphIssueCode!.name}'})';
 }
 
@@ -291,7 +385,17 @@ class AddPersonPlan {
     required this.targetSex,
     required this.effectiveSex,
     required this.sexLocked,
+    required this.otherParentChoice,
     required this.otherParent,
+    required this.otherParentRole,
+    required this.otherParentPartners,
+    required this.otherParentCoParents,
+    required this.trimmedOtherParentNewName,
+    required this.otherParentNewSimilarEntries,
+    required this.otherParentNewSex,
+    required this.canLinkOtherParentsAsSpouse,
+    required this.willCreateOtherParentsUnion,
+    required this.otherParentHasExistingCurrentUnion,
     required this.rows,
     required this.fatherDisplayName,
     required this.motherDisplayName,
@@ -321,7 +425,39 @@ class AddPersonPlan {
 
   /// Whether the relationship kind itself defines and locks the sex.
   final bool sexLocked;
+  final AddPersonOtherParentChoice otherParentChoice;
+
+  /// Existing person selected as the other parent, or `null`.
   final Person? otherParent;
+
+  /// Parent role required for the other parent (opposite of the subject).
+  final ParentRole? otherParentRole;
+
+  /// Registered partners of the subject, deterministic priority order.
+  final List<AddOtherParentPartnerOption> otherParentPartners;
+
+  /// Co-parents derived from confirmed biological links of the subject's
+  /// registered children, excluding partners, deterministic order.
+  final List<AddOtherParentCoParentOption> otherParentCoParents;
+
+  /// Trimmed name entered for a new other parent.
+  final String trimmedOtherParentNewName;
+
+  /// Existing people whose normalized name matches the new other parent name.
+  final List<PeopleEntry> otherParentNewSimilarEntries;
+
+  /// Fixed opposite sex for a newly created other parent, or `null`.
+  final PersonSex? otherParentNewSex;
+
+  /// Whether a valid known other parent is available for the union option.
+  final bool canLinkOtherParentsAsSpouse;
+
+  /// Whether saving will create the other-parent current union.
+  final bool willCreateOtherParentsUnion;
+
+  /// Whether a current union already exists between the subject and selected
+  /// other parent.
+  final bool otherParentHasExistingCurrentUnion;
   final List<AddPersonRelativeRow> rows;
   final String? fatherDisplayName;
   final String? motherDisplayName;
@@ -333,6 +469,9 @@ class AddPersonPlan {
   final List<AddRelativeSiblingSuggestion> siblingSuggestions;
 
   bool get hasSimilarNewName => similarNewNameEntries.isNotEmpty;
+
+  bool get hasSimilarOtherParentNewName =>
+      otherParentNewSimilarEntries.isNotEmpty;
 
   bool get subjectHasSimilarName => subjectSimilarEntries.isNotEmpty;
 
@@ -363,6 +502,8 @@ final class AddPersonSaved extends AddPersonSaveResult {
     required this.relation,
     required this.firstPerson,
     required this.siblingConfirmed,
+    this.savedOtherParentId,
+    this.savedSpouseId,
   });
 
   final FamilyTree tree;
@@ -372,6 +513,12 @@ final class AddPersonSaved extends AddPersonSaveResult {
   final AddRelativeKind? relation;
   final bool firstPerson;
   final bool siblingConfirmed;
+
+  /// Saved other parent of a saved subject child, when known.
+  final PersonId? savedOtherParentId;
+
+  /// Saved spouse target of a saved husband/wife relation, when applicable.
+  final PersonId? savedSpouseId;
 
   /// Person that becomes the center after saving the first person.
   PersonId? get centerId => firstPerson ? createdPersonId : subjectId;
@@ -390,13 +537,15 @@ class _AddPersonEvaluation {
     this.plan,
     this.candidateTree,
     this.createdPersonId,
-    this.linkedPersonId,
-  );
+    this.linkedPersonId, {
+    this.savedOtherParentId,
+  });
 
   final AddPersonPlan plan;
   final FamilyTree? candidateTree;
   final PersonId? createdPersonId;
   final PersonId? linkedPersonId;
+  final PersonId? savedOtherParentId;
 }
 
 class _PendingClaim {
@@ -479,19 +628,37 @@ class AddPersonPlanner {
     if (!isFirstPerson && relation == null) {
       problems.add(AddPersonProblem(AddPersonProblemCode.relationRequired));
     }
+    final bool childOfCenter =
+        !isFirstPerson && relation != null && relation.isChildOfSubject;
+    final bool parentOfCenter =
+        !isFirstPerson && relation != null && relation.isParentOfSubject;
+    final ParentRole? centerParentRole = subject == null
+        ? null
+        : _roleForSex(subject.sex);
+    final ParentRole? otherParentRole = !childOfCenter
+        ? null
+        : switch (centerParentRole) {
+            ParentRole.father => ParentRole.mother,
+            ParentRole.mother => ParentRole.father,
+            null => null,
+          };
 
     final AddTargetMode targetMode = isFirstPerson
         ? AddTargetMode.newPerson
         : draft.targetMode;
     final bool targetIsNew = targetMode == AddTargetMode.newPerson;
     final String trimmedName = draft.newPersonName.trim();
+    final String trimmedOtherParentNewName = draft.otherParentNewName.trim();
     final Person? existingTarget =
         !targetIsNew && draft.existingTargetId != null
         ? tree.personById(draft.existingTargetId!)
         : null;
-    final Person? otherParent = draft.otherParentId == null
-        ? null
-        : tree.personById(draft.otherParentId!);
+    final Person? otherParent =
+        childOfCenter &&
+            draft.otherParentChoice == AddPersonOtherParentChoice.existing &&
+            draft.otherParentId != null
+        ? tree.personById(draft.otherParentId!)
+        : null;
 
     final List<PeopleEntry> subjectSimilar = <PeopleEntry>[];
     if (subjectEntry != null) {
@@ -638,17 +805,7 @@ class AddPersonPlanner {
       );
     }
 
-    final bool childOfCenter =
-        !isFirstPerson &&
-        relationOrNull != null &&
-        relationOrNull.isChildOfSubject;
-    final bool parentOfCenter =
-        !isFirstPerson &&
-        relationOrNull != null &&
-        relationOrNull.isParentOfSubject;
-    ParentRole? centerParentRole;
     if (!isFirstPerson && subject != null) {
-      centerParentRole = _roleForSex(subject.sex);
       if (childOfCenter && centerParentRole == null) {
         problems.add(
           AddPersonProblem(
@@ -669,7 +826,7 @@ class AddPersonPlanner {
       }
     }
     if (parentOfCenter && existingTarget != null) {
-      final ParentRole role = relationOrNull.directParentRole!;
+      final ParentRole role = relationOrNull!.directParentRole!;
       _checkExistingParentRole(
         tree: tree,
         existingTarget: existingTarget,
@@ -697,62 +854,135 @@ class AddPersonPlanner {
           problems: problems,
           allowDuplicateCheck: true,
         );
+        if (otherParentRole != null) {
+          switch (draft.otherParentChoice) {
+            case AddPersonOtherParentChoice.unknown:
+              break;
+            case AddPersonOtherParentChoice.existing:
+              if (otherParent != null &&
+                  otherParent.id != subjectId &&
+                  otherParent.id != existingTarget.id &&
+                  _roleForSex(otherParent.sex) == otherParentRole &&
+                  !_hasOppositeParentRole(
+                    tree,
+                    otherParent.id,
+                    otherParentRole,
+                  )) {
+                _checkConfirmedParentConflict(
+                  tree: tree,
+                  childId: existingTarget.id,
+                  parentId: otherParent.id,
+                  role: otherParentRole,
+                  problems: problems,
+                  allowDuplicateCheck: true,
+                );
+              }
+              break;
+            case AddPersonOtherParentChoice.newPerson:
+              if (trimmedOtherParentNewName.isNotEmpty) {
+                for (final ParentLink link in tree.parentLinksOfChild(
+                  existingTarget.id,
+                )) {
+                  if (!link.establishesBiologicalLineage ||
+                      link.role != otherParentRole) {
+                    continue;
+                  }
+                  problems.add(
+                    AddPersonProblem(
+                      AddPersonProblemCode.conflictingBiologicalParent,
+                      field: AddPersonProblemField.otherParent,
+                      personIds: <PersonId>[existingTarget.id, link.parentId],
+                    ),
+                  );
+                  break;
+                }
+              }
+              break;
+          }
+        }
       }
     }
     if (childOfCenter && !isFirstPerson) {
-      if (draft.otherParentId != null) {
-        if (otherParent == null) {
-          problems.add(
-            AddPersonProblem(
-              AddPersonProblemCode.targetMissing,
-              personIds: <PersonId>[draft.otherParentId!],
-            ),
-          );
-        } else {
-          if (otherParent.id == subjectId) {
+      switch (draft.otherParentChoice) {
+        case AddPersonOtherParentChoice.unknown:
+          break;
+        case AddPersonOtherParentChoice.existing:
+          if (draft.otherParentId == null) {
+            problems.add(
+              const AddPersonProblem(
+                AddPersonProblemCode.targetMissing,
+                field: AddPersonProblemField.otherParent,
+              ),
+            );
+          } else if (otherParent == null) {
             problems.add(
               AddPersonProblem(
-                AddPersonProblemCode.otherParentSameAsSubject,
-                personIds: <PersonId>[otherParent.id],
+                AddPersonProblemCode.targetMissing,
+                field: AddPersonProblemField.otherParent,
+                personIds: <PersonId>[draft.otherParentId!],
+              ),
+            );
+          } else {
+            if (otherParent.id == subjectId) {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.otherParentSameAsSubject,
+                  field: AddPersonProblemField.otherParent,
+                  personIds: <PersonId>[otherParent.id],
+                ),
+              );
+            }
+            if (existingTarget != null && otherParent.id == existingTarget.id) {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.otherParentIsTarget,
+                  field: AddPersonProblemField.otherParent,
+                  personIds: <PersonId>[otherParent.id],
+                ),
+              );
+            }
+            final ParentRole? otherRole = _roleForSex(otherParent.sex);
+            if (otherRole == null) {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.unknownParentSex,
+                  field: AddPersonProblemField.otherParent,
+                  personIds: <PersonId>[otherParent.id],
+                ),
+              );
+            } else if (centerParentRole != null &&
+                otherRole == centerParentRole &&
+                otherParent.id != subjectId) {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.parentRoleConflict,
+                  field: AddPersonProblemField.otherParent,
+                  personIds: <PersonId>[otherParent.id],
+                ),
+              );
+            }
+            if (otherRole != null &&
+                _hasOppositeParentRole(tree, otherParent.id, otherRole)) {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.parentRoleConflict,
+                  field: AddPersonProblemField.otherParent,
+                  personIds: <PersonId>[otherParent.id],
+                ),
+              );
+            }
+          }
+          break;
+        case AddPersonOtherParentChoice.newPerson:
+          if (trimmedOtherParentNewName.isEmpty) {
+            problems.add(
+              const AddPersonProblem(
+                AddPersonProblemCode.otherParentNameRequired,
+                field: AddPersonProblemField.otherParentNewName,
               ),
             );
           }
-          if (existingTarget != null && otherParent.id == existingTarget.id) {
-            problems.add(
-              AddPersonProblem(
-                AddPersonProblemCode.otherParentIsTarget,
-                personIds: <PersonId>[otherParent.id],
-              ),
-            );
-          }
-          final ParentRole? otherRole = _roleForSex(otherParent.sex);
-          if (otherRole == null) {
-            problems.add(
-              AddPersonProblem(
-                AddPersonProblemCode.unknownParentSex,
-                personIds: <PersonId>[otherParent.id],
-              ),
-            );
-          } else if (centerParentRole != null &&
-              otherRole == centerParentRole &&
-              otherParent.id != subjectId) {
-            problems.add(
-              AddPersonProblem(
-                AddPersonProblemCode.parentRoleConflict,
-                personIds: <PersonId>[otherParent.id],
-              ),
-            );
-          }
-          if (otherRole != null &&
-              _hasOppositeParentRole(tree, otherParent.id, otherRole)) {
-            problems.add(
-              AddPersonProblem(
-                AddPersonProblemCode.parentRoleConflict,
-                personIds: <PersonId>[otherParent.id],
-              ),
-            );
-          }
-        }
+          break;
       }
     }
 
@@ -876,6 +1106,7 @@ class AddPersonPlanner {
       motherRow: motherRow,
       draft: draft,
       otherParent: otherParent,
+      trimmedOtherParentNewName: trimmedOtherParentNewName,
       tree: tree,
       problems: problems,
     );
@@ -887,6 +1118,74 @@ class AddPersonPlanner {
         parents.fatherKey != parents.motherKey;
     final bool willCreateParentsUnion =
         canLinkParentsAsSpouse && draft.linkParentsAsCurrentSpouse;
+
+    final List<AddOtherParentPartnerOption> otherParentPartners =
+        childOfCenter && subject != null
+        ? _otherParentPartners(
+            tree: tree,
+            subjectId: subjectId,
+            otherParentRole: otherParentRole,
+          )
+        : const <AddOtherParentPartnerOption>[];
+    final List<AddOtherParentCoParentOption> otherParentCoParents =
+        childOfCenter && subject != null
+        ? _otherParentCoParents(
+            tree: tree,
+            subjectId: subjectId,
+            otherParentRole: otherParentRole,
+            partnerIds: <PersonId>{
+              for (final AddOtherParentPartnerOption option
+                  in otherParentPartners)
+                option.personId,
+            },
+          )
+        : const <AddOtherParentCoParentOption>[];
+    final List<PeopleEntry> similarOtherParentNew =
+        childOfCenter &&
+            draft.otherParentChoice == AddPersonOtherParentChoice.newPerson &&
+            trimmedOtherParentNewName.isNotEmpty
+        ? _similarOtherParentNewEntries(
+            directory: directory,
+            trimmedName: trimmedOtherParentNewName,
+            subjectId: subjectId,
+            existingTargetId: existingTarget?.id,
+            otherParentRole: otherParentRole,
+          )
+        : const <PeopleEntry>[];
+    final bool otherParentIsValidExisting =
+        draft.otherParentChoice == AddPersonOtherParentChoice.existing &&
+        otherParent != null &&
+        otherParent.id != subjectId &&
+        (existingTarget == null || otherParent.id != existingTarget.id) &&
+        otherParentRole != null &&
+        _roleForSex(otherParent.sex) == otherParentRole &&
+        !_hasOppositeParentRole(tree, otherParent.id, otherParentRole);
+    final bool otherParentIsValidNew =
+        draft.otherParentChoice == AddPersonOtherParentChoice.newPerson &&
+        otherParentRole != null &&
+        trimmedOtherParentNewName.isNotEmpty;
+    final bool canLinkOtherParentsAsSpouse =
+        childOfCenter && (otherParentIsValidExisting || otherParentIsValidNew);
+    final bool otherParentHasExistingCurrentUnion =
+        otherParentIsValidExisting &&
+        tree
+            .unionsOf(subjectId!)
+            .any(
+              (UnionPeriod union) =>
+                  union.isCurrent &&
+                  union.involves(subjectId) &&
+                  union.involves(otherParent.id),
+            );
+    final bool willCreateOtherParentsUnion =
+        canLinkOtherParentsAsSpouse &&
+        draft.linkParentsAsCurrentSpouse &&
+        !otherParentHasExistingCurrentUnion;
+    final PersonSex? otherParentNewSex =
+        childOfCenter && otherParentRole != null
+        ? (otherParentRole == ParentRole.mother
+              ? PersonSex.female
+              : PersonSex.male)
+        : null;
     final String? fatherDisplayName = _previewParentName(
       tree: tree,
       key: parents.fatherKey,
@@ -897,6 +1196,7 @@ class AddPersonPlanner {
           childOfCenter &&
           centerParentRole == ParentRole.father &&
           parents.fatherIsSubject,
+      trimmedOtherParentNewName: trimmedOtherParentNewName,
     );
     final String? motherDisplayName = _previewParentName(
       tree: tree,
@@ -908,6 +1208,7 @@ class AddPersonPlanner {
           childOfCenter &&
           centerParentRole == ParentRole.mother &&
           parents.motherIsSubject,
+      trimmedOtherParentNewName: trimmedOtherParentNewName,
     );
 
     final List<AddRelativeSiblingSuggestion> suggestions =
@@ -927,6 +1228,7 @@ class AddPersonPlanner {
     FamilyTree? candidateTree;
     PersonId? createdPersonId;
     PersonId? linkedPersonId;
+    PersonId? savedOtherParentId;
     if (problems.isEmpty) {
       final _BuildResult build = _buildCandidate(
         tree: tree,
@@ -937,6 +1239,7 @@ class AddPersonPlanner {
         targetMode: targetMode,
         existingTarget: existingTarget,
         trimmedName: trimmedName,
+        trimmedOtherParentNewName: trimmedOtherParentNewName,
         effectiveSex: effectiveSex,
         activeRows: activeRows,
         centerParentRole: centerParentRole,
@@ -950,6 +1253,7 @@ class AddPersonPlanner {
         candidateTree = build.tree;
         createdPersonId = build.createdPersonId;
         linkedPersonId = build.linkedPersonId;
+        savedOtherParentId = build.savedOtherParentId;
       }
     }
 
@@ -966,7 +1270,23 @@ class AddPersonPlanner {
       targetSex: draft.targetSex,
       effectiveSex: effectiveSex,
       sexLocked: sexLocked,
+      otherParentChoice: draft.otherParentChoice,
       otherParent: otherParent,
+      otherParentRole: otherParentRole,
+      otherParentPartners: List<AddOtherParentPartnerOption>.unmodifiable(
+        otherParentPartners,
+      ),
+      otherParentCoParents: List<AddOtherParentCoParentOption>.unmodifiable(
+        otherParentCoParents,
+      ),
+      trimmedOtherParentNewName: trimmedOtherParentNewName,
+      otherParentNewSimilarEntries: List<PeopleEntry>.unmodifiable(
+        similarOtherParentNew,
+      ),
+      otherParentNewSex: otherParentNewSex,
+      canLinkOtherParentsAsSpouse: canLinkOtherParentsAsSpouse,
+      willCreateOtherParentsUnion: willCreateOtherParentsUnion,
+      otherParentHasExistingCurrentUnion: otherParentHasExistingCurrentUnion,
       rows: activeRows,
       fatherDisplayName: fatherDisplayName,
       motherDisplayName: motherDisplayName,
@@ -984,6 +1304,7 @@ class AddPersonPlanner {
       candidateTree,
       createdPersonId,
       linkedPersonId,
+      savedOtherParentId: savedOtherParentId,
     );
   }
 
@@ -1071,6 +1392,7 @@ class AddPersonPlanner {
     required AddPersonRelativeRow? motherRow,
     required AddPersonDraft draft,
     required Person? otherParent,
+    required String trimmedOtherParentNewName,
     required FamilyTree tree,
     required List<AddPersonProblem> problems,
   }) {
@@ -1105,36 +1427,64 @@ class AddPersonPlanner {
         }
       }
       oppositeRow = centerIsFather ? motherRow : fatherRow;
-      if (oppositeRow != null && draft.otherParentId != null) {
-        if (!oppositeRow.isExisting ||
-            oppositeRow.existingPersonId != draft.otherParentId) {
-          problems.add(
-            AddPersonProblem(
-              AddPersonProblemCode.conflictingBiologicalParent,
-              rowKey: oppositeRow.key,
-              personIds: <PersonId>[draft.otherParentId!],
-            ),
-          );
+      Object? oppositeKey;
+      if (oppositeRow != null) {
+        switch (draft.otherParentChoice) {
+          case AddPersonOtherParentChoice.unknown:
+            oppositeKey = oppositeRow.isExisting
+                ? oppositeRow.existingPersonId!
+                : _rowKeyMarker(oppositeRow.key);
+            break;
+          case AddPersonOtherParentChoice.existing:
+            if (oppositeRow.isExisting &&
+                draft.otherParentId != null &&
+                oppositeRow.existingPersonId == draft.otherParentId) {
+              oppositeKey = draft.otherParentId;
+            } else {
+              problems.add(
+                AddPersonProblem(
+                  AddPersonProblemCode.conflictingBiologicalParent,
+                  rowKey: oppositeRow.key,
+                  personIds: <PersonId>[
+                    if (draft.otherParentId != null) draft.otherParentId!,
+                  ],
+                ),
+              );
+            }
+            break;
+          case AddPersonOtherParentChoice.newPerson:
+            problems.add(
+              AddPersonProblem(
+                AddPersonProblemCode.conflictingBiologicalParent,
+                rowKey: oppositeRow.key,
+                personIds: <PersonId>[
+                  if (oppositeRow.isExisting) oppositeRow.existingPersonId!,
+                ],
+              ),
+            );
+            break;
+        }
+      } else {
+        switch (draft.otherParentChoice) {
+          case AddPersonOtherParentChoice.unknown:
+            break;
+          case AddPersonOtherParentChoice.existing:
+            if (draft.otherParentId != null) {
+              oppositeKey = draft.otherParentId;
+            }
+            break;
+          case AddPersonOtherParentChoice.newPerson:
+            if (trimmedOtherParentNewName.isNotEmpty) {
+              oppositeKey = const _NewOtherParentMarker();
+            }
+            break;
         }
       }
-      if (oppositeRow != null) {
-        final Object oppositeKey = oppositeRow.isExisting
-            ? oppositeRow.existingPersonId!
-            : _rowKeyMarker(oppositeRow.key);
-        if (draft.otherParentId == null ||
-            (oppositeRow.isExisting &&
-                oppositeRow.existingPersonId == draft.otherParentId)) {
-          if (centerIsFather) {
-            motherKey = oppositeKey;
-          } else {
-            fatherKey = oppositeKey;
-          }
-        }
-      } else if (draft.otherParentId != null) {
+      if (oppositeKey != null) {
         if (centerIsFather) {
-          motherKey = draft.otherParentId;
+          motherKey = oppositeKey;
         } else {
-          fatherKey = draft.otherParentId;
+          fatherKey = oppositeKey;
         }
       }
       if (centerIsFather) {
@@ -1186,6 +1536,7 @@ class AddPersonPlanner {
     required Person? subject,
     required PersonId? subjectId,
     required bool isCenterLocked,
+    required String trimmedOtherParentNewName,
   }) {
     if (key == null) {
       return null;
@@ -1203,7 +1554,209 @@ class AddPersonPlanner {
         }
       }
     }
+    if (key is _NewOtherParentMarker) {
+      return trimmedOtherParentNewName;
+    }
     return null;
+  }
+
+  List<AddOtherParentPartnerOption> _otherParentPartners({
+    required FamilyTree tree,
+    required PersonId subjectId,
+    required ParentRole? otherParentRole,
+  }) {
+    final Map<PersonId, AddOtherParentPartnerOption> best =
+        <PersonId, AddOtherParentPartnerOption>{};
+    for (final UnionPeriod union in tree.unionsOf(subjectId)) {
+      final PersonId? partnerId = union.partnerOf(subjectId);
+      if (partnerId == null || partnerId == subjectId) {
+        continue;
+      }
+      final Person? partner = tree.personById(partnerId);
+      if (partner == null || partner.id == subjectId) {
+        continue;
+      }
+      final AddPersonProblemCode? disabledReason = _otherParentDisabledReason(
+        tree: tree,
+        person: partner,
+        requiredRole: otherParentRole,
+      );
+      final AddOtherParentPartnerOption candidate = AddOtherParentPartnerOption(
+        personId: partner.id,
+        displayName: partner.displayName,
+        unionId: union.id,
+        unionState: union.state,
+        enabled: disabledReason == null,
+        disabledReason: disabledReason,
+      );
+      final AddOtherParentPartnerOption? existing = best[partnerId];
+      if (existing == null) {
+        best[partnerId] = candidate;
+        continue;
+      }
+      final int stateCompare = _unionStatePriority(candidate.unionState)
+          .compareTo(_unionStatePriority(existing.unionState));
+      final bool better =
+          stateCompare < 0 ||
+          (stateCompare == 0 &&
+              _compareNaturalIds(
+                    candidate.unionId.value,
+                    existing.unionId.value,
+                  ) <
+                  0);
+      if (better) {
+        best[partnerId] = candidate;
+      }
+    }
+    final List<AddOtherParentPartnerOption> options = best.values.toList();
+    options.sort((
+      AddOtherParentPartnerOption first,
+      AddOtherParentPartnerOption second,
+    ) {
+      final int stateCompare = _unionStatePriority(first.unionState)
+          .compareTo(_unionStatePriority(second.unionState));
+      if (stateCompare != 0) {
+        return stateCompare;
+      }
+      final int unionCompare = _compareNaturalIds(
+        first.unionId.value,
+        second.unionId.value,
+      );
+      if (unionCompare != 0) {
+        return unionCompare;
+      }
+      return _compareNaturalIds(first.personId.value, second.personId.value);
+    });
+    return options;
+  }
+
+  List<AddOtherParentCoParentOption> _otherParentCoParents({
+    required FamilyTree tree,
+    required PersonId subjectId,
+    required ParentRole? otherParentRole,
+    required Set<PersonId> partnerIds,
+  }) {
+    if (otherParentRole == null) {
+      return const <AddOtherParentCoParentOption>[];
+    }
+    final Map<PersonId, ParentRole> roles = <PersonId, ParentRole>{};
+    final Map<PersonId, String> normalizedNames = <PersonId, String>{};
+    for (final ParentLink link in tree.parentLinksOfParent(subjectId)) {
+      if (!link.establishesBiologicalLineage ||
+          link.status != ParentLinkStatus.confirmed) {
+        continue;
+      }
+      for (final ParentLink other in tree.parentLinksOfChild(link.childId)) {
+        if (!other.establishesBiologicalLineage ||
+            other.status != ParentLinkStatus.confirmed) {
+          continue;
+        }
+        if (other.parentId == subjectId || other.parentId == link.parentId) {
+          continue;
+        }
+        if (other.role == link.role) {
+          continue;
+        }
+        if (partnerIds.contains(other.parentId)) {
+          continue;
+        }
+        final Person? person = tree.personById(other.parentId);
+        if (person == null || person.id == subjectId) {
+          continue;
+        }
+        roles.putIfAbsent(person.id, () => other.role);
+        normalizedNames.putIfAbsent(
+          person.id,
+          () => normalizePersonSearchText(person.displayName),
+        );
+      }
+    }
+    final List<AddOtherParentCoParentOption> options =
+        <AddOtherParentCoParentOption>[];
+    for (final MapEntry<PersonId, ParentRole> entry in roles.entries) {
+      final Person person = tree.personById(entry.key)!;
+      final AddPersonProblemCode? disabledReason = _otherParentDisabledReason(
+        tree: tree,
+        person: person,
+        requiredRole: otherParentRole,
+      );
+      options.add(
+        AddOtherParentCoParentOption(
+          personId: person.id,
+          displayName: person.displayName,
+          role: entry.value,
+          enabled: disabledReason == null,
+          disabledReason: disabledReason,
+        ),
+      );
+    }
+    options.sort((
+      AddOtherParentCoParentOption first,
+      AddOtherParentCoParentOption second,
+    ) {
+      final int nameCompare = normalizedNames[first.personId]!.compareTo(
+        normalizedNames[second.personId]!,
+      );
+      if (nameCompare != 0) {
+        return nameCompare;
+      }
+      return _compareNaturalIds(first.personId.value, second.personId.value);
+    });
+    return options;
+  }
+
+  AddPersonProblemCode? _otherParentDisabledReason({
+    required FamilyTree tree,
+    required Person person,
+    required ParentRole? requiredRole,
+  }) {
+    if (requiredRole == null) {
+      return AddPersonProblemCode.unknownParentSex;
+    }
+    final ParentRole? sexRole = _roleForSex(person.sex);
+    if (sexRole == null) {
+      return AddPersonProblemCode.unknownParentSex;
+    }
+    if (sexRole != requiredRole) {
+      return AddPersonProblemCode.parentRoleConflict;
+    }
+    if (_hasOppositeParentRole(tree, person.id, requiredRole)) {
+      return AddPersonProblemCode.parentRoleConflict;
+    }
+    return null;
+  }
+
+  List<PeopleEntry> _similarOtherParentNewEntries({
+    required PeopleDirectory directory,
+    required String trimmedName,
+    required PersonId? subjectId,
+    required PersonId? existingTargetId,
+    required ParentRole? otherParentRole,
+  }) {
+    final String normalized = normalizePersonSearchText(trimmedName);
+    if (normalized.isEmpty || otherParentRole == null) {
+      return const <PeopleEntry>[];
+    }
+    final List<PeopleEntry> result = <PeopleEntry>[];
+    for (final PeopleEntry entry in directory.entries) {
+      if (entry.normalizedName != normalized) {
+        continue;
+      }
+      if (entry.person.id == subjectId || entry.person.id == existingTargetId) {
+        continue;
+      }
+      // A same-name suggestion is only actionable when the existing person's
+      // recorded sex fits the required parent role; never infer sex from name.
+      if (_roleForSex(entry.person.sex) != otherParentRole) {
+        continue;
+      }
+      result.add(entry);
+    }
+    result.sort(
+      (PeopleEntry first, PeopleEntry second) =>
+          _compareNaturalIds(first.person.id.value, second.person.id.value),
+    );
+    return result;
   }
 
   _BuildResult _buildCandidate({
@@ -1215,6 +1768,7 @@ class AddPersonPlanner {
     required AddTargetMode targetMode,
     required Person? existingTarget,
     required String trimmedName,
+    required String trimmedOtherParentNewName,
     required AddPersonSex effectiveSex,
     required List<AddPersonRelativeRow> activeRows,
     required ParentRole? centerParentRole,
@@ -1265,6 +1819,34 @@ class AddPersonPlanner {
       linkedPersonId = targetId;
     }
 
+    final ParentRole? otherParentRole = centerParentRole == null
+        ? null
+        : (centerParentRole == ParentRole.father
+              ? ParentRole.mother
+              : ParentRole.father);
+    final PersonSex? newOtherParentSex = switch (otherParentRole) {
+      ParentRole.father => PersonSex.male,
+      ParentRole.mother => PersonSex.female,
+      null => null,
+    };
+    PersonId? newOtherParentId;
+    if (childOfCenter &&
+        draft.otherParentChoice == AddPersonOtherParentChoice.newPerson &&
+        trimmedOtherParentNewName.isNotEmpty &&
+        newOtherParentSex != null) {
+      newOtherParentId = addPerson(
+        trimmedOtherParentNewName,
+        newOtherParentSex,
+      );
+    }
+    final PersonId? savedOtherParentId = !childOfCenter
+        ? null
+        : switch (draft.otherParentChoice) {
+            AddPersonOtherParentChoice.unknown => null,
+            AddPersonOtherParentChoice.existing => otherParent?.id,
+            AddPersonOtherParentChoice.newPerson => newOtherParentId,
+          };
+
     final Map<int, PersonId> rowPersonIds = <int, PersonId>{};
     PersonId resolveRow(AddPersonRelativeRow row) {
       final PersonId? existing = row.existingPersonId;
@@ -1303,10 +1885,18 @@ class AddPersonPlanner {
             ? motherRow
             : fatherRow;
         PersonId? oppositeId;
-        if (draft.otherParentId != null) {
-          oppositeId = draft.otherParentId;
-        } else if (oppositeRow != null) {
-          oppositeId = resolveRow(oppositeRow);
+        switch (draft.otherParentChoice) {
+          case AddPersonOtherParentChoice.unknown:
+            if (oppositeRow != null) {
+              oppositeId = resolveRow(oppositeRow);
+            }
+            break;
+          case AddPersonOtherParentChoice.existing:
+            oppositeId = otherParent?.id ?? draft.otherParentId;
+            break;
+          case AddPersonOtherParentChoice.newPerson:
+            oppositeId = newOtherParentId;
+            break;
         }
         if (centerIsFather) {
           resolvedMotherId = oppositeId;
@@ -1320,6 +1910,16 @@ class AddPersonPlanner {
         if (motherRow != null) {
           resolvedMotherId = resolveRow(motherRow);
         }
+      }
+    } else if (childOfCenter && centerParentRole != null) {
+      final bool centerIsFather = centerParentRole == ParentRole.father;
+      final PersonId? oppositeId = savedOtherParentId;
+      if (centerIsFather) {
+        resolvedFatherId = subjectId;
+        resolvedMotherId = oppositeId;
+      } else {
+        resolvedMotherId = subjectId;
+        resolvedFatherId = oppositeId;
       }
     }
 
@@ -1744,13 +2344,20 @@ class AddPersonPlanner {
       }
     }
 
-    // 5. Explicit parents' current union option.
-    if (targetIsNew &&
-        draft.linkParentsAsCurrentSpouse &&
-        resolvedFatherId != null &&
-        resolvedMotherId != null &&
-        resolvedFatherId != resolvedMotherId) {
-      addCurrentUnion(resolvedFatherId, resolvedMotherId, rowKey: null);
+    // 5. Explicit current union option (one pending union source).
+    if (draft.linkParentsAsCurrentSpouse) {
+      if (childOfCenter) {
+        if (savedOtherParentId != null &&
+            centerId != null &&
+            savedOtherParentId != centerId) {
+          addCurrentUnion(centerId, savedOtherParentId, rowKey: null);
+        }
+      } else if (targetIsNew &&
+          resolvedFatherId != null &&
+          resolvedMotherId != null &&
+          resolvedFatherId != resolvedMotherId) {
+        addCurrentUnion(resolvedFatherId, resolvedMotherId, rowKey: null);
+      }
     }
 
     // 6. Assign deterministic claim ids.
@@ -1873,6 +2480,7 @@ class AddPersonPlanner {
         problems,
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
+        savedOtherParentId: savedOtherParentId,
       );
     }
 
@@ -1893,6 +2501,7 @@ class AddPersonPlanner {
         const <AddPersonProblem>[],
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
+        savedOtherParentId: savedOtherParentId,
       );
     } on FamilyGraphException catch (error) {
       problems.addAll(_problemsFromGraphIssues(error.issues));
@@ -1901,6 +2510,7 @@ class AddPersonPlanner {
         problems,
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
+        savedOtherParentId: savedOtherParentId,
       );
     }
   }
@@ -1920,6 +2530,76 @@ class _RowKeyMarker {
 }
 
 _RowKeyMarker _rowKeyMarker(int key) => _RowKeyMarker(key);
+
+class _NewOtherParentMarker {
+  const _NewOtherParentMarker();
+}
+
+int _unionStatePriority(UnionState state) {
+  return switch (state) {
+    UnionState.current => 0,
+    UnionState.contracted => 1,
+    UnionState.revocablyDivorced => 2,
+    UnionState.irrevocablyDivorced => 3,
+    UnionState.waitingPeriod => 4,
+    UnionState.widowed => 5,
+    UnionState.unknown => 6,
+  };
+}
+
+int _compareNaturalIds(String first, String second) {
+  int i = 0;
+  int j = 0;
+  while (i < first.length && j < second.length) {
+    final int firstCode = first.codeUnitAt(i);
+    final int secondCode = second.codeUnitAt(j);
+    final bool firstDigit = firstCode >= 48 && firstCode <= 57;
+    final bool secondDigit = secondCode >= 48 && secondCode <= 57;
+    if (firstDigit && secondDigit) {
+      final int startI = i;
+      final int startJ = j;
+      while (i < first.length) {
+        final int code = first.codeUnitAt(i);
+        if (code < 48 || code > 57) {
+          break;
+        }
+        i++;
+      }
+      while (j < second.length) {
+        final int code = second.codeUnitAt(j);
+        if (code < 48 || code > 57) {
+          break;
+        }
+        j++;
+      }
+      String firstNumber = first.substring(startI, i);
+      String secondNumber = second.substring(startJ, j);
+      final String trimmedFirst = firstNumber.replaceFirst(
+        RegExp(r'^0+(?=\d)'),
+        '',
+      );
+      final String trimmedSecond = secondNumber.replaceFirst(
+        RegExp(r'^0+(?=\d)'),
+        '',
+      );
+      if (trimmedFirst.length != trimmedSecond.length) {
+        return trimmedFirst.length.compareTo(trimmedSecond.length);
+      }
+      final int numberCompare = trimmedFirst.compareTo(trimmedSecond);
+      if (numberCompare != 0) {
+        return numberCompare;
+      }
+      continue;
+    }
+    final int charCompare = firstCode.compareTo(secondCode);
+    if (charCompare != 0) {
+      return charCompare;
+    }
+    i++;
+    j++;
+  }
+  return (first.length - i).compareTo(second.length - j);
+}
 
 class _ParentResolution {
   const _ParentResolution({
@@ -1941,12 +2621,14 @@ class _BuildResult {
     this.problems, {
     this.createdPersonId,
     this.linkedPersonId,
+    this.savedOtherParentId,
   });
 
   final FamilyTree? tree;
   final List<AddPersonProblem> problems;
   final PersonId? createdPersonId;
   final PersonId? linkedPersonId;
+  final PersonId? savedOtherParentId;
 }
 
 AddPersonRelativeRow? _firstRowOfKind(
@@ -2040,6 +2722,8 @@ class AddPersonSession {
   bool _siblingConfirmedNotice = false;
   bool _dirty = false;
   int _nextRowKey = 1;
+  AddSameOtherParentSuggestion? _sameParentSuggestion;
+  PersonId? _shortcutSpouseId;
 
   FamilyTree? _cachedTree;
   AddPersonDraft? _cachedDraft;
@@ -2050,6 +2734,74 @@ class AddPersonSession {
   AddPersonDraft get draft => _draft;
   bool get siblingConfirmedNotice => _siblingConfirmedNotice;
   bool get isDirty => _dirty;
+
+  /// Independent same-other-parent suggestion, valid against the current tree.
+  AddSameOtherParentSuggestion? get sameOtherParentSuggestion {
+    final AddSameOtherParentSuggestion? suggestion = _sameParentSuggestion;
+    if (suggestion == null) {
+      return null;
+    }
+    if (_draft.relation == null || !_draft.relation!.isChildOfSubject) {
+      _sameParentSuggestion = null;
+      return null;
+    }
+    final Person? otherParent = _tree.personById(suggestion.otherParentId);
+    final Person? subject = subjectId == null
+        ? null
+        : _tree.personById(subjectId!);
+    final ParentRole? otherRole = otherParent == null
+        ? null
+        : _roleForSex(otherParent.sex);
+    final ParentRole? centerRole = subject == null
+        ? null
+        : _roleForSex(subject.sex);
+    if (otherParent == null ||
+        otherRole == null ||
+        centerRole == null ||
+        otherRole != suggestion.role ||
+        otherRole == centerRole ||
+        otherParent.id == subjectId) {
+      _sameParentSuggestion = null;
+      return null;
+    }
+    return suggestion;
+  }
+
+  /// Saved spouse target of visible child shortcuts, or `null` when ineligible.
+  PersonId? get spouseShortcutSpouseId {
+    final PersonId? spouseId = _shortcutSpouseId;
+    if (spouseId == null) {
+      return null;
+    }
+    if (subjectId == null) {
+      _shortcutSpouseId = null;
+      return null;
+    }
+    final Person? subject = _tree.personById(subjectId!);
+    final Person? spouse = _tree.personById(spouseId);
+    final ParentRole? centerRole = subject == null
+        ? null
+        : _roleForSex(subject.sex);
+    final ParentRole? spouseRole = spouse == null
+        ? null
+        : _roleForSex(spouse.sex);
+    if (centerRole == null ||
+        spouseRole == null ||
+        spouseRole == centerRole ||
+        spouseId == subjectId) {
+      _shortcutSpouseId = null;
+      return null;
+    }
+    return spouseId;
+  }
+
+  bool clearSuggestionAndShortcuts() {
+    final bool changed =
+        _sameParentSuggestion != null || _shortcutSpouseId != null;
+    _sameParentSuggestion = null;
+    _shortcutSpouseId = null;
+    return changed;
+  }
 
   AddPersonPlan get plan {
     if (identical(_cachedTree, _tree) &&
@@ -2078,18 +2830,25 @@ class AddPersonSession {
     if (_draft.relation == relation) {
       return false;
     }
+    final bool wasChild =
+        _draft.relation != null && _draft.relation!.isChildOfSubject;
+    final bool isChild = relation != null && relation.isChildOfSubject;
+    if (wasChild && !isChild) {
+      _sameParentSuggestion = null;
+    }
+    _shortcutSpouseId = null;
     // The relationship kind may define sex: update the visible sex choice and
     // clear any previous explicit choice so the new kind is not contradicted.
     _draft = _draft.copyWith(
       relation: relation,
       targetSex: AddPersonSex.unset,
-      otherParentId: relation != null && relation.isChildOfSubject
-          ? _draft.otherParentId
-          : null,
+      otherParentChoice: AddPersonOtherParentChoice.unknown,
+      otherParentId: null,
+      otherParentNewName: '',
+      linkParentsAsCurrentSpouse: false,
     );
     _dirty = true;
     _siblingConfirmedNotice = false;
-    _sanitizeParentsUnion();
     _invalidate();
     return true;
   }
@@ -2098,11 +2857,10 @@ class AddPersonSession {
     if (_draft.targetMode == mode) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(
       targetMode: mode,
-      linkParentsAsCurrentSpouse: mode == AddTargetMode.existingPerson
-          ? false
-          : _draft.linkParentsAsCurrentSpouse,
+      linkParentsAsCurrentSpouse: false,
     );
     _dirty = true;
     _invalidate();
@@ -2113,6 +2871,7 @@ class AddPersonSession {
     if (_draft.existingTargetId == personId) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(existingTargetId: personId);
     _dirty = true;
     _invalidate();
@@ -2123,6 +2882,7 @@ class AddPersonSession {
     if (_draft.newPersonName == name) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(newPersonName: name);
     _dirty = true;
     _invalidate();
@@ -2133,19 +2893,129 @@ class AddPersonSession {
     if (_draft.targetSex == sex) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(targetSex: sex);
     _dirty = true;
     _invalidate();
     return true;
   }
 
+  bool _applyOtherParentChoice({
+    required AddPersonOtherParentChoice choice,
+    Object? otherParentId = _unset,
+    String? otherParentNewName,
+  }) {
+    final PersonId? nextId = identical(otherParentId, _unset)
+        ? _draft.otherParentId
+        : otherParentId as PersonId?;
+    final String nextName = otherParentNewName ?? _draft.otherParentNewName;
+    final bool draftChanged =
+        _draft.otherParentChoice != choice ||
+        _draft.otherParentId != nextId ||
+        _draft.otherParentNewName != nextName;
+    if (draftChanged) {
+      _draft = _draft.copyWith(
+        otherParentChoice: choice,
+        otherParentId: nextId,
+        otherParentNewName: nextName,
+        linkParentsAsCurrentSpouse: false,
+      );
+      _dirty = true;
+      _invalidate();
+    }
+    final bool hadSuggestion = _sameParentSuggestion != null;
+    final bool hadShortcut = _shortcutSpouseId != null;
+    _sameParentSuggestion = null;
+    _shortcutSpouseId = null;
+    return draftChanged || hadSuggestion || hadShortcut;
+  }
+
   bool setOtherParent(PersonId? personId) {
-    if (_draft.otherParentId == personId) {
+    return _applyOtherParentChoice(
+      choice: personId == null
+          ? AddPersonOtherParentChoice.unknown
+          : AddPersonOtherParentChoice.existing,
+      otherParentId: personId,
+    );
+  }
+
+  bool setOtherParentUnknown() {
+    return _applyOtherParentChoice(
+      choice: AddPersonOtherParentChoice.unknown,
+      otherParentId: null,
+    );
+  }
+
+  bool setOtherParentNewPerson() {
+    return _applyOtherParentChoice(
+      choice: AddPersonOtherParentChoice.newPerson,
+      otherParentId: null,
+    );
+  }
+
+  bool setOtherParentNewName(String name) {
+    return _applyOtherParentChoice(
+      choice: AddPersonOtherParentChoice.newPerson,
+      otherParentId: null,
+      otherParentNewName: name,
+    );
+  }
+
+  bool useSameOtherParentSuggestion() {
+    final AddSameOtherParentSuggestion? suggestion = sameOtherParentSuggestion;
+    if (suggestion == null) {
       return false;
     }
-    _draft = _draft.copyWith(otherParentId: personId);
+    _sameParentSuggestion = null;
+    _shortcutSpouseId = null;
+    final bool draftChanged =
+        _draft.otherParentChoice != AddPersonOtherParentChoice.existing ||
+        _draft.otherParentId != suggestion.otherParentId ||
+        _draft.linkParentsAsCurrentSpouse;
+    _draft = _draft.copyWith(
+      otherParentChoice: AddPersonOtherParentChoice.existing,
+      otherParentId: suggestion.otherParentId,
+      linkParentsAsCurrentSpouse: false,
+    );
+    if (draftChanged) {
+      _dirty = true;
+    }
+    _invalidate();
+    return true;
+  }
+
+  bool dismissSameOtherParentSuggestion() {
+    if (_sameParentSuggestion == null) {
+      return false;
+    }
+    _sameParentSuggestion = null;
+    return true;
+  }
+
+  bool useSpouseShortcut(AddRelativeKind childRelation) {
+    if (!childRelation.isChildOfSubject) {
+      return false;
+    }
+    final PersonId? spouseId = spouseShortcutSpouseId;
+    if (spouseId == null) {
+      return false;
+    }
+    _shortcutSpouseId = null;
+    _sameParentSuggestion = null;
+    _draft = _draft.copyWith(
+      relation: childRelation,
+      targetMode: AddTargetMode.newPerson,
+      existingTargetId: null,
+      newPersonName: '',
+      targetSex: AddPersonSex.unset,
+      rows: const <AddPersonRelativeRow>[],
+      otherParentChoice: AddPersonOtherParentChoice.existing,
+      otherParentId: spouseId,
+      otherParentNewName: '',
+      linkParentsAsCurrentSpouse: false,
+    );
     _dirty = true;
-    _sanitizeParentsUnion();
+    _siblingConfirmedNotice = false;
     _invalidate();
     return true;
   }
@@ -2154,6 +3024,7 @@ class AddPersonSession {
     if (_draft.linkParentsAsCurrentSpouse == value) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(linkParentsAsCurrentSpouse: value);
     _dirty = true;
     _sanitizeParentsUnion();
@@ -2165,6 +3036,7 @@ class AddPersonSession {
     AddPersonRelativeKind kind, {
     AddPersonSiblingKind siblingKind = AddPersonSiblingKind.unspecified,
   }) {
+    _shortcutSpouseId = null;
     final int key = _nextRowKey++;
     _draft = _draft.copyWith(
       rows: <AddPersonRelativeRow>[
@@ -2185,6 +3057,7 @@ class AddPersonSession {
     if (next.length == _draft.rows.length) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(rows: next);
     _dirty = true;
     _sanitizeParentsUnion();
@@ -2207,6 +3080,7 @@ class AddPersonSession {
     if (!changed) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(rows: next);
     _dirty = true;
     _invalidate();
@@ -2228,6 +3102,7 @@ class AddPersonSession {
     if (!changed) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(rows: next);
     _dirty = true;
     _sanitizeParentsUnion();
@@ -2250,6 +3125,7 @@ class AddPersonSession {
     if (!changed) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(rows: next);
     _dirty = true;
     _sanitizeParentsUnion();
@@ -2272,6 +3148,7 @@ class AddPersonSession {
     if (!changed) {
       return false;
     }
+    _shortcutSpouseId = null;
     _draft = _draft.copyWith(rows: next);
     _dirty = true;
     _invalidate();
@@ -2287,7 +3164,7 @@ class AddPersonSession {
       subjectId: subjectId,
       draft: _draft,
     );
-    if (!plan.canLinkParentsAsSpouse) {
+    if (!plan.canLinkParentsAsSpouse && !plan.canLinkOtherParentsAsSpouse) {
       _draft = _draft.copyWith(linkParentsAsCurrentSpouse: false);
     }
   }
@@ -2328,6 +3205,51 @@ class AddPersonSession {
       _lastSavedParentRole = savedRelation.directParentRole;
     }
     _siblingConfirmedNotice = false;
+    _sameParentSuggestion = null;
+    _shortcutSpouseId = null;
+    PersonId? savedSpouseId;
+    if (!isFirstPerson && savedRelation != null) {
+      if (savedRelation.isChildOfSubject) {
+        final PersonId? otherParentId = evaluation.savedOtherParentId;
+        if (otherParentId != null && subjectId != null) {
+          final Person? center = prepared.personById(subjectId!);
+          final ParentRole? centerRole = center == null
+              ? null
+              : _roleForSex(center.sex);
+          if (centerRole != null) {
+            final ParentRole otherRole = centerRole == ParentRole.father
+                ? ParentRole.mother
+                : ParentRole.father;
+            final Person? otherPerson = prepared.personById(otherParentId);
+            if (otherPerson != null &&
+                _roleForSex(otherPerson.sex) == otherRole) {
+              _sameParentSuggestion = AddSameOtherParentSuggestion(
+                otherParentId: otherPerson.id,
+                role: otherRole,
+              );
+            }
+          }
+        }
+      } else if (savedRelation.isSpouse) {
+        final PersonId? spouseId = evaluation.linkedPersonId;
+        if (spouseId != null && subjectId != null && spouseId != subjectId) {
+          savedSpouseId = spouseId;
+          final Person? center = prepared.personById(subjectId!);
+          final Person? spouse = prepared.personById(spouseId);
+          final ParentRole? centerRole = center == null
+              ? null
+              : _roleForSex(center.sex);
+          final ParentRole? spouseRole = spouse == null
+              ? null
+              : _roleForSex(spouse.sex);
+          if (centerRole != null &&
+              spouseRole != null &&
+              spouseRole != centerRole) {
+            _shortcutSpouseId = spouseId;
+          }
+        }
+      }
+    }
     _draft = AddPersonDraft(relation: isFirstPerson ? null : savedRelation);
     _dirty = false;
     _cachedPlan = null;
@@ -2339,6 +3261,8 @@ class AddPersonSession {
       relation: savedRelation,
       firstPerson: isFirstPerson,
       siblingConfirmed: false,
+      savedOtherParentId: evaluation.savedOtherParentId,
+      savedSpouseId: savedSpouseId,
     );
   }
 
@@ -2444,6 +3368,8 @@ class AddPersonSession {
         _lastSavedParentId = null;
         _lastSavedParentRole = null;
         _siblingConfirmedNotice = true;
+        _sameParentSuggestion = null;
+        _shortcutSpouseId = null;
         _cachedPlan = null;
         return AddPersonSaved(
           tree: tree,

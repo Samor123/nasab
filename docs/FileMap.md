@@ -46,7 +46,7 @@
 | `lib/features/person/widgets/` | مكونات ملف الفرد | `person_panel.dart` |
 | `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
 | `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
-| `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `relationship_explanation_panel.dart` |
+| `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `other_parent_section.dart`، `same_other_parent_suggestion_card.dart`، `spouse_shortcut_buttons.dart`، `relationship_explanation_panel.dart` |
 | `lib/features/backup/view/` | شاشة النسخ والاستعادة | `backup_screen.dart` |
 | `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart` |
 | `lib/features/backup/widgets/` | مكونات النسخ والاستعادة | `backup_panel.dart` |
