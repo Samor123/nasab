@@ -7,6 +7,7 @@ import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
+import 'package:nasab/domain/kinship/relation_evidence.dart';
 import 'package:nasab/domain/kinship/relation_meaning.dart';
 
 import '../../support/kinship_builders.dart';
@@ -79,52 +80,158 @@ void main() {
       },
     );
 
-    test('needsSiblingClaim follows the required roles of each kind', () {
+    test('needsSiblingClaim requires confirmed parent facts to prove the chosen kind', () {
+      final PersonId f1 = PersonId('f1');
+      final PersonId f2 = PersonId('f2');
+      final PersonId m1 = PersonId('m1');
+      final PersonId m2 = PersonId('m2');
+
+      // Full is proven only when both father and mother are shared.
       expect(
         needsSiblingClaim(
           AddPersonSiblingKind.full,
-          hasSharedFather: true,
-          hasSharedMother: true,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: m1,
         ),
         isFalse,
       );
       expect(
         needsSiblingClaim(
           AddPersonSiblingKind.full,
-          hasSharedFather: true,
-          hasSharedMother: false,
+          firstFatherId: f1,
+          firstMotherId: null,
+          secondFatherId: f1,
+          secondMotherId: null,
+        ),
+        isTrue,
+      );
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.full,
+          firstFatherId: f1,
+          firstMotherId: null,
+          secondFatherId: f1,
+          secondMotherId: m1,
+        ),
+        isTrue,
+      );
+
+      // Paternal is proven only with a shared father and two known
+      // different mothers; a shared father alone or a shared mother is not.
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.paternal,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: m2,
+        ),
+        isFalse,
+      );
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.paternal,
+          firstFatherId: f1,
+          firstMotherId: null,
+          secondFatherId: f1,
+          secondMotherId: null,
         ),
         isTrue,
       );
       expect(
         needsSiblingClaim(
           AddPersonSiblingKind.paternal,
-          hasSharedFather: true,
-          hasSharedMother: false,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: null,
+        ),
+        isTrue,
+      );
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.paternal,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: m1,
+        ),
+        isTrue,
+      );
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.paternal,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f2,
+          secondMotherId: null,
+        ),
+        isTrue,
+      );
+
+      // Maternal is proven only with a shared mother and two known
+      // different fathers; a shared mother alone or a shared father is not.
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.maternal,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f2,
+          secondMotherId: m1,
         ),
         isFalse,
       );
       expect(
         needsSiblingClaim(
-          AddPersonSiblingKind.paternal,
-          hasSharedFather: false,
-          hasSharedMother: true,
+          AddPersonSiblingKind.maternal,
+          firstFatherId: null,
+          firstMotherId: m1,
+          secondFatherId: null,
+          secondMotherId: m1,
         ),
         isTrue,
       );
       expect(
         needsSiblingClaim(
           AddPersonSiblingKind.maternal,
-          hasSharedFather: false,
-          hasSharedMother: true,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: null,
+          secondMotherId: m1,
         ),
-        isFalse,
+        isTrue,
       );
       expect(
         needsSiblingClaim(
+          AddPersonSiblingKind.maternal,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: m1,
+        ),
+        isTrue,
+      );
+      expect(
+        needsSiblingClaim(
+          AddPersonSiblingKind.maternal,
+          firstFatherId: null,
+          firstMotherId: m1,
+          secondFatherId: null,
+          secondMotherId: m2,
+        ),
+        isTrue,
+      );
+
+      // Unspecified is never structurally proven.
+      expect(
+        needsSiblingClaim(
           AddPersonSiblingKind.unspecified,
-          hasSharedFather: true,
-          hasSharedMother: true,
+          firstFatherId: f1,
+          firstMotherId: m1,
+          secondFatherId: f1,
+          secondMotherId: m1,
         ),
         isTrue,
       );
@@ -227,6 +334,156 @@ void main() {
         ClaimRelation.brotherUnspecified,
       );
     });
+
+    test(
+      'confirmed parents that prove the chosen sibling kind record no claims',
+      () {
+        // Full sister: both father and mother shared.
+        final FamilyTree fullTree = testTree(
+          id: 'claims-proven-full',
+          people: <Person>[
+            testPerson('f', sex: PersonSex.male, name: 'الأب'),
+            testPerson('m', sex: PersonSex.female, name: 'الأم'),
+            testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+            testPerson('b', sex: PersonSex.female, name: 'نورة'),
+          ],
+          parentLinks: <ParentLink>[
+            fatherLink('f', 'a'),
+            motherLink('m', 'a'),
+            fatherLink('f', 'b'),
+            motherLink('m', 'b'),
+          ],
+        );
+        final AddPersonSession fullSession = AddPersonSession(
+          tree: fullTree,
+          subjectId: PersonId('a'),
+        );
+        fullSession.setRelation(AddRelativeKind.fullSister);
+        fullSession.setTargetMode(AddTargetMode.existingPerson);
+        fullSession.setExistingTarget(PersonId('b'));
+        expect(fullSession.plan.pinnedSharedParentIds, <ParentRole, PersonId>{
+          ParentRole.father: PersonId('f'),
+          ParentRole.mother: PersonId('m'),
+        });
+        expect(
+          fullSession.plan.canSave,
+          isTrue,
+          reason: '${fullSession.plan.problems}',
+        );
+        final AddPersonSaved fullSaved = _saved(
+          fullSession.save(latestTree: fullTree),
+        );
+        expect(fullSaved.tree.claims, isEmpty);
+        final KinshipResolution fullResolution = KinshipEngine(fullSaved.tree)
+            .resolve(centerId: PersonId('a'), targetId: PersonId('b'));
+        expect(fullResolution.meanings, hasLength(1));
+        expect(fullResolution.primary.code, RelationCode.fullSister);
+        expect(fullResolution.primary.evidence, isA<SiblingEvidence>());
+        expect(
+          (fullResolution.primary.evidence! as SiblingEvidence).kind,
+          SiblingKind.full,
+        );
+        expect(fullResolution.primary.claims, isEmpty);
+
+        // Paternal brother: shared father with two known different mothers.
+        final FamilyTree paternalTree = testTree(
+          id: 'claims-proven-paternal',
+          people: <Person>[
+            testPerson('f', sex: PersonSex.male, name: 'الأب'),
+            testPerson('m1', sex: PersonSex.female, name: 'الأم الأولى'),
+            testPerson('m2', sex: PersonSex.female, name: 'الأم الثانية'),
+            testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+            testPerson('b', sex: PersonSex.male, name: 'سامر'),
+          ],
+          parentLinks: <ParentLink>[
+            fatherLink('f', 'a'),
+            motherLink('m1', 'a'),
+            fatherLink('f', 'b'),
+            motherLink('m2', 'b'),
+          ],
+        );
+        final AddPersonSession paternalSession = AddPersonSession(
+          tree: paternalTree,
+          subjectId: PersonId('a'),
+        );
+        paternalSession.setRelation(AddRelativeKind.paternalBrother);
+        paternalSession.setTargetMode(AddTargetMode.existingPerson);
+        paternalSession.setExistingTarget(PersonId('b'));
+        expect(
+          paternalSession.plan.pinnedSharedParentIds,
+          <ParentRole, PersonId>{ParentRole.father: PersonId('f')},
+        );
+        expect(
+          paternalSession.plan.canSave,
+          isTrue,
+          reason: '${paternalSession.plan.problems}',
+        );
+        final AddPersonSaved paternalSaved = _saved(
+          paternalSession.save(latestTree: paternalTree),
+        );
+        expect(paternalSaved.tree.claims, isEmpty);
+        final KinshipResolution paternalResolution = KinshipEngine(
+          paternalSaved.tree,
+        ).resolve(centerId: PersonId('a'), targetId: PersonId('b'));
+        expect(paternalResolution.meanings, hasLength(1));
+        expect(paternalResolution.primary.code, RelationCode.paternalBrother);
+        expect(paternalResolution.primary.evidence, isA<SiblingEvidence>());
+        expect(
+          (paternalResolution.primary.evidence! as SiblingEvidence).kind,
+          SiblingKind.paternal,
+        );
+        expect(paternalResolution.primary.claims, isEmpty);
+
+        // Maternal sister: shared mother with two known different fathers.
+        final FamilyTree maternalTree = testTree(
+          id: 'claims-proven-maternal',
+          people: <Person>[
+            testPerson('m', sex: PersonSex.female, name: 'الأم'),
+            testPerson('f1', sex: PersonSex.male, name: 'الأب الأول'),
+            testPerson('f2', sex: PersonSex.male, name: 'الأب الثاني'),
+            testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+            testPerson('b', sex: PersonSex.female, name: 'نورة'),
+          ],
+          parentLinks: <ParentLink>[
+            motherLink('m', 'a'),
+            fatherLink('f1', 'a'),
+            motherLink('m', 'b'),
+            fatherLink('f2', 'b'),
+          ],
+        );
+        final AddPersonSession maternalSession = AddPersonSession(
+          tree: maternalTree,
+          subjectId: PersonId('a'),
+        );
+        maternalSession.setRelation(AddRelativeKind.maternalSister);
+        maternalSession.setTargetMode(AddTargetMode.existingPerson);
+        maternalSession.setExistingTarget(PersonId('b'));
+        expect(
+          maternalSession.plan.pinnedSharedParentIds,
+          <ParentRole, PersonId>{ParentRole.mother: PersonId('m')},
+        );
+        expect(
+          maternalSession.plan.canSave,
+          isTrue,
+          reason: '${maternalSession.plan.problems}',
+        );
+        final AddPersonSaved maternalSaved = _saved(
+          maternalSession.save(latestTree: maternalTree),
+        );
+        expect(maternalSaved.tree.claims, isEmpty);
+        final KinshipResolution maternalResolution = KinshipEngine(
+          maternalSaved.tree,
+        ).resolve(centerId: PersonId('a'), targetId: PersonId('b'));
+        expect(maternalResolution.meanings, hasLength(1));
+        expect(maternalResolution.primary.code, RelationCode.maternalSister);
+        expect(maternalResolution.primary.evidence, isA<SiblingEvidence>());
+        expect(
+          (maternalResolution.primary.evidence! as SiblingEvidence).kind,
+          SiblingKind.maternal,
+        );
+        expect(maternalResolution.primary.claims, isEmpty);
+      },
+    );
 
     test('exact match is skipped without consuming claim-N and missing reverse is added', () {
       final FamilyTree tree = testTree(

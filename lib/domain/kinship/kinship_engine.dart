@@ -255,6 +255,32 @@ class KinshipEngine {
           for (final RelationMeaning meaning in derivedMeanings)
             meaning.code: meaning,
         };
+    // A single compatible specific sibling declaration refines a generic
+    // derived sibling proof (for example a shared mother while both fathers
+    // are still unknown) into one meaning with the chosen type. The actual
+    // SiblingEvidence stays the proof, the declaration stays a source, and
+    // ClaimRules.assess keeps its declared/needsConfirmation status unchanged.
+    // Two different specific declarations are never guessed between.
+    final RelationCode? genericSiblingCode = _genericDerivedSiblingCode(
+      derivedMeanings,
+    );
+    final Set<RelationCode> compatibleRefinements = <RelationCode>{};
+    if (genericSiblingCode != null) {
+      for (final RelationClaim claim in relevantClaims) {
+        if (claim.status == ClaimStatus.underReview) {
+          continue;
+        }
+        final RelationCode? refined = ClaimRules.specificSiblingRefinementFor(
+          claim: claim,
+          derivedCode: genericSiblingCode,
+        );
+        if (refined != null) {
+          compatibleRefinements.add(refined);
+        }
+      }
+    }
+    final RelationCode? siblingRefinementCode =
+        compatibleRefinements.length == 1 ? compatibleRefinements.single : null;
     // Supporting codes are re-evaluated against the meanings accumulated so far
     // (derived ones first, then claim-created ones), so a more specific claim
     // can merge into a compatible generic meaning instead of producing a
@@ -274,6 +300,24 @@ class KinshipEngine {
         final RelationMeaning? supporting = meaningsByCode[supportingCode];
         if (supporting != null) {
           meaningsByCode[supportingCode] = supporting.withClaim(claim);
+          continue;
+        }
+      }
+      if (genericSiblingCode != null &&
+          siblingRefinementCode != null &&
+          ClaimRules.specificSiblingRefinementFor(
+                claim: claim,
+                derivedCode: genericSiblingCode,
+              ) ==
+              siblingRefinementCode) {
+        final RelationMeaning? generic = meaningsByCode[genericSiblingCode];
+        if (generic != null) {
+          meaningsByCode.remove(genericSiblingCode);
+          meaningsByCode[siblingRefinementCode] = RelationMeaning.merged(
+            code: siblingRefinementCode,
+            evidences: generic.evidences,
+            claims: <RelationClaim>[...generic.claims, claim],
+          );
           continue;
         }
       }
@@ -383,6 +427,25 @@ class KinshipEngine {
     );
   }
 }
+
+RelationCode? _genericDerivedSiblingCode(
+  Iterable<RelationMeaning> derivedMeanings,
+) {
+  for (final RelationMeaning meaning in derivedMeanings) {
+    final RelationEvidence? primary = meaning.evidence;
+    if (primary is SiblingEvidence &&
+        primary.kind == SiblingKind.unspecified &&
+        _isGenericSiblingCode(meaning.code)) {
+      return meaning.code;
+    }
+  }
+  return null;
+}
+
+bool _isGenericSiblingCode(RelationCode code) =>
+    code == RelationCode.brotherUnspecified ||
+    code == RelationCode.sisterUnspecified ||
+    code == RelationCode.siblingUnspecified;
 
 bool _isCanonicalLineageShape(ComposedPathEvidence evidence) {
   // A canonical lineage path climbs only (toParent)*, optionally turns once

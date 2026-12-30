@@ -55,20 +55,62 @@ ClaimRelation siblingClaimFor(
   };
 }
 
-/// Whether a sibling declaration still needs explicit claims because at least
-/// one required shared-parent role is not structurally proven.
-bool needsSiblingClaim(
+/// Whether the confirmed biological parent links of both sides prove [kind].
+///
+/// - `full` is proven only with both a shared father and a shared mother.
+/// - `paternal` is proven only with a shared father and two known confirmed
+///   different mothers.
+/// - `maternal` is proven only with a shared mother and two known confirmed
+///   different fathers.
+/// - `unspecified` is never structurally proven.
+bool isSiblingKindProven(
   AddPersonSiblingKind kind, {
-  required bool hasSharedFather,
-  required bool hasSharedMother,
+  required PersonId? firstFatherId,
+  required PersonId? firstMotherId,
+  required PersonId? secondFatherId,
+  required PersonId? secondMotherId,
 }) {
+  final bool sharedFather =
+      firstFatherId != null && firstFatherId == secondFatherId;
+  final bool sharedMother =
+      firstMotherId != null && firstMotherId == secondMotherId;
   return switch (kind) {
-    AddPersonSiblingKind.full => !(hasSharedFather && hasSharedMother),
-    AddPersonSiblingKind.paternal => !hasSharedFather,
-    AddPersonSiblingKind.maternal => !hasSharedMother,
-    AddPersonSiblingKind.unspecified => true,
+    AddPersonSiblingKind.full => sharedFather && sharedMother,
+    AddPersonSiblingKind.paternal =>
+      sharedFather &&
+          firstMotherId != null &&
+          secondMotherId != null &&
+          firstMotherId != secondMotherId,
+    AddPersonSiblingKind.maternal =>
+      sharedMother &&
+          firstFatherId != null &&
+          secondFatherId != null &&
+          firstFatherId != secondFatherId,
+    AddPersonSiblingKind.unspecified => false,
   };
 }
+
+/// Whether a sibling declaration still needs explicit claims because the
+/// confirmed parent links of both sides do not prove the chosen [kind].
+///
+/// Sharing only the required role is not enough: a maternal sibling with a
+/// shared mother still needs the claim while the fathers are not both known
+/// different, and a paternal sibling with a shared father still needs it while
+/// the mothers are not both known different. This never invents the missing
+/// parent; the claim carries the chosen type instead.
+bool needsSiblingClaim(
+  AddPersonSiblingKind kind, {
+  required PersonId? firstFatherId,
+  required PersonId? firstMotherId,
+  required PersonId? secondFatherId,
+  required PersonId? secondMotherId,
+}) => !isSiblingKindProven(
+  kind,
+  firstFatherId: firstFatherId,
+  firstMotherId: firstMotherId,
+  secondFatherId: secondFatherId,
+  secondMotherId: secondMotherId,
+);
 
 /// Required shared-parent roles for [kind] in fixed father-then-mother order.
 List<ParentRole> requiredSharedParentRoles(AddPersonSiblingKind kind) =>

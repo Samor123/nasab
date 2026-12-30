@@ -102,6 +102,57 @@ class ClaimRules {
     return null;
   }
 
+  /// Returns the specific sibling code that a compatible specific [claim]
+  /// contributes to a generic derived sibling meaning [derivedCode], or `null`
+  /// when [claim] is not a specific sibling declaration compatible with it.
+  ///
+  /// This never verifies the claim: [assess] keeps a specific sibling claim
+  /// `declared` (or `needsConfirmation`) while confirmed parents only prove
+  /// generic siblinghood, because [supportingCodeFor] does not satisfy a
+  /// specific claim with generic evidence. The engine uses this helper only to
+  /// present one refined meaning instead of repeating the pair as a generic
+  /// proof plus a declaration-only meaning. The target sex follows the
+  /// recorded fact encoded in [derivedCode] when it is known, otherwise the
+  /// claim's recorded target sex; contradictory sexes are never combined.
+  static RelationCode? specificSiblingRefinementFor({
+    required RelationClaim claim,
+    required RelationCode derivedCode,
+  }) {
+    final _RelationProfile claimProfile = _profileForRelation(claim.relation);
+    final _RelationProfile? derivedProfile = _profileForCode(derivedCode);
+    if (claimProfile.group != _ProfileGroup.sibling ||
+        claimProfile.siblingKind == _SiblingKind.unspecified ||
+        derivedProfile == null ||
+        derivedProfile.group != _ProfileGroup.sibling ||
+        derivedProfile.siblingKind != _SiblingKind.unspecified) {
+      return null;
+    }
+    if (claimProfile.targetSex != _TargetSex.unspecified &&
+        derivedProfile.targetSex != _TargetSex.unspecified &&
+        claimProfile.targetSex != derivedProfile.targetSex) {
+      return null;
+    }
+    final _TargetSex targetSex =
+        derivedProfile.targetSex != _TargetSex.unspecified
+        ? derivedProfile.targetSex
+        : claimProfile.targetSex;
+    return switch ((claimProfile.siblingKind, targetSex)) {
+      (_SiblingKind.full, _TargetSex.male) => RelationCode.fullBrother,
+      (_SiblingKind.full, _TargetSex.female) => RelationCode.fullSister,
+      (_SiblingKind.full, _TargetSex.unspecified) =>
+        RelationCode.fullSiblingUnspecified,
+      (_SiblingKind.paternal, _TargetSex.male) => RelationCode.paternalBrother,
+      (_SiblingKind.paternal, _TargetSex.female) => RelationCode.paternalSister,
+      (_SiblingKind.paternal, _TargetSex.unspecified) =>
+        RelationCode.paternalSiblingUnspecified,
+      (_SiblingKind.maternal, _TargetSex.male) => RelationCode.maternalBrother,
+      (_SiblingKind.maternal, _TargetSex.female) => RelationCode.maternalSister,
+      (_SiblingKind.maternal, _TargetSex.unspecified) =>
+        RelationCode.maternalSiblingUnspecified,
+      (_SiblingKind.unspecified, _) => null,
+    };
+  }
+
   /// Assesses one claim against the confirmed facts of [tree].
   ClaimAssessment assess({
     required FamilyTree tree,

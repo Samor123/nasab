@@ -329,7 +329,9 @@ void main() {
         isTrue,
       );
 
-      // Paternal with father: father only and no claim.
+      // Paternal with father and a known different mother on the new person:
+      // only the shared father is copied, the new person's mother stays
+      // unknown, so the type is not proven yet and both claims are recorded.
       final AddPersonSaved paternalWithFather = build(
         kind: AddPersonSiblingKind.paternal,
         includeFather: true,
@@ -341,7 +343,19 @@ void main() {
             .map((l) => l.role),
         <ParentRole>[ParentRole.father],
       );
-      expect(paternalWithFather.tree.claims, isEmpty);
+      expect(paternalWithFather.tree.claims, hasLength(2));
+      expect(
+        paternalWithFather.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{ClaimRelation.paternalBrother},
+      );
+      expect(
+        paternalWithFather.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
 
       // Paternal without father: claim only, mother never copied.
       final AddPersonSaved paternalNoFather = build(
@@ -361,7 +375,9 @@ void main() {
         <ClaimRelation>{ClaimRelation.paternalBrother},
       );
 
-      // Maternal with mother: mother only and no claim.
+      // Maternal with mother and a known different father on the new person:
+      // only the shared mother is copied, the new person's father stays
+      // unknown, so the type is not proven yet and both claims are recorded.
       final AddPersonSaved maternalWithMother = build(
         kind: AddPersonSiblingKind.maternal,
         includeFather: true,
@@ -374,7 +390,22 @@ void main() {
             .map((l) => l.role),
         <ParentRole>[ParentRole.mother],
       );
-      expect(maternalWithMother.tree.claims, isEmpty);
+      expect(maternalWithMother.tree.claims, hasLength(2));
+      expect(
+        maternalWithMother.tree.claims
+            .map((RelationClaim claim) => claim.relation)
+            .toSet(),
+        <ClaimRelation>{
+          ClaimRelation.maternalSister,
+          ClaimRelation.maternalBrother,
+        },
+      );
+      expect(
+        maternalWithMother.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
 
       // Maternal without mother: claim only, father never copied.
       final AddPersonSaved maternalNoMother = build(

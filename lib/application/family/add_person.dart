@@ -2543,6 +2543,17 @@ class AddPersonPlanner {
       );
     }
 
+    PersonId? confirmedParentId(PersonId childId, ParentRole role) {
+      for (final ParentLink link in parentLinks) {
+        if (link.childId == childId &&
+            link.role == role &&
+            link.establishesBiologicalLineage) {
+          return link.parentId;
+        }
+      }
+      return null;
+    }
+
     void addParentLink(
       PersonId parentId,
       PersonId childId,
@@ -2793,18 +2804,14 @@ class AddPersonPlanner {
       required AddPersonSiblingKind kind,
       int? rowKey,
     }) {
-      PersonId? sourceFather;
-      PersonId? sourceMother;
-      for (final ParentLink link in parentLinks) {
-        if (link.childId != sourceId || !link.establishesBiologicalLineage) {
-          continue;
-        }
-        if (link.role == ParentRole.father) {
-          sourceFather ??= link.parentId;
-        } else {
-          sourceMother ??= link.parentId;
-        }
-      }
+      final PersonId? sourceFather = confirmedParentId(
+        sourceId,
+        ParentRole.father,
+      );
+      final PersonId? sourceMother = confirmedParentId(
+        sourceId,
+        ParentRole.mother,
+      );
       if (kind == AddPersonSiblingKind.full ||
           kind == AddPersonSiblingKind.paternal) {
         if (sourceFather != null) {
@@ -2831,8 +2838,10 @@ class AddPersonPlanner {
       }
       final bool needsClaim = needsSiblingClaim(
         kind,
-        hasSharedFather: sourceFather != null,
-        hasSharedMother: sourceMother != null,
+        firstFatherId: confirmedParentId(sourceId, ParentRole.father),
+        firstMotherId: confirmedParentId(sourceId, ParentRole.mother),
+        secondFatherId: confirmedParentId(targetPersonId, ParentRole.father),
+        secondMotherId: confirmedParentId(targetPersonId, ParentRole.mother),
       );
       if (needsClaim) {
         addSiblingClaimsBetween(
@@ -2951,24 +2960,12 @@ class AddPersonPlanner {
       } else if (relation.isSpouse) {
         addCurrentUnion(centerId, targetId);
       } else if (relation.isSibling) {
-        bool sharedFather = false;
-        bool sharedMother = false;
-        final PersonId? sharedFatherId = sharedParentIds[ParentRole.father];
-        if (sharedFatherId != null &&
-            hasConfirmedLink(sharedFatherId, centerId, ParentRole.father) &&
-            hasConfirmedLink(sharedFatherId, targetId, ParentRole.father)) {
-          sharedFather = true;
-        }
-        final PersonId? sharedMotherId = sharedParentIds[ParentRole.mother];
-        if (sharedMotherId != null &&
-            hasConfirmedLink(sharedMotherId, centerId, ParentRole.mother) &&
-            hasConfirmedLink(sharedMotherId, targetId, ParentRole.mother)) {
-          sharedMother = true;
-        }
         final bool needsClaim = needsSiblingClaim(
           siblingKind,
-          hasSharedFather: sharedFather,
-          hasSharedMother: sharedMother,
+          firstFatherId: confirmedParentId(centerId, ParentRole.father),
+          firstMotherId: confirmedParentId(centerId, ParentRole.mother),
+          secondFatherId: confirmedParentId(targetId, ParentRole.father),
+          secondMotherId: confirmedParentId(targetId, ParentRole.mother),
         );
         if (needsClaim) {
           addSiblingClaimsBetween(

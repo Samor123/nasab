@@ -1145,7 +1145,19 @@ void main() {
               ),
           hasLength(1),
         );
-        expect(saved.tree.claims, isEmpty);
+        expect(saved.tree.claims, hasLength(2));
+        expect(
+          saved.tree.claims
+              .map((RelationClaim claim) => claim.relation)
+              .toSet(),
+          <ClaimRelation>{ClaimRelation.paternalBrother},
+        );
+        expect(
+          saved.tree.claims.every(
+            (RelationClaim claim) => claim.status == ClaimStatus.declared,
+          ),
+          isTrue,
+        );
       }
     });
 
