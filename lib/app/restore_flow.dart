@@ -23,6 +23,16 @@ Future<void> showRestoreBackupFlow(
   BuildContext context, {
   required LocalTreesController trees,
 }) async {
+  try {
+    await trees.flush();
+  } catch (_) {
+    if (context.mounted && trees.writeError == null) {
+      final AppLocalizations localizations = AppLocalizations.of(context);
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(localizations.treesSaveError)));
+    }
+    return;
+  }
   final FamilyRepository? repository = trees.repository;
   if (repository == null) {
     if (context.mounted) {
@@ -71,7 +81,28 @@ Future<void> showRestoreBackupFlow(
     restoreController.dispose();
   }
   if (result != null && result.restoredTreeIds.isNotEmpty) {
-    await trees.reloadFromRepository();
+    try {
+      await trees.flush();
+    } catch (_) {
+      if (context.mounted) {
+        final AppLocalizations localizations = AppLocalizations.of(context);
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(localizations.treesSaveError)),
+        );
+      }
+      return;
+    }
+    try {
+      await trees.reloadFromRepository();
+    } catch (_) {
+      if (context.mounted) {
+        final AppLocalizations localizations = AppLocalizations.of(context);
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(localizations.restoreError)),
+        );
+      }
+      return;
+    }
     try {
       trees.selectTree(result.restoredTreeIds.first);
     } catch (_) {

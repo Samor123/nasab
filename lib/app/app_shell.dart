@@ -216,6 +216,12 @@ class _AppShellState extends State<AppShell> {
     BuildContext context,
     TreeController controller,
   ) async {
+    try {
+      await widget.trees.flush();
+    } catch (_) {
+      // The controller records writeError and the save error banner appears.
+      return;
+    }
     final FamilyRepository? repository = widget.trees.repository;
     if (repository == null) {
       return;

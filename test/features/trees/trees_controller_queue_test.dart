@@ -212,7 +212,7 @@ void main() {
     expect(controller.writeError, isA<StateError>());
     expect(gates, hasLength(3));
     gates[2].complete();
-    await controller.flush();
+    await expectLater(controller.flush(), throwsA(isA<StateError>()));
     expect(controller.treeById(created.id), same(edit2));
   });
 
