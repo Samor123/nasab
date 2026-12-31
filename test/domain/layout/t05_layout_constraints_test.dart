@@ -75,7 +75,8 @@ void _expectParentRowInvariant(FamilyTree tree, TreeLayout layout) {
     expect(
       maxParentGeneration,
       lessThan(minChildGeneration),
-      reason: 'parent ${link.parentId.value} in child ${link.childId.value} row',
+      reason:
+          'parent ${link.parentId.value} in child ${link.childId.value} row',
     );
   }
   expect(layout.stats.parentRowViolations, 0);
@@ -103,29 +104,31 @@ void _expectRoutesOrthogonalAndInside(TreeLayout layout) {
 }
 
 void main() {
-  test('default metrics are 136x76 with rtl direction and stats are exposed', () {
-    const TreeLayoutMetrics metrics = TreeLayoutMetrics();
-    expect(metrics.cardWidth, 136);
-    expect(metrics.cardHeight, 76);
-    expect(metrics.coupleGap, 16);
-    expect(metrics.unitGap, 24);
-    expect(metrics.rowGap, 56);
-    expect(metrics.padding, 24);
-    expect(metrics.direction, LayoutDirection.rtl);
+  test(
+    'default metrics are 136x76 with rtl direction and stats are exposed',
+    () {
+      const TreeLayoutMetrics metrics = TreeLayoutMetrics();
+      expect(metrics.cardWidth, 136);
+      expect(metrics.cardHeight, 76);
+      expect(metrics.coupleGap, 16);
+      expect(metrics.unitGap, 24);
+      expect(metrics.rowGap, 56);
+      expect(metrics.padding, 24);
+      expect(metrics.direction, LayoutDirection.rtl);
 
-    final TreeLayout layout = TreeLayout.compute(ownerCoreScenarioTree());
-    expect(layout.stats.parentRowViolations, 0);
-    expect(layout.stats.hardConstraintViolations, 0);
-    expect(layout.stats.siblingSplits, 0);
-    expect(layout.units, isNotEmpty);
-    expect(
-      layout.nodes.every(
-        (NodePosition n) =>
-            n.bounds.width == 136 && n.bounds.height == 76,
-      ),
-      isTrue,
-    );
-  });
+      final TreeLayout layout = TreeLayout.compute(ownerCoreScenarioTree());
+      expect(layout.stats.parentRowViolations, 0);
+      expect(layout.stats.hardConstraintViolations, 0);
+      expect(layout.stats.siblingSplits, 0);
+      expect(layout.units, isNotEmpty);
+      expect(
+        layout.nodes.every(
+          (NodePosition n) => n.bounds.width == 136 && n.bounds.height == 76,
+        ),
+        isTrue,
+      );
+    },
+  );
 
   test('husband is to the right of wife in Arabic and mirrored in English', () {
     final FamilyTree tree = ownerCoreScenarioTree();
@@ -151,24 +154,35 @@ void main() {
     }
   });
 
-  test('older siblings lead: older to the right in Arabic, no invented ages', () {
-    final TreeLayout layout = TreeLayout.compute(siblingAgeTree());
-    expect(_centerX(layout, 'older'), greaterThan(_centerX(layout, 'middle')));
-    expect(_centerX(layout, 'middle'), greaterThan(_centerX(layout, 'younger')));
-    expect(layout.stats.siblingSplits, 0);
-    // Same-year and unknown-date siblings stay deterministic and comparable
-    // only through explicit dates (never invented month/day).
-    final TreeLayout reversed = TreeLayout.compute(_reversed(siblingAgeTree()));
-    expect(
-      reversed.nodes.map((NodePosition n) => n.bounds),
-      layout.nodes.map((NodePosition n) => n.bounds),
-    );
-    // The two same-year children have no definite order from dates alone.
-    expect(
-      (_primary(layout, 'sameYearA').generation),
-      _primary(layout, 'sameYearB').generation,
-    );
-  });
+  test(
+    'older siblings lead: older to the right in Arabic, no invented ages',
+    () {
+      final TreeLayout layout = TreeLayout.compute(siblingAgeTree());
+      expect(
+        _centerX(layout, 'older'),
+        greaterThan(_centerX(layout, 'middle')),
+      );
+      expect(
+        _centerX(layout, 'middle'),
+        greaterThan(_centerX(layout, 'younger')),
+      );
+      expect(layout.stats.siblingSplits, 0);
+      // Same-year and unknown-date siblings stay deterministic and comparable
+      // only through explicit dates (never invented month/day).
+      final TreeLayout reversed = TreeLayout.compute(
+        _reversed(siblingAgeTree()),
+      );
+      expect(
+        reversed.nodes.map((NodePosition n) => n.bounds),
+        layout.nodes.map((NodePosition n) => n.bounds),
+      );
+      // The two same-year children have no definite order from dates alone.
+      expect(
+        (_primary(layout, 'sameYearA').generation),
+        _primary(layout, 'sameYearB').generation,
+      );
+    },
+  );
 
   test('paternal relatives lead maternal relatives and children center under parents', () {
     final TreeLayout layout = TreeLayout.compute(paternalMaternalTree());
@@ -246,52 +260,61 @@ void main() {
     expect(_primary(isolatedLayout, 'otherChild').generation, 1);
   });
 
-  test('claims shift whole components even when another component fell back', () {
-    final FamilyTree tree = testTree(
-      id: 'claim-isolation',
-      people: <Person>[
-        testPerson('gf', sex: PersonSex.male),
-        testPerson('mother', sex: PersonSex.female),
-        testPerson('uncle', sex: PersonSex.male),
-        testPerson('niece', sex: PersonSex.female),
-        testPerson('p', sex: PersonSex.male),
-        testPerson('x', sex: PersonSex.male),
-        testPerson('y', sex: PersonSex.female),
-      ],
-      parentLinks: <ParentLink>[
-        fatherLink('gf', 'uncle'),
-        fatherLink('gf', 'mother'),
-        motherLink('mother', 'niece'),
-        fatherLink('p', 'x'),
-      ],
-      unions: <UnionPeriod>[testUnion('u1', 'uncle', 'niece')],
-      claims: <RelationClaim>[
-        testClaim(
-          'claim-1',
-          subjectId: 'x',
-          relativeId: 'y',
-          relation: ClaimRelation.sisterUnspecified,
-        ),
-      ],
-    );
-    final TreeLayout layout = TreeLayout.compute(tree);
-    expect(_primary(layout, 'p').generation, 0);
-    expect(_primary(layout, 'x').generation, 1);
-    expect(_primary(layout, 'y').generation, 1);
-    _expectParentRowInvariant(tree, layout);
+  test(
+    'claims shift whole components even when another component fell back',
+    () {
+      final FamilyTree tree = testTree(
+        id: 'claim-isolation',
+        people: <Person>[
+          testPerson('gf', sex: PersonSex.male),
+          testPerson('mother', sex: PersonSex.female),
+          testPerson('uncle', sex: PersonSex.male),
+          testPerson('niece', sex: PersonSex.female),
+          testPerson('p', sex: PersonSex.male),
+          testPerson('x', sex: PersonSex.male),
+          testPerson('y', sex: PersonSex.female),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('gf', 'uncle'),
+          fatherLink('gf', 'mother'),
+          motherLink('mother', 'niece'),
+          fatherLink('p', 'x'),
+        ],
+        unions: <UnionPeriod>[testUnion('u1', 'uncle', 'niece')],
+        claims: <RelationClaim>[
+          testClaim(
+            'claim-1',
+            subjectId: 'x',
+            relativeId: 'y',
+            relation: ClaimRelation.sisterUnspecified,
+          ),
+        ],
+      );
+      final TreeLayout layout = TreeLayout.compute(tree);
+      expect(_primary(layout, 'p').generation, 0);
+      expect(_primary(layout, 'x').generation, 1);
+      expect(_primary(layout, 'y').generation, 1);
+      _expectParentRowInvariant(tree, layout);
 
-    final FamilyTree withoutClaim = FamilyTree.fromIllustrativeParts(
-      id: tree.id,
-      name: tree.name,
-      people: tree.people,
-      parentLinks: tree.parentLinks,
-      unions: tree.unions,
-    );
-    final TreeLayout baseline = TreeLayout.compute(withoutClaim);
-    expect(_primary(baseline, 'y').generation, 0);
-    expect(_primary(baseline, 'gf').generation, _primary(layout, 'gf').generation);
-    expect(_primary(baseline, 'niece').generation, _primary(layout, 'niece').generation);
-  });
+      final FamilyTree withoutClaim = FamilyTree.fromIllustrativeParts(
+        id: tree.id,
+        name: tree.name,
+        people: tree.people,
+        parentLinks: tree.parentLinks,
+        unions: tree.unions,
+      );
+      final TreeLayout baseline = TreeLayout.compute(withoutClaim);
+      expect(_primary(baseline, 'y').generation, 0);
+      expect(
+        _primary(baseline, 'gf').generation,
+        _primary(layout, 'gf').generation,
+      );
+      expect(
+        _primary(baseline, 'niece').generation,
+        _primary(layout, 'niece').generation,
+      );
+    },
+  );
 
   test('one parent edge per ParentLink targets the child home occurrence', () {
     final FamilyTree tree = multiMarriageTree();
@@ -310,33 +333,39 @@ void main() {
     expect(layout.parentChildEdges.length, 13);
   });
 
-  test('stable occurrence ids survive unrelated unit insertion and removal', () {
-    final FamilyTree base = ownerCoreScenarioTree();
-    final TreeLayout before = TreeLayout.compute(base);
-    final Map<String, String> beforeKeys = <String, String>{
-      for (final NodePosition node in before.nodes)
-        node.personId.value: node.occurrenceId.value,
-    };
-    final FamilyTree withExtra = FamilyTree.fromIllustrativeParts(
-      id: base.id,
-      name: base.name,
-      ownerId: base.ownerId,
-      people: <Person>[
-        ...base.people,
-        testPerson('aaa_extra', sex: PersonSex.male, name: 'زائد'),
-      ],
-      parentLinks: base.parentLinks,
-      unions: base.unions,
-    );
-    final TreeLayout after = TreeLayout.compute(withExtra);
-    for (final MapEntry<String, String> entry in beforeKeys.entries) {
-      expect(
-        after.registry.occurrenceById(OccurrenceId(entry.value))?.personId.value,
-        entry.key,
-        reason: 'occurrence id changed for ${entry.key}',
+  test(
+    'stable occurrence ids survive unrelated unit insertion and removal',
+    () {
+      final FamilyTree base = ownerCoreScenarioTree();
+      final TreeLayout before = TreeLayout.compute(base);
+      final Map<String, String> beforeKeys = <String, String>{
+        for (final NodePosition node in before.nodes)
+          node.personId.value: node.occurrenceId.value,
+      };
+      final FamilyTree withExtra = FamilyTree.fromIllustrativeParts(
+        id: base.id,
+        name: base.name,
+        ownerId: base.ownerId,
+        people: <Person>[
+          ...base.people,
+          testPerson('aaa_extra', sex: PersonSex.male, name: 'زائد'),
+        ],
+        parentLinks: base.parentLinks,
+        unions: base.unions,
       );
-    }
-  });
+      final TreeLayout after = TreeLayout.compute(withExtra);
+      for (final MapEntry<String, String> entry in beforeKeys.entries) {
+        expect(
+          after.registry
+              .occurrenceById(OccurrenceId(entry.value))
+              ?.personId
+              .value,
+          entry.key,
+          reason: 'occurrence id changed for ${entry.key}',
+        );
+      }
+    },
+  );
 
   test('sibling buses use union midpoints, bounded lanes and rounded geometry data', () {
     final TreeLayout layout = TreeLayout.compute(paternalMaternalTree());
@@ -409,16 +438,11 @@ void main() {
       expect(forward.stats.siblingSplits, 0, reason: id);
       expect(forward.stats.hardConstraintViolations, 0, reason: id);
     }
-    final FamilyTree base = domainTreeFromFixture(
-      dataset.treeById('base')!,
-    );
+    final FamilyTree base = domainTreeFromFixture(dataset.treeById('base')!);
     final TreeLayout layout = TreeLayout.compute(base);
     expect(layout.stats.crossings, 0);
     expect(layout.generationCount, 3);
-    expect(
-      layout.registry.distinctPersonCount,
-      base.people.length,
-    );
+    expect(layout.registry.distinctPersonCount, base.people.length);
     expect(layout.parentChildEdges.length, base.parentLinks.length);
   });
 }

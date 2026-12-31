@@ -173,8 +173,18 @@ FamilyTree siblingAgeTree() => testTree(
     _person('older', sex: PersonSex.male, name: 'الأكبر', birthYear: 1990),
     _person('middle', sex: PersonSex.female, name: 'الوسطى', birthYear: 1995),
     _person('younger', sex: PersonSex.male, name: 'الأصغر', birthYear: 2000),
-    _person('sameYearA', sex: PersonSex.female, name: 'سنة واحدة أ', birthYear: 2003),
-    _person('sameYearB', sex: PersonSex.male, name: 'سنة واحدة ب', birthYear: 2003),
+    _person(
+      'sameYearA',
+      sex: PersonSex.female,
+      name: 'سنة واحدة أ',
+      birthYear: 2003,
+    ),
+    _person(
+      'sameYearB',
+      sex: PersonSex.male,
+      name: 'سنة واحدة ب',
+      birthYear: 2003,
+    ),
     testPerson('unknownDate', sex: PersonSex.female, name: 'بلا تاريخ'),
   ],
   parentLinks: <ParentLink>[
@@ -379,14 +389,29 @@ FamilyTree _hundredPersonTree() {
   final List<Person> gen0 = <Person>[];
   final List<(String, String)> gen0Couples = <(String, String)>[];
   for (int i = 0; i < 3; i++) {
-    final Person husband = add('g0m', sex: PersonSex.male, birthYear: 1920 + i * 3);
-    final Person wife = add('g0f', sex: PersonSex.female, birthYear: 1922 + i * 3);
+    final Person husband = add(
+      'g0m',
+      sex: PersonSex.male,
+      birthYear: 1920 + i * 3,
+    );
+    final Person wife = add(
+      'g0f',
+      sex: PersonSex.female,
+      birthYear: 1922 + i * 3,
+    );
     gen0.add(husband);
     gen0.add(wife);
     final (String, String) couple = (husband.id.value, wife.id.value);
     gen0Couples.add(couple);
     unionCounter++;
-    unions.add(testUnion('u$unionCounter', couple.$1, couple.$2, state: UnionState.widowed));
+    unions.add(
+      testUnion(
+        'u$unionCounter',
+        couple.$1,
+        couple.$2,
+        state: UnionState.widowed,
+      ),
+    );
   }
   generationIds.add(gen0.map((Person p) => p.id.value).toList());
   couplesByGeneration.add(gen0Couples);
@@ -442,7 +467,8 @@ FamilyTree _hundredPersonTree() {
       final Person spouse = add(
         's$generation',
         sex: spouseSex,
-        birthYear: child.birthDate!.year + (child.sex == PersonSex.male ? 1 : -1),
+        birthYear:
+            child.birthDate!.year + (child.sex == PersonSex.male ? 1 : -1),
       );
       created.add(spouse);
       spouseUsed++;
@@ -476,7 +502,9 @@ FamilyTree _hundredPersonTree() {
         spouseUsed++;
         newCouples.add((firstHusband, secondWife.id.value));
         unionCounter++;
-        unions.add(testUnion('u$unionCounter', firstHusband, secondWife.id.value));
+        unions.add(
+          testUnion('u$unionCounter', firstHusband, secondWife.id.value),
+        );
       }
     }
 
@@ -501,7 +529,10 @@ FamilyTree _hundredPersonTree() {
   // of two unmarried generation-3 people, keeping exactly 93 people.
   final List<String> gen3 = generationIds[3];
   final Set<String> gen3CoupleMembers = <String>{
-    for (final (String a, String b) in couplesByGeneration[3]) ...<String>[a, b],
+    for (final (String a, String b) in couplesByGeneration[3]) ...<String>[
+      a,
+      b,
+    ],
   };
   final List<String> gen3Singles = gen3
       .where((String id) => !gen3CoupleMembers.contains(id))
@@ -518,7 +549,9 @@ FamilyTree _hundredPersonTree() {
   // Unknown-sex person in generation 4 (replace one filler sex).
   final List<String> gen4 = generationIds[4];
   final String unknownSexId = gen4.last;
-  final int unknownIndex = people.indexWhere((Person p) => p.id.value == unknownSexId);
+  final int unknownIndex = people.indexWhere(
+    (Person p) => p.id.value == unknownSexId,
+  );
   people[unknownIndex] = Person(
     id: people[unknownIndex].id,
     displayName: people[unknownIndex].displayName,
@@ -530,9 +563,17 @@ FamilyTree _hundredPersonTree() {
   final Person xgf = add('x_gf', sex: PersonSex.male, birthYear: 1940);
   final Person xgm = add('x_gm', sex: PersonSex.female, birthYear: 1944);
   final Person xUncle = add('x_uncle', sex: PersonSex.male, birthYear: 1965);
-  final Person xMother = add('x_mother', sex: PersonSex.female, birthYear: 1968);
+  final Person xMother = add(
+    'x_mother',
+    sex: PersonSex.female,
+    birthYear: 1968,
+  );
   final Person xNiece = add('x_niece', sex: PersonSex.female, birthYear: 1992);
-  final Person xPeerWife = add('x_peer', sex: PersonSex.female, birthYear: 1966);
+  final Person xPeerWife = add(
+    'x_peer',
+    sex: PersonSex.female,
+    birthYear: 1966,
+  );
   final Person xChild = add('x_child', sex: PersonSex.male, birthYear: 2012);
   parents.addAll(<ParentLink>[
     fatherLink(xgf.id.value, xUncle.id.value),
