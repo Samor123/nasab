@@ -15,17 +15,18 @@
 | `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart`، `claim_sibling_bridge_index.dart`، `claim_lineage_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
-| `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |
+| `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart`، `backup_reader.dart`، `backup_temp_storage.dart`، `atomic_family_repository.dart`، `restore_journal.dart` |
+| `lib/domain/backup/` | أنواع النسخ والمعاينة والحدود والأخطاء المصنّفة وبوابة ما قبل الكتابة | `backup_snapshot.dart`، `backup_errors.dart`، `backup_limits.dart`، `backup_preview.dart`، `forbidden_union_gate.dart` |
 | `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_person.dart`، `shared_parent_sibling.dart`، `add_relative.dart`، `person_profile.dart`، `unlink_person.dart`، `undo_edit.dart` |
 | `lib/application/perspective/` | تحديث المنظور وتجاهل النتائج القديمة | `change_center.dart`، `perspective_snapshot.dart` |
-| `lib/application/backup/` | تدفق النسخ والاستعادة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_tree.dart` |
+| `lib/application/backup/` | تدفق النسخ والاستعادة والمعاينة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_backup.dart` |
 | `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
 | `lib/data/database/` | فتح القاعدة والمعاملات | `app_database.dart` |
 | `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart` |
 | `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار | `migration_registry.dart` |
 | `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
 | `lib/data/media/` | الصور والمصغرات ودورة حياتها | `local_media_store.dart` |
-| `lib/data/backup/` | الملف المحمول وفحص سلامته | `backup_manifest.dart`، `archive_store.dart` |
+| `lib/data/backup/` | الملف المحمول v2 والقراءة المتوافقة مع v1 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
 | `lib/shared/design/` | رموز التصميم المشتركة المأخوذة من Vocas وفق 0036: الألوان والأسطح والخلفية ولوحات البطاقات وأغلفة الصفحات والأوراق والحوارات والبطاقات | `app_design_tokens.dart`، `card_palette.dart`، `app_design_colors.dart`، `app_background.dart`، `app_surfaces.dart`، `app_design.dart` |
@@ -50,7 +51,7 @@
 | `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `other_parent_section.dart`، `same_other_parent_suggestion_card.dart`، `spouse_shortcut_buttons.dart`، `shared_parent_section.dart`، `relationship_explanation_panel.dart` |
 | `lib/features/backup/view/` | شاشتا النسخ والاستعادة بغلاف `AppSheetSurface` والألوان المشتركة | `backup_screen.dart`، `restore_screen.dart` |
 | `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart`، `restore_controller.dart` |
-| `lib/features/backup/widgets/` | مكونات النسخ والاستعادة (غير مستخدمة بعد) | `backup_panel.dart` |
+| `lib/features/backup/widgets/` | مكونات النسخ والاستعادة (غير مستخدمة بعد) | — |
 | `lib/features/export/view/` | شاشة تصدير الشجرة بغلاف `AppSheetSurface` والألوان المشتركة | `export_screen.dart` |
 | `lib/features/export/state/` | حالة تصدير الشجرة | `export_controller.dart` |
 | `lib/features/export/widgets/` | مكونات تصدير الشجرة (غير مستخدمة بعد) | `export_panel.dart` |
