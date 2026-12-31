@@ -31,48 +31,46 @@ void main() {
     return FamilyTree.fromParts(id: FamilyTreeId(id), name: name, people: [p]);
   }
 
-  test('writes a passwordless archive with manifest checksum and trees',
-      () async {
-    final LocalBackupArchiveStore store = LocalBackupArchiveStore();
-    final FamilyTree t = makeTree('t1', 'Tree One');
-    final String path = '${outDir.path}/backup.zip';
-    final Map<String, Uint8List> media = <String, Uint8List>{
-      'ref1': bytes(1, 16),
-    };
+  test(
+    'writes a passwordless archive with manifest checksum and trees',
+    () async {
+      final LocalBackupArchiveStore store = LocalBackupArchiveStore();
+      final FamilyTree t = makeTree('t1', 'Tree One');
+      final String path = '${outDir.path}/backup.zip';
+      final Map<String, Uint8List> media = <String, Uint8List>{
+        'ref1': bytes(1, 16),
+      };
 
-    await store.writeBackup(
-      trees: [t],
-      media: media,
-      destinationPath: path,
-    );
+      await store.writeBackup(trees: [t], media: media, destinationPath: path);
 
-    expect(File(path).existsSync(), isTrue);
-    final Uint8List zipBytes = await File(path).readAsBytes();
-    final Archive archive = ZipDecoder().decodeBytes(
-      zipBytes,
-      verify: true,
-      throwOnError: true,
-    );
-    final List<String> names = archive.files.map((f) => f.name).toList();
-    expect(names, contains('manifest.json'));
-    expect(names, contains('trees/t1.json'));
-    expect(names, contains('media/ref1.bin'));
+      expect(File(path).existsSync(), isTrue);
+      final Uint8List zipBytes = await File(path).readAsBytes();
+      final Archive archive = ZipDecoder().decodeBytes(
+        zipBytes,
+        verify: true,
+        throwOnError: true,
+      );
+      final List<String> names = archive.files.map((f) => f.name).toList();
+      expect(names, contains('manifest.json'));
+      expect(names, contains('trees/t1.json'));
+      expect(names, contains('media/ref1.bin'));
 
-    final ArchiveFile manifestFile = archive.files.firstWhere(
-      (f) => f.name == 'manifest.json',
-    );
-    final BackupManifest manifest = BackupManifest.decode(
-      utf8.decode(manifestFile.content as List<int>),
-    );
-    expect(manifest.formatVersion, BackupManifest.currentFormatVersion);
-    expect(manifest.formatVersion, 2);
-    expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
-    expect(manifest.treeIds, ['t1']);
-    expect(manifest.treeNames['t1'], 'Tree One');
-    expect(manifest.mediaRefs, contains('ref1'));
-    expect(manifest.mediaSizes['ref1'], 16);
-    expect(manifest.personCount, 1);
-  });
+      final ArchiveFile manifestFile = archive.files.firstWhere(
+        (f) => f.name == 'manifest.json',
+      );
+      final BackupManifest manifest = BackupManifest.decode(
+        utf8.decode(manifestFile.content as List<int>),
+      );
+      expect(manifest.formatVersion, BackupManifest.currentFormatVersion);
+      expect(manifest.formatVersion, 2);
+      expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(manifest.treeIds, ['t1']);
+      expect(manifest.treeNames['t1'], 'Tree One');
+      expect(manifest.mediaRefs, contains('ref1'));
+      expect(manifest.mediaSizes['ref1'], 16);
+      expect(manifest.personCount, 1);
+    },
+  );
 
   test('media bytes are stored verbatim', () async {
     final LocalBackupArchiveStore store = LocalBackupArchiveStore();

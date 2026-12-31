@@ -20,11 +20,7 @@ FamilyTree makeTree(
   String id,
   String name, {
   List<Person> people = const <Person>[],
-}) => FamilyTree.fromParts(
-  id: FamilyTreeId(id),
-  name: name,
-  people: people,
-);
+}) => FamilyTree.fromParts(id: FamilyTreeId(id), name: name, people: people);
 
 Map<String, dynamic> legacyManifestJson({
   required List<FamilyTree> trees,
@@ -51,7 +47,8 @@ Map<String, dynamic> legacyManifestJson({
       for (final FamilyTree t in trees) t.id.value: t.name,
     },
     'mediaRefs': media.keys.toList(),
-    'mediaSizes': mediaSizeOverride ??
+    'mediaSizes':
+        mediaSizeOverride ??
         <String, int>{
           for (final MapEntry<String, Uint8List> e in media.entries)
             e.key: e.value.length,
@@ -64,7 +61,7 @@ Map<String, dynamic> legacyManifestJson({
 }
 
 /// Writes an old format-v1 archive using the old layout:
-/// manifest.json / trees/<id>.json / media/<ref>.bin with no checksum field.
+/// `manifest.json` / `trees/<id>.json` / `media/<ref>.bin` with no checksum.
 /// A null [password] writes an unencrypted legacy archive.
 Future<String> writeLegacyV1Archive({
   required String path,
@@ -113,9 +110,7 @@ Future<String> writeRawZip({
 }) async {
   final Archive archive = Archive();
   for (final MapEntry<String, List<int>> entry in entries.entries) {
-    archive.addFile(
-      ArchiveFile(entry.key, entry.value.length, entry.value),
-    );
+    archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
   }
   final Uint8List bytes = ZipEncoder().encodeBytes(archive);
   final File file = File(path);
@@ -124,8 +119,8 @@ Future<String> writeRawZip({
   return path;
 }
 
-/// Writes an unencrypted zip with a duplicated entry name in the central
-/// directory so raw duplicate detection can be exercised.
+/// Writes an unencrypted ZIP with a duplicated entry name by constructing the
+/// central directory manually (archive's Archive.add replaces duplicates).
 Future<String> writeDuplicateEntryZip({
   required String path,
   required String name,
@@ -133,16 +128,98 @@ Future<String> writeDuplicateEntryZip({
   required List<int> second,
   Map<String, List<int>> others = const <String, List<int>>{},
 }) async {
-  final Archive archive = Archive();
-  for (final MapEntry<String, List<int>> entry in others.entries) {
-    archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
+  final List<(String, List<int>)> entries = <(String, List<int>)>[
+    ...others.entries.map((MapEntry<String, List<int>> e) => (e.key, e.value)),
+    (name, first),
+    (name, second),
+  ];
+  final BytesBuilder out = BytesBuilder();
+  final List<(String, List<int>, int, int)> records =
+      <(String, List<int>, int, int)>[];
+  void u16(int v) => out.add(<int>[v & 0xff, (v >> 8) & 0xff]);
+  void u32(int v) => out.add(<int>[
+    v & 0xff,
+    (v >> 8) & 0xff,
+    (v >> 16) & 0xff,
+    (v >> 24) & 0xff,
+  ]);
+  for (final (String entryName, List<int> data) in entries) {
+    final List<int> nameBytes = utf8.encode(entryName);
+    final int crc = _crc32(data);
+    final int localOffset = out.length;
+    u32(0x04034b50);
+    u16(20);
+    u16(0x0800);
+    u16(0);
+    u16(0);
+    u16(0);
+    u32(crc);
+    u32(data.length);
+    u32(data.length);
+    u16(nameBytes.length);
+    u16(0);
+    out.add(nameBytes);
+    out.add(data);
+    records.add((entryName, nameBytes, crc, localOffset));
+    // Store data length separately via record tuple extension below.
+    records[records.length - 1] = (
+      entryName,
+      <int>[...nameBytes, data.length],
+      crc,
+      localOffset,
+    );
   }
-  archive.addFile(ArchiveFile(name, first.length, first));
-  archive.addFile(ArchiveFile(name, second.length, second));
+  final int centralStart = out.length;
+  for (final (_, List<int> nameAndSize, int crc, int offset) in records) {
+    final int nameLen = nameAndSize.length - 1;
+    final int dataLen = nameAndSize.last;
+    u32(0x02014b50);
+    u16(20);
+    u16(20);
+    u16(0x0800);
+    u16(0);
+    u16(0);
+    u16(0);
+    u32(crc);
+    u32(dataLen);
+    u32(dataLen);
+    u16(nameLen);
+    u16(0);
+    u16(0);
+    u16(0);
+    u16(0);
+    u32(0);
+    u32(offset);
+    out.add(nameAndSize.sublist(0, nameLen));
+  }
+  final int centralSize = out.length - centralStart;
+  u32(0x06054b50);
+  u16(0);
+  u16(0);
+  u16(records.length);
+  u16(records.length);
+  u32(centralSize);
+  u32(centralStart);
+  u16(0);
   final File file = File(path);
   await file.parent.create(recursive: true);
-  await file.writeAsBytes(ZipEncoder().encodeBytes(archive), flush: true);
+  await file.writeAsBytes(out.toBytes(), flush: true);
   return path;
+}
+
+int _crc32(List<int> data) {
+  int crc = 0xffffffff;
+  for (final int byte in data) {
+    crc ^= byte;
+    for (int i = 0; i < 8; i++) {
+      if ((crc & 1) != 0) {
+        crc = (crc >> 1) ^ 0xedb88320;
+      } else {
+        crc >>= 1;
+      }
+    }
+  }
+  return (crc ^ 0xffffffff) & 0xffffffff;
 }
 
 /// Re-encodes a zip, replacing/appending/removing entries.
@@ -162,18 +239,14 @@ Future<String> rewriteZip({
     if (remove.contains(file.name)) continue;
     final List<int>? replacement = replacements[file.name];
     if (replacement != null) {
-      next.addFile(
-        ArchiveFile(file.name, replacement.length, replacement),
-      );
+      next.addFile(ArchiveFile(file.name, replacement.length, replacement));
     } else {
       final List<int> content = file.content as List<int>;
       next.addFile(ArchiveFile(file.name, content.length, content));
     }
   }
   for (final MapEntry<String, List<int>> extra in extras.entries) {
-    next.addFile(
-      ArchiveFile(extra.key, extra.value.length, extra.value),
-    );
+    next.addFile(ArchiveFile(extra.key, extra.value.length, extra.value));
   }
   final File out = File(destinationPath);
   await out.parent.create(recursive: true);
@@ -186,7 +259,9 @@ List<int> encodeManifest(BackupManifest manifest) =>
 
 class InMemoryFamilyRepository
     implements FamilyRepository, AtomicFamilyRepository {
-  InMemoryFamilyRepository([Iterable<FamilyTree> initial = const <FamilyTree>[]]) {
+  InMemoryFamilyRepository([
+    Iterable<FamilyTree> initial = const <FamilyTree>[],
+  ]) {
     for (final FamilyTree tree in initial) {
       trees[tree.id.value] = tree;
     }
@@ -279,6 +354,7 @@ class InMemoryMediaStore implements MediaStore {
     deletedRefs.add(ref);
     bytesByRef.remove(ref);
     counts.remove(ref);
+    storedByNewRef.remove(ref);
   }
 
   @override

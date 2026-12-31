@@ -4,6 +4,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../application/backup/restore_backup.dart';
 import '../data/backup/archive_reader.dart';
+import '../data/backup/archive_store.dart';
+import '../data/backup/local_restore_journal.dart';
 import '../data/media/local_media_store.dart';
 import '../domain/ports/family_repository.dart';
 import '../features/backup/state/restore_controller.dart';
@@ -38,6 +40,9 @@ Future<void> showRestoreBackupFlow(
     backupReader: LocalBackupArchiveReader(),
     repository: repository,
     mediaStore: mediaStore,
+    journal: LocalRestoreJournal(docs),
+    backupStore: LocalBackupArchiveStore(),
+    preRestoreDirectoryPath: p.join(docs.path, 'nasab_pre_restore'),
   );
   if (!context.mounted) {
     return;

@@ -6,28 +6,32 @@ import 'package:archive/archive.dart';
 
 import '../../domain/family/family_tree.dart';
 import '../../domain/ports/backup_store.dart';
+import 'backup_checksum.dart';
 import 'backup_manifest.dart';
 import 'backup_serializer.dart';
 
-/// Local implementation of [BackupStore] that writes a password-protected
-/// zip archive containing a manifest, serialized trees and captured media bytes.
+/// Local implementation of [BackupStore] that writes a passwordless v2 zip
+/// archive containing a manifest with checksum, serialized trees and media.
 class LocalBackupArchiveStore implements BackupStore {
   LocalBackupArchiveStore({this._serializer = const BackupSerializer()});
 
   final BackupSerializer _serializer;
 
+  static final RegExp _safeMediaRef = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
+
   @override
   Future<void> writeBackup({
     required List<FamilyTree> trees,
     required Map<String, Uint8List> media,
-    required String password,
     required String destinationPath,
   }) async {
-    if (password.isEmpty) {
-      throw ArgumentError('password must not be empty');
-    }
     if (destinationPath.isEmpty) {
       throw ArgumentError('destinationPath must not be empty');
+    }
+    for (final String ref in media.keys) {
+      if (!_safeMediaRef.hasMatch(ref) || ref.contains('..')) {
+        throw ArgumentError.value(ref, 'media', 'unsafe media reference');
+      }
     }
 
     final List<String> treeIds = trees.map((t) => t.id.value).toList();
@@ -46,7 +50,7 @@ class LocalBackupArchiveStore implements BackupStore {
       claimCount += t.claims.length;
     }
 
-    final BackupManifest manifest = BackupManifest(
+    final BackupManifest unsigned = BackupManifest(
       formatVersion: BackupManifest.currentFormatVersion,
       createdAtIso: DateTime.now().toUtc().toIso8601String(),
       appVersion: '1.0.0+1',
@@ -63,42 +67,66 @@ class LocalBackupArchiveStore implements BackupStore {
       claimCount: claimCount,
     );
 
-    final Archive archive = Archive();
-    archive.addFile(
-      ArchiveFile(
-        'manifest.json',
-        utf8.encode(manifest.encode()).length,
-        utf8.encode(manifest.encode()),
-      ),
+    final Map<String, List<int>> payloadEntries = <String, List<int>>{};
+    for (final FamilyTree tree in trees) {
+      final List<int> bytes = utf8.encode(
+        jsonEncode(_serializer.serializeTree(tree)),
+      );
+      payloadEntries['trees/${tree.id.value}.json'] = bytes;
+    }
+    for (final MapEntry<String, Uint8List> entry in media.entries) {
+      payloadEntries['media/${entry.key}.bin'] = entry.value;
+    }
+
+    final String checksum = computeBackupChecksum(
+      manifestWithoutChecksum: unsigned.toJson(),
+      entries: payloadEntries,
+    );
+    final BackupManifest manifest = BackupManifest(
+      formatVersion: unsigned.formatVersion,
+      createdAtIso: unsigned.createdAtIso,
+      appVersion: unsigned.appVersion,
+      treeIds: unsigned.treeIds,
+      treeNames: unsigned.treeNames,
+      mediaRefs: unsigned.mediaRefs,
+      mediaSizes: unsigned.mediaSizes,
+      personCount: unsigned.personCount,
+      linkCount: unsigned.linkCount,
+      unionCount: unsigned.unionCount,
+      claimCount: unsigned.claimCount,
+      checksum: checksum,
     );
 
-    for (final FamilyTree tree in trees) {
-      final String json = jsonEncode(_serializer.serializeTree(tree));
-      final List<int> bytes = utf8.encode(json);
-      archive.addFile(
-        ArchiveFile('trees/${tree.id.value}.json', bytes.length, bytes),
-      );
+    final Archive archive = Archive();
+    final List<int> manifestBytes = utf8.encode(manifest.encode());
+    archive.addFile(
+      ArchiveFile('manifest.json', manifestBytes.length, manifestBytes),
+    );
+    for (final MapEntry<String, List<int>> entry in payloadEntries.entries) {
+      archive.addFile(ArchiveFile(entry.key, entry.value.length, entry.value));
     }
 
-    for (final MapEntry<String, Uint8List> entry in media.entries) {
-      archive.addFile(
-        ArchiveFile('media/${entry.key}.bin', entry.value.length, entry.value),
-      );
-    }
-
-    final ZipEncoder encoder = ZipEncoder(password: password);
-    final Uint8List zipBytes = encoder.encodeBytes(archive);
+    final Uint8List zipBytes = ZipEncoder().encodeBytes(archive);
 
     final File destination = File(destinationPath);
     final Directory parent = destination.parent;
     if (!await parent.exists()) {
       await parent.create(recursive: true);
     }
-    final File temp = File('${destination.path}.tmp');
-    await temp.writeAsBytes(zipBytes, flush: true);
-    if (await destination.exists()) {
-      await destination.delete();
+    final File temp = File(
+      '${destination.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await temp.writeAsBytes(zipBytes, flush: true);
+      if (await destination.exists()) {
+        await destination.delete();
+      }
+      await temp.rename(destination.path);
+    } catch (_) {
+      if (await temp.exists()) {
+        await temp.delete();
+      }
+      rethrow;
     }
-    await temp.rename(destination.path);
   }
 }

@@ -40,8 +40,9 @@ void main() {
       media: <String, Uint8List>{'ref1': bytes(1, 16)},
       destinationPath: path,
     );
-    final snapshot =
-        await LocalBackupArchiveReader().readBackup(sourcePath: path);
+    final snapshot = await LocalBackupArchiveReader().readBackup(
+      sourcePath: path,
+    );
     expect(snapshot.trees.length, 1);
     expect(snapshot.trees.first.id.value, 't1');
     expect(snapshot.media['ref1'], bytes(1, 16));
@@ -50,8 +51,9 @@ void main() {
 
   test('missing file throws typed error', () async {
     await expectLater(
-      LocalBackupArchiveReader()
-          .readBackup(sourcePath: '${outDir.path}/nope.zip'),
+      LocalBackupArchiveReader().readBackup(
+        sourcePath: '${outDir.path}/nope.zip',
+      ),
       throwsA(isA<BackupFileNotFoundException>()),
     );
   });
@@ -67,8 +69,7 @@ void main() {
       reader.readBackup(sourcePath: path),
       throwsA(isA<BackupPasswordRequiredException>()),
     );
-    final snapshot =
-        await reader.readBackup(sourcePath: path, password: 'pw');
+    final snapshot = await reader.readBackup(sourcePath: path, password: 'pw');
     expect(snapshot.formatVersion, 1);
   });
 

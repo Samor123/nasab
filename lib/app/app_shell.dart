@@ -4,9 +4,11 @@ import 'package:path_provider/path_provider.dart';
 
 import '../application/backup/create_backup.dart';
 import '../data/backup/archive_store.dart';
+import '../data/backup/local_backup_temp_storage.dart';
 import '../data/media/local_media_store.dart';
 import '../domain/family/family_tree.dart';
 import '../domain/ports/family_repository.dart';
+import '../features/backup/state/backup_controller.dart';
 import '../features/backup/view/backup_screen.dart';
 import '../domain/family/person.dart';
 import '../features/person/view/person_screen.dart';
@@ -225,7 +227,9 @@ class _AppShellState extends State<AppShell> {
         .replaceAll(':', '-')
         .replaceAll('.', '-');
     final String fileName = 'nasab-backup-$timestamp.zip';
-    final String destinationPath = p.join(docs.path, fileName);
+    final LocalBackupTempStorage tempStorage = LocalBackupTempStorage.atPath(
+      p.join(docs.path, 'nasab_backup_temp'),
+    );
     final LocalMediaStore mediaStore = LocalMediaStore(
       p.join(docs.path, 'nasab_media'),
     );
@@ -234,25 +238,34 @@ class _AppShellState extends State<AppShell> {
       mediaStore: mediaStore,
       backupStore: LocalBackupArchiveStore(),
     );
+    final BackupController backupController = BackupController(
+      createBackup: createBackup,
+      suggestDestinationPath: () => fileName,
+      tempStorage: tempStorage,
+      availableTrees: widget.trees.trees,
+      initialTreeId: controller.tree.id.value,
+    );
     if (!context.mounted) {
+      backupController.dispose();
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      builder: (BuildContext sheetContext) {
-        return SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * 0.85,
-          child: BackupScreen(
-            createBackup: createBackup,
-            suggestDestinationPath: () => destinationPath,
-          ),
-        );
-      },
-    );
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        builder: (BuildContext sheetContext) {
+          return SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * 0.85,
+            child: BackupScreen(controller: backupController),
+          );
+        },
+      );
+    } finally {
+      backupController.dispose();
+    }
   }
 
   Future<void> _showRestore(BuildContext context, TreeController controller) {

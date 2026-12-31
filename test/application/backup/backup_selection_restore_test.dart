@@ -6,7 +6,6 @@ import 'package:nasab/application/backup/create_backup.dart';
 import 'package:nasab/application/backup/restore_backup.dart';
 import 'package:nasab/data/backup/archive_reader.dart';
 import 'package:nasab/data/backup/archive_store.dart';
-import 'package:nasab/data/backup/backup_manifest.dart';
 import 'package:nasab/domain/backup/backup_errors.dart';
 import 'package:nasab/domain/backup/backup_preview.dart';
 import 'package:nasab/domain/family/family_tree.dart';
@@ -60,55 +59,61 @@ void main() {
     return path;
   }
 
-  test('create requires explicit selection unless all trees are requested',
-      () async {
-    final FamilyTree t1 = tree('t1', 'One', photoRef: 'r1');
-    final FamilyTree t2 = tree('t2', 'Two', photoRef: 'r2');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[t1, t2]);
-    final InMemoryMediaStore media = InMemoryMediaStore()
-      ..seed('r1', patternBytes(1, 8))
-      ..seed('r2', patternBytes(2, 8));
-    final CreateBackup create = CreateBackup(
-      repository: repo,
-      mediaStore: media,
-      backupStore: LocalBackupArchiveStore(),
-    );
-    final String path = '$outDir${Platform.pathSeparator}create.zip';
+  test(
+    'create requires explicit selection unless all trees are requested',
+    () async {
+      final FamilyTree t1 = tree('t1', 'One', photoRef: 'r1');
+      final FamilyTree t2 = tree('t2', 'Two', photoRef: 'r2');
+      final InMemoryFamilyRepository repo = InMemoryFamilyRepository(
+        <FamilyTree>[t1, t2],
+      );
+      final InMemoryMediaStore media = InMemoryMediaStore()
+        ..seed('r1', patternBytes(1, 8))
+        ..seed('r2', patternBytes(2, 8));
+      final CreateBackup create = CreateBackup(
+        repository: repo,
+        mediaStore: media,
+        backupStore: LocalBackupArchiveStore(),
+      );
+      final String path = '$outDir${Platform.pathSeparator}create.zip';
 
-    await expectLater(
-      create.create(destinationPath: path),
-      throwsA(isA<BackupSelectionRequiredException>()),
-    );
-    await expectLater(
-      create.create(
+      await expectLater(
+        create.create(destinationPath: path),
+        throwsA(isA<BackupSelectionRequiredException>()),
+      );
+      await expectLater(
+        create.create(
+          destinationPath: path,
+          selectedTreeIds: <FamilyTreeId>[FamilyTreeId('missing')],
+        ),
+        throwsA(isA<BackupSelectedTreeMissingException>()),
+      );
+
+      final CreateBackupResult one = await create.create(
         destinationPath: path,
-        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('missing')],
-      ),
-      throwsA(isA<BackupSelectedTreeMissingException>()),
-    );
+        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
+      );
+      expect(one.treeCount, 1);
+      expect(one.mediaCount, 1);
+      final snapshot = await LocalBackupArchiveReader().readBackup(
+        sourcePath: path,
+      );
+      expect(snapshot.treeIds, <String>['t1']);
+      expect(snapshot.media.keys, <String>['r1']);
 
-    final CreateBackupResult one = await create.create(
-      destinationPath: path,
-      selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
-    );
-    expect(one.treeCount, 1);
-    expect(one.mediaCount, 1);
-    final snapshot = await LocalBackupArchiveReader().readBackup(sourcePath: path);
-    expect(snapshot.treeIds, <String>['t1']);
-    expect(snapshot.media.keys, <String>['r1']);
-
-    final String allPath = '$outDir${Platform.pathSeparator}all.zip';
-    final CreateBackupResult all = await create.create(
-      destinationPath: allPath,
-      includeAllTrees: true,
-    );
-    expect(all.treeCount, 2);
-    final snapshotAll =
-        await LocalBackupArchiveReader().readBackup(sourcePath: allPath);
-    expect(snapshotAll.treeIds.toSet(), <String>{'t1', 't2'});
-    expect(snapshotAll.media.keys.toSet(), <String>{'r1', 'r2'});
-  });
+      final String allPath = '$outDir${Platform.pathSeparator}all.zip';
+      final CreateBackupResult all = await create.create(
+        destinationPath: allPath,
+        includeAllTrees: true,
+      );
+      expect(all.treeCount, 2);
+      final snapshotAll = await LocalBackupArchiveReader().readBackup(
+        sourcePath: allPath,
+      );
+      expect(snapshotAll.treeIds.toSet(), <String>{'t1', 't2'});
+      expect(snapshotAll.media.keys.toSet(), <String>{'r1', 'r2'});
+    },
+  );
 
   test('preview validates archive without writing anything', () async {
     final String path = await writeV2(
@@ -116,8 +121,9 @@ void main() {
       media: <String, Uint8List>{'r1': patternBytes(1, 8)},
     );
     final FamilyTree local = tree('t1', 'Local');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[local]);
+    final InMemoryFamilyRepository repo = InMemoryFamilyRepository(<FamilyTree>[
+      local,
+    ]);
     final InMemoryMediaStore media = InMemoryMediaStore();
     final RestoreBackup restore = RestoreBackup(
       backupReader: LocalBackupArchiveReader(),
@@ -141,72 +147,77 @@ void main() {
     expect(media.storedRefs, isEmpty);
   });
 
-  test('default restore uses a fresh id and keeps the original untouched',
-      () async {
-    final String path = await writeV2(
-      trees: <FamilyTree>[tree('t1', 'Imported', photoRef: 'r1')],
-      media: <String, Uint8List>{'r1': patternBytes(4, 12)},
-    );
-    final FamilyTree original = tree('t1', 'Original');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[original]);
-    final InMemoryMediaStore media = InMemoryMediaStore();
-    final MemoryRestoreJournal journal = MemoryRestoreJournal();
-    final RestoreBackup restore = RestoreBackup(
-      backupReader: LocalBackupArchiveReader(),
-      repository: repo,
-      mediaStore: media,
-      journal: journal,
-    );
+  test(
+    'default restore uses a fresh id and keeps the original untouched',
+    () async {
+      final String path = await writeV2(
+        trees: <FamilyTree>[tree('t1', 'Imported', photoRef: 'r1')],
+        media: <String, Uint8List>{'r1': patternBytes(4, 12)},
+      );
+      final FamilyTree original = tree('t1', 'Original');
+      final InMemoryFamilyRepository repo = InMemoryFamilyRepository(
+        <FamilyTree>[original],
+      );
+      final InMemoryMediaStore media = InMemoryMediaStore();
+      final MemoryRestoreJournal journal = MemoryRestoreJournal();
+      final RestoreBackup restore = RestoreBackup(
+        backupReader: LocalBackupArchiveReader(),
+        repository: repo,
+        mediaStore: media,
+        journal: journal,
+      );
 
-    final RestoreBackupResult result = await restore.restore(
-      sourcePath: path,
-      selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
-    );
+      final RestoreBackupResult result = await restore.restore(
+        sourcePath: path,
+        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
+      );
 
-    expect(result.treeCount, 1);
-    expect(result.restoredTreeIds, hasLength(1));
-    final String newId = result.restoredTreeIds.single.value;
-    expect(newId, isNot('t1'));
-    expect(repo.trees['t1']!.name, 'Original');
-    final FamilyTree restored = repo.trees[newId]!;
-    expect(restored.name, 'Imported');
-    final String newRef = restored.people.single.photoRef!;
-    expect(newRef, isNot('r1'));
-    expect(media.storedByNewRef[newRef], patternBytes(4, 12));
-    expect(media.storedRefs.length, 1);
-    expect(journal.begun, isTrue);
-    expect(journal.cleared, isTrue);
-  });
+      expect(result.treeCount, 1);
+      expect(result.restoredTreeIds, hasLength(1));
+      final String newId = result.restoredTreeIds.single.value;
+      expect(newId, isNot('t1'));
+      expect(repo.trees['t1']!.name, 'Original');
+      final FamilyTree restored = repo.trees[newId]!;
+      expect(restored.name, 'Imported');
+      final String newRef = restored.people.single.photoRef!;
+      expect(newRef, isNot('r1'));
+      expect(media.storedByNewRef[newRef], patternBytes(4, 12));
+      expect(media.storedRefs.length, 1);
+      expect(journal.begun, isTrue);
+      expect(journal.cleared, isTrue);
+    },
+  );
 
-  test('restore only selected tree and clears references to missing media',
-      () async {
-    final FamilyTree t1 = tree('t1', 'One', photoRef: 'missing');
-    final FamilyTree t2 = tree('t2', 'Two', photoRef: 'r2');
-    final String path = await writeV2(
-      trees: <FamilyTree>[t1, t2],
-      media: <String, Uint8List>{'r2': patternBytes(2, 8)},
-    );
-    final InMemoryFamilyRepository repo = InMemoryFamilyRepository();
-    final InMemoryMediaStore media = InMemoryMediaStore();
-    final RestoreBackup restore = RestoreBackup(
-      backupReader: LocalBackupArchiveReader(),
-      repository: repo,
-      mediaStore: media,
-    );
+  test(
+    'restore only selected tree and clears references to missing media',
+    () async {
+      final FamilyTree t1 = tree('t1', 'One', photoRef: 'missing');
+      final FamilyTree t2 = tree('t2', 'Two', photoRef: 'r2');
+      final String path = await writeV2(
+        trees: <FamilyTree>[t1, t2],
+        media: <String, Uint8List>{'r2': patternBytes(2, 8)},
+      );
+      final InMemoryFamilyRepository repo = InMemoryFamilyRepository();
+      final InMemoryMediaStore media = InMemoryMediaStore();
+      final RestoreBackup restore = RestoreBackup(
+        backupReader: LocalBackupArchiveReader(),
+        repository: repo,
+        mediaStore: media,
+      );
 
-    final RestoreBackupResult result = await restore.restore(
-      sourcePath: path,
-      selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
-    );
+      final RestoreBackupResult result = await restore.restore(
+        sourcePath: path,
+        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
+      );
 
-    expect(result.treeCount, 1);
-    expect(repo.trees.keys, hasLength(1));
-    final FamilyTree restored = repo.trees.values.single;
-    expect(restored.name, 'One');
-    expect(restored.people.single.photoRef, isNull);
-    expect(media.storedRefs, isEmpty);
-  });
+      expect(result.treeCount, 1);
+      expect(repo.trees.keys, hasLength(1));
+      final FamilyTree restored = repo.trees.values.single;
+      expect(restored.name, 'One');
+      expect(restored.people.single.photoRef, isNull);
+      expect(media.storedRefs, isEmpty);
+    },
+  );
 
   test('explicit all-trees restore imports every tree', () async {
     final String path = await writeV2(
@@ -232,76 +243,85 @@ void main() {
     expect(repo.trees.keys.toSet(), isNot(<String>{'t1', 't2'}));
   });
 
-  test('replace requires exact name confirmation and writes a pre-restore copy',
-      () async {
-    final String path = await writeV2(
-      trees: <FamilyTree>[tree('t1', 'Imported', photoRef: 'r1')],
-      media: <String, Uint8List>{'r1': patternBytes(5, 8)},
-    );
-    final FamilyTree original = tree('t1', 'Original Name', photoRef: 'oldref');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[original]);
-    final InMemoryMediaStore media = InMemoryMediaStore()
-      ..seed('oldref', patternBytes(7, 5));
-    final String preDir = '${root.path}${Platform.pathSeparator}pre_restore';
-    final LocalBackupArchiveStore store = LocalBackupArchiveStore();
-    final RestoreBackup restore = RestoreBackup(
-      backupReader: LocalBackupArchiveReader(),
-      repository: repo,
-      mediaStore: media,
-      journal: MemoryRestoreJournal(),
-      backupStore: store,
-      preRestoreDirectoryPath: preDir,
-    );
+  test(
+    'replace requires exact name confirmation and writes a pre-restore copy',
+    () async {
+      final String path = await writeV2(
+        trees: <FamilyTree>[tree('t1', 'Imported', photoRef: 'r1')],
+        media: <String, Uint8List>{'r1': patternBytes(5, 8)},
+      );
+      final FamilyTree original = tree(
+        't1',
+        'Original Name',
+        photoRef: 'oldref',
+      );
+      final InMemoryFamilyRepository repo = InMemoryFamilyRepository(
+        <FamilyTree>[original],
+      );
+      final InMemoryMediaStore media = InMemoryMediaStore()
+        ..seed('oldref', patternBytes(7, 5));
+      final String preDir = '${root.path}${Platform.pathSeparator}pre_restore';
+      final LocalBackupArchiveStore store = LocalBackupArchiveStore();
+      final RestoreBackup restore = RestoreBackup(
+        backupReader: LocalBackupArchiveReader(),
+        repository: repo,
+        mediaStore: media,
+        journal: MemoryRestoreJournal(),
+        backupStore: store,
+        preRestoreDirectoryPath: preDir,
+      );
 
-    await expectLater(
-      restore.restore(
+      await expectLater(
+        restore.restore(
+          sourcePath: path,
+          selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
+          conflictMode: RestoreConflictMode.replaceExisting,
+        ),
+        throwsA(isA<BackupReplaceConfirmationException>()),
+      );
+      await expectLater(
+        restore.restore(
+          sourcePath: path,
+          selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
+          conflictMode: RestoreConflictMode.replaceExisting,
+          replaceConfirmations: <String, String>{'t1': 'wrong'},
+        ),
+        throwsA(isA<BackupReplaceConfirmationException>()),
+      );
+      expect(repo.trees['t1']!.name, 'Original Name');
+      expect(media.storedRefs, isEmpty);
+
+      final RestoreBackupResult result = await restore.restore(
         sourcePath: path,
         selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
         conflictMode: RestoreConflictMode.replaceExisting,
-      ),
-      throwsA(isA<BackupReplaceConfirmationException>()),
-    );
-    await expectLater(
-      restore.restore(
-        sourcePath: path,
-        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
-        conflictMode: RestoreConflictMode.replaceExisting,
-        replaceConfirmations: <String, String>{'t1': 'wrong'},
-      ),
-      throwsA(isA<BackupReplaceConfirmationException>()),
-    );
-    expect(repo.trees['t1']!.name, 'Original Name');
-    expect(media.storedRefs, isEmpty);
+        replaceConfirmations: <String, String>{'t1': 'Original Name'},
+      );
+      expect(result.restoredTreeIds.single.value, 't1');
+      expect(repo.trees['t1']!.name, 'Imported');
 
-    final RestoreBackupResult result = await restore.restore(
-      sourcePath: path,
-      selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
-      conflictMode: RestoreConflictMode.replaceExisting,
-      replaceConfirmations: <String, String>{'t1': 'Original Name'},
-    );
-    expect(result.restoredTreeIds.single.value, 't1');
-    expect(repo.trees['t1']!.name, 'Imported');
-
-    final List<File> copies = Directory(preDir)
-        .listSync()
-        .whereType<File>()
-        .toList();
-    expect(copies, hasLength(1));
-    final snapshot =
-        await LocalBackupArchiveReader().readBackup(sourcePath: copies.single.path);
-    expect(snapshot.trees.single.name, 'Original Name');
-    expect(snapshot.media['oldref'], patternBytes(7, 5));
-    expect(media.releasedRefs, contains('oldref'));
-  });
+      final List<File> copies = Directory(preDir)
+          .listSync()
+          .whereType<File>()
+          .toList();
+      expect(copies, hasLength(1));
+      final snapshot = await LocalBackupArchiveReader().readBackup(
+        sourcePath: copies.single.path,
+      );
+      expect(snapshot.trees.single.name, 'Original Name');
+      expect(snapshot.media['oldref'], patternBytes(7, 5));
+      expect(media.releasedRefs, contains('oldref'));
+    },
+  );
 
   test('pre-restore copy failure aborts replace before any write', () async {
     final String path = await writeV2(
       trees: <FamilyTree>[tree('t1', 'Imported', photoRef: 'r1')],
       media: <String, Uint8List>{'r1': patternBytes(5, 8)},
     );
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[tree('t1', 'Original')]);
+    final InMemoryFamilyRepository repo = InMemoryFamilyRepository(<FamilyTree>[
+      tree('t1', 'Original'),
+    ]);
     final InMemoryMediaStore media = InMemoryMediaStore();
     final RestoreBackup restore = RestoreBackup(
       backupReader: LocalBackupArchiveReader(),
@@ -375,8 +395,10 @@ void main() {
       restore.preview(sourcePath: path, password: 'nope'),
       throwsA(isA<BackupWrongPasswordException>()),
     );
-    final BackupPreview preview =
-        await restore.preview(sourcePath: path, password: 'secret');
+    final BackupPreview preview = await restore.preview(
+      sourcePath: path,
+      password: 'secret',
+    );
     expect(preview.isLegacy, isTrue);
     final RestoreBackupResult result = await restore.restore(
       sourcePath: path,

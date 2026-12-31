@@ -7,11 +7,13 @@ import '../../domain/family/partial_date.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/family/union_period.dart';
+import '../../domain/ports/atomic_family_repository.dart';
 import '../../domain/ports/family_repository.dart';
 import '../database/app_database.dart' as db;
 
 /// Local encrypted implementation of [FamilyRepository] backed by drift.
-class LocalFamilyRepository implements FamilyRepository {
+class LocalFamilyRepository
+    implements FamilyRepository, AtomicFamilyRepository {
   LocalFamilyRepository(this._db);
 
   final db.AppDatabase _db;
@@ -66,92 +68,102 @@ class LocalFamilyRepository implements FamilyRepository {
   @override
   Future<void> saveTree(FamilyTree tree) async {
     await _db.transaction(() async {
-      // Replace: delete existing rows for this tree, then insert fresh.
-      await (_db.delete(
-        _db.duplicateSuspicions,
-      )..where((t) => t.treeId.equals(tree.id.value))).go();
-      await (_db.delete(
-        _db.claims,
-      )..where((t) => t.treeId.equals(tree.id.value))).go();
-      await (_db.delete(
-        _db.unions,
-      )..where((t) => t.treeId.equals(tree.id.value))).go();
-      await (_db.delete(
-        _db.parentLinks,
-      )..where((t) => t.treeId.equals(tree.id.value))).go();
-      await (_db.delete(
-        _db.people,
-      )..where((t) => t.treeId.equals(tree.id.value))).go();
-      await (_db.delete(
-        _db.trees,
-      )..where((t) => t.id.equals(tree.id.value))).go();
+      await _deleteTreeRows(tree.id.value);
+      await _insertTree(tree);
+    });
+  }
 
-      final int now = DateTime.now().millisecondsSinceEpoch;
-      await _db
-          .into(_db.trees)
-          .insert(
-            db.TreesCompanion.insert(
-              id: tree.id.value,
-              name: Value(tree.name),
-              ownerId: Value(tree.ownerId?.value),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-
-      for (final Person person in tree.people) {
-        await _db
-            .into(_db.people)
-            .insert(_personToCompanion(tree.id.value, person));
+  @override
+  Future<void> saveTreesAtomically(List<FamilyTree> trees) async {
+    await _db.transaction(() async {
+      for (final FamilyTree tree in trees) {
+        await _deleteTreeRows(tree.id.value);
       }
-      for (final ParentLink link in tree.parentLinks) {
-        await _db
-            .into(_db.parentLinks)
-            .insert(
-              db.ParentLinksCompanion.insert(
-                treeId: tree.id.value,
-                parentId: link.parentId.value,
-                childId: link.childId.value,
-                role: link.role.name,
-                type: link.type.name,
-                status: link.status.name,
-              ),
-            );
-      }
-      for (final UnionPeriod union in tree.unions) {
-        await _db
-            .into(_db.unions)
-            .insert(_unionToCompanion(tree.id.value, union));
-      }
-      for (final RelationClaim claim in tree.claims) {
-        await _db
-            .into(_db.claims)
-            .insert(
-              db.ClaimsCompanion.insert(
-                treeId: tree.id.value,
-                id: claim.id.value,
-                subjectId: claim.subjectId.value,
-                relativeId: claim.relativeId.value,
-                relation: claim.relation.name,
-                source: claim.source.name,
-                status: claim.status.name,
-              ),
-            );
-      }
-      for (final DuplicateSuspicion suspicion in tree.duplicateSuspicions) {
-        await _db
-            .into(_db.duplicateSuspicions)
-            .insert(
-              db.DuplicateSuspicionsCompanion.insert(
-                treeId: tree.id.value,
-                id: suspicion.id.value,
-                firstPersonId: suspicion.firstPersonId.value,
-                secondPersonId: suspicion.secondPersonId.value,
-                source: suspicion.source.name,
-              ),
-            );
+      for (final FamilyTree tree in trees) {
+        await _insertTree(tree);
       }
     });
+  }
+
+  Future<void> _deleteTreeRows(String treeId) async {
+    await (_db.delete(
+      _db.duplicateSuspicions,
+    )..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(_db.claims)..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(_db.unions)..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(
+      _db.parentLinks,
+    )..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(_db.people)..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(_db.trees)..where((t) => t.id.equals(treeId))).go();
+  }
+
+  Future<void> _insertTree(FamilyTree tree) async {
+    final int now = DateTime.now().millisecondsSinceEpoch;
+    await _db
+        .into(_db.trees)
+        .insert(
+          db.TreesCompanion.insert(
+            id: tree.id.value,
+            name: Value(tree.name),
+            ownerId: Value(tree.ownerId?.value),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    for (final Person person in tree.people) {
+      await _db
+          .into(_db.people)
+          .insert(_personToCompanion(tree.id.value, person));
+    }
+    for (final ParentLink link in tree.parentLinks) {
+      await _db
+          .into(_db.parentLinks)
+          .insert(
+            db.ParentLinksCompanion.insert(
+              treeId: tree.id.value,
+              parentId: link.parentId.value,
+              childId: link.childId.value,
+              role: link.role.name,
+              type: link.type.name,
+              status: link.status.name,
+            ),
+          );
+    }
+    for (final UnionPeriod union in tree.unions) {
+      await _db
+          .into(_db.unions)
+          .insert(_unionToCompanion(tree.id.value, union));
+    }
+    for (final RelationClaim claim in tree.claims) {
+      await _db
+          .into(_db.claims)
+          .insert(
+            db.ClaimsCompanion.insert(
+              treeId: tree.id.value,
+              id: claim.id.value,
+              subjectId: claim.subjectId.value,
+              relativeId: claim.relativeId.value,
+              relation: claim.relation.name,
+              source: claim.source.name,
+              status: claim.status.name,
+            ),
+          );
+    }
+    for (final DuplicateSuspicion suspicion in tree.duplicateSuspicions) {
+      await _db
+          .into(_db.duplicateSuspicions)
+          .insert(
+            db.DuplicateSuspicionsCompanion.insert(
+              treeId: tree.id.value,
+              id: suspicion.id.value,
+              firstPersonId: suspicion.firstPersonId.value,
+              secondPersonId: suspicion.secondPersonId.value,
+              source: suspicion.source.name,
+            ),
+          );
+    }
   }
 
   @override

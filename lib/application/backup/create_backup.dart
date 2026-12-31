@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../domain/backup/backup_errors.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/ports/backup_store.dart';
 import '../../domain/ports/family_repository.dart';
@@ -20,8 +21,9 @@ class CreateBackupResult {
   final int mediaCount;
 }
 
-/// Orchestrates a consistent, point-in-time backup of all (or selected) trees
-/// and their referenced media.
+/// Orchestrates a consistent, point-in-time, passwordless backup of explicitly
+/// selected trees (or all trees only when explicitly requested) and their
+/// referenced media.
 ///
 /// The use case freezes the snapshot (trees + media bytes) before any writing
 /// happens, so a later edit to a photo or person cannot leak into the archive.
@@ -37,38 +39,50 @@ class CreateBackup {
   final BackupStore _backupStore;
 
   Future<CreateBackupResult> create({
-    required String password,
     required String destinationPath,
-    List<FamilyTreeId>? treeIds,
+    List<FamilyTreeId> selectedTreeIds = const <FamilyTreeId>[],
+    bool includeAllTrees = false,
   }) async {
-    if (password.isEmpty) {
-      throw ArgumentError('password must not be empty');
-    }
     if (destinationPath.isEmpty) {
       throw ArgumentError('destinationPath must not be empty');
     }
+    if (!includeAllTrees && selectedTreeIds.isEmpty) {
+      throw const BackupSelectionRequiredException();
+    }
 
-    // 1. Resolve the set of trees to back up.
-    final List<FamilyTreeId> ids = treeIds ?? await _repository.listTreeIds();
-
-    // 2. Load every tree first (no writes yet).
+    // 1. Resolve the requested set of trees.
     final List<FamilyTree> trees = <FamilyTree>[];
-    for (final FamilyTreeId id in ids) {
-      final FamilyTree? tree = await _repository.loadTree(id);
-      if (tree != null) {
+    if (includeAllTrees) {
+      final List<FamilyTreeId> ids = await _repository.listTreeIds();
+      for (final FamilyTreeId id in ids) {
+        final FamilyTree? tree = await _repository.loadTree(id);
+        if (tree != null) {
+          trees.add(tree);
+        }
+      }
+    } else {
+      final Set<String> seen = <String>{};
+      for (final FamilyTreeId id in selectedTreeIds) {
+        if (!seen.add(id.value)) continue;
+        final FamilyTree? tree = await _repository.loadTree(id);
+        if (tree == null) {
+          throw BackupSelectedTreeMissingException(id.value);
+        }
         trees.add(tree);
       }
     }
+    if (trees.isEmpty) {
+      throw const BackupSelectionRequiredException();
+    }
 
-    // 3. Freeze media bytes: capture every referenced photo up front so that
-    //    an edit performed while the archive is being written cannot change the
-    //    snapshot. Unknown references are skipped (no bytes to store).
+    // 2. Freeze media bytes referenced by the selected trees only.
     final Map<String, Uint8List> media = <String, Uint8List>{};
     final Set<String> refs = <String>{};
     for (final FamilyTree tree in trees) {
       for (final person in tree.people) {
-        if (person.photoRef != null && person.photoRef!.isNotEmpty) {
-          refs.add(person.photoRef!);
+        final String? ref = person.photoRef;
+        if (ref != null && ref.isNotEmpty) {
+          refs.add(ref);
         }
       }
     }
@@ -79,11 +93,10 @@ class CreateBackup {
       }
     }
 
-    // 4. Write the frozen snapshot.
+    // 3. Write the frozen snapshot (passwordless format v2).
     await _backupStore.writeBackup(
       trees: trees,
       media: media,
-      password: password,
       destinationPath: destinationPath,
     );
 

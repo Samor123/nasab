@@ -26,7 +26,7 @@
 | `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار | `migration_registry.dart` |
 | `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
 | `lib/data/media/` | الصور والمصغرات ودورة حياتها | `local_media_store.dart` |
-| `lib/data/backup/` | الملف المحمول v2 والقراءة المتوافقة مع v1 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
+| `lib/data/backup/` | الملف المحمول v2 والقراءة المتوافقة مع v1 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `backup_checksum.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
 | `lib/shared/design/` | رموز التصميم المشتركة المأخوذة من Vocas وفق 0036: الألوان والأسطح والخلفية ولوحات البطاقات وأغلفة الصفحات والأوراق والحوارات والبطاقات | `app_design_tokens.dart`، `card_palette.dart`، `app_design_colors.dart`، `app_background.dart`، `app_surfaces.dart`، `app_design.dart` |

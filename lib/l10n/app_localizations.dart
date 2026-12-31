@@ -1532,7 +1532,7 @@ abstract class AppLocalizations {
   /// No description provided for @treeMenuBackup.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup'**
+  /// **'Backup'**
   String get treeMenuBackup;
 
   /// No description provided for @treeMenuRestore.
@@ -1556,7 +1556,7 @@ abstract class AppLocalizations {
   /// No description provided for @treeOptionBackup.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup'**
+  /// **'Backup'**
   String get treeOptionBackup;
 
   /// No description provided for @treeOptionRestore.
@@ -1580,7 +1580,7 @@ abstract class AppLocalizations {
   /// No description provided for @treeBackup.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup'**
+  /// **'Backup'**
   String get treeBackup;
 
   /// No description provided for @treeRestore.
@@ -3065,20 +3065,14 @@ abstract class AppLocalizations {
   /// No description provided for @backupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted backup'**
+  /// **'Backup'**
   String get backupTitle;
 
-  /// No description provided for @backupPasswordLabel.
+  /// No description provided for @backupAllTrees.
   ///
   /// In en, this message translates to:
-  /// **'Password'**
-  String get backupPasswordLabel;
-
-  /// No description provided for @backupPasswordConfirmLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm password'**
-  String get backupPasswordConfirmLabel;
+  /// **'All trees'**
+  String get backupAllTrees;
 
   /// No description provided for @backupCreateButton.
   ///
@@ -3116,17 +3110,11 @@ abstract class AppLocalizations {
   /// **'Save to files'**
   String get backupSaveToFilesButton;
 
-  /// No description provided for @backupPasswordRequired.
+  /// No description provided for @backupCancelButton.
   ///
   /// In en, this message translates to:
-  /// **'Enter a password'**
-  String get backupPasswordRequired;
-
-  /// No description provided for @backupPasswordMismatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Passwords do not match'**
-  String get backupPasswordMismatch;
+  /// **'Cancel'**
+  String get backupCancelButton;
 
   /// No description provided for @backupError.
   ///
@@ -3158,6 +3146,12 @@ abstract class AppLocalizations {
   /// **'Choose a backup file'**
   String get restoreFileRequired;
 
+  /// No description provided for @restorePreviewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get restorePreviewButton;
+
   /// No description provided for @restorePasswordLabel.
   ///
   /// In en, this message translates to:
@@ -3167,8 +3161,14 @@ abstract class AppLocalizations {
   /// No description provided for @restorePasswordRequired.
   ///
   /// In en, this message translates to:
-  /// **'Enter a password'**
+  /// **'Enter the password'**
   String get restorePasswordRequired;
+
+  /// No description provided for @restorePasswordLegacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This legacy backup is password-protected; enter its password to open it.'**
+  String get restorePasswordLegacyHint;
 
   /// No description provided for @restoreButton.
   ///
@@ -3235,6 +3235,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restore failed'**
   String get restoreError;
+
+  /// No description provided for @restorePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup preview'**
+  String get restorePreviewTitle;
+
+  /// No description provided for @restoreVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Format version'**
+  String get restoreVersionLabel;
+
+  /// No description provided for @restoreChecksumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Checksum'**
+  String get restoreChecksumLabel;
+
+  /// No description provided for @restoreMediaCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Media files'**
+  String get restoreMediaCount;
+
+  /// No description provided for @restoreSelectTrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose trees'**
+  String get restoreSelectTrees;
+
+  /// No description provided for @restoreAllTrees.
+  ///
+  /// In en, this message translates to:
+  /// **'All trees'**
+  String get restoreAllTrees;
+
+  /// No description provided for @restoreTreeCollision.
+  ///
+  /// In en, this message translates to:
+  /// **'A local tree with this ID already exists'**
+  String get restoreTreeCollision;
+
+  /// No description provided for @restoreConflictModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict handling'**
+  String get restoreConflictModeTitle;
+
+  /// No description provided for @restoreModeNewId.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore as a new tree'**
+  String get restoreModeNewId;
+
+  /// No description provided for @restoreModeReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the existing tree'**
+  String get restoreModeReplace;
+
+  /// No description provided for @restorePreCopyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup copy of the current tree is saved before replacing it.'**
+  String get restorePreCopyNotice;
+
+  /// No description provided for @restoreConfirmNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the tree name “{name}” to confirm'**
+  String restoreConfirmNameLabel(String name);
+
+  /// No description provided for @restoreUnsupportedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup format version is not supported'**
+  String get restoreUnsupportedVersion;
+
+  /// No description provided for @restoreChecksumMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup checksum mismatch; the file is altered or corrupt'**
+  String get restoreChecksumMismatch;
+
+  /// No description provided for @restoreLimitExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup exceeds the allowed size limits'**
+  String get restoreLimitExceeded;
+
+  /// No description provided for @restoreForbiddenUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains a forbidden marriage union'**
+  String get restoreForbiddenUnion;
+
+  /// No description provided for @restoreInvalidStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup structure is invalid'**
+  String get restoreInvalidStructure;
+
+  /// No description provided for @restoreSelectionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one tree'**
+  String get restoreSelectionRequired;
+
+  /// No description provided for @restoreTreeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected tree is missing from the backup'**
+  String get restoreTreeMissing;
+
+  /// No description provided for @restoreNameConfirmationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree name confirmation does not match'**
+  String get restoreNameConfirmationRequired;
+
+  /// No description provided for @restorePreCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the pre-restore copy; operation cancelled'**
+  String get restorePreCopyFailed;
 
   /// No description provided for @addPersonSexLabel.
   ///

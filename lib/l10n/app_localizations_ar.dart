@@ -814,7 +814,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeOptionsMenu => 'خيارات الشجرة';
 
   @override
-  String get treeMenuBackup => 'نسخة احتياطية مشفرة';
+  String get treeMenuBackup => 'نسخة احتياطية';
 
   @override
   String get treeMenuRestore => 'استعادة من نسخة';
@@ -826,7 +826,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeMenuDelete => 'حذف الشجرة';
 
   @override
-  String get treeOptionBackup => 'نسخة احتياطية مشفرة';
+  String get treeOptionBackup => 'نسخة احتياطية';
 
   @override
   String get treeOptionRestore => 'استعادة من نسخة';
@@ -838,7 +838,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeOptionDelete => 'حذف الشجرة';
 
   @override
-  String get treeBackup => 'نسخة احتياطية مشفرة';
+  String get treeBackup => 'نسخة احتياطية';
 
   @override
   String get treeRestore => 'استعادة من نسخة';
@@ -1705,13 +1705,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get personErrorRejected => 'تعذر حفظ التعديل بسبب تعارض في البيانات.';
 
   @override
-  String get backupTitle => 'نسخة احتياطية مشفرة';
+  String get backupTitle => 'نسخة احتياطية';
 
   @override
-  String get backupPasswordLabel => 'كلمة السر';
-
-  @override
-  String get backupPasswordConfirmLabel => 'تأكيد كلمة السر';
+  String get backupAllTrees => 'كل الأشجار';
 
   @override
   String get backupCreateButton => 'إنشاء نسخة احتياطية';
@@ -1732,10 +1729,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupSaveToFilesButton => 'حفظ في ملفات الهاتف';
 
   @override
-  String get backupPasswordRequired => 'أدخل كلمة سر';
-
-  @override
-  String get backupPasswordMismatch => 'كلمتا السر غير متطابقتين';
+  String get backupCancelButton => 'إلغاء';
 
   @override
   String get backupError => 'فشل إنشاء النسخة الاحتياطية';
@@ -1753,10 +1747,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restoreFileRequired => 'اختر ملف نسخة';
 
   @override
+  String get restorePreviewButton => 'معاينة';
+
+  @override
   String get restorePasswordLabel => 'كلمة السر';
 
   @override
-  String get restorePasswordRequired => 'أدخل كلمة سر';
+  String get restorePasswordRequired => 'أدخل كلمة السر';
+
+  @override
+  String get restorePasswordLegacyHint =>
+      'هذه نسخة قديمة محمية بكلمة السر؛ أدخل كلمة السر لفتحها.';
 
   @override
   String get restoreButton => 'استعادة';
@@ -1777,7 +1778,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get restorePersonCount => 'عدد الأشخاص';
 
   @override
-  String get restoreWrongPassword => 'كلمة سر خاطئة';
+  String get restoreWrongPassword => 'كلمة السر غير صحيحة';
 
   @override
   String get restoreCorruptFile => 'ملف النسخة تالف أو غير مدعوم';
@@ -1790,6 +1791,74 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get restoreError => 'فشلت الاستعادة';
+
+  @override
+  String get restorePreviewTitle => 'معاينة النسخة';
+
+  @override
+  String get restoreVersionLabel => 'إصدار الصيغة';
+
+  @override
+  String get restoreChecksumLabel => 'البصمة';
+
+  @override
+  String get restoreMediaCount => 'عدد الوسائط';
+
+  @override
+  String get restoreSelectTrees => 'اختر الأشجار';
+
+  @override
+  String get restoreAllTrees => 'كل الأشجار';
+
+  @override
+  String get restoreTreeCollision => 'توجد شجرة محلية بالمعرّف نفسه';
+
+  @override
+  String get restoreConflictModeTitle => 'طريقة الاستعادة عند التعارض';
+
+  @override
+  String get restoreModeNewId => 'استعادة بمعرّف جديد';
+
+  @override
+  String get restoreModeReplace => 'استبدال الشجرة الموجودة';
+
+  @override
+  String get restorePreCopyNotice =>
+      'سيتم حفظ نسخة احتياطية من الشجرة الحالية قبل الاستبدال.';
+
+  @override
+  String restoreConfirmNameLabel(String name) {
+    return 'اكتب اسم الشجرة «$name» للتأكيد';
+  }
+
+  @override
+  String get restoreUnsupportedVersion => 'إصدار النسخة غير مدعوم';
+
+  @override
+  String get restoreChecksumMismatch =>
+      'بصمة النسخة غير مطابقة؛ الملف معدّل أو تالف';
+
+  @override
+  String get restoreLimitExceeded => 'تجاوزت النسخة حدود الحجم المعتمدة';
+
+  @override
+  String get restoreForbiddenUnion => 'تحتوي النسخة على صلة زواج محرّمة';
+
+  @override
+  String get restoreInvalidStructure => 'بنية النسخة غير صالحة';
+
+  @override
+  String get restoreSelectionRequired => 'اختر شجرة واحدة على الأقل';
+
+  @override
+  String get restoreTreeMissing => 'الشجرة المختارة غير موجودة في النسخة';
+
+  @override
+  String get restoreNameConfirmationRequired => 'اسم الشجرة غير مطابق';
+
+  @override
+  String get restorePreCopyFailed =>
+      'تعذر حفظ نسخة ما قبل الاستعادة؛ أُلغيت العملية';
 
   @override
   String get addPersonSexLabel => 'الجنس';

@@ -17,22 +17,17 @@ void main() {
       id: FamilyTreeId('t1'),
       name: 'T',
       people: <Person>[
-        Person(
-          id: PersonId('p1'),
-          displayName: 'P',
-          photoRef: 'photo1',
-        ),
+        Person(id: PersonId('p1'), displayName: 'P', photoRef: 'photo1'),
       ],
     );
-    final Directory dir =
-        await Directory.systemTemp.createTemp('nasab_restore_');
+    final Directory dir = await Directory.systemTemp.createTemp(
+      'nasab_restore_',
+    );
     addTearDown(() => dir.delete(recursive: true));
     final String path = '${dir.path}/x.zip';
     await LocalBackupArchiveStore().writeBackup(
       trees: <FamilyTree>[tree],
-      media: <String, Uint8List>{
-        'photo1': patternBytes(1, 8),
-      },
+      media: <String, Uint8List>{'photo1': patternBytes(1, 8)},
       destinationPath: path,
     );
     final InMemoryFamilyRepository repo = InMemoryFamilyRepository();
@@ -64,8 +59,9 @@ void main() {
       repository: InMemoryFamilyRepository(),
       mediaStore: InMemoryMediaStore(),
     );
-    final Directory dir =
-        await Directory.systemTemp.createTemp('nasab_restore2_');
+    final Directory dir = await Directory.systemTemp.createTemp(
+      'nasab_restore2_',
+    );
     addTearDown(() => dir.delete(recursive: true));
     await expectLater(
       useCase.restore(sourcePath: '${dir.path}/x.zip'),

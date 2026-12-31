@@ -14,10 +14,11 @@ class BackupManifest {
     required this.linkCount,
     required this.unionCount,
     required this.claimCount,
+    this.checksum,
   });
 
   /// Bump whenever the archive layout or serialization changes.
-  static const int currentFormatVersion = 1;
+  static const int currentFormatVersion = 2;
 
   final int formatVersion;
   final String createdAtIso;
@@ -30,6 +31,7 @@ class BackupManifest {
   final int linkCount;
   final int unionCount;
   final int claimCount;
+  final String? checksum;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'formatVersion': formatVersion,
@@ -43,6 +45,7 @@ class BackupManifest {
     'linkCount': linkCount,
     'unionCount': unionCount,
     'claimCount': claimCount,
+    if (checksum != null) 'checksum': checksum,
   };
 
   factory BackupManifest.fromJson(Map<String, dynamic> json) => BackupManifest(
@@ -61,6 +64,7 @@ class BackupManifest {
     linkCount: json['linkCount'] as int,
     unionCount: json['unionCount'] as int,
     claimCount: json['claimCount'] as int,
+    checksum: json['checksum'] as String?,
   );
 
   String encode() => jsonEncode(toJson());

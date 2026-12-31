@@ -840,7 +840,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeOptionsMenu => 'Tree options';
 
   @override
-  String get treeMenuBackup => 'Encrypted backup';
+  String get treeMenuBackup => 'Backup';
 
   @override
   String get treeMenuRestore => 'Restore from backup';
@@ -852,7 +852,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeMenuDelete => 'Delete tree';
 
   @override
-  String get treeOptionBackup => 'Encrypted backup';
+  String get treeOptionBackup => 'Backup';
 
   @override
   String get treeOptionRestore => 'Restore from backup';
@@ -864,7 +864,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeOptionDelete => 'Delete tree';
 
   @override
-  String get treeBackup => 'Encrypted backup';
+  String get treeBackup => 'Backup';
 
   @override
   String get treeRestore => 'Restore from backup';
@@ -1740,13 +1740,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The edit could not be saved because of a data conflict.';
 
   @override
-  String get backupTitle => 'Encrypted backup';
+  String get backupTitle => 'Backup';
 
   @override
-  String get backupPasswordLabel => 'Password';
-
-  @override
-  String get backupPasswordConfirmLabel => 'Confirm password';
+  String get backupAllTrees => 'All trees';
 
   @override
   String get backupCreateButton => 'Create backup';
@@ -1767,10 +1764,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSaveToFilesButton => 'Save to files';
 
   @override
-  String get backupPasswordRequired => 'Enter a password';
-
-  @override
-  String get backupPasswordMismatch => 'Passwords do not match';
+  String get backupCancelButton => 'Cancel';
 
   @override
   String get backupError => 'Failed to create backup';
@@ -1788,10 +1782,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreFileRequired => 'Choose a backup file';
 
   @override
+  String get restorePreviewButton => 'Preview';
+
+  @override
   String get restorePasswordLabel => 'Password';
 
   @override
-  String get restorePasswordRequired => 'Enter a password';
+  String get restorePasswordRequired => 'Enter the password';
+
+  @override
+  String get restorePasswordLegacyHint =>
+      'This legacy backup is password-protected; enter its password to open it.';
 
   @override
   String get restoreButton => 'Restore';
@@ -1825,6 +1826,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreError => 'Restore failed';
+
+  @override
+  String get restorePreviewTitle => 'Backup preview';
+
+  @override
+  String get restoreVersionLabel => 'Format version';
+
+  @override
+  String get restoreChecksumLabel => 'Checksum';
+
+  @override
+  String get restoreMediaCount => 'Media files';
+
+  @override
+  String get restoreSelectTrees => 'Choose trees';
+
+  @override
+  String get restoreAllTrees => 'All trees';
+
+  @override
+  String get restoreTreeCollision => 'A local tree with this ID already exists';
+
+  @override
+  String get restoreConflictModeTitle => 'Conflict handling';
+
+  @override
+  String get restoreModeNewId => 'Restore as a new tree';
+
+  @override
+  String get restoreModeReplace => 'Replace the existing tree';
+
+  @override
+  String get restorePreCopyNotice =>
+      'A backup copy of the current tree is saved before replacing it.';
+
+  @override
+  String restoreConfirmNameLabel(String name) {
+    return 'Type the tree name “$name” to confirm';
+  }
+
+  @override
+  String get restoreUnsupportedVersion =>
+      'Backup format version is not supported';
+
+  @override
+  String get restoreChecksumMismatch =>
+      'Backup checksum mismatch; the file is altered or corrupt';
+
+  @override
+  String get restoreLimitExceeded => 'Backup exceeds the allowed size limits';
+
+  @override
+  String get restoreForbiddenUnion =>
+      'Backup contains a forbidden marriage union';
+
+  @override
+  String get restoreInvalidStructure => 'Backup structure is invalid';
+
+  @override
+  String get restoreSelectionRequired => 'Choose at least one tree';
+
+  @override
+  String get restoreTreeMissing => 'Selected tree is missing from the backup';
+
+  @override
+  String get restoreNameConfirmationRequired =>
+      'Tree name confirmation does not match';
+
+  @override
+  String get restorePreCopyFailed =>
+      'Could not save the pre-restore copy; operation cancelled';
 
   @override
   String get addPersonSexLabel => 'Sex';

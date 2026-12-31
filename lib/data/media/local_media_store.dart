@@ -64,6 +64,11 @@ class LocalMediaStore implements MediaStore {
   final Directory _root;
   final Random _random = Random.secure();
 
+  static final RegExp _safeRef = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$');
+
+  static bool _isSafeRef(String ref) =>
+      _safeRef.hasMatch(ref) && !ref.contains('..');
+
   Directory _itemDir(String ref) => Directory(p.join(_root.path, ref));
   File _originalFile(String ref) =>
       File(p.join(_itemDir(ref).path, 'original.bin'));
@@ -102,16 +107,32 @@ class LocalMediaStore implements MediaStore {
   }
 
   Future<void> _writeBytes(File target, Uint8List bytes) async {
-    final File temp = File('${target.path}.tmp');
+    final File temp = File(
+      '${target.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    final File backup = File('${target.path}.bak');
     try {
       await temp.writeAsBytes(bytes, flush: true);
       if (await target.exists()) {
-        await target.delete();
+        if (await backup.exists()) {
+          await backup.delete();
+        }
+        await target.rename(backup.path);
       }
       await temp.rename(target.path);
+      if (await backup.exists()) {
+        await backup.delete();
+      }
     } catch (error) {
       if (await temp.exists()) {
         await temp.delete();
+      }
+      if (!await target.exists() && await backup.exists()) {
+        try {
+          await backup.rename(target.path);
+        } catch (_) {
+          // Best-effort restore of previous content.
+        }
       }
       rethrow;
     }
@@ -146,6 +167,7 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<Uint8List?> load(String ref) async {
+    if (!_isSafeRef(ref)) return null;
     final File file = _originalFile(ref);
     if (!await file.exists()) {
       return null;
@@ -155,6 +177,7 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<Uint8List?> thumbnail(String ref, {int size = 128}) async {
+    if (!_isSafeRef(ref)) return null;
     final File cached = _thumbnailFile(ref);
     if (await cached.exists()) {
       return cached.readAsBytes();
@@ -202,6 +225,7 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<void> delete(String ref) async {
+    if (!_isSafeRef(ref)) return;
     final Directory dir = _itemDir(ref);
     if (await dir.exists()) {
       await dir.delete(recursive: true);
@@ -210,6 +234,9 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<void> retain(String ref) async {
+    if (!_isSafeRef(ref)) {
+      throw ArgumentError.value(ref, 'ref', 'unsafe media reference');
+    }
     final Map<String, Object?> metadata = await _readMetadata(ref);
     if (metadata.isEmpty && !(await _originalFile(ref).exists())) {
       throw ArgumentError.value(ref, 'ref', 'unknown media reference');
@@ -221,6 +248,7 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<void> release(String ref) async {
+    if (!_isSafeRef(ref)) return;
     final Map<String, Object?> metadata = await _readMetadata(ref);
     if (metadata.isEmpty && !(await _originalFile(ref).exists())) {
       return;
@@ -237,6 +265,7 @@ class LocalMediaStore implements MediaStore {
 
   @override
   Future<int> referenceCount(String ref) async {
+    if (!_isSafeRef(ref)) return 0;
     final Map<String, Object?> metadata = await _readMetadata(ref);
     if (metadata.isEmpty && !(await _originalFile(ref).exists())) {
       return 0;
@@ -321,7 +350,8 @@ class LocalMediaStore implements MediaStore {
     String? fileName,
   }) => replace(ref, bytes, mimeType: mimeType, fileName: fileName);
 
-  Future<bool> exists(String ref) async => _originalFile(ref).exists();
+  Future<bool> exists(String ref) async =>
+      _isSafeRef(ref) && await _originalFile(ref).exists();
 
   Future<List<String>> listRefs() async {
     if (!await _root.exists()) {

@@ -19,50 +19,54 @@ class _FakeRepository implements FamilyRepository {
 }
 
 void main() {
-  test('startup clears temp backups and recovers interrupted restores',
-      () async {
-    final _FakeRepository repository = _FakeRepository();
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
-    int cleared = 0;
-    int recovered = 0;
+  test(
+    'startup clears temp backups and recovers interrupted restores',
+    () async {
+      final _FakeRepository repository = _FakeRepository();
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
+      int cleared = 0;
+      int recovered = 0;
 
-    final AppBootstrapServices services = await initializeAppServices(
-      openRepository: () async => repository,
-      loadPreferences: () async => controller,
-      clearTempBackups: () async {
-        cleared += 1;
-      },
-      recoverInterruptedRestore: (FamilyRepository repo) async {
-        expect(repo, same(repository));
-        recovered += 1;
-      },
-    );
+      final AppBootstrapServices services = await initializeAppServices(
+        openRepository: () async => repository,
+        loadPreferences: () async => controller,
+        clearTempBackups: () async {
+          cleared += 1;
+        },
+        recoverInterruptedRestore: (FamilyRepository repo) async {
+          expect(repo, same(repository));
+          recovered += 1;
+        },
+      );
 
-    expect(cleared, 1);
-    expect(recovered, 1);
-    expect(services.repository, same(repository));
-    expect(services.preferences, same(controller));
-  });
+      expect(cleared, 1);
+      expect(recovered, 1);
+      expect(services.repository, same(repository));
+      expect(services.preferences, same(controller));
+    },
+  );
 
-  test('temp cleanup and recovery failures never hide other services',
-      () async {
-    final _FakeRepository repository = _FakeRepository();
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
+  test(
+    'temp cleanup and recovery failures never hide other services',
+    () async {
+      final _FakeRepository repository = _FakeRepository();
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
 
-    final AppBootstrapServices services = await initializeAppServices(
-      openRepository: () async => repository,
-      loadPreferences: () async => controller,
-      clearTempBackups: () async {
-        throw StateError('temp dir unavailable');
-      },
-      recoverInterruptedRestore: (FamilyRepository repo) async {
-        throw StateError('journal corrupt');
-      },
-    );
+      final AppBootstrapServices services = await initializeAppServices(
+        openRepository: () async => repository,
+        loadPreferences: () async => controller,
+        clearTempBackups: () async {
+          throw StateError('temp dir unavailable');
+        },
+        recoverInterruptedRestore: (FamilyRepository repo) async {
+          throw StateError('journal corrupt');
+        },
+      );
 
-    expect(services.repository, same(repository));
-    expect(services.preferences, same(controller));
-  });
+      expect(services.repository, same(repository));
+      expect(services.preferences, same(controller));
+    },
+  );
 }

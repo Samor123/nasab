@@ -79,52 +79,57 @@ void main() {
     expect(decoded.mergeRecords.single.keptPersonId, PersonId('p1'));
     expect(decoded.mergeRecords.single.duplicatePersonId, PersonId('p2'));
     expect(decoded.mergeRecords.single.previousTree.name, 'عائلة');
-    expect(decoded.mergeRecords.single.previousTree.people.single.displayName,
-        'أحمد');
-  });
-
-  test('v2 archive is passwordless with format version 2 and checksum',
-      () async {
-    final FamilyTree tree = treeWithPhoto('t1', 'Tree One', 'ref1');
-    final Map<String, Uint8List> media = <String, Uint8List>{
-      'ref1': patternBytes(1, 24),
-    };
-    final LocalBackupArchiveStore store = LocalBackupArchiveStore();
-    final String path = '$outDir${Platform.pathSeparator}backup.zip';
-    await store.writeBackup(
-      trees: <FamilyTree>[tree],
-      media: media,
-      destinationPath: path,
-    );
-
-    final Uint8List zipBytes = await File(path).readAsBytes();
-    final Archive archive = ZipDecoder().decodeBytes(
-      zipBytes,
-      verify: true,
-      throwOnError: true,
-    );
     expect(
-      archive.files.map((ArchiveFile f) => f.name).toSet(),
-      <String>{'manifest.json', 'trees/t1.json', 'media/ref1.bin'},
+      decoded.mergeRecords.single.previousTree.people.single.displayName,
+      'أحمد',
     );
-    final ArchiveFile manifestFile = archive.files.firstWhere(
-      (ArchiveFile f) => f.name == 'manifest.json',
-    );
-    final BackupManifest manifest = BackupManifest.decode(
-      utf8.decode(manifestFile.content as List<int>),
-    );
-    expect(manifest.formatVersion, 2);
-    expect(BackupManifest.currentFormatVersion, 2);
-    expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
-    expect(manifest.personCount, 1);
-
-    final LocalBackupArchiveReader reader = LocalBackupArchiveReader();
-    final BackupSnapshot snapshot = await reader.readBackup(sourcePath: path);
-    expect(snapshot.formatVersion, 2);
-    expect(snapshot.checksum, manifest.checksum);
-    expect(snapshot.trees.single.id.value, 't1');
-    expect(snapshot.media['ref1'], media['ref1']);
   });
+
+  test(
+    'v2 archive is passwordless with format version 2 and checksum',
+    () async {
+      final FamilyTree tree = treeWithPhoto('t1', 'Tree One', 'ref1');
+      final Map<String, Uint8List> media = <String, Uint8List>{
+        'ref1': patternBytes(1, 24),
+      };
+      final LocalBackupArchiveStore store = LocalBackupArchiveStore();
+      final String path = '$outDir${Platform.pathSeparator}backup.zip';
+      await store.writeBackup(
+        trees: <FamilyTree>[tree],
+        media: media,
+        destinationPath: path,
+      );
+
+      final Uint8List zipBytes = await File(path).readAsBytes();
+      final Archive archive = ZipDecoder().decodeBytes(
+        zipBytes,
+        verify: true,
+        throwOnError: true,
+      );
+      expect(archive.files.map((ArchiveFile f) => f.name).toSet(), <String>{
+        'manifest.json',
+        'trees/t1.json',
+        'media/ref1.bin',
+      });
+      final ArchiveFile manifestFile = archive.files.firstWhere(
+        (ArchiveFile f) => f.name == 'manifest.json',
+      );
+      final BackupManifest manifest = BackupManifest.decode(
+        utf8.decode(manifestFile.content as List<int>),
+      );
+      expect(manifest.formatVersion, 2);
+      expect(BackupManifest.currentFormatVersion, 2);
+      expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(manifest.personCount, 1);
+
+      final LocalBackupArchiveReader reader = LocalBackupArchiveReader();
+      final BackupSnapshot snapshot = await reader.readBackup(sourcePath: path);
+      expect(snapshot.formatVersion, 2);
+      expect(snapshot.checksum, manifest.checksum);
+      expect(snapshot.trees.single.id.value, 't1');
+      expect(snapshot.media['ref1'], media['ref1']);
+    },
+  );
 
   test('tampered media is rejected with checksum mismatch', () async {
     final String path = '$outDir${Platform.pathSeparator}backup.zip';
@@ -137,9 +142,7 @@ void main() {
     await rewriteZip(
       sourcePath: path,
       destinationPath: tampered,
-      replacements: <String, List<int>>{
-        'media/ref1.bin': patternBytes(9, 32),
-      },
+      replacements: <String, List<int>>{'media/ref1.bin': patternBytes(9, 32)},
     );
     expect(
       () => LocalBackupArchiveReader().readBackup(sourcePath: tampered),
@@ -162,9 +165,9 @@ void main() {
     final ArchiveFile mf = archive.files.firstWhere(
       (ArchiveFile f) => f.name == 'manifest.json',
     );
-    final Map<String, dynamic> json =
-        jsonDecode(utf8.decode(mf.content as List<int>))
-            as Map<String, dynamic>;
+    final Map<String, dynamic> json = jsonDecode(
+      utf8.decode(mf.content as List<int>),
+    ) as Map<String, dynamic>;
     json['personCount'] = 99;
     final List<int> bytes = utf8.encode(jsonEncode(json));
     final String tampered = '$outDir${Platform.pathSeparator}tampered.zip';
@@ -179,33 +182,35 @@ void main() {
     );
   });
 
-  test('legacy v1 encrypted archive asks for password only when needed',
-      () async {
-    final FamilyTree tree = treeWithPhoto('t1', 'قديم', 'ref1');
-    final String path = await writeLegacyV1Archive(
-      path: '$outDir${Platform.pathSeparator}legacy.zip',
-      password: 'secret',
-      trees: <FamilyTree>[tree],
-      media: <String, Uint8List>{'ref1': patternBytes(3, 16)},
-    );
-    final LocalBackupArchiveReader reader = LocalBackupArchiveReader();
-    await expectLater(
-      reader.readBackup(sourcePath: path),
-      throwsA(isA<BackupPasswordRequiredException>()),
-    );
-    await expectLater(
-      reader.readBackup(sourcePath: path, password: 'wrong'),
-      throwsA(isA<BackupWrongPasswordException>()),
-    );
-    final BackupSnapshot snapshot = await reader.readBackup(
-      sourcePath: path,
-      password: 'secret',
-    );
-    expect(snapshot.formatVersion, 1);
-    expect(snapshot.checksum, isNull);
-    expect(snapshot.trees.single.name, 'قديم');
-    expect(snapshot.media['ref1'], patternBytes(3, 16));
-  });
+  test(
+    'legacy v1 encrypted archive asks for password only when needed',
+    () async {
+      final FamilyTree tree = treeWithPhoto('t1', 'قديم', 'ref1');
+      final String path = await writeLegacyV1Archive(
+        path: '$outDir${Platform.pathSeparator}legacy.zip',
+        password: 'secret',
+        trees: <FamilyTree>[tree],
+        media: <String, Uint8List>{'ref1': patternBytes(3, 16)},
+      );
+      final LocalBackupArchiveReader reader = LocalBackupArchiveReader();
+      await expectLater(
+        reader.readBackup(sourcePath: path),
+        throwsA(isA<BackupPasswordRequiredException>()),
+      );
+      await expectLater(
+        reader.readBackup(sourcePath: path, password: 'wrong'),
+        throwsA(isA<BackupWrongPasswordException>()),
+      );
+      final BackupSnapshot snapshot = await reader.readBackup(
+        sourcePath: path,
+        password: 'secret',
+      );
+      expect(snapshot.formatVersion, 1);
+      expect(snapshot.checksum, isNull);
+      expect(snapshot.trees.single.name, 'قديم');
+      expect(snapshot.media['ref1'], patternBytes(3, 16));
+    },
+  );
 
   test('legacy v1 unencrypted archive reads without password', () async {
     final String path = await writeLegacyV1Archive(
@@ -213,8 +218,9 @@ void main() {
       password: null,
       trees: <FamilyTree>[treeWithPhoto('t1', 'T', null)],
     );
-    final BackupSnapshot snapshot = await LocalBackupArchiveReader()
-        .readBackup(sourcePath: path);
+    final BackupSnapshot snapshot = await LocalBackupArchiveReader().readBackup(
+      sourcePath: path,
+    );
     expect(snapshot.formatVersion, 1);
     expect(snapshot.trees.single.id.value, 't1');
   });
@@ -278,9 +284,7 @@ void main() {
     final String bad = '$outDir${Platform.pathSeparator}traversal.zip';
     await writeRawZip(
       path: bad,
-      entries: <String, List<int>>{
-        '../evil.txt': utf8.encode('evil'),
-      },
+      entries: <String, List<int>>{'../evil.txt': utf8.encode('evil')},
     );
     await expectLater(
       LocalBackupArchiveReader().readBackup(sourcePath: bad),
@@ -393,8 +397,7 @@ void main() {
     );
   });
 
-  test('forbidden union is rejected even when a partner is deceased',
-      () async {
+  test('forbidden union is rejected even when a partner is deceased', () async {
     final Person father = Person(
       id: PersonId('p0'),
       displayName: 'A',
@@ -458,7 +461,8 @@ void main() {
       store.writeBackup(
         trees: <FamilyTree>[treeWithPhoto('t2', 'T2', null)],
         media: const <String, Uint8List>{},
-        destinationPath: '$outDir${Platform.pathSeparator}missing'
+        destinationPath:
+            '$outDir${Platform.pathSeparator}missing'
             '${Platform.pathSeparator}sub${Platform.pathSeparator}x.zip',
       ),
       completes,

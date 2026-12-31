@@ -16,7 +16,6 @@ import 'package:nasab/features/backup/state/restore_controller.dart';
 import 'package:nasab/features/backup/view/backup_screen.dart';
 import 'package:nasab/features/backup/view/restore_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
-import 'package:nasab/shared/design/app_design.dart';
 
 import '../../data/backup/backup_test_helpers.dart';
 
@@ -34,6 +33,28 @@ Widget _wrap(
     themeMode: mode,
     home: child,
   );
+}
+
+/// Runs a tap that triggers real file I/O outside the fake-async zone and
+/// waits until [isBusy] reports completion, then settles widget frames.
+Future<void> _tapAndWait(
+  WidgetTester tester,
+  Finder finder,
+  bool Function() isBusy,
+) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.runAsync(() async {
+    await tester.tap(finder);
+    final Stopwatch timeout = Stopwatch()..start();
+    while (isBusy()) {
+      if (timeout.elapsed > const Duration(seconds: 10)) {
+        fail('Timed out waiting for async widget action');
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  });
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -65,15 +86,19 @@ void main() {
         ],
       );
 
-  testWidgets('backup screen has no password UI and deletes temp after share',
-      (WidgetTester tester) async {
+  testWidgets('backup screen has no password UI and deletes temp after share', (
+    WidgetTester tester,
+  ) async {
     final FamilyTree t1 = tree('t1', 'One');
     final FamilyTree t2 = tree('t2', 'Two');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[t1, t2]);
+    final InMemoryFamilyRepository repo = InMemoryFamilyRepository(<FamilyTree>[
+      t1,
+      t2,
+    ]);
     final InMemoryMediaStore media = InMemoryMediaStore();
-    final Directory tempRoot =
-        Directory('${root.path}${Platform.pathSeparator}nasab_backup_temp');
+    final Directory tempRoot = Directory(
+      '${root.path}${Platform.pathSeparator}nasab_backup_temp',
+    );
     final LocalBackupTempStorage temp = LocalBackupTempStorage(tempRoot);
     final BackupController controller = BackupController(
       createBackup: CreateBackup(
@@ -107,38 +132,56 @@ void main() {
       find.byKey(const ValueKey<String>('backup-password-confirm')),
       findsNothing,
     );
-    expect(find.byKey(const ValueKey<String>('backup-tree-t1')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('backup-tree-t2')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('backup-tree-t1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('backup-tree-t2')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('backup-all-trees')),
       findsOneWidget,
     );
     expect(controller.selectedTreeIds, <String>{'t1'});
 
-    await tester.tap(find.byKey(const ValueKey<String>('backup-create')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-create')),
+      () => controller.isCreating,
+    );
 
-    expect(find.byKey(const ValueKey<String>('backup-success')), findsOneWidget);
-    final String path =
-        '${tempRoot.path}${Platform.pathSeparator}backup.zip';
+    expect(
+      find.byKey(const ValueKey<String>('backup-success')),
+      findsOneWidget,
+    );
+    final String path = '${tempRoot.path}${Platform.pathSeparator}backup.zip';
     expect(File(path).existsSync(), isTrue);
-    final snapshot =
-        await LocalBackupArchiveReader().readBackup(sourcePath: path);
+    final snapshot = (await tester.runAsync(
+      () => LocalBackupArchiveReader().readBackup(sourcePath: path),
+    ))!;
     expect(snapshot.trees.single.id.value, 't1');
 
-    await tester.tap(find.byKey(const ValueKey<String>('backup-share')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-share')),
+      () => controller.result != null || File(path).existsSync(),
+    );
     expect(sharedPath, path);
     expect(File(path).existsSync(), isFalse);
   });
 
-  testWidgets('backup screen deletes temp after save and after cancel',
-      (WidgetTester tester) async {
+  testWidgets('backup screen deletes temp after save and after cancel', (
+    WidgetTester tester,
+  ) async {
     final FamilyTree t1 = tree('t1', 'One');
-    final InMemoryFamilyRepository repo =
-        InMemoryFamilyRepository(<FamilyTree>[t1]);
-    final Directory tempRoot =
-        Directory('${root.path}${Platform.pathSeparator}nasab_backup_temp');
+    final InMemoryFamilyRepository repo = InMemoryFamilyRepository(<FamilyTree>[
+      t1,
+    ]);
+    final Directory tempRoot = Directory(
+      '${root.path}${Platform.pathSeparator}nasab_backup_temp',
+    );
     final LocalBackupTempStorage temp = LocalBackupTempStorage(tempRoot);
     final BackupController controller = BackupController(
       createBackup: CreateBackup(
@@ -168,21 +211,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final String path =
-        '${tempRoot.path}${Platform.pathSeparator}backup.zip';
-    await tester.tap(find.byKey(const ValueKey<String>('backup-create')));
-    await tester.pumpAndSettle();
+    final String path = '${tempRoot.path}${Platform.pathSeparator}backup.zip';
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-create')),
+      () => controller.isCreating,
+    );
     expect(File(path).existsSync(), isTrue);
-    await tester.tap(find.byKey(const ValueKey<String>('backup-save-to-files')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-save-to-files')),
+      () => controller.result != null || File(path).existsSync(),
+    );
     expect(saved, isTrue);
     expect(File(path).existsSync(), isFalse);
 
-    await tester.tap(find.byKey(const ValueKey<String>('backup-create')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-create')),
+      () => controller.isCreating,
+    );
     expect(File(path).existsSync(), isTrue);
-    await tester.tap(find.byKey(const ValueKey<String>('backup-cancel')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('backup-cancel')),
+      () => controller.result != null || File(path).existsSync(),
+    );
     expect(File(path).existsSync(), isFalse);
   });
 
@@ -210,33 +264,48 @@ void main() {
         find.byKey(const ValueKey<String>('restore-password')),
         findsNothing,
       );
-      expect(find.byKey(const ValueKey<String>('restore-inspect')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        findsOneWidget,
+      );
       for (final String alias in <String>[
         'restore-restore',
         'restore-button',
         'restore-create',
         'restore-do',
       ]) {
-        expect(find.byKey(ValueKey<String>(alias)), findsNothing, reason: alias);
+        expect(
+          find.byKey(ValueKey<String>(alias)),
+          findsNothing,
+          reason: alias,
+        );
       }
 
       final String v2Path = '$outDir${Platform.pathSeparator}v2.zip';
-      await LocalBackupArchiveStore().writeBackup(
-        trees: <FamilyTree>[imported],
-        media: <String, Uint8List>{'r1': patternBytes(1, 4)},
-        destinationPath: v2Path,
+      await tester.runAsync(
+        () => LocalBackupArchiveStore().writeBackup(
+          trees: <FamilyTree>[imported],
+          media: <String, Uint8List>{'r1': patternBytes(1, 4)},
+          destinationPath: v2Path,
+        ),
       );
       await tester.enterText(
         find.byKey(const ValueKey<String>('restore-file-path')),
         v2Path,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-      await tester.pumpAndSettle();
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
       expect(
         find.byKey(const ValueKey<String>('restore-password')),
         findsNothing,
       );
-      expect(find.byKey(const ValueKey<String>('restore-preview')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('restore-preview')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey<String>('restore-tree-t1')),
         findsOneWidget,
@@ -246,23 +315,34 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey<String>('restore-submit')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('restore-success')), findsOneWidget);
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-submit')),
+        () => controller.isRestoring,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-success')),
+        findsOneWidget,
+      );
       expect(repo.trees, hasLength(1));
 
       // Legacy encrypted archive prompts for a password and needs it.
-      final String legacyPath = await writeLegacyV1Archive(
-        path: '$outDir${Platform.pathSeparator}legacy.zip',
-        password: 'secret',
-        trees: <FamilyTree>[tree('t2', 'Legacy')],
-      );
+      final String legacyPath = (await tester.runAsync(
+        () => writeLegacyV1Archive(
+          path: '$outDir${Platform.pathSeparator}legacy.zip',
+          password: 'secret',
+          trees: <FamilyTree>[tree('t2', 'Legacy')],
+        ),
+      ))!;
       await tester.enterText(
         find.byKey(const ValueKey<String>('restore-file-path')),
         legacyPath,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-      await tester.pumpAndSettle();
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
       expect(
         find.byKey(const ValueKey<String>('restore-password')),
         findsOneWidget,
@@ -271,23 +351,41 @@ void main() {
         find.byKey(const ValueKey<String>('restore-password')),
         'wrong',
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('restore-error')), findsOneWidget);
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-error')),
+        findsOneWidget,
+      );
       final Text errorText = tester.widget<Text>(
         find.byKey(const ValueKey<String>('restore-error')),
       );
       expect(errorText.data, contains('كلمة السر'));
-      expect(find.byKey(const ValueKey<String>('restore-preview')), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('restore-preview')),
+        findsNothing,
+      );
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('restore-password')),
         'secret',
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('restore-preview')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('restore-tree-t2')), findsOneWidget);
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-preview')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-tree-t2')),
+        findsOneWidget,
+      );
     },
   );
 
@@ -296,8 +394,9 @@ void main() {
     (WidgetTester tester) async {
       final FamilyTree imported = tree('t1', 'Imported');
       final FamilyTree existing = tree('t1', 'Existing');
-      final InMemoryFamilyRepository repo =
-          InMemoryFamilyRepository(<FamilyTree>[existing]);
+      final InMemoryFamilyRepository repo = InMemoryFamilyRepository(
+        <FamilyTree>[existing],
+      );
       final RestoreBackup restore = RestoreBackup(
         backupReader: LocalBackupArchiveReader(),
         repository: repo,
@@ -312,10 +411,12 @@ void main() {
       );
       addTearDown(controller.dispose);
       final String path = '$outDir${Platform.pathSeparator}collision.zip';
-      await LocalBackupArchiveStore().writeBackup(
-        trees: <FamilyTree>[imported],
-        media: const <String, Uint8List>{},
-        destinationPath: path,
+      await tester.runAsync(
+        () => LocalBackupArchiveStore().writeBackup(
+          trees: <FamilyTree>[imported],
+          media: const <String, Uint8List>{},
+          destinationPath: path,
+        ),
       );
       await tester.pumpWidget(_wrap(RestoreScreen(controller: controller)));
       await tester.pumpAndSettle();
@@ -323,8 +424,11 @@ void main() {
         find.byKey(const ValueKey<String>('restore-file-path')),
         path,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-      await tester.pumpAndSettle();
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
       expect(
         find.byKey(const ValueKey<String>('restore-mode-new-id')),
         findsOneWidget,
@@ -338,39 +442,63 @@ void main() {
         findsNothing,
       );
       // Default mode is restore as new id: original stays untouched.
-      await tester.tap(find.byKey(const ValueKey<String>('restore-submit')));
-      await tester.pumpAndSettle();
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-submit')),
+        () => controller.isRestoring,
+      );
       expect(repo.trees['t1']!.name, 'Existing');
       expect(repo.trees.length, 2);
 
       // Re-inspect and choose replace.
       repo.trees.removeWhere((String key, FamilyTree value) => key != 't1');
-      await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-inspect')),
+        () => controller.isInspecting,
+      );
+      final Finder replaceMode = find.byKey(
+        const ValueKey<String>('restore-mode-replace'),
+      );
+      await tester.ensureVisible(replaceMode);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey<String>('restore-mode-replace')));
+      await tester.tap(replaceMode);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('restore-confirm-name-t1')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-submit')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('restore-error')), findsOneWidget);
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-submit')),
+        () => controller.isRestoring,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-error')),
+        findsOneWidget,
+      );
       expect(repo.trees['t1']!.name, 'Existing');
 
       await tester.enterText(
         find.byKey(const ValueKey<String>('restore-confirm-name-t1')),
         'Existing',
       );
-      await tester.tap(find.byKey(const ValueKey<String>('restore-submit')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('restore-success')), findsOneWidget);
+      await _tapAndWait(
+        tester,
+        find.byKey(const ValueKey<String>('restore-submit')),
+        () => controller.isRestoring,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('restore-success')),
+        findsOneWidget,
+      );
       expect(repo.trees['t1']!.name, 'Imported');
     },
   );
 
-  testWidgets('restore error is localized and exposed as live region',
-      (WidgetTester tester) async {
+  testWidgets('restore error is localized and exposed as live region', (
+    WidgetTester tester,
+  ) async {
     final RestoreController controller = RestoreController(
       restoreBackup: RestoreBackup(
         backupReader: LocalBackupArchiveReader(),
@@ -381,15 +509,18 @@ void main() {
     );
     addTearDown(controller.dispose);
     final String corrupt = '$outDir${Platform.pathSeparator}corrupt.zip';
-    await File(corrupt).writeAsBytes(<int>[1, 2, 3, 4]);
+    await tester.runAsync(() => File(corrupt).writeAsBytes(<int>[1, 2, 3, 4]));
     await tester.pumpWidget(_wrap(RestoreScreen(controller: controller)));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey<String>('restore-file-path')),
       corrupt,
     );
-    await tester.tap(find.byKey(const ValueKey<String>('restore-inspect')));
-    await tester.pumpAndSettle();
+    await _tapAndWait(
+      tester,
+      find.byKey(const ValueKey<String>('restore-inspect')),
+      () => controller.isInspecting,
+    );
     final Finder error = find.byKey(const ValueKey<String>('restore-error'));
     expect(error, findsOneWidget);
     final Semantics semantics = tester.widget<Semantics>(
@@ -412,10 +543,12 @@ void main() {
 
       final FamilyTree imported = tree('t1', 'Imported');
       final String path = '$outDir${Platform.pathSeparator}layout.zip';
-      await LocalBackupArchiveStore().writeBackup(
-        trees: <FamilyTree>[imported],
-        media: const <String, Uint8List>{},
-        destinationPath: path,
+      await tester.runAsync(
+        () => LocalBackupArchiveStore().writeBackup(
+          trees: <FamilyTree>[imported],
+          media: const <String, Uint8List>{},
+          destinationPath: path,
+        ),
       );
 
       for (final Locale locale in const <Locale>[Locale('ar'), Locale('en')]) {
@@ -449,13 +582,18 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: 'backup $locale $mode');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'backup $locale $mode',
+          );
 
           final RestoreController restore = RestoreController(
             restoreBackup: RestoreBackup(
               backupReader: LocalBackupArchiveReader(),
-              repository:
-                  InMemoryFamilyRepository(<FamilyTree>[tree('t1', 'Local')]),
+              repository: InMemoryFamilyRepository(<FamilyTree>[
+                tree('t1', 'Local'),
+              ]),
               mediaStore: InMemoryMediaStore(),
               journal: MemoryRestoreJournal(),
               backupStore: LocalBackupArchiveStore(),
@@ -477,13 +615,17 @@ void main() {
             find.byKey(const ValueKey<String>('restore-file-path')),
             path,
           );
-          await tester.tap(
+          await _tapAndWait(
+            tester,
             find.byKey(const ValueKey<String>('restore-inspect')),
+            () => restore.isInspecting,
           );
+          final Finder replaceMode = find.byKey(
+            const ValueKey<String>('restore-mode-replace'),
+          );
+          await tester.ensureVisible(replaceMode);
           await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(const ValueKey<String>('restore-mode-replace')),
-          );
+          await tester.tap(replaceMode);
           await tester.pumpAndSettle();
           expect(
             tester.takeException(),

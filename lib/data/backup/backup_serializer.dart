@@ -1,6 +1,7 @@
 import '../../domain/family/claim.dart';
 import '../../domain/family/duplicate_suspicion.dart';
 import '../../domain/family/family_tree.dart';
+import '../../domain/family/merge_record.dart';
 import '../../domain/family/partial_date.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
@@ -25,6 +26,7 @@ class BackupSerializer {
       'duplicateSuspicions': tree.duplicateSuspicions
           .map(_suspicionToJson)
           .toList(),
+      'mergeRecords': tree.mergeRecords.map(_mergeRecordToJson).toList(),
     };
   }
 
@@ -45,6 +47,10 @@ class BackupSerializer {
         (json['duplicateSuspicions'] as List<dynamic>)
             .map((dynamic e) => _suspicionFromJson(e as Map<String, dynamic>))
             .toList();
+    final List<MergeRecord> mergeRecords =
+        (json['mergeRecords'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => _mergeRecordFromJson(e as Map<String, dynamic>))
+            .toList();
     return FamilyTree.fromParts(
       id: FamilyTreeId(json['id'] as String),
       name: json['name'] as String? ?? '',
@@ -56,6 +62,7 @@ class BackupSerializer {
       unions: unions,
       claims: claims,
       duplicateSuspicions: suspicions,
+      mergeRecords: mergeRecords,
     );
   }
 
@@ -117,7 +124,10 @@ class BackupSerializer {
     final CalendarSystem cal = (j['calendar'] as String?) == 'hijri'
         ? CalendarSystem.hijri
         : CalendarSystem.gregorian;
-    final String raw = j['rawValue'] as String? ?? '';
+    final String? rawValue = j['rawValue'] as String?;
+    final String? raw = rawValue == null || rawValue.trim().isEmpty
+        ? null
+        : rawValue;
     final bool approx = j['isApproximate'] as bool? ?? false;
     if (day != null && month != null) {
       return PartialDate.day(
@@ -216,4 +226,16 @@ class BackupSerializer {
         secondPersonId: PersonId(j['secondPersonId'] as String),
         source: SuspicionSource.values.firstWhere((e) => e.name == j['source']),
       );
+
+  Map<String, dynamic> _mergeRecordToJson(MergeRecord r) => <String, dynamic>{
+    'keptPersonId': r.keptPersonId.value,
+    'duplicatePersonId': r.duplicatePersonId.value,
+    'previousTree': serializeTree(r.previousTree),
+  };
+
+  MergeRecord _mergeRecordFromJson(Map<String, dynamic> j) => MergeRecord(
+    keptPersonId: PersonId(j['keptPersonId'] as String),
+    duplicatePersonId: PersonId(j['duplicatePersonId'] as String),
+    previousTree: deserializeTree(j['previousTree'] as Map<String, dynamic>),
+  );
 }
