@@ -985,3 +985,8 @@ efs/heads/main.
   - الأوامر ونتائجها الفعلية: `git status --short --branch` ← نظيف على `main...origin/main`؛ `git rev-parse HEAD` و`git ls-remote origin refs/heads/main` ← كلاهما `950ae4cfab44acdf7cf85e06188f9b3fe7b9c9fb`؛ `gh repo view Samor123/nasab --json url,visibility,defaultBranchRef` ← PUBLIC و`main`؛ `flutter --version` ← 3.50.2 stable (revision 7ba05ddf9b، engine 243fd89367) وDart 3.14.2؛ `dart --version` ← 3.14.2؛ Vocas `HEAD` ← `7422b6395a5255d1e5f5d7890ba2f8bbafa264f4` وحالته ` M lib/l10n/app_localizations.dart` فقط، وبصمات ملفاته العشرة وبصمتا `assets/icon.jpg` و`qa/family.json` طابقت قيم 0036. ملاحظة: F11 وF12 وF16 مؤجلة صراحةً، وF17 هو أول صف قابل للتنفيذ غير مكتمل.
   - الفحوص التي تعذرت أو لم تُجرَ: فحوص الجهاز الحقيقي P01/P02 وTalkBack وW03 تبقى BLOCKED ما لم يتوفر جهاز/فحص فعلي.
   - النتيجة النهائية: قيد التنفيذ.
+
+
+- 2026-12-31 10:58 (UTC+0) ? F17 ? ????? ???????? ?????? ????? ??? ????? ??? ???????: ?????? ???????? `test/shared/design/app_design_tokens_test.dart` ?`test/shared/design/card_palette_test.dart` ?`test/shared/design/app_background_test.dart` ?`test/features/tree/tree_edges_theme_test.dart`.
+  - ????? ?????? ??????: `flutter test --no-pub test/shared/design/card_palette_test.dart test/shared/design/app_design_tokens_test.dart test/shared/design/app_background_test.dart test/features/tree/tree_edges_theme_test.dart` ? ??? ??????? (??? ?????? 1): ?Error when reading 'lib/shared/design/app_design.dart': The system cannot find the path specified? ??Undefined name 'CardColorPalette'? ??Undefined name 'CardPaletteResolver'? ??Undefined name 'AppDesignColors'? ??Undefined name 'AppDesignTokens'?? ?? ??????? ??? ??????? ???.
+  - ??????? ????????: ??? ??????? (?????? ????).
