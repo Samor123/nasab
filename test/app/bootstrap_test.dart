@@ -50,30 +50,34 @@ void main() {
     expect(services.isReady, isTrue);
   });
 
-  test('key store failure is classified and keeps loaded preferences', () async {
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
+  test(
+    'key store failure is classified and keeps loaded preferences',
+    () async {
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
 
-    final AppBootstrapServices services = await initializeAppServices(
-      openRepository: () async => throw const DeviceKeyStoreException(
-        DeviceKeyStoreFailureCode.keyStoreUnavailable,
-      ),
-      loadPreferences: () async => controller,
-    );
+      final AppBootstrapServices services = await initializeAppServices(
+        openRepository: () async => throw const DeviceKeyStoreException(
+          DeviceKeyStoreFailureCode.keyStoreUnavailable,
+        ),
+        loadPreferences: () async => controller,
+      );
 
-    expect(services.repository, isNull);
-    expect(services.preferences, same(controller));
-    expect(services.failure?.kind, AppFailureKind.keyStore);
-    expect(services.isReady, isFalse);
-  });
+      expect(services.repository, isNull);
+      expect(services.preferences, same(controller));
+      expect(services.failure?.kind, AppFailureKind.keyStore);
+      expect(services.isReady, isFalse);
+    },
+  );
 
   test('database failure is classified and keeps loaded preferences', () async {
     final AppPreferencesController controller = AppPreferencesController();
     addTearDown(controller.dispose);
 
     final AppBootstrapServices services = await initializeAppServices(
-      openRepository: () async =>
-          throw const DatabaseOpenException(DatabaseOpenFailure.wrongKeyOrCorrupt),
+      openRepository: () async => throw const DatabaseOpenException(
+        DatabaseOpenFailure.wrongKeyOrCorrupt,
+      ),
       loadPreferences: () async => controller,
     );
 
@@ -83,20 +87,23 @@ void main() {
     expect(services.isReady, isFalse);
   });
 
-  test('preferences failure is classified and keeps an opened repository', () async {
-    final _FakeRepository repository = _FakeRepository();
+  test(
+    'preferences failure is classified and keeps an opened repository',
+    () async {
+      final _FakeRepository repository = _FakeRepository();
 
-    final AppBootstrapServices services = await initializeAppServices(
-      openRepository: () async => repository,
-      loadPreferences: () async =>
-          throw const PreferencesLoadException('corrupt preferences'),
-    );
+      final AppBootstrapServices services = await initializeAppServices(
+        openRepository: () async => repository,
+        loadPreferences: () async =>
+            throw const PreferencesLoadException('corrupt preferences'),
+      );
 
-    expect(services.repository, same(repository));
-    expect(services.preferences, isNull);
-    expect(services.failure?.kind, AppFailureKind.preferences);
-    expect(services.isReady, isFalse);
-  });
+      expect(services.repository, same(repository));
+      expect(services.preferences, isNull);
+      expect(services.failure?.kind, AppFailureKind.preferences);
+      expect(services.isReady, isFalse);
+    },
+  );
 
   test('unknown failures are classified as unexpected', () async {
     final AppBootstrapServices services = await initializeAppServices(
@@ -148,10 +155,8 @@ void main() {
     addTearDown(controller.dispose);
 
     await bootstrap(
-      initializeServices: () async => AppBootstrapServices(
-        repository: repository,
-        preferences: controller,
-      ),
+      initializeServices: () async =>
+          AppBootstrapServices(repository: repository, preferences: controller),
     );
     await tester.pumpAndSettle();
 
@@ -168,20 +173,21 @@ void main() {
     expect(app.locale, const Locale('ar'));
   });
 
-  testWidgets('bootstrap shows the startup error screen when initialization fails', (
-    WidgetTester tester,
-  ) async {
-    await bootstrap(
-      initializeServices: () async => const AppBootstrapServices(
-        failure: AppFailure(AppFailureKind.database),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'bootstrap shows the startup error screen when initialization fails',
+    (WidgetTester tester) async {
+      await bootstrap(
+        initializeServices: () async => const AppBootstrapServices(
+          failure: AppFailure(AppFailureKind.database),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey<String>('nasab-startup-error')),
-      findsOneWidget,
-    );
-    expect(find.byType(StartScreen), findsNothing);
-  });
+      expect(
+        find.byKey(const ValueKey<String>('nasab-startup-error')),
+        findsOneWidget,
+      );
+      expect(find.byType(StartScreen), findsNothing);
+    },
+  );
 }

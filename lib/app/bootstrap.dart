@@ -23,11 +23,7 @@ import 'nasab_app.dart';
 /// Services resolved independently during application bootstrap.
 @immutable
 class AppBootstrapServices {
-  const AppBootstrapServices({
-    this.repository,
-    this.preferences,
-    this.failure,
-  });
+  const AppBootstrapServices({this.repository, this.preferences, this.failure});
 
   final FamilyRepository? repository;
   final AppPreferencesController? preferences;
@@ -142,10 +138,7 @@ Future<AppBootstrapServices> initializeAppServices({
         final LocalMediaStore mediaStore = LocalMediaStore(
           p.join(docs.path, 'nasab_media'),
         );
-        await journal.recover(
-          repository: repository,
-          mediaStore: mediaStore,
-        );
+        await journal.recover(repository: repository, mediaStore: mediaStore);
       }
     } catch (_) {
       // A failed/corrupt journal must not hide repository/preferences.

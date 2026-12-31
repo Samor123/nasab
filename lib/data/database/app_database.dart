@@ -117,15 +117,9 @@ DatabaseOpenException _mapSqliteFailure(Object error) {
         cause: error,
       );
     }
-    return DatabaseOpenException(
-      DatabaseOpenFailure.transient,
-      cause: error,
-    );
+    return DatabaseOpenException(DatabaseOpenFailure.transient, cause: error);
   }
-  return DatabaseOpenException(
-    DatabaseOpenFailure.transient,
-    cause: error,
-  );
+  return DatabaseOpenException(DatabaseOpenFailure.transient, cause: error);
 }
 
 int _probeCounter = 0;
@@ -143,13 +137,15 @@ void _probeRawFile(String path, String passphrase, {required bool readOnly}) {
         ? null
         : cipher.first.values.first;
     if (cipherValue == null || cipherValue.toString().trim().isEmpty) {
-      throw const DatabaseOpenException(
-        DatabaseOpenFailure.wrongKeyOrCorrupt,
-      );
+      throw const DatabaseOpenException(DatabaseOpenFailure.wrongKeyOrCorrupt);
     }
     // A real read forces key verification and format checks.
     raw.select('SELECT count(*) AS count FROM sqlite_master;').first;
-    final Object? version = raw.select('PRAGMA user_version;').first.values.first;
+    final Object? version = raw
+        .select('PRAGMA user_version;')
+        .first
+        .values
+        .first;
     final int userVersion = version is int ? version : 0;
     if (userVersion > MigrationRegistry.currentVersion) {
       throw DatabaseSchemaVersionException(
@@ -164,7 +160,7 @@ void _probeRawFile(String path, String passphrase, {required bool readOnly}) {
   } catch (error) {
     throw _mapSqliteFailure(error);
   } finally {
-    raw?.dispose();
+    raw?.close();
   }
 }
 
@@ -172,11 +168,7 @@ void _probeRawFile(String path, String passphrase, {required bool readOnly}) {
 ///
 /// When sidecars exist the probe runs on a disposable shadow copy so SQLite
 /// can never create or modify sidecars of the real file during a failed open.
-void _probeExistingDatabase(
-  Directory directory,
-  File file,
-  String passphrase,
-) {
+void _probeExistingDatabase(Directory directory, File file, String passphrase) {
   final bool hasSidecars =
       File('${file.path}-wal').existsSync() ||
       File('${file.path}-shm').existsSync() ||
@@ -275,9 +267,7 @@ Future<AppDatabase> openAppDatabase({
         ? null
         : cipherRows.first.data.values.first;
     if (cipherValue == null || cipherValue.toString().trim().isEmpty) {
-      throw const DatabaseOpenException(
-        DatabaseOpenFailure.wrongKeyOrCorrupt,
-      );
+      throw const DatabaseOpenException(DatabaseOpenFailure.wrongKeyOrCorrupt);
     }
     await db.customSelect('SELECT 1;').get();
     return db;

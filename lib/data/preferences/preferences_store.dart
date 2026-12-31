@@ -34,10 +34,7 @@ class PreferencesWriteException implements Exception {
 /// [PreferencesWriteException] and remove the temp file without altering the
 /// previous destination bytes.
 class PreferencesStore {
-  PreferencesStore(
-    this.file, {
-    void Function(File temporary, File destination)? beforeReplace,
-  }) : _beforeReplace = beforeReplace;
+  PreferencesStore(this.file, {this._beforeReplace});
 
   factory PreferencesStore.inDirectory(Directory directory) {
     return PreferencesStore(

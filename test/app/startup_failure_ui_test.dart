@@ -10,7 +10,6 @@ import 'package:nasab/features/trees/view/start_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
 
 import '../support/fake_family_repository.dart';
-import '../support/local_tree_fixtures.dart';
 
 void _expectNoOverflow(WidgetTester tester, String label) {
   final Object? error = tester.takeException();
@@ -63,52 +62,56 @@ class _NullTreeRepository implements FamilyRepository {
 
 void main() {
   for (final AppFailureKind kind in AppFailureKind.values) {
-    testWidgets('startup failure screen shows ${kind.name} message and retries', (
-      WidgetTester tester,
-    ) async {
-      int retries = 0;
-      final AppPreferencesController controller = AppPreferencesController();
-      addTearDown(controller.dispose);
+    testWidgets(
+      'startup failure screen shows ${kind.name} message and retries',
+      (WidgetTester tester) async {
+        int retries = 0;
+        final AppPreferencesController controller = AppPreferencesController();
+        addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        NasabApp(
-          preferences: controller,
-          failure: AppFailure(
-            kind,
-            cause: StateError('secret platform detail /private/path'),
+        await tester.pumpWidget(
+          NasabApp(
+            preferences: controller,
+            failure: AppFailure(
+              kind,
+              cause: StateError('secret platform detail /private/path'),
+            ),
+            onRetry: () => retries += 1,
           ),
-          onRetry: () => retries += 1,
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final Finder errorFinder = find.byKey(
-        const ValueKey<String>('nasab-startup-error'),
-      );
-      expect(errorFinder, findsOneWidget);
-      expect(
-        tester.widget<Semantics>(errorFinder).properties.liveRegion,
-        isTrue,
-      );
-      final BuildContext context = tester.element(errorFinder);
-      final AppLocalizations l10n = AppLocalizations.of(context);
-      expect(find.text(l10n.startupErrorTitle), findsOneWidget);
-      expect(find.text(_messageFor(l10n, kind)), findsOneWidget);
-      expect(find.textContaining('secret'), findsNothing);
-      expect(find.textContaining('/private/path'), findsNothing);
-      expect(find.byType(StartScreen), findsNothing);
-      expect(find.byKey(const ValueKey<String>('app-navigation')), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+        final Finder errorFinder = find.byKey(
+          const ValueKey<String>('nasab-startup-error'),
+        );
+        expect(errorFinder, findsOneWidget);
+        expect(
+          tester.widget<Semantics>(errorFinder).properties.liveRegion,
+          isTrue,
+        );
+        final BuildContext context = tester.element(errorFinder);
+        final AppLocalizations l10n = AppLocalizations.of(context);
+        expect(find.text(l10n.startupErrorTitle), findsOneWidget);
+        expect(find.text(_messageFor(l10n, kind)), findsOneWidget);
+        expect(find.textContaining('secret'), findsNothing);
+        expect(find.textContaining('/private/path'), findsNothing);
+        expect(find.byType(StartScreen), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('app-navigation')),
+          findsNothing,
+        );
+        expect(find.byType(CircularProgressIndicator), findsNothing);
 
-      final Finder retry = find.byKey(
-        const ValueKey<String>('nasab-startup-retry'),
-      );
-      expect(retry, findsOneWidget);
-      expect(find.text(l10n.startupRetry), findsOneWidget);
-      await tester.tap(retry);
-      await tester.pump();
-      expect(retries, 1);
-    });
+        final Finder retry = find.byKey(
+          const ValueKey<String>('nasab-startup-retry'),
+        );
+        expect(retry, findsOneWidget);
+        expect(find.text(l10n.startupRetry), findsOneWidget);
+        await tester.tap(retry);
+        await tester.pump();
+        expect(retries, 1);
+      },
+    );
   }
 
   testWidgets('startup error defaults to Arabic RTL light theme', (
@@ -159,15 +162,14 @@ void main() {
           for (final AppFailureKind kind in AppFailureKind.values) {
             final AppPreferencesController controller =
                 AppPreferencesController(
-                  initial: AppPreferences(
-                    language: language,
-                    themeMode: theme,
-                  ),
+                  initial: AppPreferences(language: language, themeMode: theme),
                 );
             controllers.add(controller);
             await tester.pumpWidget(
               NasabApp(
-                key: ValueKey<String>('${language.name}-${theme.name}-${kind.name}'),
+                key: ValueKey<String>(
+                  '${language.name}-${theme.name}-${kind.name}',
+                ),
                 preferences: controller,
                 failure: AppFailure(kind),
                 onRetry: () {},
@@ -178,10 +180,7 @@ void main() {
               find.byKey(const ValueKey<String>('nasab-startup-error')),
               findsOneWidget,
             );
-            _expectNoOverflow(
-              tester,
-              '$language $theme ${kind.name}',
-            );
+            _expectNoOverflow(tester, '$language $theme ${kind.name}');
           }
         }
       }

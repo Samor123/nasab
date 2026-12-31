@@ -148,7 +148,10 @@ class _NasabAppState extends State<NasabApp> {
       listenable: _preferences,
       builder: (BuildContext context, Widget? child) {
         return _materialApp(
-          home: _StartupErrorScreen(kind: failure.kind, onRetry: widget.onRetry),
+          home: _StartupErrorScreen(
+            kind: failure.kind,
+            onRetry: widget.onRetry,
+          ),
         );
       },
     );
@@ -359,7 +362,9 @@ class _StartupErrorScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             FilledButton(
-                              key: const ValueKey<String>('nasab-startup-retry'),
+                              key: const ValueKey<String>(
+                                'nasab-startup-retry',
+                              ),
                               onPressed: onRetry,
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(0, 48),

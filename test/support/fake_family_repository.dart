@@ -5,11 +5,10 @@ import 'package:nasab/domain/ports/family_repository.dart';
 
 /// In-memory repository with optional gates and failure injection.
 class FakeFamilyRepository implements FamilyRepository {
-  FakeFamilyRepository({
-    List<FamilyTree> initialTrees = const <FamilyTree>[],
-  }) : _stored = <FamilyTreeId, FamilyTree>{
-         for (final FamilyTree tree in initialTrees) tree.id: tree,
-       };
+  FakeFamilyRepository({List<FamilyTree> initialTrees = const <FamilyTree>[]})
+    : _stored = <FamilyTreeId, FamilyTree>{
+        for (final FamilyTree tree in initialTrees) tree.id: tree,
+      };
 
   final Map<FamilyTreeId, FamilyTree> _stored;
   final List<String> events = <String>[];

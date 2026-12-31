@@ -49,7 +49,13 @@ String _nextUniqueId() {
   return '${DateTime.now().microsecondsSinceEpoch}-$_uniqueCounter';
 }
 
-enum _ProbeOutcome { opened, newerSchema, wrongKeyOrCorrupt, transient, corrupt }
+enum _ProbeOutcome {
+  opened,
+  newerSchema,
+  wrongKeyOrCorrupt,
+  transient,
+  corrupt,
+}
 
 class _ProbeResult {
   const _ProbeResult(this.outcome, {this.userVersion});
@@ -135,14 +141,13 @@ File _copyToShadow(Directory probeDirectory, String sourcePath) {
   return shadow;
 }
 
-_ProbeResult _probeWithKey(
-  String path,
-  String key, {
-  required bool readOnly,
-}) {
+_ProbeResult _probeWithKey(String path, String key, {required bool readOnly}) {
   Database? raw;
   try {
-    raw = sqlite3.open(path, mode: readOnly ? OpenMode.readOnly : OpenMode.readWrite);
+    raw = sqlite3.open(
+      path,
+      mode: readOnly ? OpenMode.readOnly : OpenMode.readWrite,
+    );
     raw.execute("PRAGMA key = '${escapeSqlitePassphrase(key)}';");
     final ResultSet cipher = raw.select('PRAGMA cipher;');
     final Object? cipherValue = cipher.isEmpty
@@ -159,10 +164,7 @@ _ProbeResult _probeWithKey(
         .first;
     final int userVersion = rawVersion is int ? rawVersion : 0;
     if (userVersion > MigrationRegistry.currentVersion) {
-      return _ProbeResult(
-        _ProbeOutcome.newerSchema,
-        userVersion: userVersion,
-      );
+      return _ProbeResult(_ProbeOutcome.newerSchema, userVersion: userVersion);
     }
     return _ProbeResult(_ProbeOutcome.opened, userVersion: userVersion);
   } on SqliteException catch (error) {
@@ -177,7 +179,7 @@ _ProbeResult _probeWithKey(
   } catch (_) {
     return const _ProbeResult(_ProbeOutcome.transient);
   } finally {
-    raw?.dispose();
+    raw?.close();
   }
 }
 
@@ -227,10 +229,7 @@ _ProbeResult _probeLegacyShadow(Directory directory, File target) {
         .first;
     final int userVersion = rawVersion is int ? rawVersion : 0;
     if (userVersion > MigrationRegistry.currentVersion) {
-      return _ProbeResult(
-        _ProbeOutcome.newerSchema,
-        userVersion: userVersion,
-      );
+      return _ProbeResult(_ProbeOutcome.newerSchema, userVersion: userVersion);
     }
     if (userVersion < 1) {
       return const _ProbeResult(_ProbeOutcome.corrupt);
@@ -245,13 +244,17 @@ _ProbeResult _probeLegacyShadow(Directory directory, File target) {
   } catch (_) {
     return const _ProbeResult(_ProbeOutcome.transient);
   } finally {
-    raw?.dispose();
+    raw?.close();
     _deleteDirectoryQuietly(probe);
   }
 }
 
 _LegacySnapshot _readSnapshot(Database raw) {
-  final Object? rawVersion = raw.select('PRAGMA user_version;').first.values.first;
+  final Object? rawVersion = raw
+      .select('PRAGMA user_version;')
+      .first
+      .values
+      .first;
   final int userVersion = rawVersion is int ? rawVersion : 0;
   final List<String> objects = raw
       .select(
@@ -333,7 +336,7 @@ void _verifyRekeyedTemp(
       cause: error,
     );
   } finally {
-    raw?.dispose();
+    raw?.close();
   }
 
   bool legacyStillOpens = true;
@@ -349,7 +352,7 @@ void _verifyRekeyedTemp(
   } catch (_) {
     legacyStillOpens = false;
   } finally {
-    legacyConnection?.dispose();
+    legacyConnection?.close();
   }
   if (legacyStillOpens) {
     throw const DatabaseOpenException(DatabaseOpenFailure.migrationFailed);
@@ -398,9 +401,7 @@ Future<AppDatabase> _migrateLegacyProduction({
       throw const DatabaseOpenException(DatabaseOpenFailure.transient);
     case _ProbeOutcome.wrongKeyOrCorrupt:
     case _ProbeOutcome.corrupt:
-      throw const DatabaseOpenException(
-        DatabaseOpenFailure.legacyUnreadable,
-      );
+      throw const DatabaseOpenException(DatabaseOpenFailure.legacyUnreadable);
   }
   final int legacyVersion = legacyProbe.userVersion!;
   final String targetPath = target.path;
@@ -409,8 +410,8 @@ Future<AppDatabase> _migrateLegacyProduction({
 
   void cleanup() {
     if (tempPath != null) {
-      _deleteFileQuietly(tempPath!);
-      _deleteTempSidecars(tempPath!);
+      _deleteFileQuietly(tempPath);
+      _deleteTempSidecars(tempPath);
     }
     if (renamed) {
       _deleteOldSidecars(targetPath);
@@ -425,7 +426,9 @@ Future<AppDatabase> _migrateLegacyProduction({
       raw.execute(
         "PRAGMA key = '${escapeSqlitePassphrase(legacyDevicePassphrase)}';",
       );
-      final ResultSet checkpoint = raw.select('PRAGMA wal_checkpoint(TRUNCATE);');
+      final ResultSet checkpoint = raw.select(
+        'PRAGMA wal_checkpoint(TRUNCATE);',
+      );
       if (checkpoint.isEmpty || checkpoint.first.values.first != 0) {
         throw const DatabaseOpenException(DatabaseOpenFailure.migrationFailed);
       }
@@ -451,7 +454,7 @@ Future<AppDatabase> _migrateLegacyProduction({
         cause: error,
       );
     } finally {
-      raw?.dispose();
+      raw?.close();
     }
 
     _runHook(hooks, DatabaseMigrationTestPoint.afterCheckpoint);
@@ -460,12 +463,12 @@ Future<AppDatabase> _migrateLegacyProduction({
       directory.path,
       '$productionDatabaseFileName.migrate-${_nextUniqueId()}.tmp',
     );
-    File(targetPath).copySync(tempPath!);
+    File(targetPath).copySync(tempPath);
     _runHook(hooks, DatabaseMigrationTestPoint.afterCopy);
 
     Database? tempConnection;
     try {
-      tempConnection = sqlite3.open(tempPath!);
+      tempConnection = sqlite3.open(tempPath);
       tempConnection.execute(
         "PRAGMA key = '${escapeSqlitePassphrase(legacyDevicePassphrase)}';",
       );
@@ -481,20 +484,20 @@ Future<AppDatabase> _migrateLegacyProduction({
         cause: error,
       );
     } finally {
-      tempConnection?.dispose();
+      tempConnection?.close();
     }
     _runHook(hooks, DatabaseMigrationTestPoint.afterRekey);
 
-    _verifyRekeyedTemp(tempPath!, deviceKey, snapshot);
+    _verifyRekeyedTemp(tempPath, deviceKey, snapshot);
     _runHook(hooks, DatabaseMigrationTestPoint.beforeRename);
 
-    File(tempPath!).renameSync(targetPath);
+    File(tempPath).renameSync(targetPath);
     renamed = true;
     _runHook(hooks, DatabaseMigrationTestPoint.afterRename);
 
     _deleteOldSidecars(targetPath);
-    _deleteFileQuietly(tempPath!);
-    _deleteTempSidecars(tempPath!);
+    _deleteFileQuietly(tempPath);
+    _deleteTempSidecars(tempPath);
     _runHook(hooks, DatabaseMigrationTestPoint.afterCleanup);
   } on DatabaseSchemaVersionException {
     cleanup();
@@ -581,13 +584,9 @@ Future<AppDatabase> openDeviceDatabase({
       throw const DatabaseOpenException(DatabaseOpenFailure.transient);
     case _ProbeOutcome.corrupt:
       if (isProduction) {
-        throw const DatabaseOpenException(
-          DatabaseOpenFailure.legacyUnreadable,
-        );
+        throw const DatabaseOpenException(DatabaseOpenFailure.legacyUnreadable);
       }
-      throw const DatabaseOpenException(
-        DatabaseOpenFailure.wrongKeyOrCorrupt,
-      );
+      throw const DatabaseOpenException(DatabaseOpenFailure.wrongKeyOrCorrupt);
     case _ProbeOutcome.wrongKeyOrCorrupt:
       if (!isProduction) {
         throw const DatabaseOpenException(

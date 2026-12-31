@@ -124,7 +124,7 @@ void main() {
   test('bootstrap has no debug persistence bypass or in-memory fallback', () {
     final String bootstrap = _read('lib/app/bootstrap.dart');
     expect(bootstrap, isNot(contains('runApp(const NasabApp())')));
-    expect(bootstrap, isNot(contains("fileName: 'nasab.db'" )));
+    expect(bootstrap, isNot(contains("fileName: 'nasab.db'")));
     expect(bootstrap, contains('DeviceKeyNamespace.development'));
     expect(bootstrap, contains('DeviceKeyNamespace.production'));
     final String app = _read('lib/app/nasab_app.dart');

@@ -86,9 +86,9 @@ Future<void> showRestoreBackupFlow(
     } catch (_) {
       if (context.mounted) {
         final AppLocalizations localizations = AppLocalizations.of(context);
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(localizations.treesSaveError)),
-        );
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(localizations.treesSaveError)));
       }
       return;
     }
@@ -97,9 +97,8 @@ Future<void> showRestoreBackupFlow(
     } catch (_) {
       if (context.mounted) {
         final AppLocalizations localizations = AppLocalizations.of(context);
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(localizations.restoreError)),
-        );
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(localizations.restoreError)));
       }
       return;
     }

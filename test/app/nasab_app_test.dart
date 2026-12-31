@@ -788,13 +788,9 @@ void main() {
     const MethodChannel pathProviderChannel = MethodChannel(
       'plugins.flutter.io/path_provider',
     );
-    const MethodChannel keyChannel = MethodChannel(
-      'nasab/device_key_store',
-    );
+    const MethodChannel keyChannel = MethodChannel('nasab/device_key_store');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProviderChannel, (
-          MethodCall call,
-        ) async {
+        .setMockMethodCallHandler(pathProviderChannel, (MethodCall call) async {
           if (call.method == 'getApplicationDocumentsDirectory') {
             return docs.path;
           }

@@ -132,36 +132,43 @@ void main() {
     await db2.close();
   });
 
-  test('rejects a database with a newer schema version without writing', () async {
-    final file = File('${tempDir.path}/newer.db');
-    // Create a valid encrypted file first, then bump its user_version.
-    final db = await openAppDatabase(
-      fileName: 'newer.db',
-      passphrase: 'k',
-      directory: tempDir,
-    );
-    await db.customStatement('PRAGMA user_version = 99;');
-    await db.close();
-    final List<int> bytesBefore = file.readAsBytesSync();
-
-    await expectLater(
-      openAppDatabase(
+  test(
+    'rejects a database with a newer schema version without writing',
+    () async {
+      final file = File('${tempDir.path}/newer.db');
+      // Create a valid encrypted file first, then bump its user_version.
+      final db = await openAppDatabase(
         fileName: 'newer.db',
         passphrase: 'k',
         directory: tempDir,
-      ),
-      throwsA(
-        isA<DatabaseSchemaVersionException>()
-            .having((DatabaseSchemaVersionException e) => e.found, 'found', 99)
-            .having(
-              (DatabaseSchemaVersionException e) => e.supported,
-              'supported',
-              2,
-            ),
-      ),
-    );
-    expect(file.existsSync(), isTrue);
-    expect(file.readAsBytesSync(), bytesBefore);
-    expect(tempDir.listSync(), hasLength(1));
-  });
+      );
+      await db.customStatement('PRAGMA user_version = 99;');
+      await db.close();
+      final List<int> bytesBefore = file.readAsBytesSync();
+
+      await expectLater(
+        openAppDatabase(
+          fileName: 'newer.db',
+          passphrase: 'k',
+          directory: tempDir,
+        ),
+        throwsA(
+          isA<DatabaseSchemaVersionException>()
+              .having(
+                (DatabaseSchemaVersionException e) => e.found,
+                'found',
+                99,
+              )
+              .having(
+                (DatabaseSchemaVersionException e) => e.supported,
+                'supported',
+                2,
+              ),
+        ),
+      );
+      expect(file.existsSync(), isTrue);
+      expect(file.readAsBytesSync(), bytesBefore);
+      expect(tempDir.listSync(), hasLength(1));
+    },
+  );
 }

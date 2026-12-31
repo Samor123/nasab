@@ -86,8 +86,10 @@ void main() {
     );
     expect(base64Encode(file.readAsBytesSync()), beforeMain);
     expect(base64Encode(dummyWal.readAsBytesSync()), beforeWal);
-    expect(Directory(tempDir.path).listSync().map((e) => p.basename(e.path)).toSet(),
-        <String>{'locked.db', 'locked.db-wal'});
+    expect(
+      Directory(tempDir.path).listSync().map((e) => p.basename(e.path)).toSet(),
+      <String>{'locked.db', 'locked.db-wal'},
+    );
 
     // Correct key still opens the untouched database.
     final reopened = await openAppDatabase(
@@ -103,36 +105,43 @@ void main() {
     }
   });
 
-  test('newer schema version throws typed version error without touching bytes', () async {
-    final db = await openAppDatabase(
-      fileName: 'newer.db',
-      passphrase: 'k',
-      directory: tempDir,
-    );
-    await db.customStatement('PRAGMA user_version = 99;');
-    await db.close();
-    final File file = File('${tempDir.path}/newer.db');
-    final String before = base64Encode(file.readAsBytesSync());
-
-    await expectLater(
-      openAppDatabase(
+  test(
+    'newer schema version throws typed version error without touching bytes',
+    () async {
+      final db = await openAppDatabase(
         fileName: 'newer.db',
         passphrase: 'k',
         directory: tempDir,
-      ),
-      throwsA(
-        isA<DatabaseSchemaVersionException>()
-            .having((DatabaseSchemaVersionException e) => e.found, 'found', 99)
-            .having(
-              (DatabaseSchemaVersionException e) => e.supported,
-              'supported',
-              2,
-            ),
-      ),
-    );
-    expect(base64Encode(file.readAsBytesSync()), before);
-    expect(Directory(tempDir.path).listSync(), hasLength(1));
-  });
+      );
+      await db.customStatement('PRAGMA user_version = 99;');
+      await db.close();
+      final File file = File('${tempDir.path}/newer.db');
+      final String before = base64Encode(file.readAsBytesSync());
+
+      await expectLater(
+        openAppDatabase(
+          fileName: 'newer.db',
+          passphrase: 'k',
+          directory: tempDir,
+        ),
+        throwsA(
+          isA<DatabaseSchemaVersionException>()
+              .having(
+                (DatabaseSchemaVersionException e) => e.found,
+                'found',
+                99,
+              )
+              .having(
+                (DatabaseSchemaVersionException e) => e.supported,
+                'supported',
+                2,
+              ),
+        ),
+      );
+      expect(base64Encode(file.readAsBytesSync()), before);
+      expect(Directory(tempDir.path).listSync(), hasLength(1));
+    },
+  );
 
   test('a quote in a key cannot inject PRAGMA syntax', () async {
     final db = await openAppDatabase(
@@ -155,13 +164,16 @@ void main() {
         ),
       ),
     );
-    final raw = sqlite3.open('${tempDir.path}/quoted.db', mode: OpenMode.readOnly);
+    final raw = sqlite3.open(
+      '${tempDir.path}/quoted.db',
+      mode: OpenMode.readOnly,
+    );
     raw.execute("PRAGMA key = 'abc';");
     expect(
       raw.select("SELECT name FROM sqlite_master WHERE name = 'trees';"),
       isNotEmpty,
     );
-    raw.dispose();
+    raw.close();
   });
 
   test('failed open of a new database leaves no file behind', () async {
@@ -175,7 +187,9 @@ void main() {
       ),
       throwsA(isA<DatabaseOpenException>()),
     );
-    expect(Directory(tempDir.path).listSync().map((e) => p.basename(e.path)),
-        <String>['not_a_directory']);
+    expect(
+      Directory(tempDir.path).listSync().map((e) => p.basename(e.path)),
+      <String>['not_a_directory'],
+    );
   });
 }

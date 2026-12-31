@@ -31,5 +31,7 @@ class DeviceKeyStoreException implements Exception {
 
 /// Provides the per-device random database key for one namespace.
 abstract class DeviceKeyStore {
-  Future<String> getOrCreateDatabaseKey({required DeviceKeyNamespace namespace});
+  Future<String> getOrCreateDatabaseKey({
+    required DeviceKeyNamespace namespace,
+  });
 }

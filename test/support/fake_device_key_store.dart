@@ -10,7 +10,8 @@ const String deviceKeyC =
 
 class FakeDeviceKeyStore implements DeviceKeyStore {
   FakeDeviceKeyStore({Map<DeviceKeyNamespace, String>? keys, this.error})
-    : keys = keys ??
+    : keys =
+          keys ??
           <DeviceKeyNamespace, String>{
             DeviceKeyNamespace.production: deviceKeyA,
             DeviceKeyNamespace.development: deviceKeyB,

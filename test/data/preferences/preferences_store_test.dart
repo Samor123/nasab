@@ -39,76 +39,81 @@ void main() {
     expect(
       () => tempDir
           .listSync()
-          .map((FileSystemEntity e) => e.path.split(Platform.pathSeparator).last)
+          .map(
+            (FileSystemEntity e) => e.path.split(Platform.pathSeparator).last,
+          )
           .toList(),
       isNotNull,
     );
     expect(tempDir.listSync(), hasLength(1), reason: 'no temp files left');
   });
 
-  test('corrupt JSON or wrong root/value types throw PreferencesLoadException', () async {
-    final PreferencesStore store = PreferencesStore.inDirectory(tempDir);
-    for (final String payload in <String>[
-      '{broken',
-      '',
-      '[]',
-      '"text"',
-      '{"language": 7}',
-    ]) {
-      store.file.writeAsStringSync(payload);
-      await expectLater(
-        store.read(),
-        throwsA(isA<PreferencesLoadException>()),
-        reason: payload,
-      );
-    }
-  });
+  test(
+    'corrupt JSON or wrong root/value types throw PreferencesLoadException',
+    () async {
+      final PreferencesStore store = PreferencesStore.inDirectory(tempDir);
+      for (final String payload in <String>[
+        '{broken',
+        '',
+        '[]',
+        '"text"',
+        '{"language": 7}',
+      ]) {
+        store.file.writeAsStringSync(payload);
+        await expectLater(
+          store.read(),
+          throwsA(isA<PreferencesLoadException>()),
+          reason: payload,
+        );
+      }
+    },
+  );
 
   test('read failure throws PreferencesLoadException', () async {
     // The path is a directory, so reading it as a file fails.
-    final Directory blocking = Directory('${tempDir.path}/nasab_preferences.json')
-      ..createSync();
+    final Directory blocking = Directory(
+      '${tempDir.path}/nasab_preferences.json',
+    )..createSync();
     final PreferencesStore store = PreferencesStore.inDirectory(tempDir);
-    await expectLater(
-      store.read(),
-      throwsA(isA<PreferencesLoadException>()),
-    );
+    await expectLater(store.read(), throwsA(isA<PreferencesLoadException>()));
     blocking.deleteSync();
   });
 
-  test('write failure throws and preserves original bytes with no temp residue', () {
-    final File target = File('${tempDir.path}/nasab_preferences.json')
-      ..writeAsStringSync(
-        jsonEncode(<String, String>{'language': 'english'}),
-        encoding: utf8,
+  test(
+    'write failure throws and preserves original bytes with no temp residue',
+    () {
+      final File target = File('${tempDir.path}/nasab_preferences.json')
+        ..writeAsStringSync(
+          jsonEncode(<String, String>{'language': 'english'}),
+          encoding: utf8,
+        );
+      final List<int> original = target.readAsBytesSync();
+
+      final PreferencesStore store = PreferencesStore(
+        target,
+        beforeReplace: (File temporary, File destination) {
+          expect(temporary.existsSync(), isTrue);
+          expect(destination.path, target.path);
+          throw const FileSystemException('injected replace failure');
+        },
       );
-    final List<int> original = target.readAsBytesSync();
 
-    final PreferencesStore store = PreferencesStore(
-      target,
-      beforeReplace: (File temporary, File destination) {
-        expect(temporary.existsSync(), isTrue);
-        expect(destination.path, target.path);
-        throw const FileSystemException('injected replace failure');
-      },
-    );
-
-    expect(
-      () => store.write(<String, String>{'language': 'arabic'}),
-      throwsA(isA<PreferencesWriteException>()),
-    );
-    expect(target.readAsBytesSync(), original);
-    expect(
-      tempDir
-          .listSync()
-          .map(
-            (FileSystemEntity e) =>
-                e.path.split(Platform.pathSeparator).last,
-          )
-          .toList(),
-      <String>['nasab_preferences.json'],
-    );
-  });
+      expect(
+        () => store.write(<String, String>{'language': 'arabic'}),
+        throwsA(isA<PreferencesWriteException>()),
+      );
+      expect(target.readAsBytesSync(), original);
+      expect(
+        tempDir
+            .listSync()
+            .map(
+              (FileSystemEntity e) => e.path.split(Platform.pathSeparator).last,
+            )
+            .toList(),
+        <String>['nasab_preferences.json'],
+      );
+    },
+  );
 
   test('repeated writes are serialized last-wins and leave no temp files', () {
     final PreferencesStore store = PreferencesStore.inDirectory(tempDir);

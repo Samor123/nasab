@@ -18,10 +18,7 @@ import '../support/fake_family_repository.dart';
 import '../support/local_tree_fixtures.dart';
 
 class _RecordingTreesController extends LocalTreesController {
-  _RecordingTreesController({
-    super.initial,
-    super.repository,
-  });
+  _RecordingTreesController({super.initial, super.repository});
 
   int flushCalls = 0;
 
@@ -51,57 +48,54 @@ FamilyTree _seedTree() => treeFromPeople(
 );
 
 void main() {
-  testWidgets('failed create shows an Arabic live save error that can be dismissed', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(800, 1400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final FakeFamilyRepository repository = FakeFamilyRepository()
-      ..failSaves = true;
-    final LocalTreesController trees = LocalTreesController(
-      repository: repository,
-    );
-    addTearDown(trees.dispose);
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'failed create shows an Arabic live save error that can be dismissed',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final FakeFamilyRepository repository = FakeFamilyRepository()
+        ..failSaves = true;
+      final LocalTreesController trees = LocalTreesController(
+        repository: repository,
+      );
+      addTearDown(trees.dispose);
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(StartScreen), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('nasab-save-error')),
-      findsNothing,
-    );
+      await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
+      await tester.pumpAndSettle();
+      expect(find.byType(StartScreen), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('nasab-save-error')),
+        findsNothing,
+      );
 
-    trees.createTree('فاشلة');
-    await _tick(tester);
-    expect(trees.hasTrees, isFalse);
-    expect(trees.writeError, isA<StateError>());
+      trees.createTree('فاشلة');
+      await _tick(tester);
+      expect(trees.hasTrees, isFalse);
+      expect(trees.writeError, isA<StateError>());
 
-    final Finder banner = find.byKey(
-      const ValueKey<String>('nasab-save-error'),
-    );
-    expect(banner, findsOneWidget);
-    final AppLocalizations l10n = AppLocalizations.of(
-      tester.element(banner),
-    );
-    expect(find.text(l10n.treesSaveError), findsOneWidget);
-    expect(tester.widget<Semantics>(banner).properties.liveRegion, isTrue);
+      final Finder banner = find.byKey(
+        const ValueKey<String>('nasab-save-error'),
+      );
+      expect(banner, findsOneWidget);
+      final AppLocalizations l10n = AppLocalizations.of(tester.element(banner));
+      expect(find.text(l10n.treesSaveError), findsOneWidget);
+      expect(tester.widget<Semantics>(banner).properties.liveRegion, isTrue);
 
-    final Finder dismiss = find.byKey(
-      const ValueKey<String>('nasab-save-error-dismiss'),
-    );
-    expect(dismiss, findsOneWidget);
-    await tester.tap(dismiss);
-    await tester.pump();
-    expect(trees.writeError, isNull);
-    expect(banner, findsNothing);
-    _expectNoOverflow(tester, 'save error banner');
-  });
+      final Finder dismiss = find.byKey(
+        const ValueKey<String>('nasab-save-error-dismiss'),
+      );
+      expect(dismiss, findsOneWidget);
+      await tester.tap(dismiss);
+      await tester.pump();
+      expect(trees.writeError, isNull);
+      expect(banner, findsNothing);
+      _expectNoOverflow(tester, 'save error banner');
+    },
+  );
 
   testWidgets('failed update in the shell shows the save error banner', (
     WidgetTester tester,
@@ -117,11 +111,12 @@ void main() {
     final AppPreferencesController controller = AppPreferencesController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
+    await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('app-navigation')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('app-navigation')),
+      findsOneWidget,
+    );
 
     trees.updateTree(
       treeFromPeople(
@@ -152,9 +147,7 @@ void main() {
     final AppPreferencesController controller = AppPreferencesController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
+    await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
     await tester.pumpAndSettle();
     expect(trees.flushCalls, 0);
 
@@ -183,87 +176,85 @@ void main() {
     expect(trees.flushCalls, 3);
   });
 
-  testWidgets('failed flush blocks restore from the tree menu and shows save error', (
-    WidgetTester tester,
-  ) async {
-    final FakeFamilyRepository repository = FakeFamilyRepository()
-      ..failSaves = true;
-    final FamilyTree seeded = _seedTree();
-    final LocalTreesController trees = LocalTreesController(
-      initial: LocalTreeCatalog.fromTrees(<FamilyTree>[seeded]),
-      repository: repository,
-    );
-    addTearDown(trees.dispose);
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'failed flush blocks restore from the tree menu and shows save error',
+    (WidgetTester tester) async {
+      final FakeFamilyRepository repository = FakeFamilyRepository()
+        ..failSaves = true;
+      final FamilyTree seeded = _seedTree();
+      final LocalTreesController trees = LocalTreesController(
+        initial: LocalTreeCatalog.fromTrees(<FamilyTree>[seeded]),
+        repository: repository,
+      );
+      addTearDown(trees.dispose);
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
+      await tester.pumpAndSettle();
 
-    trees.updateTree(
-      treeFromPeople(
-        id: seeded.id.value,
-        name: 'تعديل معلق',
-        people: const <Person>[],
-      ),
-    );
-    await _tick(tester);
-    expect(trees.writeError, isA<StateError>());
+      trees.updateTree(
+        treeFromPeople(
+          id: seeded.id.value,
+          name: 'تعديل معلق',
+          people: const <Person>[],
+        ),
+      );
+      await _tick(tester);
+      expect(trees.writeError, isA<StateError>());
 
-    await tester.tap(find.byKey(const ValueKey<String>('tree-options')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('tree-menu-restore')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-options')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-menu-restore')));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(RestoreScreen), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('nasab-save-error')),
-      findsOneWidget,
-    );
-  });
+      expect(find.byType(RestoreScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('nasab-save-error')),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('failed flush blocks backup from the tree menu and shows save error', (
-    WidgetTester tester,
-  ) async {
-    final FakeFamilyRepository repository = FakeFamilyRepository()
-      ..failSaves = true;
-    final FamilyTree seeded = _seedTree();
-    final LocalTreesController trees = LocalTreesController(
-      initial: LocalTreeCatalog.fromTrees(<FamilyTree>[seeded]),
-      repository: repository,
-    );
-    addTearDown(trees.dispose);
-    final AppPreferencesController controller = AppPreferencesController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'failed flush blocks backup from the tree menu and shows save error',
+    (WidgetTester tester) async {
+      final FakeFamilyRepository repository = FakeFamilyRepository()
+        ..failSaves = true;
+      final FamilyTree seeded = _seedTree();
+      final LocalTreesController trees = LocalTreesController(
+        initial: LocalTreeCatalog.fromTrees(<FamilyTree>[seeded]),
+        repository: repository,
+      );
+      addTearDown(trees.dispose);
+      final AppPreferencesController controller = AppPreferencesController();
+      addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
+      await tester.pumpAndSettle();
 
-    trees.updateTree(
-      treeFromPeople(
-        id: seeded.id.value,
-        name: 'تعديل معلق',
-        people: const <Person>[],
-      ),
-    );
-    await _tick(tester);
-    expect(trees.writeError, isA<StateError>());
+      trees.updateTree(
+        treeFromPeople(
+          id: seeded.id.value,
+          name: 'تعديل معلق',
+          people: const <Person>[],
+        ),
+      );
+      await _tick(tester);
+      expect(trees.writeError, isA<StateError>());
 
-    await tester.tap(find.byKey(const ValueKey<String>('tree-options')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('tree-menu-backup')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-options')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-menu-backup')));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(BackupScreen), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('nasab-save-error')),
-      findsOneWidget,
-    );
-  });
+      expect(find.byType(BackupScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('nasab-save-error')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('failed flush blocks restore from the start screen', (
     WidgetTester tester,
@@ -277,16 +268,16 @@ void main() {
     final AppPreferencesController controller = AppPreferencesController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
+    await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
     await tester.pumpAndSettle();
     trees.createTree('فاشلة');
     await _tick(tester);
     expect(trees.writeError, isA<StateError>());
     expect(find.byType(StartScreen), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('start-restore-backup')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('start-restore-backup')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(RestoreScreen), findsNothing);
@@ -306,9 +297,7 @@ void main() {
       'plugins.flutter.io/path_provider',
     );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(pathProviderChannel, (
-          MethodCall call,
-        ) async {
+        .setMockMethodCallHandler(pathProviderChannel, (MethodCall call) async {
           if (call.method == 'getApplicationDocumentsDirectory') {
             return docs.path;
           }
@@ -329,9 +318,7 @@ void main() {
     final AppPreferencesController controller = AppPreferencesController();
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      NasabApp(preferences: controller, trees: trees),
-    );
+    await tester.pumpWidget(NasabApp(preferences: controller, trees: trees));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey<String>('tree-options')));

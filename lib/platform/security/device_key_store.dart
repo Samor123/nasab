@@ -10,8 +10,8 @@ import '../../domain/ports/device_key_store.dart';
 /// never includes platform messages in error text.
 class MethodChannelDeviceKeyStore implements DeviceKeyStore {
   const MethodChannelDeviceKeyStore({
-    MethodChannel channel = const MethodChannel('nasab/device_key_store'),
-  }) : _channel = channel;
+    this._channel = const MethodChannel('nasab/device_key_store'),
+  });
 
   final MethodChannel _channel;
 
@@ -34,14 +34,10 @@ class MethodChannelDeviceKeyStore implements DeviceKeyStore {
         DeviceKeyStoreFailureCode.keyStoreUnavailable,
       );
     } catch (_) {
-      throw const DeviceKeyStoreException(
-        DeviceKeyStoreFailureCode.unknown,
-      );
+      throw const DeviceKeyStoreException(DeviceKeyStoreFailureCode.unknown);
     }
     if (result is! String || !_keyPattern.hasMatch(result)) {
-      throw const DeviceKeyStoreException(
-        DeviceKeyStoreFailureCode.keyInvalid,
-      );
+      throw const DeviceKeyStoreException(DeviceKeyStoreFailureCode.keyInvalid);
     }
     return result;
   }

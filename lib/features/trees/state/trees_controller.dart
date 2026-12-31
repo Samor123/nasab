@@ -169,9 +169,7 @@ class LocalTreesController extends ChangeNotifier {
           await repository.saveTree(creation.tree);
           _lastPersisted[id] = creation.tree;
         } catch (error) {
-          if (_writeError == null) {
-            _writeError = error;
-          }
+          _writeError ??= error;
           if (_latestOpSeq[id] == seq) {
             _lastPersisted.remove(id);
             if (_catalog.contains(id)) {
@@ -303,9 +301,7 @@ class LocalTreesController extends ChangeNotifier {
           await repository.saveTree(tree);
           _lastPersisted[id] = tree;
         } catch (error) {
-          if (_writeError == null) {
-            _writeError = error;
-          }
+          _writeError ??= error;
           if (_latestOpSeq[id] == seq) {
             final FamilyTree? previous = _lastPersisted[id];
             if (previous == null) {

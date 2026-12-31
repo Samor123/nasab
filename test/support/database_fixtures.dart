@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasab/data/database/app_database.dart';
-import 'package:nasab/data/database/device_database.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
@@ -67,7 +66,13 @@ Future<void> createSyntheticEncryptedDatabase({
       raw.execute(
         'INSERT INTO trees (id, name, owner_id, created_at, updated_at) '
         'VALUES (?, ?, ?, ?, ?);',
-        <Object?>['tree-1', syntheticTreeName, 'p1', 1700000000000, 1700000000001],
+        <Object?>[
+          'tree-1',
+          syntheticTreeName,
+          'p1',
+          1700000000000,
+          1700000000001,
+        ],
       );
       raw.execute(
         'INSERT INTO people '
@@ -198,7 +203,7 @@ Future<void> createSyntheticEncryptedDatabase({
             from.copySync(p.join(directory.path, '$fileName$suffix'));
           }
         }
-        raw.dispose();
+        raw.close();
         expect(
           File(p.join(directory.path, '$fileName-wal')).existsSync(),
           isTrue,
@@ -211,14 +216,14 @@ Future<void> createSyntheticEncryptedDatabase({
         return;
       }
 
-      raw.dispose();
+      raw.close();
       if (!directory.existsSync()) {
         directory.createSync(recursive: true);
       }
       File(sourcePath).copySync(p.join(directory.path, fileName));
     } catch (_) {
       try {
-        raw.dispose();
+        raw.close();
       } catch (_) {}
       rethrow;
     }
@@ -240,7 +245,7 @@ bool opensWithKey(String path, String key) {
   } catch (_) {
     return false;
   } finally {
-    db?.dispose();
+    db?.close();
   }
 }
 
@@ -324,7 +329,7 @@ Map<String, Object?> inspectSyntheticDatabase(String path, String key) {
       'feeding': feeding,
     };
   } finally {
-    db?.dispose();
+    db?.close();
   }
 }
 
@@ -348,9 +353,7 @@ Map<String, String> snapshotDirectoryFiles(Directory directory) {
     result[relative] = base64Encode(entity.readAsBytesSync());
   }
   final List<String> keys = result.keys.toList()..sort();
-  return <String, String>{
-    for (final String key in keys) key: result[key]!,
-  };
+  return <String, String>{for (final String key in keys) key: result[key]!};
 }
 
 void expectNoOwnMigrationResidue(Directory directory) {
