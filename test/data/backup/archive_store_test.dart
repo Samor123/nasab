@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:nasab/data/backup/archive_store.dart';
 import 'package:nasab/data/backup/backup_manifest.dart';
 import 'package:nasab/domain/family/family_tree.dart';
@@ -32,7 +31,8 @@ void main() {
     return FamilyTree.fromParts(id: FamilyTreeId(id), name: name, people: [p]);
   }
 
-  test('writes a password-protected archive with manifest and trees', () async {
+  test('writes a passwordless archive with manifest checksum and trees',
+      () async {
     final LocalBackupArchiveStore store = LocalBackupArchiveStore();
     final FamilyTree t = makeTree('t1', 'Tree One');
     final String path = '${outDir.path}/backup.zip';
@@ -43,7 +43,6 @@ void main() {
     await store.writeBackup(
       trees: [t],
       media: media,
-      password: 'secret',
       destinationPath: path,
     );
 
@@ -51,7 +50,8 @@ void main() {
     final Uint8List zipBytes = await File(path).readAsBytes();
     final Archive archive = ZipDecoder().decodeBytes(
       zipBytes,
-      password: 'secret',
+      verify: true,
+      throwOnError: true,
     );
     final List<String> names = archive.files.map((f) => f.name).toList();
     expect(names, contains('manifest.json'));
@@ -64,42 +64,14 @@ void main() {
     final BackupManifest manifest = BackupManifest.decode(
       utf8.decode(manifestFile.content as List<int>),
     );
+    expect(manifest.formatVersion, BackupManifest.currentFormatVersion);
+    expect(manifest.formatVersion, 2);
+    expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
     expect(manifest.treeIds, ['t1']);
     expect(manifest.treeNames['t1'], 'Tree One');
     expect(manifest.mediaRefs, contains('ref1'));
     expect(manifest.mediaSizes['ref1'], 16);
     expect(manifest.personCount, 1);
-  });
-
-  test('wrong password cannot read the archive', () async {
-    final LocalBackupArchiveStore store = LocalBackupArchiveStore();
-    final String path = '${outDir.path}/backup2.zip';
-    await store.writeBackup(
-      trees: [makeTree('t2', 'T2')],
-      media: const <String, Uint8List>{},
-      password: 'secret',
-      destinationPath: path,
-    );
-
-    final Uint8List zipBytes = await File(path).readAsBytes();
-    expect(() {
-      final Archive a = ZipDecoder().decodeBytes(zipBytes, password: 'wrong');
-      // Force decryption/decompression of an entry.
-      return a.files.first.content;
-    }, throwsA(anything));
-  });
-
-  test('empty password is rejected', () async {
-    final LocalBackupArchiveStore store = LocalBackupArchiveStore();
-    expect(
-      () => store.writeBackup(
-        trees: const <FamilyTree>[],
-        media: const <String, Uint8List>{},
-        password: '',
-        destinationPath: '${outDir.path}/x.zip',
-      ),
-      throwsA(anything),
-    );
   });
 
   test('media bytes are stored verbatim', () async {
@@ -109,12 +81,11 @@ void main() {
     await store.writeBackup(
       trees: const <FamilyTree>[],
       media: <String, Uint8List>{'r': payload},
-      password: 'pw',
       destinationPath: path,
     );
     final Archive archive = ZipDecoder().decodeBytes(
       await File(path).readAsBytes(),
-      password: 'pw',
+      verify: true,
     );
     final ArchiveFile mediaFile = archive.files.firstWhere(
       (f) => f.name == 'media/r.bin',
@@ -128,7 +99,6 @@ void main() {
     await store.writeBackup(
       trees: const <FamilyTree>[],
       media: const <String, Uint8List>{},
-      password: 'pw',
       destinationPath: path,
     );
     final List<FileSystemEntity> leftovers = await outDir

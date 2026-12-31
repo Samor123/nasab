@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:nasab/application/backup/create_backup.dart';
 import 'package:nasab/data/backup/archive_store.dart';
 import 'package:nasab/domain/family/family_tree.dart';
@@ -91,20 +90,18 @@ void main() {
       final ioDir = await Directory.systemTemp.createTemp('nasab_cb_');
       final String path = '${ioDir.path}/backup.zip';
       final CreateBackupResult result = await useCase.create(
-        password: 'pw',
         destinationPath: path,
+        selectedTreeIds: <FamilyTreeId>[FamilyTreeId('t1')],
       );
       expect(result.treeCount, 1);
       expect(result.mediaCount, 1);
 
-      // Simulate image edit after snapshot: change underlying bytes.
       mediaMap['photo1'] = Uint8List.fromList(List<int>.filled(8, 9));
 
-      // Verify archive still has original bytes.
       final Uint8List zipBytes = await File(path).readAsBytes();
       final Archive archiveObj = ZipDecoder().decodeBytes(
         zipBytes,
-        password: 'pw',
+        verify: true,
       );
       final ArchiveFile mediaFile = archiveObj.files.firstWhere(
         (f) => f.name == 'media/photo1.bin',

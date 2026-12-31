@@ -974,12 +974,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('restore-password')),
+        find.byKey(const ValueKey<String>('restore-inspect')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('restore-submit')),
-        findsOneWidget,
+        find.byKey(const ValueKey<String>('restore-password')),
+        findsNothing,
       );
       _expectNoOverflow(tester, 'start screen restore sheet');
     },
