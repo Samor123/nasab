@@ -418,6 +418,23 @@ class KinshipLabelFormatter {
     if (code == RelationCode.composedPath && evidence is ComposedPathEvidence) {
       return _composedPathLabel(evidence, tree);
     }
+    if (evidence is ClaimDerivedLineageEvidence) {
+      final bool isGreatCollateral = _isGreatCollateralCode(code);
+      final bool isDistantCousin = _isDistantCousinCode(code);
+      if (isGreatCollateral || (isDistantCousin && tree != null)) {
+        return composeKinshipBridgeLineagePhrase(
+          ascendingSteps: evidence.ascendingSteps,
+          bridgeFromPersonId: evidence.bridgeFromPersonId,
+          bridgeToPersonId: evidence.bridgeToPersonId,
+          descendingSteps: evidence.descendingSteps,
+          tree: tree,
+          localizations: localizations,
+          labelForCode: labelForCode,
+          targetSexOverride: isDistantCousin ? null : _targetSexForCode(code),
+        ).nominative;
+      }
+      return labelForCode(code);
+    }
     if (evidence is LineagePathEvidence) {
       final String? descendant = _descendantDepthLabel(code, evidence, tree);
       if (descendant != null) {
@@ -501,6 +518,12 @@ class KinshipLabelFormatter {
       return true;
     }
     final RelationEvidence? evidence = meaning.evidence;
+    if (evidence is ClaimDerivedLineageEvidence) {
+      if (_isGreatCollateralCode(meaning.code)) {
+        return true;
+      }
+      return _isDistantCousinCode(meaning.code) && tree != null;
+    }
     if (evidence is! LineagePathEvidence) {
       return false;
     }

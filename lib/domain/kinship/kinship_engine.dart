@@ -8,6 +8,7 @@ import 'resolution/evidence_merger.dart';
 import 'resolution/relation_explainer.dart';
 import 'resolution/relation_ranker.dart';
 import 'rules/affinity_rules.dart';
+import 'rules/claim_lineage_path_rules.dart';
 import 'rules/claim_rules.dart';
 import 'rules/composed_path_rules.dart';
 import 'rules/lineage_path_rules.dart';
@@ -178,6 +179,7 @@ class KinshipEngine {
   static const LineagePathRules _pathRules = LineagePathRules();
   static const AffinityRules _affinityRules = AffinityRules();
   static const ComposedPathRules _composedRules = ComposedPathRules();
+  static const ClaimLineagePathRules _claimPathRules = ClaimLineagePathRules();
 
   ComposedPathSearch? _composedSearch;
   PersonId? _composedSearchCenterId;
@@ -416,6 +418,45 @@ class KinshipEngine {
       );
     }
     if (!pathEvaluation.isComplete || !composedSearch.isComplete) {
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
+        isComplete: false,
+        pendingClaims: pendingClaims,
+      );
+    }
+    // F18 baseline-first: only an exact complete undetermined baseline with
+    // no pending claim and no direct claim in either direction may use the
+    // claim-derived sibling bridge layer. Every other baseline result is
+    // returned literally above, so named relations, counters, F7, affinity
+    // and direct claims keep their exact behavior.
+    if (pendingClaims.isNotEmpty ||
+        tree.claimsBetween(centerId, targetId).isNotEmpty ||
+        tree.claimsBetween(targetId, centerId).isNotEmpty) {
+      return _undetermined(centerId, targetId, pendingClaims: pendingClaims);
+    }
+    final ClaimLineagePathEvaluation claimPathEvaluation = _claimPathRules
+        .evaluateWithLimits(
+          tree: tree,
+          centerId: centerId,
+          targetId: targetId,
+          limits: searchLimits,
+          pathIndex: _pathIndex,
+        );
+    if (claimPathEvaluation.meanings.isNotEmpty) {
+      final List<RelationMeaning> ranked = const RelationRanker().rank(
+        claimPathEvaluation.meanings,
+      );
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: ranked,
+        isComplete: claimPathEvaluation.isComplete,
+        pendingClaims: pendingClaims,
+      );
+    }
+    if (!claimPathEvaluation.isComplete) {
       return KinshipResolution(
         centerId: centerId,
         targetId: targetId,

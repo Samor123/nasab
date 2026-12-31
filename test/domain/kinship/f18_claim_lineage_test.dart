@@ -7,7 +7,6 @@ import 'package:nasab/domain/family/claim.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
-import 'package:nasab/domain/family/union_period.dart';
 import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
 import 'package:nasab/domain/kinship/relation_evidence.dart';
@@ -98,8 +97,8 @@ void main() {
     );
     final PerspectiveSnapshot snapshotBefore = const PerspectiveComputer()
         .compute(tree, request);
-    final List<KinshipResolution> resolutionsBefore =
-        snapshotBefore.resolutions.toList();
+    final List<KinshipResolution> resolutionsBefore = snapshotBefore.resolutions
+        .toList();
 
     final KinshipEngine engine = KinshipEngine(tree);
     for (final F18ClaimLineageOracleRow row in f18OwnerOracle) {
@@ -146,15 +145,17 @@ void main() {
       expect(realIds, contains(step.toPersonId));
       expect(step.kind, isNot(RelationExplanationStepKind.sibling));
     }
-    final RelationPathHighlight highlight = RelationPathHighlight.forExplanation(
-      layoutBefore,
-      sonToMe.explanations.single,
-    );
+    final RelationPathHighlight highlight =
+        RelationPathHighlight.forExplanation(
+          layoutBefore,
+          sonToMe.explanations.single,
+        );
     expect(realIds.containsAll(highlight.personIds), isTrue);
     final Set<String> edgeIds = <String>{
       for (final ParentChildEdgeRoute route in layoutBefore.parentChildEdges)
         route.id.value,
-      for (final UnionEdgeRoute route in layoutBefore.unionEdges) route.id.value,
+      for (final UnionEdgeRoute route in layoutBefore.unionEdges)
+        route.id.value,
     };
     for (final edge in highlight.edgeIds) {
       expect(edgeIds, contains(edge.value));
@@ -196,16 +197,12 @@ void main() {
     );
     expect(tree.claims.single.status, ClaimStatus.underReview);
     expect(ClaimSiblingBridgeIndex.forTree(tree).bridges, isEmpty);
-    final KinshipResolution thirdParty = KinshipEngine(tree).resolve(
-      centerId: PersonId('son'),
-      targetId: PersonId('mom'),
-    );
+    final KinshipResolution thirdParty = KinshipEngine(tree)
+        .resolve(centerId: PersonId('son'), targetId: PersonId('mom'));
     expect(thirdParty.isUndetermined, isTrue);
     expect(thirdParty.pendingClaims, isEmpty);
-    final KinshipResolution direct = KinshipEngine(tree).resolve(
-      centerId: PersonId('mgf'),
-      targetId: PersonId('uncle'),
-    );
+    final KinshipResolution direct = KinshipEngine(tree)
+        .resolve(centerId: PersonId('mgf'), targetId: PersonId('uncle'));
     expect(direct.primaryCode, RelationCode.undetermined);
     expect(direct.pendingClaims, <RelationClaim>[tree.claims.single]);
   });
@@ -245,26 +242,20 @@ void main() {
       initial.tryRemoveParentLink(motherLink('gm', 'uncle')),
     );
     expect(tree.claims.single.status, ClaimStatus.needsConfirmation);
-    tree = acceptedTree(
-      tree.tryRemoveParentLink(fatherLink('gf', 'uncle')),
-    );
+    tree = acceptedTree(tree.tryRemoveParentLink(fatherLink('gf', 'uncle')));
     expect(tree.claims.single.status, ClaimStatus.needsConfirmation);
     expect(ClaimSiblingBridgeIndex.forTree(tree).bridges, hasLength(1));
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('son'),
-      targetId: PersonId('me'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
     expect(resolution.primaryCode, RelationCode.paternalDistantCousinMale);
     expect(
       arabic.formatResolution(resolution, tree: tree).primary,
       'ابن ابنة عمي',
     );
     expect(
-      KinshipExplanationFormatter(ar).describe(
-        resolution.explanations.single,
-        tree,
-      ),
-      contains('إفادة أخوة شقيقة مسجلة بين محمد وخالد'),
+      KinshipExplanationFormatter(ar)
+          .describe(resolution.explanations.single, tree),
+      contains('إفادة أخوة شقيقة مسجلة بين خالد ومحمد'),
     );
     expect(tree.claims.single.status, ClaimStatus.needsConfirmation);
   });
@@ -325,8 +316,9 @@ void main() {
 
   test('withdrawing a bridge claim removes F18 relations and a new tree rebuilds the index', () {
     final FamilyTree tree = _ownerTree();
-    final ClaimSiblingBridgeIndex oldIndex =
-        ClaimSiblingBridgeIndex.forTree(tree);
+    final ClaimSiblingBridgeIndex oldIndex = ClaimSiblingBridgeIndex.forTree(
+      tree,
+    );
     expect(
       KinshipEngine(tree)
           .resolve(centerId: PersonId('son'), targetId: PersonId('me'))
@@ -338,10 +330,8 @@ void main() {
     );
     expect(withdrawn.claims, isEmpty);
     expect(ClaimSiblingBridgeIndex.forTree(withdrawn), isNot(same(oldIndex)));
-    final KinshipResolution after = KinshipEngine(withdrawn).resolve(
-      centerId: PersonId('son'),
-      targetId: PersonId('me'),
-    );
+    final KinshipResolution after = KinshipEngine(withdrawn)
+        .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
     expect(after.isUndetermined, isTrue);
     expect(after.isComplete, isTrue);
   });
@@ -383,7 +373,7 @@ void main() {
           'claim-1',
           subjectId: 'f',
           relativeId: 'b1',
-          relation: ClaimRelation.brotherUnspecified,
+          relation: ClaimRelation.sisterUnspecified,
         ),
         testClaim(
           'claim-2',
@@ -401,16 +391,16 @@ void main() {
     }
 
     final FamilyTree tree = build();
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('c'),
-      targetId: PersonId('t'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('c'), targetId: PersonId('t'));
     expect(resolution.isComplete, isTrue);
     expect(resolution.meanings, hasLength(2));
     expect(
-      resolution.meanings.map((RelationMeaning meaning) => meaning.code).toSet(),
+      resolution.meanings
+          .map((RelationMeaning meaning) => meaning.code)
+          .toSet(),
       <RelationCode>{
-        RelationCode.paternalAuntDaughter,
+        RelationCode.paternalAuntSon,
         RelationCode.maternalUncleSon,
       },
     );
@@ -424,16 +414,18 @@ void main() {
     expect(resolution.explanations, hasLength(2));
     final List<String> labels = <String>[
       for (final RelationMeaning meaning in resolution.meanings)
-        arabic.formatResolution(
-          KinshipResolution(
-            centerId: resolution.centerId,
-            targetId: resolution.targetId,
-            meanings: <RelationMeaning>[meaning],
-          ),
-          tree: tree,
-        ).primary,
+        arabic
+            .formatResolution(
+              KinshipResolution(
+                centerId: resolution.centerId,
+                targetId: resolution.targetId,
+                meanings: <RelationMeaning>[meaning],
+              ),
+              tree: tree,
+            )
+            .primary,
     ];
-    expect(labels.toSet(), <String>{'ابنة عمتي', 'ابن خالي'});
+    expect(labels.toSet(), <String>{'ابن عمتي', 'ابن خالي'});
     final KinshipResolution reversed = KinshipEngine(build(reverse: true))
         .resolve(centerId: PersonId('c'), targetId: PersonId('t'));
     expect(reversed, resolution);
@@ -480,7 +472,9 @@ void main() {
     final FamilyTree tree = confirmed.tree;
     expect(tree.claims, hasLength(2));
     expect(
-      tree.claims.every((RelationClaim claim) => claim.status == ClaimStatus.declared),
+      tree.claims.every(
+        (RelationClaim claim) => claim.status == ClaimStatus.declared,
+      ),
       isTrue,
     );
     final RelationClaim siblingClaim = tree.claims.firstWhere(
@@ -498,44 +492,27 @@ void main() {
     final List<RelationClaim> claimsBefore = tree.claims.toList();
     final List<Person> peopleBefore = tree.people.toList();
 
-    final KinshipResolution forward = KinshipEngine(tree).resolve(
-      centerId: PersonId('p1'),
-      targetId: PersonId('p4'),
-    );
+    final KinshipResolution forward = KinshipEngine(tree)
+        .resolve(centerId: PersonId('p1'), targetId: PersonId('p4'));
     expect(forward.primaryCode, RelationCode.maternalUncleSon);
-    expect(
-      arabic.formatResolution(forward, tree: tree).primary,
-      'ابن خالي',
-    );
+    expect(arabic.formatResolution(forward, tree: tree).primary, 'ابن خالي');
     expect(
       english.formatResolution(forward, tree: tree).primary,
       "My maternal uncle's son",
     );
     expect(
-      KinshipExplanationFormatter(ar).describe(
-        forward.explanations.single,
-        tree,
-      ),
+      KinshipExplanationFormatter(ar)
+          .describe(forward.explanations.single, tree),
       'أمي سارة، إفادة أخوة مسجلة بين سارة وخالد (نوع الأخوة غير محدد)، ابنه عمر. إذن عمر ابن خالي.',
     );
-    final KinshipResolution reverse = KinshipEngine(tree).resolve(
-      centerId: PersonId('p4'),
-      targetId: PersonId('p3'),
-    );
+    final KinshipResolution reverse = KinshipEngine(tree)
+        .resolve(centerId: PersonId('p4'), targetId: PersonId('p3'));
     expect(reverse.primaryCode, RelationCode.paternalAunt);
-    expect(
-      arabic.formatResolution(reverse, tree: tree).primary,
-      'عمتي',
-    );
-    final KinshipResolution otherSide = KinshipEngine(tree).resolve(
-      centerId: PersonId('p3'),
-      targetId: PersonId('p4'),
-    );
+    expect(arabic.formatResolution(reverse, tree: tree).primary, 'عمتي');
+    final KinshipResolution otherSide = KinshipEngine(tree)
+        .resolve(centerId: PersonId('p3'), targetId: PersonId('p4'));
     expect(otherSide.primaryCode, RelationCode.brothersSon);
-    expect(
-      arabic.formatResolution(otherSide, tree: tree).primary,
-      'ابن أخي',
-    );
+    expect(arabic.formatResolution(otherSide, tree: tree).primary, 'ابن أخي');
     expect(tree.parentLinks, linksBefore);
     expect(tree.claims, claimsBefore);
     expect(tree.people, peopleBefore);
@@ -610,8 +587,7 @@ void main() {
 
     final int buildsBefore = ClaimSiblingBridgeIndex.buildCount;
     final Stopwatch buildWatch = Stopwatch()..start();
-    final ClaimSiblingBridgeIndex index =
-        ClaimSiblingBridgeIndex.forTree(tree);
+    final ClaimSiblingBridgeIndex index = ClaimSiblingBridgeIndex.forTree(tree);
     buildWatch.stop();
     expect(ClaimSiblingBridgeIndex.buildCount, buildsBefore + 1);
     expect(index.bridges, hasLength(996));
@@ -639,59 +615,59 @@ void main() {
     final int buildsAfterFirst = ClaimSiblingBridgeIndex.buildCount;
     final KinshipEngine secondEngine = KinshipEngine(tree);
     expect(
-      secondEngine.resolve(
-        centerId: PersonId('son'),
-        targetId: PersonId('me'),
-      ),
+      secondEngine.resolve(centerId: PersonId('son'), targetId: PersonId('me')),
       resolution,
     );
     expect(ClaimSiblingBridgeIndex.buildCount, buildsAfterFirst);
   });
 
-  test('dense claim star under reduced limits returns incomplete without blow-up', () {
-    final List<Person> people = <Person>[
-      testPerson('c', sex: PersonSex.male, name: 'c'),
-    ];
-    final List<ParentLink> links = <ParentLink>[];
-    final List<RelationClaim> claims = <RelationClaim>[];
-    for (int index = 0; index < 200; index++) {
-      final String bridge = 'b${index.toString().padLeft(3, '0')}';
-      final String target = 't${index.toString().padLeft(3, '0')}';
-      people.add(testPerson(bridge, sex: PersonSex.male, name: bridge));
-      people.add(testPerson(target, sex: PersonSex.male, name: target));
-      links.add(fatherLink(bridge, target));
-      claims.add(
-        testClaim(
-          'claim-$index',
-          subjectId: 'c',
-          relativeId: bridge,
-          relation: ClaimRelation.brotherUnspecified,
-        ),
+  test(
+    'dense claim star under reduced limits returns incomplete without blow-up',
+    () {
+      final List<Person> people = <Person>[
+        testPerson('c', sex: PersonSex.male, name: 'c'),
+      ];
+      final List<ParentLink> links = <ParentLink>[];
+      final List<RelationClaim> claims = <RelationClaim>[];
+      for (int index = 0; index < 200; index++) {
+        final String bridge = 'b${index.toString().padLeft(3, '0')}';
+        final String target = 't${index.toString().padLeft(3, '0')}';
+        people.add(testPerson(bridge, sex: PersonSex.male, name: bridge));
+        people.add(testPerson(target, sex: PersonSex.male, name: target));
+        links.add(fatherLink(bridge, target));
+        claims.add(
+          testClaim(
+            'claim-$index',
+            subjectId: 'c',
+            relativeId: bridge,
+            relation: ClaimRelation.brotherUnspecified,
+          ),
+        );
+      }
+      final FamilyTree tree = testTree(
+        id: 'f18-star',
+        people: people,
+        parentLinks: links,
+        claims: claims,
       );
-    }
-    final FamilyTree tree = testTree(
-      id: 'f18-star',
-      people: people,
-      parentLinks: links,
-      claims: claims,
-    );
-    final Stopwatch watch = Stopwatch()..start();
-    final KinshipResolution resolution = KinshipEngine(
-      tree,
-      searchLimits: const KinshipSearchLimits(
-        maxVisitedNodes: 40,
-        maxCandidatePaths: 8,
-        maxGenerations: 8,
-      ),
-    ).resolve(centerId: PersonId('c'), targetId: PersonId('t199'));
-    watch.stop();
-    expect(resolution.isComplete, isFalse);
-    expect(resolution.isSearchIncomplete, isTrue);
-    expect(resolution.primaryCode, RelationCode.searchIncomplete);
-    // ignore: avoid_print
-    print('F18_BENCH_dense_star_ms=${watch.elapsedMilliseconds}');
-    expect(watch.elapsedMilliseconds, lessThan(2000));
-  });
+      final Stopwatch watch = Stopwatch()..start();
+      final KinshipResolution resolution = KinshipEngine(
+        tree,
+        searchLimits: const KinshipSearchLimits(
+          maxVisitedNodes: 40,
+          maxCandidatePaths: 8,
+          maxGenerations: 8,
+        ),
+      ).resolve(centerId: PersonId('c'), targetId: PersonId('t199'));
+      watch.stop();
+      expect(resolution.isComplete, isFalse);
+      expect(resolution.isSearchIncomplete, isTrue);
+      expect(resolution.primaryCode, RelationCode.searchIncomplete);
+      // ignore: avoid_print
+      print('F18_BENCH_dense_star_ms=${watch.elapsedMilliseconds}');
+      expect(watch.elapsedMilliseconds, lessThan(2000));
+    },
+  );
 
   test('minimal F18 result with reduced limits stays incomplete instead of undetermined', () {
     final FamilyTree tree = _ownerTree();

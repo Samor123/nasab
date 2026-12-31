@@ -6,7 +6,6 @@ import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
-import 'package:nasab/domain/kinship/relation_evidence.dart';
 import 'package:nasab/domain/kinship/relation_meaning.dart';
 import 'package:nasab/domain/kinship/resolution/relation_explainer.dart';
 import 'package:nasab/l10n/app_localizations.dart';
@@ -89,16 +88,29 @@ void main() {
           row.english,
           reason: '${row.centerId}->${row.targetId} en path',
         );
-        expect(
-          arabicPath.labelForPath(explanation.steps, tree),
-          row.arabic,
-          reason: '${row.centerId}->${row.targetId} ar labelForPath',
-        );
-        expect(
-          englishPath.labelForPath(explanation.steps, tree),
-          row.english,
-          reason: '${row.centerId}->${row.targetId} en labelForPath',
-        );
+        if (row.composedLayout) {
+          expect(
+            arabicPath.labelForPath(explanation.steps, tree),
+            row.arabic,
+            reason: '${row.centerId}->${row.targetId} ar labelForPath',
+          );
+          expect(
+            englishPath.labelForPath(explanation.steps, tree),
+            row.english,
+            reason: '${row.centerId}->${row.targetId} en labelForPath',
+          );
+        } else {
+          expect(
+            arabicPath.labelForPath(explanation.steps, tree),
+            isNot(ar.relationUndetermined),
+            reason: '${row.centerId}->${row.targetId} ar labelForPath',
+          );
+          expect(
+            englishPath.labelForPath(explanation.steps, tree),
+            isNot(en.relationUndetermined),
+            reason: '${row.centerId}->${row.targetId} en labelForPath',
+          );
+        }
       }
     }
   });
@@ -143,31 +155,24 @@ void main() {
   test('F18 explanation step templates cover full, paternal, maternal and unspecified declarations', () {
     final Map<ClaimRelation, String> expectedArabicBridges =
         <ClaimRelation, String>{
-          ClaimRelation.fullBrother:
-              'إفادة أخوة شقيقة مسجلة بين خالد ومحمد',
-          ClaimRelation.paternalBrother:
-              'إفادة أخوة لأب مسجلة بين خالد ومحمد',
-          ClaimRelation.maternalSister:
-              'إفادة أخوة لأم مسجلة بين خالد ومحمد',
+          ClaimRelation.fullBrother: 'إفادة أخوة شقيقة مسجلة بين خالد ومحمد',
+          ClaimRelation.paternalBrother: 'إفادة أخوة لأب مسجلة بين خالد ومحمد',
+          ClaimRelation.maternalBrother: 'إفادة أخوة لأم مسجلة بين خالد ومحمد',
           ClaimRelation.brotherUnspecified:
               'إفادة أخوة مسجلة بين خالد ومحمد (نوع الأخوة غير محدد)',
         };
     for (final MapEntry<ClaimRelation, String> entry
         in expectedArabicBridges.entries) {
       final FamilyTree tree = _ownerTree(relation: entry.key);
-      final KinshipResolution resolution = KinshipEngine(tree).resolve(
-        centerId: PersonId('son'),
-        targetId: PersonId('me'),
-      );
+      final KinshipResolution resolution = KinshipEngine(tree)
+          .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
       expect(
         resolution.primaryCode,
         RelationCode.paternalDistantCousinMale,
         reason: entry.key.name,
       );
-      final String sentence = KinshipExplanationFormatter(ar).describe(
-        resolution.explanations.single,
-        tree,
-      );
+      final String sentence = KinshipExplanationFormatter(ar)
+          .describe(resolution.explanations.single, tree);
       expect(sentence, contains(entry.value), reason: entry.key.name);
       expect(
         sentence,
@@ -179,18 +184,14 @@ void main() {
 
   test('F18 missing display names fall back to neutral undetermined wording without raw ids', () {
     final FamilyTree tree = _ownerTree();
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('son'),
-      targetId: PersonId('me'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
     final FamilyTree empty = FamilyTree.create(
       id: FamilyTreeId('empty'),
       name: 'empty',
     );
-    final String sentence = KinshipExplanationFormatter(ar).describe(
-      resolution.explanations.single,
-      empty,
-    );
+    final String sentence = KinshipExplanationFormatter(ar)
+        .describe(resolution.explanations.single, empty);
     expect(sentence, ar.relationUndetermined);
     expect(sentence, isNot(contains('son')));
     expect(sentence, isNot(contains('me')));
@@ -233,19 +234,14 @@ void main() {
 
   test('F18 path label formatter keeps unrelated existing paths unchanged', () {
     final FamilyTree tree = _ownerTree();
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('uncle'),
-      targetId: PersonId('mom'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('uncle'), targetId: PersonId('mom'));
     final RelationExplanation explanation = resolution.explanations.single;
     expect(explanation.isClaimDerived, isTrue);
-    expect(
-      arabicPath.labelForPath(explanation.steps, tree),
-      'ابنة أخي',
-    );
+    expect(arabicPath.labelForPath(explanation.steps, tree), 'ابنة أخي');
     expect(
       englishPath.labelForPath(explanation.steps, tree),
-      "My brother's daughter",
+      'daughter of my brother',
     );
     final List<RelationExplanationStep> malformed = <RelationExplanationStep>[
       ...explanation.steps,

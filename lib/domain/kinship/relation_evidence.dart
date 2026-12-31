@@ -43,6 +43,89 @@ final class DirectLineageEvidence extends RelationEvidence {
 /// either side is only [unspecified], never guessed to be full or half.
 enum SiblingKind { full, paternal, maternal, unspecified }
 
+/// One unordered declared-sibling bridge between two real people.
+///
+/// The bridge is an in-memory inference edge derived from qualified recorded
+/// sibling declarations (`declared`, `verified` or `needsConfirmation`). It
+/// never creates a person, parent link or placeholder parent. [firstPersonId]
+/// and [secondPersonId] are kept in canonical identifier order while the path
+/// evidence keeps its own oriented bridge start/end. [claimIds] are sorted and
+/// unique. The bridge never depends on input claim order or declaration
+/// direction.
+final class DeclaredSiblingBridge {
+  DeclaredSiblingBridge({
+    required this.firstPersonId,
+    required this.secondPersonId,
+    required this.kind,
+    required Iterable<ClaimId> claimIds,
+  }) : claimIds = _sortedUniqueClaimIds(claimIds) {
+    if (firstPersonId == secondPersonId) {
+      throw ArgumentError.value(
+        firstPersonId.value,
+        'secondPersonId',
+        'a declared sibling bridge needs two different people',
+      );
+    }
+    if (firstPersonId.value.compareTo(secondPersonId.value) > 0) {
+      throw ArgumentError.value(
+        secondPersonId.value,
+        'secondPersonId',
+        'bridge endpoints must be in canonical identifier order',
+      );
+    }
+    if (this.claimIds.isEmpty) {
+      throw ArgumentError.value(
+        claimIds,
+        'claimIds',
+        'a declared sibling bridge needs at least one claim source',
+      );
+    }
+  }
+
+  final PersonId firstPersonId;
+  final PersonId secondPersonId;
+  final SiblingKind kind;
+  final List<ClaimId> claimIds;
+
+  /// Whether [personId] is one of the two endpoints.
+  bool connects(PersonId personId) =>
+      personId == firstPersonId || personId == secondPersonId;
+
+  /// Returns the endpoint opposite to [personId], or `null` when it is not an
+  /// endpoint of this bridge.
+  PersonId? otherSide(PersonId personId) {
+    if (personId == firstPersonId) {
+      return secondPersonId;
+    }
+    if (personId == secondPersonId) {
+      return firstPersonId;
+    }
+    return null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeclaredSiblingBridge &&
+      other.firstPersonId == firstPersonId &&
+      other.secondPersonId == secondPersonId &&
+      other.kind == kind &&
+      _listEquals(other.claimIds, claimIds);
+
+  @override
+  int get hashCode => Object.hash(
+    firstPersonId,
+    secondPersonId,
+    kind,
+    Object.hashAll(claimIds),
+  );
+
+  @override
+  String toString() =>
+      'DeclaredSiblingBridge(${firstPersonId.value} <-> '
+      '${secondPersonId.value}, ${kind.name}, '
+      '[${claimIds.map((ClaimId id) => id.value).join(', ')}])';
+}
+
 /// Evidence for a sibling meaning.
 ///
 /// [centerParentLinks] and [targetParentLinks] hold every confirmed biological
@@ -170,6 +253,179 @@ final class LineagePathEvidence extends RelationEvidence {
   @override
   String toString() =>
       'LineagePathEvidence(${steps.map((LineageStep step) => step.toString()).join(' -> ')})';
+}
+
+/// Evidence for a blood relation derived through one declared-sibling bridge.
+///
+/// The canonical path is a simple chain of real confirmed biological steps:
+/// [ascendingSteps] climb from the center to [bridgeFromPersonId] (side A),
+/// the unordered [bridge] crosses to [bridgeToPersonId] (side B), then
+/// [descendingSteps] descend to the target. No placeholder person, parent link
+/// or symbolic identifier exists; the bridge carries only a canonical pair of
+/// real people, the structural sibling kind and the sorted source claim ids.
+/// No display name or localized phrase is stored here.
+final class ClaimDerivedLineageEvidence extends RelationEvidence {
+  ClaimDerivedLineageEvidence({
+    required Iterable<LineageStep> ascendingSteps,
+    required this.bridgeFromPersonId,
+    required this.bridgeToPersonId,
+    required this.bridge,
+    required Iterable<LineageStep> descendingSteps,
+  }) : ascendingSteps = List<LineageStep>.unmodifiable(ascendingSteps),
+       descendingSteps = List<LineageStep>.unmodifiable(descendingSteps) {
+    _validate();
+  }
+
+  final List<LineageStep> ascendingSteps;
+  final PersonId bridgeFromPersonId;
+  final PersonId bridgeToPersonId;
+  final DeclaredSiblingBridge bridge;
+  final List<LineageStep> descendingSteps;
+
+  SiblingKind get bridgeKind => bridge.kind;
+
+  List<ClaimId> get bridgeClaimIds => bridge.claimIds;
+
+  int get realAscentLength => ascendingSteps.length;
+
+  int get realDescentLength => descendingSteps.length;
+
+  /// Lineage distance where the bridge counts as two generation steps.
+  int get distance => realAscentLength + 2 + realDescentLength;
+
+  void _validate() {
+    if (bridgeFromPersonId == bridgeToPersonId) {
+      throw ArgumentError.value(
+        bridgeToPersonId.value,
+        'bridgeToPersonId',
+        'bridge endpoints must be different people',
+      );
+    }
+    final bool sameEndpoints =
+        (bridgeFromPersonId == bridge.firstPersonId &&
+            bridgeToPersonId == bridge.secondPersonId) ||
+        (bridgeFromPersonId == bridge.secondPersonId &&
+            bridgeToPersonId == bridge.firstPersonId);
+    if (!sameEndpoints) {
+      throw ArgumentError.value(
+        '${bridgeFromPersonId.value}->${bridgeToPersonId.value}',
+        'bridge',
+        'oriented bridge endpoints must match the bridge pair',
+      );
+    }
+    final List<PersonId> ascentPeople = <PersonId>[];
+    for (int index = 0; index < ascendingSteps.length; index++) {
+      final LineageStep step = ascendingSteps[index];
+      if (step.direction != LineageStepDirection.toParent) {
+        throw ArgumentError.value(
+          step,
+          'ascendingSteps',
+          'ascending steps must move to a parent',
+        );
+      }
+      if (index == 0) {
+        ascentPeople.add(step.link.childId);
+      } else if (ascendingSteps[index - 1].link.parentId != step.link.childId) {
+        throw ArgumentError.value(
+          step,
+          'ascendingSteps',
+          'ascending steps must connect end to end',
+        );
+      }
+      ascentPeople.add(step.link.parentId);
+    }
+    if (ascendingSteps.isNotEmpty &&
+        ascendingSteps.last.link.parentId != bridgeFromPersonId) {
+      throw ArgumentError.value(
+        bridgeFromPersonId.value,
+        'bridgeFromPersonId',
+        'ascending steps must end at the bridge start person',
+      );
+    }
+    _requireDistinct(ascentPeople, 'ascendingSteps');
+
+    final List<PersonId> descentPeople = <PersonId>[bridgeToPersonId];
+    for (int index = 0; index < descendingSteps.length; index++) {
+      final LineageStep step = descendingSteps[index];
+      if (step.direction != LineageStepDirection.toChild) {
+        throw ArgumentError.value(
+          step,
+          'descendingSteps',
+          'descending steps must move to a child',
+        );
+      }
+      final PersonId expectedParent = index == 0
+          ? bridgeToPersonId
+          : descendingSteps[index - 1].link.childId;
+      if (step.link.parentId != expectedParent) {
+        throw ArgumentError.value(
+          step,
+          'descendingSteps',
+          'descending steps must connect end to end from the bridge end',
+        );
+      }
+      descentPeople.add(step.link.childId);
+    }
+    _requireDistinct(descentPeople, 'descendingSteps');
+
+    final List<PersonId> ascentChain = ascendingSteps.isEmpty
+        ? <PersonId>[bridgeFromPersonId]
+        : ascentPeople;
+    final Set<PersonId> overlap = ascentChain.toSet()
+      ..retainAll(descentPeople.toSet());
+    if (overlap.isNotEmpty) {
+      throw ArgumentError.value(
+        overlap.map((PersonId id) => id.value).join(', '),
+        'descendingSteps',
+        'a claim-derived path must not repeat a person',
+      );
+    }
+  }
+
+  static void _requireDistinct(List<PersonId> people, String name) {
+    final Set<PersonId> seen = <PersonId>{};
+    for (final PersonId personId in people) {
+      if (!seen.add(personId)) {
+        throw ArgumentError.value(
+          personId.value,
+          name,
+          'a claim-derived path must not repeat a person',
+        );
+      }
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ClaimDerivedLineageEvidence &&
+      _listEquals(other.ascendingSteps, ascendingSteps) &&
+      other.bridgeFromPersonId == bridgeFromPersonId &&
+      other.bridgeToPersonId == bridgeToPersonId &&
+      other.bridge == bridge &&
+      _listEquals(other.descendingSteps, descendingSteps);
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(ascendingSteps),
+    bridgeFromPersonId,
+    bridgeToPersonId,
+    bridge,
+    Object.hashAll(descendingSteps),
+  );
+
+  @override
+  String toString() {
+    final String up = ascendingSteps
+        .map((LineageStep step) => step.toString())
+        .join(' -> ');
+    final String down = descendingSteps
+        .map((LineageStep step) => step.toString())
+        .join(' -> ');
+    return 'ClaimDerivedLineageEvidence(up: [$up], '
+        '${bridgeFromPersonId.value} ~ ${bridgeToPersonId.value} '
+        '${bridge.kind.name} [${bridge.claimIds.map((ClaimId id) => id.value).join(', ')}], '
+        'down: [$down])';
+  }
 }
 
 /// Evidence for a direct spouse meaning: one current union record between the
@@ -681,6 +937,29 @@ int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
   if (first is LineagePathEvidence && second is LineagePathEvidence) {
     return _compareStepLists(first.steps, second.steps);
   }
+  if (first is ClaimDerivedLineageEvidence &&
+      second is ClaimDerivedLineageEvidence) {
+    int order = _compareStepLists(first.ascendingSteps, second.ascendingSteps);
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(
+      first.bridgeFromPersonId,
+      second.bridgeFromPersonId,
+    );
+    if (order != 0) {
+      return order;
+    }
+    order = _comparePersonIds(first.bridgeToPersonId, second.bridgeToPersonId);
+    if (order != 0) {
+      return order;
+    }
+    order = _compareDeclaredSiblingBridges(first.bridge, second.bridge);
+    if (order != 0) {
+      return order;
+    }
+    return _compareStepLists(first.descendingSteps, second.descendingSteps);
+  }
   if (first is SpouseEvidence && second is SpouseEvidence) {
     return _compareUnions(first.union, second.union);
   }
@@ -796,22 +1075,64 @@ int _evidenceTypeOrder(RelationEvidence evidence) => switch (evidence) {
   DirectLineageEvidence() => 0,
   SiblingEvidence() => 1,
   LineagePathEvidence() => 2,
-  SpouseEvidence() => 3,
-  SiblingSpouseEvidence() => 4,
-  ChildSpouseEvidence() => 5,
-  SpousesSiblingSpouseEvidence() => 6,
-  CoWifeEvidence() => 7,
-  SpouseParentEvidence() => 8,
-  SpouseSiblingEvidence() => 9,
-  ParentSpouseEvidence() => 10,
-  StepChildEvidence() => 11,
-  GrandchildSpouseEvidence() => 12,
-  ClaimEvidence() => 13,
-  ComposedPathEvidence() => 14,
+  ClaimDerivedLineageEvidence() => 3,
+  SpouseEvidence() => 4,
+  SiblingSpouseEvidence() => 5,
+  ChildSpouseEvidence() => 6,
+  SpousesSiblingSpouseEvidence() => 7,
+  CoWifeEvidence() => 8,
+  SpouseParentEvidence() => 9,
+  SpouseSiblingEvidence() => 10,
+  ParentSpouseEvidence() => 11,
+  StepChildEvidence() => 12,
+  GrandchildSpouseEvidence() => 13,
+  ClaimEvidence() => 14,
+  ComposedPathEvidence() => 15,
 };
 
 int _comparePersonIds(PersonId first, PersonId second) =>
     first.value.compareTo(second.value);
+
+int _compareClaimIds(ClaimId first, ClaimId second) =>
+    first.value.compareTo(second.value);
+
+int _compareClaimIdLists(List<ClaimId> first, List<ClaimId> second) {
+  final int shared = first.length < second.length
+      ? first.length
+      : second.length;
+  for (int index = 0; index < shared; index++) {
+    final int order = _compareClaimIds(first[index], second[index]);
+    if (order != 0) {
+      return order;
+    }
+  }
+  return first.length.compareTo(second.length);
+}
+
+int _compareDeclaredSiblingBridges(
+  DeclaredSiblingBridge first,
+  DeclaredSiblingBridge second,
+) {
+  int order = _comparePersonIds(first.firstPersonId, second.firstPersonId);
+  if (order != 0) {
+    return order;
+  }
+  order = _comparePersonIds(first.secondPersonId, second.secondPersonId);
+  if (order != 0) {
+    return order;
+  }
+  order = first.kind.index.compareTo(second.kind.index);
+  if (order != 0) {
+    return order;
+  }
+  return _compareClaimIdLists(first.claimIds, second.claimIds);
+}
+
+List<ClaimId> _sortedUniqueClaimIds(Iterable<ClaimId> claimIds) {
+  final List<ClaimId> sorted = claimIds.toSet().toList()
+    ..sort(_compareClaimIds);
+  return List<ClaimId>.unmodifiable(sorted);
+}
 
 int _comparePersonIdLists(List<PersonId> first, List<PersonId> second) {
   final int shared = first.length < second.length

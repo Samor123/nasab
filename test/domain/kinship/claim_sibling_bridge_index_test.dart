@@ -40,7 +40,12 @@ FamilyTree _tree({
   required List<Person> people,
   List<ParentLink> links = const <ParentLink>[],
   List<RelationClaim> claims = const <RelationClaim>[],
-}) => testTree(id: 'bridge-index', people: people, parentLinks: links, claims: claims);
+}) => testTree(
+  id: 'bridge-index',
+  people: people,
+  parentLinks: links,
+  claims: claims,
+);
 
 void main() {
   group('ClaimSiblingBridgeIndex.mergedBridge', () {
@@ -171,12 +176,7 @@ void main() {
             firstPersonId: PersonId('a'),
             secondPersonId: PersonId('b'),
             claims: <RelationClaim>[
-              testClaim(
-                'c1',
-                subjectId: 'a',
-                relativeId: 'b',
-                relation: first,
-              ),
+              testClaim('c1', subjectId: 'a', relativeId: 'b', relation: first),
               testClaim(
                 'c2',
                 subjectId: 'b',
@@ -191,44 +191,47 @@ void main() {
       }
     });
 
-    test('non-sibling relations, unrelated pairs and self pairs are ignored', () {
-      expect(
-        ClaimSiblingBridgeIndex.mergedBridge(
-          firstPersonId: PersonId('a'),
-          secondPersonId: PersonId('b'),
-          claims: <RelationClaim>[
-            testClaim(
-              'c1',
-              subjectId: 'a',
-              relativeId: 'b',
-              relation: ClaimRelation.maternalUncle,
-            ),
-            testClaim(
-              'c2',
-              subjectId: 'c',
-              relativeId: 'd',
-              relation: ClaimRelation.brotherUnspecified,
-            ),
-          ],
-        ),
-        isNull,
-      );
-      expect(
-        ClaimSiblingBridgeIndex.mergedBridge(
-          firstPersonId: PersonId('a'),
-          secondPersonId: PersonId('a'),
-          claims: <RelationClaim>[
-            testClaim(
-              'c1',
-              subjectId: 'a',
-              relativeId: 'a',
-              relation: ClaimRelation.brotherUnspecified,
-            ),
-          ],
-        ),
-        isNull,
-      );
-    });
+    test(
+      'non-sibling relations, unrelated pairs and self pairs are ignored',
+      () {
+        expect(
+          ClaimSiblingBridgeIndex.mergedBridge(
+            firstPersonId: PersonId('a'),
+            secondPersonId: PersonId('b'),
+            claims: <RelationClaim>[
+              testClaim(
+                'c1',
+                subjectId: 'a',
+                relativeId: 'b',
+                relation: ClaimRelation.maternalUncle,
+              ),
+              testClaim(
+                'c2',
+                subjectId: 'c',
+                relativeId: 'd',
+                relation: ClaimRelation.brotherUnspecified,
+              ),
+            ],
+          ),
+          isNull,
+        );
+        expect(
+          ClaimSiblingBridgeIndex.mergedBridge(
+            firstPersonId: PersonId('a'),
+            secondPersonId: PersonId('a'),
+            claims: <RelationClaim>[
+              testClaim(
+                'c1',
+                subjectId: 'a',
+                relativeId: 'a',
+                relation: ClaimRelation.brotherUnspecified,
+              ),
+            ],
+          ),
+          isNull,
+        );
+      },
+    );
   });
 
   group('ClaimSiblingBridgeIndex.forTree', () {
@@ -260,8 +263,9 @@ void main() {
           ),
         ],
       );
-      final ClaimSiblingBridgeIndex index =
-          ClaimSiblingBridgeIndex.forTree(tree);
+      final ClaimSiblingBridgeIndex index = ClaimSiblingBridgeIndex.forTree(
+        tree,
+      );
       expect(index.bridges, hasLength(2));
       expect(index.bridges.first.firstPersonId, PersonId('a'));
       expect(index.bridges.first.secondPersonId, PersonId('b'));
@@ -271,13 +275,22 @@ void main() {
       ]);
       expect(index.bridges.last.firstPersonId, PersonId('a'));
       expect(index.bridges.last.secondPersonId, PersonId('c'));
-      expect(index.bridgeBetween(PersonId('b'), PersonId('a')), index.bridges.first);
       expect(
-        index.bridgesFor(PersonId('a')).map((DeclaredSiblingBridge b) => b.otherSide(PersonId('a'))),
+        index.bridgeBetween(PersonId('b'), PersonId('a')),
+        index.bridges.first,
+      );
+      expect(
+        index
+            .bridgesFor(PersonId('a'))
+            .map((DeclaredSiblingBridge b) => b.otherSide(PersonId('a'))),
         <PersonId?>[PersonId('b'), PersonId('c')],
       );
-      expect(index.bridgesFor(PersonId('b')), <DeclaredSiblingBridge>[index.bridges.first]);
-      expect(index.bridgesFor(PersonId('c')), <DeclaredSiblingBridge>[index.bridges.last]);
+      expect(index.bridgesFor(PersonId('b')), <DeclaredSiblingBridge>[
+        index.bridges.first,
+      ]);
+      expect(index.bridgesFor(PersonId('c')), <DeclaredSiblingBridge>[
+        index.bridges.last,
+      ]);
       expect(index.bridgesFor(PersonId('unknown')), isEmpty);
     });
 
@@ -411,8 +424,8 @@ void main() {
         ClaimSiblingBridgeIndex.forTree(
           build(claimRelation: 'maternal', links: differentFathers),
         ).bridges,
-        hasLength(1),
-        reason: 'maternal is consistent with a shared mother and different fathers',
+        isEmpty,
+        reason: 'maternal shares a confirmed mother and is already structural',
       );
       // Maternal conflicts with a shared father.
       final List<ParentLink> sameFather = <ParentLink>[
@@ -428,13 +441,25 @@ void main() {
         isEmpty,
         reason: 'maternal conflicts with shared father',
       );
-      // Paternal conflicts with a shared mother.
+      // Paternal conflicts with a shared mother (also already structural).
       expect(
         ClaimSiblingBridgeIndex.forTree(
           build(claimRelation: 'paternal', links: differentFathers),
         ).bridges,
         isEmpty,
         reason: 'paternal conflicts with different fathers and shared mother',
+      );
+      // A maternal claim with only one side's parents recorded does not
+      // contradict and is not structurally proven, so the bridge is eligible.
+      expect(
+        ClaimSiblingBridgeIndex.forTree(
+          build(
+            claimRelation: 'maternal',
+            links: <ParentLink>[fatherLink('f1', 'a'), motherLink('m1', 'a')],
+          ),
+        ).bridges,
+        hasLength(1),
+        reason: 'maternal allowed when the other side has no confirmed parents',
       );
       // Unspecified is not marked underReview by ClaimRules here but the F18
       // index must reject different confirmed fathers and mothers together.
@@ -450,41 +475,40 @@ void main() {
       );
       expect(unspecifiedTree.claims.single.status, ClaimStatus.declared);
       expect(ClaimSiblingBridgeIndex.forTree(unspecifiedTree).bridges, isEmpty);
-      // Only one role differs -> unspecified bridge is allowed.
+      // One confirmed parent on one side only is not a contradiction and does
+      // not prove structural siblinghood, so the unspecified bridge is allowed.
       final FamilyTree allowed = build(
         claimRelation: 'unspecified',
-        links: <ParentLink>[
-          fatherLink('f1', 'a'),
-          motherLink('m1', 'a'),
-          fatherLink('f1', 'b'),
-          motherLink('m2', 'b'),
-        ],
+        links: <ParentLink>[fatherLink('f1', 'a'), motherLink('m1', 'a')],
       );
       expect(ClaimSiblingBridgeIndex.forTree(allowed).bridges, hasLength(1));
     });
 
-    test('ignores non-biological and non-confirmed parent links for exclusions', () {
-      final FamilyTree tree = _tree(
-        people: <Person>[
-          testPerson('p', sex: PersonSex.male),
-          testPerson('a', sex: PersonSex.male),
-          testPerson('b', sex: PersonSex.male),
-        ],
-        links: <ParentLink>[
-          fatherLink('p', 'a', type: ParentLinkType.adoptive),
-          fatherLink('p', 'b', status: ParentLinkStatus.provisional),
-        ],
-        claims: <RelationClaim>[
-          testClaim(
-            'c1',
-            subjectId: 'a',
-            relativeId: 'b',
-            relation: ClaimRelation.brotherUnspecified,
-          ),
-        ],
-      );
-      expect(ClaimSiblingBridgeIndex.forTree(tree).bridges, hasLength(1));
-    });
+    test(
+      'ignores non-biological and non-confirmed parent links for exclusions',
+      () {
+        final FamilyTree tree = _tree(
+          people: <Person>[
+            testPerson('p', sex: PersonSex.male),
+            testPerson('a', sex: PersonSex.male),
+            testPerson('b', sex: PersonSex.male),
+          ],
+          links: <ParentLink>[
+            fatherLink('p', 'a', type: ParentLinkType.adoptive),
+            fatherLink('p', 'b', status: ParentLinkStatus.provisional),
+          ],
+          claims: <RelationClaim>[
+            testClaim(
+              'c1',
+              subjectId: 'a',
+              relativeId: 'b',
+              relation: ClaimRelation.brotherUnspecified,
+            ),
+          ],
+        );
+        expect(ClaimSiblingBridgeIndex.forTree(tree).bridges, hasLength(1));
+      },
+    );
 
     test('caches by tree identity, rebuilds for a new tree with the same id, and is input-order independent', () {
       FamilyTree build({bool reverse = false}) {
@@ -516,8 +540,9 @@ void main() {
 
       final FamilyTree first = build();
       final int before = ClaimSiblingBridgeIndex.buildCount;
-      final ClaimSiblingBridgeIndex index =
-          ClaimSiblingBridgeIndex.forTree(first);
+      final ClaimSiblingBridgeIndex index = ClaimSiblingBridgeIndex.forTree(
+        first,
+      );
       expect(ClaimSiblingBridgeIndex.forTree(first), same(index));
       expect(ClaimSiblingBridgeIndex.buildCount, before + 1);
       final FamilyTree changed = acceptedTree(
@@ -526,8 +551,9 @@ void main() {
       expect(ClaimSiblingBridgeIndex.forTree(changed), isNot(same(index)));
       expect(ClaimSiblingBridgeIndex.buildCount, before + 2);
 
-      final ClaimSiblingBridgeIndex reversed =
-          ClaimSiblingBridgeIndex.forTree(build(reverse: true));
+      final ClaimSiblingBridgeIndex reversed = ClaimSiblingBridgeIndex.forTree(
+        build(reverse: true),
+      );
       expect(reversed.bridges, index.bridges);
     });
   });

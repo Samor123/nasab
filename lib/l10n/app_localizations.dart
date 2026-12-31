@@ -3893,7 +3893,7 @@ abstract class AppLocalizations {
   /// No description provided for @addSharedParentUnknownGuidance.
   ///
   /// In en, this message translates to:
-  /// **'No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.'**
+  /// **'No parent will be added now. A declaration will be recorded in both directions, and some relations may be inferred in memory from the declaration without creating a parent or a parent link. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.'**
   String addSharedParentUnknownGuidance(String subject);
 
   /// No description provided for @addSharedParentSummaryPinned.
@@ -4111,6 +4111,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lime'**
   String get settingsCardPaletteLime;
+
+  /// No description provided for @relationClaimDerivedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of this relation is based on a recorded sibling declaration not confirmed by a parent link.'**
+  String get relationClaimDerivedNotice;
+
+  /// No description provided for @claimSiblingStepUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded sibling declaration between {first} and {second} (sibling type unspecified)'**
+  String claimSiblingStepUnspecified(String first, String second);
+
+  /// No description provided for @claimSiblingStepFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded full-sibling declaration between {first} and {second}'**
+  String claimSiblingStepFull(String first, String second);
+
+  /// No description provided for @claimSiblingStepPaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded paternal half-sibling declaration between {first} and {second}'**
+  String claimSiblingStepPaternal(String first, String second);
+
+  /// No description provided for @claimSiblingStepMaternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded maternal half-sibling declaration between {first} and {second}'**
+  String claimSiblingStepMaternal(String first, String second);
 }
 
 class _AppLocalizationsDelegate

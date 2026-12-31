@@ -18,6 +18,10 @@ enum RelationExplanationStepKind {
 
   /// Fallback direct sibling edge when no shared parent link is available.
   sibling,
+
+  /// Crosses a declared-sibling bridge between two real people without a
+  /// confirmed shared parent. No placeholder person or fake edge is created.
+  claimSibling,
 }
 
 /// One directed step of a relation explanation from [fromPersonId] to
@@ -97,6 +101,9 @@ class RelationExplanation {
 
   /// Whether the relation rests on a user declaration alone.
   bool get isClaimOnly => evidence is ClaimEvidence;
+
+  /// Whether this explanation uses a declared-sibling bridge in memory.
+  bool get isClaimDerived => evidence is ClaimDerivedLineageEvidence;
 
   @override
   bool operator ==(Object other) =>
@@ -184,6 +191,49 @@ List<RelationExplanationStep> _stepsFor(
         );
         current = link.childId;
       }
+    }
+    return steps;
+  }
+  if (evidence is ClaimDerivedLineageEvidence) {
+    final List<RelationExplanationStep> steps = <RelationExplanationStep>[];
+    PersonId current = centerId;
+    for (final LineageStep step in evidence.ascendingSteps) {
+      final ParentLink link = step.link;
+      steps.add(
+        RelationExplanationStep(
+          fromPersonId: current,
+          toPersonId: link.parentId,
+          kind: RelationExplanationStepKind.toParent,
+          parentLink: link,
+        ),
+      );
+      current = link.parentId;
+    }
+    steps.add(
+      RelationExplanationStep(
+        fromPersonId: evidence.bridgeFromPersonId,
+        toPersonId: evidence.bridgeToPersonId,
+        kind: RelationExplanationStepKind.claimSibling,
+        siblingEvidence: SiblingEvidence(
+          kind: evidence.bridge.kind,
+          sharedParentIds: const <PersonId>[],
+          centerParentLinks: const <ParentLink>[],
+          targetParentLinks: const <ParentLink>[],
+        ),
+      ),
+    );
+    current = evidence.bridgeToPersonId;
+    for (final LineageStep step in evidence.descendingSteps) {
+      final ParentLink link = step.link;
+      steps.add(
+        RelationExplanationStep(
+          fromPersonId: current,
+          toPersonId: link.childId,
+          kind: RelationExplanationStepKind.toChild,
+          parentLink: link,
+        ),
+      );
+      current = link.childId;
     }
     return steps;
   }

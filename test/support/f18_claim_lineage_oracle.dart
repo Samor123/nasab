@@ -243,8 +243,7 @@ const List<F18UnknownSexOracleRow> f18UnknownSexOracle =
         nullSexPersonId: 'uncle',
         code: RelationCode.maternalGreatSiblingUnspecified,
         arabic: 'عم أمي أو عمة أمي',
-        english:
-            'paternal uncle of my mother or paternal aunt of my mother',
+        english: 'paternal uncle of my mother or paternal aunt of my mother',
         composedLayout: true,
       ),
       F18UnknownSexOracleRow(
@@ -254,8 +253,7 @@ const List<F18UnknownSexOracleRow> f18UnknownSexOracle =
         nullSexPersonId: 'uncle',
         code: RelationCode.maternalDistantCousinMale,
         arabic: 'ابن عم أمي أو ابن عمة أمي',
-        english:
-            'son of paternal uncle of my mother or son of paternal aunt of my mother',
+        english: 'son of paternal uncle of my mother or son of paternal aunt of my mother',
         composedLayout: true,
       ),
       F18UnknownSexOracleRow(
@@ -275,8 +273,7 @@ const List<F18UnknownSexOracleRow> f18UnknownSexOracle =
         nullSexPersonId: 'me',
         code: RelationCode.paternalDistantCousinUnspecified,
         arabic: 'ابن ابنة عمي أو ابنة ابنة عمي',
-        english:
-            'son of daughter of my paternal uncle or daughter of daughter of my paternal uncle',
+        english: 'son of daughter of my paternal uncle or daughter of daughter of my paternal uncle',
         composedLayout: true,
       ),
     ];

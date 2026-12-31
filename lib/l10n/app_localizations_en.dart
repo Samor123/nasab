@@ -2222,7 +2222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String addSharedParentUnknownGuidance(String subject) {
-    return 'No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for $subject and for the other party later, or re-add the same sibling relation.';
+    return 'No parent will be added now. A declaration will be recorded in both directions, and some relations may be inferred in memory from the declaration without creating a parent or a parent link. To show the remaining relations, add the missing parent for $subject and for the other party later, or re-add the same sibling relation.';
   }
 
   @override
@@ -2357,4 +2357,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCardPaletteLime => 'Lime';
+
+  @override
+  String get relationClaimDerivedNotice =>
+      'Part of this relation is based on a recorded sibling declaration not confirmed by a parent link.';
+
+  @override
+  String claimSiblingStepUnspecified(String first, String second) {
+    return 'Recorded sibling declaration between $first and $second (sibling type unspecified)';
+  }
+
+  @override
+  String claimSiblingStepFull(String first, String second) {
+    return 'Recorded full-sibling declaration between $first and $second';
+  }
+
+  @override
+  String claimSiblingStepPaternal(String first, String second) {
+    return 'Recorded paternal half-sibling declaration between $first and $second';
+  }
+
+  @override
+  String claimSiblingStepMaternal(String first, String second) {
+    return 'Recorded maternal half-sibling declaration between $first and $second';
+  }
 }

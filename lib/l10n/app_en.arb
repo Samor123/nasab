@@ -1454,7 +1454,7 @@
   "addSharedParentNewNameRequired": "Enter the shared parent's name.",
   "addSharedParentNewSexFather": "Sex: male — set by the father role",
   "addSharedParentNewSexMother": "Sex: female — set by the mother role",
-  "addSharedParentUnknownGuidance": "No parent will be added now. A declaration will be recorded in both directions, and no third-party relations are derived from the declaration alone. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.",
+  "addSharedParentUnknownGuidance": "No parent will be added now. A declaration will be recorded in both directions, and some relations may be inferred in memory from the declaration without creating a parent or a parent link. To show the remaining relations, add the missing parent for {subject} and for the other party later, or re-add the same sibling relation.",
   "@addSharedParentUnknownGuidance": {
     "placeholders": {
       "subject": {
@@ -1563,5 +1563,50 @@
   "settingsCardPaletteLime": "Lime",
   "@settingsCardPaletteSection": {
     "description": "Title of the card color palette section in settings."
+  },
+  "relationClaimDerivedNotice": "Part of this relation is based on a recorded sibling declaration not confirmed by a parent link.",
+  "claimSiblingStepUnspecified": "Recorded sibling declaration between {first} and {second} (sibling type unspecified)",
+  "@claimSiblingStepUnspecified": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "claimSiblingStepFull": "Recorded full-sibling declaration between {first} and {second}",
+  "@claimSiblingStepFull": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "claimSiblingStepPaternal": "Recorded paternal half-sibling declaration between {first} and {second}",
+  "@claimSiblingStepPaternal": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "claimSiblingStepMaternal": "Recorded maternal half-sibling declaration between {first} and {second}",
+  "@claimSiblingStepMaternal": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
   }
 }

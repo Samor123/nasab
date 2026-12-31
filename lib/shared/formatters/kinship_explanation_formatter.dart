@@ -40,6 +40,16 @@ class KinshipExplanationFormatter {
     final bool isComposed = explanation.code == RelationCode.composedPath;
     for (int index = 0; index < explanation.steps.length; index++) {
       final RelationExplanationStep step = explanation.steps[index];
+      if (step.kind == RelationExplanationStepKind.claimSibling) {
+        final String? first = _displayNameOf(step.fromPersonId, tree);
+        final String? second = _displayNameOf(step.toPersonId, tree);
+        if (first == null || second == null) {
+          return localizations.relationUndetermined;
+        }
+        segments.add(_claimSiblingStepText(step, first, second));
+        previousId = step.toPersonId;
+        continue;
+      }
       final Person? next = tree.personById(step.toPersonId);
       if (next == null || next.displayName.trim().isEmpty) {
         return localizations.relationUndetermined;
@@ -140,6 +150,38 @@ class KinshipExplanationFormatter {
     return localizations.siblingTypeUnspecifiedInsufficientData;
   }
 
+  String? _displayNameOf(PersonId personId, FamilyTree tree) {
+    final Person? person = tree.personById(personId);
+    if (person == null || person.displayName.trim().isEmpty) {
+      return null;
+    }
+    return person.displayName;
+  }
+
+  String _claimSiblingStepText(
+    RelationExplanationStep step,
+    String first,
+    String second,
+  ) {
+    final SiblingKind kind =
+        step.siblingEvidence?.kind ?? SiblingKind.unspecified;
+    return switch (kind) {
+      SiblingKind.full => localizations.claimSiblingStepFull(first, second),
+      SiblingKind.paternal => localizations.claimSiblingStepPaternal(
+        first,
+        second,
+      ),
+      SiblingKind.maternal => localizations.claimSiblingStepMaternal(
+        first,
+        second,
+      ),
+      SiblingKind.unspecified => localizations.claimSiblingStepUnspecified(
+        first,
+        second,
+      ),
+    };
+  }
+
   String _embedRelationLabel(String label) {
     if (!localizations.localeName.startsWith('en') || label.isEmpty) {
       return label;
@@ -182,6 +224,8 @@ class KinshipExplanationFormatter {
           };
         }
         return labels.labelForCode(_siblingCode(sex, kind));
+      case RelationExplanationStepKind.claimSibling:
+        return '';
     }
   }
 
@@ -306,6 +350,8 @@ class KinshipExplanationFormatter {
           return base;
         }
         return '$base${localizations.relativeSiblingKindSuffix(kindLabel)}';
+      case RelationExplanationStepKind.claimSibling:
+        return '';
     }
   }
 

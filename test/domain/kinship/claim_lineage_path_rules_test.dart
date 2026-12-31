@@ -7,7 +7,6 @@ import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
 import 'package:nasab/domain/kinship/relation_evidence.dart';
-import 'package:nasab/domain/kinship/relation_meaning.dart';
 import 'package:nasab/domain/kinship/rules/claim_lineage_path_rules.dart';
 import 'package:nasab/domain/kinship/search_limits.dart';
 import 'package:nasab/l10n/app_localizations.dart';
@@ -46,7 +45,6 @@ class _Shape {
     this.branchSex = PersonSex.male,
     this.intermediateSex = PersonSex.female,
     this.targetSex = PersonSex.male,
-    this.unknownSeed = false,
   });
 
   final int realAscent;
@@ -54,7 +52,6 @@ class _Shape {
   final PersonSex? branchSex;
   final PersonSex? intermediateSex;
   final PersonSex? targetSex;
-  final bool unknownSeed;
 }
 
 (String, FamilyTree) _bridgeTree(_Shape shape) {
@@ -86,9 +83,7 @@ class _Shape {
     current = 'b';
     for (int index = 0; index < shape.realDescent; index++) {
       final bool isLast = index == shape.realDescent - 1;
-      final PersonSex? sex = isLast
-          ? shape.targetSex
-          : shape.intermediateSex;
+      final PersonSex? sex = isLast ? shape.targetSex : shape.intermediateSex;
       final String childId = 'd${index + 1}';
       people.add(testPerson(childId, sex: sex, name: childId));
       final ParentRole role = index.isEven
@@ -98,6 +93,11 @@ class _Shape {
       current = childId;
     }
   }
+  final ClaimRelation claimRelation = switch (shape.branchSex) {
+    PersonSex.male => ClaimRelation.brotherUnspecified,
+    PersonSex.female => ClaimRelation.sisterUnspecified,
+    null => ClaimRelation.siblingUnspecified,
+  };
   final FamilyTree tree = testTree(
     id: 'shape-bridge',
     people: people,
@@ -107,7 +107,7 @@ class _Shape {
         'claim-1',
         subjectId: a,
         relativeId: 'b',
-        relation: ClaimRelation.brotherUnspecified,
+        relation: claimRelation,
       ),
     ],
   );
@@ -145,9 +145,7 @@ class _Shape {
     current = 'b';
     for (int index = 0; index < shape.realDescent; index++) {
       final bool isLast = index == shape.realDescent - 1;
-      final PersonSex? sex = isLast
-          ? shape.targetSex
-          : shape.intermediateSex;
+      final PersonSex? sex = isLast ? shape.targetSex : shape.intermediateSex;
       final String childId = 'd${index + 1}';
       people.add(testPerson(childId, sex: sex, name: childId));
       final ParentRole role = index.isEven
@@ -183,10 +181,8 @@ void main() {
         );
     expect(direct.meanings, isEmpty);
     expect(direct.isComplete, isTrue);
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('mgf'),
-      targetId: PersonId('uncle'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('mgf'), targetId: PersonId('uncle'));
     expect(resolution.primaryCode, RelationCode.brotherUnspecified);
     expect(resolution.primary.evidence, isA<ClaimEvidence>());
   });
@@ -228,12 +224,21 @@ void main() {
           .resolve(centerId: PersonId('c'), targetId: PersonId(target));
       final KinshipResolution realResolution = KinshipEngine(realTree)
           .resolve(centerId: PersonId('c'), targetId: PersonId(target));
-      expect(bridgeResolution.isComplete, isTrue, reason: '${shape.realAscent}/${shape.realDescent}');
-      expect(realResolution.isComplete, isTrue, reason: '${shape.realAscent}/${shape.realDescent}');
+      expect(
+        bridgeResolution.isComplete,
+        isTrue,
+        reason: '${shape.realAscent}/${shape.realDescent}',
+      );
+      expect(
+        realResolution.isComplete,
+        isTrue,
+        reason: '${shape.realAscent}/${shape.realDescent}',
+      );
       expect(
         bridgeResolution.primaryCode,
         realResolution.primaryCode,
-        reason: '${shape.realAscent}/${shape.realDescent} ${shape.branchSex} ${shape.targetSex}',
+        reason:
+            '${shape.realAscent}/${shape.realDescent} ${shape.branchSex} ${shape.targetSex}',
       );
       expect(
         bridgeResolution.meanings,
@@ -246,10 +251,9 @@ void main() {
           evidence as ClaimDerivedLineageEvidence;
       expect(claimEvidence.realAscentLength, shape.realAscent);
       expect(claimEvidence.realDescentLength, shape.realDescent);
-      expect(
-        bridgeResolution.primary.supportingClaimIds,
-        <ClaimId>[ClaimId('claim-1')],
-      );
+      expect(bridgeResolution.primary.supportingClaimIds, <ClaimId>[
+        ClaimId('claim-1'),
+      ]);
       expect(bridgeResolution.primary.claims, isEmpty);
       expect(
         arabic.formatResolution(bridgeResolution, tree: bridgeTree).primary,
@@ -273,10 +277,8 @@ void main() {
     ];
     for (final _Shape shape in shapes) {
       final (String target, FamilyTree tree) = _bridgeTree(shape);
-      final KinshipResolution resolution = KinshipEngine(tree).resolve(
-        centerId: PersonId('c'),
-        targetId: PersonId(target),
-      );
+      final KinshipResolution resolution = KinshipEngine(tree)
+          .resolve(centerId: PersonId('c'), targetId: PersonId(target));
       final RelationEvidence evidence = resolution.primary.evidence!;
       final RelationCode code = resolution.primaryCode;
       final String arLabel = arabic.labelForProven(code, evidence);
@@ -296,134 +298,147 @@ void main() {
     }
   });
 
-  test('search limits flag incompleteness before, at and after the F18 target', () {
-    final FamilyTree tree = _ownerTree();
-    // son -> me needs realAscent=1 + bridge + realDescent=2 => length 5.
-    final ClaimLineagePathEvaluation tooSmall = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('son'),
-          targetId: PersonId('me'),
-          limits: const KinshipSearchLimits(maxGenerations: 4),
-        );
-    expect(tooSmall.meanings, isEmpty);
-    expect(tooSmall.isComplete, isFalse);
+  test(
+    'search limits flag incompleteness before, at and after the F18 target',
+    () {
+      final FamilyTree tree = _ownerTree();
+      // son -> me needs realAscent=1 + bridge + realDescent=2 => length 5.
+      final ClaimLineagePathEvaluation tooSmall = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('son'),
+            targetId: PersonId('me'),
+            limits: const KinshipSearchLimits(maxGenerations: 4),
+          );
+      expect(tooSmall.meanings, isEmpty);
+      expect(tooSmall.isComplete, isFalse);
 
-    final ClaimLineagePathEvaluation exact = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('son'),
-          targetId: PersonId('me'),
-          limits: const KinshipSearchLimits(maxGenerations: 5),
-        );
-    expect(exact.meanings.single.code, RelationCode.paternalDistantCousinMale);
-    expect(exact.isComplete, isTrue);
+      final ClaimLineagePathEvaluation exact = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('son'),
+            targetId: PersonId('me'),
+            limits: const KinshipSearchLimits(maxGenerations: 5),
+          );
+      expect(
+        exact.meanings.single.code,
+        RelationCode.paternalDistantCousinMale,
+      );
+      expect(exact.isComplete, isTrue);
 
-    final ClaimLineagePathEvaluation larger = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('son'),
-          targetId: PersonId('me'),
-          limits: const KinshipSearchLimits(maxGenerations: 6),
-        );
-    expect(larger.meanings.single.code, RelationCode.paternalDistantCousinMale);
-    expect(larger.isComplete, isTrue);
+      final ClaimLineagePathEvaluation larger = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('son'),
+            targetId: PersonId('me'),
+            limits: const KinshipSearchLimits(maxGenerations: 6),
+          );
+      expect(
+        larger.meanings.single.code,
+        RelationCode.paternalDistantCousinMale,
+      );
+      expect(larger.isComplete, isTrue);
 
-    // Node budget: 6 nodes stop just before the target; 7 reach it.
-    final ClaimLineagePathEvaluation nodeSmall = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('son'),
-          targetId: PersonId('me'),
-          limits: const KinshipSearchLimits(maxVisitedNodes: 6),
-        );
-    expect(nodeSmall.meanings, isEmpty);
-    expect(nodeSmall.isComplete, isFalse);
-    final ClaimLineagePathEvaluation nodeExact = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('son'),
-          targetId: PersonId('me'),
-          limits: const KinshipSearchLimits(maxVisitedNodes: 7),
-        );
-    expect(nodeExact.meanings.single.code, RelationCode.paternalDistantCousinMale);
-    expect(nodeExact.isComplete, isTrue);
+      // Node budget: 7 nodes stop just before the target; 8 reach it.
+      final ClaimLineagePathEvaluation nodeSmall = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('son'),
+            targetId: PersonId('me'),
+            limits: const KinshipSearchLimits(maxVisitedNodes: 7),
+          );
+      expect(nodeSmall.meanings, isEmpty);
+      expect(nodeSmall.isComplete, isFalse);
+      final ClaimLineagePathEvaluation nodeExact = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('son'),
+            targetId: PersonId('me'),
+            limits: const KinshipSearchLimits(maxVisitedNodes: 8),
+          );
+      expect(
+        nodeExact.meanings.single.code,
+        RelationCode.paternalDistantCousinMale,
+      );
+      expect(nodeExact.isComplete, isTrue);
 
-    // Engine maps an incomplete empty F18 search to searchIncomplete, not
-    // undetermined (baseline path search stays complete under this budget).
-    final KinshipResolution engineLimited = KinshipEngine(
-      tree,
-      searchLimits: const KinshipSearchLimits(maxVisitedNodes: 6),
-    ).resolve(centerId: PersonId('son'), targetId: PersonId('me'));
-    expect(engineLimited.isComplete, isFalse);
-    expect(engineLimited.primaryCode, RelationCode.searchIncomplete);
-  });
+      // Engine maps an incomplete empty F18 search to searchIncomplete, not
+      // undetermined (baseline path search stays complete under this budget).
+      final KinshipResolution engineLimited = KinshipEngine(
+        tree,
+        searchLimits: const KinshipSearchLimits(maxVisitedNodes: 6),
+      ).resolve(centerId: PersonId('son'), targetId: PersonId('me'));
+      expect(engineLimited.isComplete, isFalse);
+      expect(engineLimited.primaryCode, RelationCode.searchIncomplete);
+    },
+  );
 
-  test('candidate path limit keeps the meaning and marks the search incomplete', () {
-    // Two real descent paths from b to target through two parents.
-    final FamilyTree tree = testTree(
-      id: 'f18-multipath',
-      people: <Person>[
-        testPerson('c', sex: PersonSex.male, name: 'c'),
-        testPerson('b', sex: PersonSex.male, name: 'b'),
-        testPerson('x', sex: PersonSex.male, name: 'x'),
-        testPerson('y', sex: PersonSex.female, name: 'y'),
-        testPerson('t', sex: PersonSex.male, name: 't'),
-      ],
-      parentLinks: <ParentLink>[
-        fatherLink('b', 'x'),
-        fatherLink('b', 'y'),
-        fatherLink('x', 't'),
-        motherLink('y', 't'),
-      ],
-      claims: <RelationClaim>[
-        testClaim(
-          'claim-1',
-          subjectId: 'c',
-          relativeId: 'b',
-          relation: ClaimRelation.brotherUnspecified,
-        ),
-      ],
-    );
-    final ClaimLineagePathEvaluation full = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('c'),
-          targetId: PersonId('t'),
-          limits: const KinshipSearchLimits(),
-        );
-    expect(full.isComplete, isTrue);
-    expect(full.meanings.single.code, RelationCode.siblingsDescendantMale);
-    expect(full.meanings.single.evidenceCount, 2);
+  test(
+    'candidate path limit keeps the meaning and marks the search incomplete',
+    () {
+      // Two real descent paths from b to target through two parents.
+      final FamilyTree tree = testTree(
+        id: 'f18-multipath',
+        people: <Person>[
+          testPerson('c', sex: PersonSex.male, name: 'c'),
+          testPerson('b', sex: PersonSex.male, name: 'b'),
+          testPerson('x', sex: PersonSex.male, name: 'x'),
+          testPerson('y', sex: PersonSex.female, name: 'y'),
+          testPerson('t', sex: PersonSex.male, name: 't'),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('b', 'x'),
+          fatherLink('b', 'y'),
+          fatherLink('x', 't'),
+          motherLink('y', 't'),
+        ],
+        claims: <RelationClaim>[
+          testClaim(
+            'claim-1',
+            subjectId: 'c',
+            relativeId: 'b',
+            relation: ClaimRelation.brotherUnspecified,
+          ),
+        ],
+      );
+      final ClaimLineagePathEvaluation full = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('c'),
+            targetId: PersonId('t'),
+            limits: const KinshipSearchLimits(),
+          );
+      expect(full.isComplete, isTrue);
+      expect(full.meanings.single.code, RelationCode.siblingsDescendantMale);
+      expect(full.meanings.single.evidenceCount, 2);
 
-    final ClaimLineagePathEvaluation capped = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('c'),
-          targetId: PersonId('t'),
-          limits: const KinshipSearchLimits(maxCandidatePaths: 1),
-        );
-    expect(capped.isComplete, isFalse);
-    expect(capped.meanings.single.code, RelationCode.siblingsDescendantMale);
-    expect(capped.meanings.single.evidenceCount, 1);
+      final ClaimLineagePathEvaluation capped = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('c'),
+            targetId: PersonId('t'),
+            limits: const KinshipSearchLimits(maxCandidatePaths: 1),
+          );
+      expect(capped.isComplete, isFalse);
+      expect(capped.meanings.single.code, RelationCode.siblingsDescendantMale);
+      expect(capped.meanings.single.evidenceCount, 1);
 
-    final ClaimLineagePathEvaluation exact = const ClaimLineagePathRules()
-        .evaluateWithLimits(
-          tree: tree,
-          centerId: PersonId('c'),
-          targetId: PersonId('t'),
-          limits: const KinshipSearchLimits(maxCandidatePaths: 2),
-        );
-    expect(exact.isComplete, isTrue);
-    expect(exact.meanings.single.evidenceCount, 2);
-  });
+      final ClaimLineagePathEvaluation exact = const ClaimLineagePathRules()
+          .evaluateWithLimits(
+            tree: tree,
+            centerId: PersonId('c'),
+            targetId: PersonId('t'),
+            limits: const KinshipSearchLimits(maxCandidatePaths: 2),
+          );
+      expect(exact.isComplete, isTrue);
+      expect(exact.meanings.single.evidenceCount, 2);
+    },
+  );
 
   test('ClaimDerivedLineageEvidence validates chains, compares deterministically and hides names', () {
     final FamilyTree tree = _ownerTree();
-    final KinshipResolution resolution = KinshipEngine(tree).resolve(
-      centerId: PersonId('son'),
-      targetId: PersonId('me'),
-    );
+    final KinshipResolution resolution = KinshipEngine(tree)
+        .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
     final ClaimDerivedLineageEvidence evidence =
         resolution.primary.evidence! as ClaimDerivedLineageEvidence;
     expect(evidence.ascendingSteps, hasLength(1));
@@ -435,7 +450,15 @@ void main() {
     expect(evidence.bridgeToPersonId, PersonId('mgf'));
     expect(
       evidence.toString(),
-      isNot(anyOf(contains('أنا'), contains('سارة'), contains('محمد'), contains('خالد'), contains('عمر'))),
+      isNot(
+        anyOf(
+          contains('أنا'),
+          contains('سارة'),
+          contains('محمد'),
+          contains('خالد'),
+          contains('عمر'),
+        ),
+      ),
     );
     final ClaimDerivedLineageEvidence same = ClaimDerivedLineageEvidence(
       ascendingSteps: evidence.ascendingSteps,

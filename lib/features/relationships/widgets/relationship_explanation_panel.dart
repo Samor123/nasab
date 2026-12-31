@@ -39,6 +39,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
     final List<Widget> relationRows = <Widget>[];
     int explanationIndex = 0;
     bool usedSiblingReasonKey = false;
+    bool usedClaimNoticeKey = false;
     for (final RelationMeaning meaning in data.resolution.meanings) {
       if (!meaning.isProven) {
         final String fallback = meaning.code == RelationCode.searchIncomplete
@@ -98,6 +99,15 @@ class RelationshipExplanationPanel extends StatelessWidget {
             : const ValueKey<String>('relation-explanation-sibling-reason');
         if (siblingReason != null) {
           usedSiblingReasonKey = true;
+        }
+        final bool isClaimDerived = explanation.isClaimDerived;
+        final Key? claimNoticeKey = !isClaimDerived
+            ? null
+            : usedClaimNoticeKey
+            ? ValueKey<String>('relation-explanation-claim-notice-$index')
+            : const ValueKey<String>('relation-explanation-claim-notice');
+        if (isClaimDerived) {
+          usedClaimNoticeKey = true;
         }
         relationRows.add(
           Padding(
@@ -168,6 +178,17 @@ class RelationshipExplanationPanel extends StatelessWidget {
                                   child: Text(
                                     siblingReason,
                                     key: siblingReasonKey,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: design.slate,
+                                    ),
+                                  ),
+                                ),
+                              if (claimNoticeKey != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    localizations.relationClaimDerivedNotice,
+                                    key: claimNoticeKey,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: design.slate,
                                     ),

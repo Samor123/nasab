@@ -958,7 +958,7 @@
   "addSharedParentNewNameRequired": "أدخل اسم الوالد المشترك.",
   "addSharedParentNewSexFather": "الجنس: ذكر — يحدده دور الأب",
   "addSharedParentNewSexMother": "الجنس: أنثى — يحددها دور الأم",
-  "addSharedParentUnknownGuidance": "لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، ولا تُشتق علاقات لأطراف ثالثة من الإفادة وحدها. لإظهار بقية الصلات أضف الوالد الناقص لـ{subject} وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.",
+  "addSharedParentUnknownGuidance": "لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، وقد تُستنتج بعض علاقات الأقارب في الذاكرة من الإفادة دون إنشاء والد أو رابط والدية. لإظهار بقية الصلات أضف الوالد الناقص لـ{subject} وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.",
   "@addSharedParentUnknownGuidance": {
     "placeholders": {
       "subject": {
@@ -1067,5 +1067,10 @@
   "settingsCardPaletteLime": "ليموني",
   "@settingsCardPaletteSection": {
     "description": "Title of the card color palette section in settings."
-  }
+  },
+  "relationClaimDerivedNotice": "جزء من هذه الصلة مبني على إفادة أخوة مسجلة لم تُثبت برابط والدية.",
+  "claimSiblingStepUnspecified": "إفادة أخوة مسجلة بين {first} و{second} (نوع الأخوة غير محدد)",
+  "claimSiblingStepFull": "إفادة أخوة شقيقة مسجلة بين {first} و{second}",
+  "claimSiblingStepPaternal": "إفادة أخوة لأب مسجلة بين {first} و{second}",
+  "claimSiblingStepMaternal": "إفادة أخوة لأم مسجلة بين {first} و{second}"
 }

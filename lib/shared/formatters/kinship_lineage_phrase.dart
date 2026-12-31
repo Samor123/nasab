@@ -55,7 +55,75 @@ KinshipLineagePhrase composeKinshipLineagePhrase({
     labelForCode: labelForCode,
     targetSexOverride: targetSexOverride,
   );
-  return composer.compose(steps);
+  return composer.composeShape(<_LineageShapeStep>[
+    for (final LineageStep step in steps)
+      _LineageShapeStep(
+        direction: step.direction,
+        role: step.link.role,
+        childId: step.link.childId,
+      ),
+  ]);
+}
+
+/// Composes a kinship phrase from a claim-derived bridge path.
+///
+/// The virtual canonical shape has the same number of generation steps as an
+/// equivalent confirmed lineage path: real ascent steps, the bridge counted as
+/// one ascent and one descent step, and real descent steps. The bridge vector
+/// carries no invented parent link; only the real endpoint [bridgeToPersonId]
+/// supplies the branch sex used by the shared composer.
+KinshipLineagePhrase composeKinshipBridgeLineagePhrase({
+  required List<LineageStep> ascendingSteps,
+  required PersonId bridgeFromPersonId,
+  required PersonId bridgeToPersonId,
+  required List<LineageStep> descendingSteps,
+  required FamilyTree? tree,
+  required AppLocalizations localizations,
+  required String Function(RelationCode code) labelForCode,
+  PersonSex? targetSexOverride,
+}) {
+  final _LineagePhraseComposer composer = _LineagePhraseComposer(
+    tree: tree,
+    localizations: localizations,
+    labelForCode: labelForCode,
+    targetSexOverride: targetSexOverride,
+  );
+  return composer.composeShape(<_LineageShapeStep>[
+    for (final LineageStep step in ascendingSteps)
+      _LineageShapeStep(
+        direction: step.direction,
+        role: step.link.role,
+        childId: step.link.childId,
+      ),
+    _LineageShapeStep(
+      direction: LineageStepDirection.toParent,
+      role: null,
+      childId: bridgeFromPersonId,
+    ),
+    _LineageShapeStep(
+      direction: LineageStepDirection.toChild,
+      role: null,
+      childId: bridgeToPersonId,
+    ),
+    for (final LineageStep step in descendingSteps)
+      _LineageShapeStep(
+        direction: step.direction,
+        role: step.link.role,
+        childId: step.link.childId,
+      ),
+  ]);
+}
+
+class _LineageShapeStep {
+  const _LineageShapeStep({
+    required this.direction,
+    required this.role,
+    required this.childId,
+  });
+
+  final LineageStepDirection direction;
+  final ParentRole? role;
+  final PersonId? childId;
 }
 
 class _LineagePhraseComposer {
@@ -73,7 +141,7 @@ class _LineagePhraseComposer {
 
   String get _separator => localizations.kinshipAlternativesSeparator;
 
-  KinshipLineagePhrase compose(List<LineageStep> steps) {
+  KinshipLineagePhrase composeShape(List<_LineageShapeStep> steps) {
     if (steps.isEmpty) {
       return _single(localizations.relationUndetermined);
     }
@@ -114,8 +182,10 @@ class _LineagePhraseComposer {
     return '${value[0].toLowerCase()}${value.substring(1)}';
   }
 
-  PersonSex? _sexOf(PersonId personId, {required bool isFinalTarget}) {
-    final PersonSex? recorded = tree?.personById(personId)?.sex;
+  PersonSex? _sexOf(PersonId? personId, {required bool isFinalTarget}) {
+    final PersonSex? recorded = personId == null
+        ? null
+        : tree?.personById(personId)?.sex;
     if (recorded != null) {
       return recorded;
     }
@@ -152,13 +222,10 @@ class _LineagePhraseComposer {
     });
   }
 
-  KinshipLineagePhrase _composeDescendant(List<LineageStep> steps) {
+  KinshipLineagePhrase _composeDescendant(List<_LineageShapeStep> steps) {
     final int length = steps.length;
     if (length == 1) {
-      final PersonSex? sex = _sexOf(
-        steps.first.link.childId,
-        isFinalTarget: true,
-      );
+      final PersonSex? sex = _sexOf(steps.first.childId, isFinalTarget: true);
       if (sex == PersonSex.male) {
         return _single(labelForCode(RelationCode.son));
       }
@@ -171,11 +238,11 @@ class _LineagePhraseComposer {
       ]);
     }
     final PersonSex? firstChildSex = _sexOf(
-      steps[0].link.childId,
+      steps[0].childId,
       isFinalTarget: length == 1,
     );
     final PersonSex? secondSex = _sexOf(
-      steps[1].link.childId,
+      steps[1].childId,
       isFinalTarget: length == 2,
     );
     final List<PersonSex?> firstOptions = firstChildSex == null
@@ -198,19 +265,16 @@ class _LineagePhraseComposer {
     for (int index = 2; index < steps.length; index++) {
       phrase = _wrapChild(
         phrase,
-        _sexOf(
-          steps[index].link.childId,
-          isFinalTarget: index == steps.length - 1,
-        ),
+        _sexOf(steps[index].childId, isFinalTarget: index == steps.length - 1),
       );
     }
     return phrase;
   }
 
-  KinshipLineagePhrase _composeAncestor(List<LineageStep> steps) {
+  KinshipLineagePhrase _composeAncestor(List<_LineageShapeStep> steps) {
     final int length = steps.length;
     if (length == 1) {
-      final ParentRole role = steps[0].link.role;
+      final ParentRole? role = steps[0].role;
       if (role == ParentRole.father) {
         return _single(labelForCode(RelationCode.father));
       }
@@ -220,13 +284,19 @@ class _LineagePhraseComposer {
       return _single(localizations.relationUndetermined);
     }
     if (length == 2) {
-      final ParentRole side = steps[0].link.role;
-      final ParentRole targetRole = steps[1].link.role;
+      final ParentRole? side = steps[0].role;
+      final ParentRole? targetRole = steps[1].role;
+      if (side == null || targetRole == null) {
+        return _single(localizations.relationUndetermined);
+      }
       return _single(labelForCode(_grandparentCode(side, targetRole)));
     }
     if (length == 3) {
-      final ParentRole side = steps[0].link.role;
-      final ParentRole targetRole = steps[2].link.role;
+      final ParentRole? side = steps[0].role;
+      final ParentRole? targetRole = steps[2].role;
+      if (side == null || targetRole == null) {
+        return _single(localizations.relationUndetermined);
+      }
       return _single(labelForCode(_greatGrandparentCode(side, targetRole)));
     }
     final KinshipLineagePhrase prefix = _composeAncestor(
@@ -234,7 +304,7 @@ class _LineagePhraseComposer {
     );
     final KinshipLineagePhraseForm prefixForm = prefix.forms.first;
     final String inner = _of(prefixForm);
-    final ParentRole lastRole = steps.last.link.role;
+    final ParentRole? lastRole = steps.last.role;
     if (lastRole == ParentRole.father) {
       return _fromForms(<KinshipLineagePhraseForm>[
         KinshipLineagePhraseForm(
@@ -250,11 +320,11 @@ class _LineagePhraseComposer {
   }
 
   KinshipLineagePhrase _composeSiblingBranch(
-    List<LineageStep> steps,
+    List<_LineageShapeStep> steps,
     int descent,
   ) {
     final PersonSex? siblingSex = _sexOf(
-      steps[1].link.childId,
+      steps[1].childId,
       isFinalTarget: descent == 1,
     );
     final List<KinshipLineagePhraseForm> base = <KinshipLineagePhraseForm>[];
@@ -278,22 +348,19 @@ class _LineagePhraseComposer {
     for (int index = 2; index < steps.length; index++) {
       phrase = _wrapChild(
         phrase,
-        _sexOf(
-          steps[index].link.childId,
-          isFinalTarget: index == steps.length - 1,
-        ),
+        _sexOf(steps[index].childId, isFinalTarget: index == steps.length - 1),
       );
     }
     return phrase;
   }
 
   KinshipLineagePhrase _composeParentSiblingBranch(
-    List<LineageStep> steps,
+    List<_LineageShapeStep> steps,
     int descent,
   ) {
-    final ParentRole parentRole = steps[0].link.role;
+    final ParentRole? parentRole = steps[0].role;
     final PersonSex? branchSex = _sexOf(
-      steps[2].link.childId,
+      steps[2].childId,
       isFinalTarget: descent == 1,
     );
     final List<KinshipLineagePhraseForm> base = <KinshipLineagePhraseForm>[];
@@ -356,26 +423,23 @@ class _LineagePhraseComposer {
     for (int index = 3; index < steps.length; index++) {
       phrase = _wrapChild(
         phrase,
-        _sexOf(
-          steps[index].link.childId,
-          isFinalTarget: index == steps.length - 1,
-        ),
+        _sexOf(steps[index].childId, isFinalTarget: index == steps.length - 1),
       );
     }
     return phrase;
   }
 
   KinshipLineagePhrase _composeHigherCollateral(
-    List<LineageStep> steps,
+    List<_LineageShapeStep> steps,
     int ascent,
     int descent,
   ) {
     final KinshipLineagePhrase parentPhrase = _composeAncestor(
       steps.sublist(0, ascent - 2),
     );
-    final ParentRole branchParentRole = steps[ascent - 2].link.role;
+    final ParentRole? branchParentRole = steps[ascent - 2].role;
     final PersonSex? branchSex = _sexOf(
-      steps[ascent].link.childId,
+      steps[ascent].childId,
       isFinalTarget: descent == 1,
     );
     final List<KinshipLineagePhraseForm> base = <KinshipLineagePhraseForm>[];
@@ -416,10 +480,7 @@ class _LineagePhraseComposer {
     for (int index = ascent + 1; index < steps.length; index++) {
       phrase = _wrapChild(
         phrase,
-        _sexOf(
-          steps[index].link.childId,
-          isFinalTarget: index == steps.length - 1,
-        ),
+        _sexOf(steps[index].childId, isFinalTarget: index == steps.length - 1),
       );
     }
     return phrase;
@@ -427,7 +488,7 @@ class _LineagePhraseComposer {
 
   String _greatUncleOrAuntLabel(
     KinshipLineagePhraseForm parent,
-    ParentRole branchParentRole,
+    ParentRole? branchParentRole,
     PersonSex branchSex,
   ) {
     final String inner = _of(parent);

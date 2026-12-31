@@ -141,7 +141,9 @@ void main() {
     test(
       'F18 unknown-sex oracle ${row.id} yields ${row.code.code} with literal labels',
       () {
-        final FamilyTree tree = _ownerTree(nullSexPersonId: row.nullSexPersonId);
+        final FamilyTree tree = _ownerTree(
+          nullSexPersonId: row.nullSexPersonId,
+        );
         expect(tree.personById(PersonId(row.nullSexPersonId))!.sex, isNull);
         final KinshipResolution resolution = KinshipEngine(tree).resolve(
           centerId: PersonId(row.centerId),
@@ -190,10 +192,12 @@ void main() {
       centerId: PersonId('me'),
       targetId: PersonId('son'),
     );
-    final KinshipExplanationFormatter arFormatter =
-        KinshipExplanationFormatter(ar);
-    final KinshipExplanationFormatter enFormatter =
-        KinshipExplanationFormatter(en);
+    final KinshipExplanationFormatter arFormatter = KinshipExplanationFormatter(
+      ar,
+    );
+    final KinshipExplanationFormatter enFormatter = KinshipExplanationFormatter(
+      en,
+    );
     expect(
       arFormatter.describe(sonToMe.explanations.single, tree),
       f18SonToMeExplanationArabic,
@@ -212,30 +216,31 @@ void main() {
     );
   });
 
-  test('F18 direct pair remains declaration-only with ClaimEvidence and notice', () {
-    final FamilyTree tree = _ownerTree();
-    final KinshipResolution direct = KinshipEngine(tree).resolve(
-      centerId: PersonId('mgf'),
-      targetId: PersonId('uncle'),
-    );
-    expect(direct.primaryCode, RelationCode.brotherUnspecified);
-    expect(direct.primary.evidence, isA<ClaimEvidence>());
-    expect(direct.explanations.single.isClaimOnly, isTrue);
-    expect(
-      KinshipExplanationFormatter(ar).describe(
-        direct.explanations.single,
-        tree,
-      ),
-      ar.relationDeclaredOnlyNotice,
-    );
-    expect(
-      arabic.formatResolution(direct, tree: tree).notice,
-      ar.relationDeclaredOnlyNotice,
-    );
-  });
+  test(
+    'F18 direct pair remains declaration-only with ClaimEvidence and notice',
+    () {
+      final FamilyTree tree = _ownerTree();
+      final KinshipResolution direct = KinshipEngine(tree)
+          .resolve(centerId: PersonId('mgf'), targetId: PersonId('uncle'));
+      expect(direct.primaryCode, RelationCode.brotherUnspecified);
+      expect(direct.primary.evidence, isA<ClaimEvidence>());
+      expect(direct.explanations.single.isClaimOnly, isTrue);
+      expect(
+        KinshipExplanationFormatter(ar)
+            .describe(direct.explanations.single, tree),
+        ar.relationDeclaredOnlyNotice,
+      );
+      expect(
+        arabic.formatResolution(direct, tree: tree).notice,
+        ar.relationDeclaredOnlyNotice,
+      );
+    },
+  );
 
   test('F18 fullBrother claim keeps the same non-direct labels and shows full-sibling type', () {
-    final FamilyTree tree = _ownerTree(claimRelation: ClaimRelation.fullBrother);
+    final FamilyTree tree = _ownerTree(
+      claimRelation: ClaimRelation.fullBrother,
+    );
     final KinshipEngine engine = KinshipEngine(tree);
     expect(
       engine
@@ -276,10 +281,7 @@ void main() {
     expect(
       arabic
           .formatResolution(
-            engine.resolve(
-              centerId: PersonId('son'),
-              targetId: PersonId('me'),
-            ),
+            engine.resolve(centerId: PersonId('son'), targetId: PersonId('me')),
             tree: tree,
           )
           .primary,

@@ -2178,7 +2178,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String addSharedParentUnknownGuidance(String subject) {
-    return 'لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، ولا تُشتق علاقات لأطراف ثالثة من الإفادة وحدها. لإظهار بقية الصلات أضف الوالد الناقص لـ$subject وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.';
+    return 'لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، وقد تُستنتج بعض علاقات الأقارب في الذاكرة من الإفادة دون إنشاء والد أو رابط والدية. لإظهار بقية الصلات أضف الوالد الناقص لـ$subject وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.';
   }
 
   @override
@@ -2311,4 +2311,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsCardPaletteLime => 'ليموني';
+
+  @override
+  String get relationClaimDerivedNotice =>
+      'جزء من هذه الصلة مبني على إفادة أخوة مسجلة لم تُثبت برابط والدية.';
+
+  @override
+  String claimSiblingStepUnspecified(String first, String second) {
+    return 'إفادة أخوة مسجلة بين $first و$second (نوع الأخوة غير محدد)';
+  }
+
+  @override
+  String claimSiblingStepFull(String first, String second) {
+    return 'إفادة أخوة شقيقة مسجلة بين $first و$second';
+  }
+
+  @override
+  String claimSiblingStepPaternal(String first, String second) {
+    return 'إفادة أخوة لأب مسجلة بين $first و$second';
+  }
+
+  @override
+  String claimSiblingStepMaternal(String first, String second) {
+    return 'إفادة أخوة لأم مسجلة بين $first و$second';
+  }
 }

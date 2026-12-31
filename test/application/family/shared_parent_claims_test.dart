@@ -776,14 +776,10 @@ void main() {
 
       final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
       final KinshipLabelFormatter arabic = KinshipLabelFormatter(ar);
-      final KinshipResolution meToSister = KinshipEngine(saved.tree).resolve(
-        centerId: PersonId('me'),
-        targetId: sisterId,
-      );
-      final KinshipResolution sisterToMe = KinshipEngine(saved.tree).resolve(
-        centerId: sisterId,
-        targetId: PersonId('me'),
-      );
+      final KinshipResolution meToSister = KinshipEngine(saved.tree)
+          .resolve(centerId: PersonId('me'), targetId: sisterId);
+      final KinshipResolution sisterToMe = KinshipEngine(saved.tree)
+          .resolve(centerId: sisterId, targetId: PersonId('me'));
       expect(meToSister.primaryCode, RelationCode.maternalAunt);
       expect(sisterToMe.primaryCode, RelationCode.sistersSon);
       expect(

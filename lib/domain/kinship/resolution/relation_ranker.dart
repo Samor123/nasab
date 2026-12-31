@@ -138,6 +138,9 @@ class RelationRanker {
           ? RelationTier.direct
           : RelationTier.blood;
       distance = primary.steps.length;
+    } else if (primary is ClaimDerivedLineageEvidence) {
+      tier = RelationTier.blood;
+      distance = primary.distance;
     } else if (primary is SiblingSpouseEvidence) {
       tier = primary.union.isCurrent
           ? RelationTier.affinity

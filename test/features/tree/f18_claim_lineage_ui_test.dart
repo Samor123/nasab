@@ -150,7 +150,8 @@ void main() {
                 (Widget widget) =>
                     widget is Semantics &&
                     widget.properties.button == true &&
-                    (widget.properties.label?.contains('ابن ابنة عمي') ?? false),
+                    (widget.properties.label?.contains('ابن ابنة عمي') ??
+                        false),
               ),
             )
             .first,
@@ -211,16 +212,15 @@ void main() {
             .data,
         ar.relationClaimDerivedNotice,
       );
+      expect(ar.relationClaimDerivedNotice, f18ClaimDerivedNoticeArabic);
       expect(
-        ar.relationClaimDerivedNotice,
-        f18ClaimDerivedNoticeArabic,
-      );
-      expect(
-        tester.getSemantics(
-          find.byKey(
-            const ValueKey<String>('relation-explanation-claim-notice'),
-          ),
-        ).label,
+        tester
+            .getSemantics(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-claim-notice'),
+              ),
+            )
+            .label,
         contains(ar.relationClaimDerivedNotice),
       );
       await tester.tap(
@@ -261,10 +261,8 @@ void main() {
     'F18 panel shows the claim-derived notice and keeps baseline declaration-only rows without it',
     (WidgetTester tester) async {
       final FamilyTree tree = _ownerTree();
-      final KinshipResolution derived = KinshipEngine(tree).resolve(
-        centerId: PersonId('son'),
-        targetId: PersonId('me'),
-      );
+      final KinshipResolution derived = KinshipEngine(tree)
+          .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
       final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
       await tester.pumpWidget(
         _wrap(
@@ -303,20 +301,20 @@ void main() {
         f18SonToMeExplanationArabic,
       );
       expect(
-        tester.getSemantics(
-          find.byKey(
-            const ValueKey<String>('relation-explanation-claim-notice'),
-          ),
-        ).label,
+        tester
+            .getSemantics(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-claim-notice'),
+              ),
+            )
+            .label,
         contains(f18ClaimDerivedNoticeArabic),
       );
       expect(tester.takeException(), isNull);
       expect(ar.relationClaimDerivedNotice, f18ClaimDerivedNoticeArabic);
 
-      final KinshipResolution declaredOnly = KinshipEngine(tree).resolve(
-        centerId: PersonId('mgf'),
-        targetId: PersonId('uncle'),
-      );
+      final KinshipResolution declaredOnly = KinshipEngine(tree)
+          .resolve(centerId: PersonId('mgf'), targetId: PersonId('uncle'));
       await tester.pumpWidget(
         _wrap(
           RelationshipExplanationPanel(
@@ -334,9 +332,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(
-          const ValueKey<String>('relation-explanation-claim-notice'),
-        ),
+        find.byKey(const ValueKey<String>('relation-explanation-claim-notice')),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -370,11 +366,7 @@ void main() {
           ThemeMode.dark,
         ]) {
           await tester.pumpWidget(
-            _wrap(
-              _explainableTree(tree),
-              locale: locale,
-              themeMode: mode,
-            ),
+            _wrap(_explainableTree(tree), locale: locale, themeMode: mode),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -400,9 +392,7 @@ void main() {
             tester
                 .widget<Text>(
                   find.byKey(
-                    const ValueKey<String>(
-                      'relation-explanation-sentence-0',
-                    ),
+                    const ValueKey<String>('relation-explanation-sentence-0'),
                   ),
                 )
                 .data,

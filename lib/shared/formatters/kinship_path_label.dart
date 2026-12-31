@@ -53,6 +53,13 @@ class KinshipPathLabelFormatter {
         tree: tree,
       );
     }
+    if (explanation.evidence is ClaimDerivedLineageEvidence) {
+      return _labels.labelForProven(
+        explanation.code,
+        explanation.evidence,
+        tree: tree,
+      );
+    }
     if (explanation.steps.isEmpty) {
       return localizations.relationUndetermined;
     }
@@ -63,6 +70,13 @@ class KinshipPathLabelFormatter {
   String labelForPath(List<RelationExplanationStep> steps, FamilyTree tree) {
     if (steps.isEmpty) {
       return localizations.relationUndetermined;
+    }
+    final int bridgeIndex = steps.indexWhere(
+      (RelationExplanationStep step) =>
+          step.kind == RelationExplanationStepKind.claimSibling,
+    );
+    if (bridgeIndex >= 0) {
+      return _labelForBridgePath(steps, bridgeIndex, tree);
     }
     int index = 0;
     List<_Phrase> phrases = <_Phrase>[];
@@ -97,6 +111,54 @@ class KinshipPathLabelFormatter {
     return phrases
         .map((_Phrase phrase) => phrase.nominative)
         .join(localizations.kinshipAlternativesSeparator);
+  }
+
+  String _labelForBridgePath(
+    List<RelationExplanationStep> steps,
+    int bridgeIndex,
+    FamilyTree tree,
+  ) {
+    if (steps
+            .where(
+              (RelationExplanationStep step) =>
+                  step.kind == RelationExplanationStepKind.claimSibling,
+            )
+            .length !=
+        1) {
+      return localizations.relationUndetermined;
+    }
+    final RelationExplanationStep bridge = steps[bridgeIndex];
+    final List<LineageStep> ascendingSteps = <LineageStep>[];
+    for (int index = 0; index < bridgeIndex; index++) {
+      final RelationExplanationStep step = steps[index];
+      final ParentLink? link = step.parentLink;
+      if (step.kind != RelationExplanationStepKind.toParent || link == null) {
+        return localizations.relationUndetermined;
+      }
+      ascendingSteps.add(
+        LineageStep(link: link, direction: LineageStepDirection.toParent),
+      );
+    }
+    final List<LineageStep> descendingSteps = <LineageStep>[];
+    for (int index = bridgeIndex + 1; index < steps.length; index++) {
+      final RelationExplanationStep step = steps[index];
+      final ParentLink? link = step.parentLink;
+      if (step.kind != RelationExplanationStepKind.toChild || link == null) {
+        return localizations.relationUndetermined;
+      }
+      descendingSteps.add(
+        LineageStep(link: link, direction: LineageStepDirection.toChild),
+      );
+    }
+    return composeKinshipBridgeLineagePhrase(
+      ascendingSteps: ascendingSteps,
+      bridgeFromPersonId: bridge.fromPersonId,
+      bridgeToPersonId: bridge.toPersonId,
+      descendingSteps: descendingSteps,
+      tree: tree,
+      localizations: localizations,
+      labelForCode: _labels.labelForCode,
+    ).nominative;
   }
 
   KinshipLineagePhrase _composeLineagePhrase(
@@ -172,6 +234,8 @@ class KinshipPathLabelFormatter {
         final PersonSex? sex = tree.personById(step.toPersonId)?.sex;
         final SiblingKind? kind = step.siblingEvidence?.kind;
         return _Phrase.same(_siblingPhrase(sex, kind));
+      case RelationExplanationStepKind.claimSibling:
+        return _Phrase.same(localizations.relationUndetermined);
     }
   }
 
@@ -213,6 +277,8 @@ class KinshipPathLabelFormatter {
         return _Phrase.same(
           localizations.pathSiblingOfUnspecified(_of(phrase)),
         );
+      case RelationExplanationStepKind.claimSibling:
+        return _Phrase.same(localizations.relationUndetermined);
     }
   }
 
