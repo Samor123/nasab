@@ -33,8 +33,7 @@ void main() {
       passphrase: 'k',
       directory: tempDir,
     );
-    expect(db, isNotNull);
-    final repo = LocalFamilyRepository(db!);
+    final repo = LocalFamilyRepository(db);
     final tree = FamilyTree.create(id: FamilyTreeId('tree-1'), name: 'Test');
     final withPerson = tree.tryAddPerson(
       Person(id: PersonId('p1'), displayName: 'أحمد'),
@@ -58,8 +57,7 @@ void main() {
       passphrase: 'k',
       directory: tempDir,
     );
-    expect(db, isNotNull);
-    final repo = LocalFamilyRepository(db!);
+    final repo = LocalFamilyRepository(db);
 
     final t1 = FamilyTree.create(id: FamilyTreeId('tree-1'), name: 'A');
     final t1p = (t1.tryAddPerson(
@@ -89,10 +87,9 @@ void main() {
       passphrase: 'k',
       directory: tempDir,
     );
-    expect(db, isNotNull);
     // Insert a tree and a person, plus a parent link referencing a missing
     // parent directly into the database to simulate corruption.
-    await db!
+    await db
         .into(db.trees)
         .insert(
           TreesCompanion.insert(
@@ -130,42 +127,41 @@ void main() {
       passphrase: 'k',
       directory: tempDir,
     );
-    expect(db2, isNotNull);
-    final repo = LocalFamilyRepository(db2!);
+    final repo = LocalFamilyRepository(db2);
     expect(() => repo.loadTree(FamilyTreeId('tree-1')), throwsA(anything));
     await db2.close();
   });
 
   test('rejects a database with a newer schema version without writing', () async {
     final file = File('${tempDir.path}/newer.db');
-    // Create a sqlite file with a higher user_version using a raw connection.
-    // Use openAppDatabase first to create a valid v1 file, then bump version.
+    // Create a valid encrypted file first, then bump its user_version.
     final db = await openAppDatabase(
       fileName: 'newer.db',
       passphrase: 'k',
       directory: tempDir,
     );
-    expect(db, isNotNull);
-    await db!.customStatement('PRAGMA user_version = 99;');
+    await db.customStatement('PRAGMA user_version = 99;');
     await db.close();
-    final sizeBefore = await file.length();
+    final List<int> bytesBefore = file.readAsBytesSync();
 
-    // Opening must fail (throw or null) and must not truncate/modify the file.
-    try {
-      final reopened = await openAppDatabase(
+    await expectLater(
+      openAppDatabase(
         fileName: 'newer.db',
         passphrase: 'k',
         directory: tempDir,
-      );
-      // If it returns a handle, reading must fail.
-      if (reopened != null) {
-        await reopened.close();
-        fail('expected open to reject newer schema version');
-      }
-    } catch (_) {
-      // expected
-    }
-    expect(await file.exists(), isTrue);
-    expect(await file.length(), sizeBefore);
+      ),
+      throwsA(
+        isA<DatabaseSchemaVersionException>()
+            .having((DatabaseSchemaVersionException e) => e.found, 'found', 99)
+            .having(
+              (DatabaseSchemaVersionException e) => e.supported,
+              'supported',
+              2,
+            ),
+      ),
+    );
+    expect(file.existsSync(), isTrue);
+    expect(file.readAsBytesSync(), bytesBefore);
+    expect(tempDir.listSync(), hasLength(1));
   });
 }

@@ -44,11 +44,13 @@ void main() {
       expect(recovered, 1);
       expect(services.repository, same(repository));
       expect(services.preferences, same(controller));
+      expect(services.failure, isNull);
+      expect(services.isReady, isTrue);
     },
   );
 
   test(
-    'temp cleanup and recovery failures never hide other services',
+    'temp cleanup and recovery failures never hide other services or fail boot',
     () async {
       final _FakeRepository repository = _FakeRepository();
       final AppPreferencesController controller = AppPreferencesController();
@@ -67,6 +69,8 @@ void main() {
 
       expect(services.repository, same(repository));
       expect(services.preferences, same(controller));
+      expect(services.failure, isNull);
+      expect(services.isReady, isTrue);
     },
   );
 }

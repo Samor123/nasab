@@ -782,7 +782,55 @@ void main() {
   testWidgets('application entrypoint starts on the start screen', (
     WidgetTester tester,
   ) async {
+    final Directory docs = Directory.systemTemp.createTempSync(
+      'nasab_entrypoint_',
+    );
+    const MethodChannel pathProviderChannel = MethodChannel(
+      'plugins.flutter.io/path_provider',
+    );
+    const MethodChannel keyChannel = MethodChannel(
+      'nasab/device_key_store',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProviderChannel, (
+          MethodCall call,
+        ) async {
+          if (call.method == 'getApplicationDocumentsDirectory') {
+            return docs.path;
+          }
+          return null;
+        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(keyChannel, (MethodCall call) async {
+          expect(call.method, 'getOrCreateDatabaseKey');
+          final Map<Object?, Object?> arguments =
+              call.arguments as Map<Object?, Object?>;
+          expect(arguments['namespace'], 'development');
+          return 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProviderChannel, null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(keyChannel, null);
+      try {
+        if (docs.existsSync()) {
+          docs.deleteSync(recursive: true);
+        }
+      } catch (_) {
+        // Windows may keep the database handle open for the test process.
+      }
+    });
+
     entrypoint.main();
+    await tester.runAsync(() async {
+      final String devDb = '${docs.path}${Platform.pathSeparator}nasab_dev.db';
+      final Stopwatch elapsed = Stopwatch()..start();
+      while (!File(devDb).existsSync() &&
+          elapsed.elapsed < const Duration(seconds: 10)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
     await tester.pumpAndSettle();
 
     expect(find.byType(NasabApp), findsOneWidget);
@@ -792,6 +840,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey<String>('app-navigation')), findsNothing);
+    expect(
+      File('${docs.path}${Platform.pathSeparator}nasab_dev.db').existsSync(),
+      isTrue,
+    );
+    expect(
+      File('${docs.path}${Platform.pathSeparator}nasab.db').existsSync(),
+      isFalse,
+    );
     _expectNoOverflow(tester, 'entrypoint boot');
   });
 
