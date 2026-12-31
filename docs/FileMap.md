@@ -15,13 +15,14 @@
 | `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart`، `claim_sibling_bridge_index.dart`، `claim_lineage_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
-| `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart`، `backup_reader.dart`، `backup_temp_storage.dart`، `atomic_family_repository.dart`، `restore_journal.dart` |
+| `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart`، `backup_reader.dart`، `backup_temp_storage.dart`، `atomic_family_repository.dart`، `restore_journal.dart`، `device_key_store.dart` |
 | `lib/domain/backup/` | أنواع النسخ والمعاينة والحدود والأخطاء المصنّفة وبوابة ما قبل الكتابة | `backup_snapshot.dart`، `backup_errors.dart`، `backup_limits.dart`، `backup_preview.dart`، `forbidden_union_gate.dart` |
 | `lib/application/family/` | تنسيق التعديلات والتراجع دون Widgets | `add_person.dart`، `shared_parent_sibling.dart`، `add_relative.dart`، `person_profile.dart`، `unlink_person.dart`، `undo_edit.dart` |
 | `lib/application/perspective/` | تحديث المنظور وتجاهل النتائج القديمة | `change_center.dart`، `perspective_snapshot.dart` |
 | `lib/application/backup/` | تدفق النسخ والاستعادة والمعاينة والتحقق قبل الاعتماد | `create_backup.dart`، `restore_backup.dart` |
 | `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
-| `lib/data/database/` | فتح القاعدة والمعاملات | `app_database.dart` |
+| `lib/data/database/` | فتح القاعدة والمعاملات ومفتاح الجهاز والترحيل الذرّي | `app_database.dart`، `device_database.dart` |
+| `lib/data/preferences/` | تخزين الإعدادات الذرّي | `preferences_store.dart` |
 | `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart` |
 | `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار | `migration_registry.dart` |
 | `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
