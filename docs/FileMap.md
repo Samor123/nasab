@@ -12,7 +12,7 @@
 | `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والدخول والإفادات وروابط الرضاعة المحرّمة | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `breastfeeding_link.dart`، `claim.dart`، `partial_date.dart` |
 | `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ وبوابة المحارم الكاملة (23 فئة) وأسبابها المنظمة | `graph_validator.dart`، `date_validator.dart`، `mahram_gate.dart` |
 | `lib/domain/kinship/` | عقد المحرك والمعنى والدليل | `kinship_engine.dart`، `relation_code.dart`، `relation_evidence.dart` |
-| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart`، `claim_sibling_bridge_index.dart`، `claim_lineage_path_rules.dart` |
+| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `foster_rules.dart` (لقب الكافل/الكافلة بلا نسب)، `claim_rules.dart`، `composed_path_rules.dart`، `claim_sibling_bridge_index.dart`، `claim_lineage_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
 | `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart`، `backup_reader.dart`، `backup_temp_storage.dart`، `atomic_family_repository.dart`، `restore_journal.dart`، `device_key_store.dart` |
@@ -23,8 +23,8 @@
 | `lib/application/export/` | إخفاء البيانات الخاصة قبل رسم التصدير | `redact_tree.dart`، `export_snapshot.dart` |
 | `lib/data/database/` | فتح القاعدة والمعاملات ومفتاح الجهاز والترحيل الذرّي | `app_database.dart`، `device_database.dart` |
 | `lib/data/preferences/` | تخزين الإعدادات الذرّي | `preferences_store.dart` |
-| `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart` |
-| `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار (الحالي v3: دخول الاتحاد وتجاوز الإفادة وأبو الرضاعة) | `migration_registry.dart` |
+| `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart`، `merge_records_table.dart` (سجلات الدمج في المخطط v4) |
+| `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار (الحالي v4: إضافة جدول سجلات الدمج بعد v3) | `migration_registry.dart` |
 | `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
 | `lib/data/media/` | الصور والمصغرات ودورة حياتها | `local_media_store.dart` |
 | `lib/data/backup/` | الملف المحمول v3 (يشمل دخول الاتحاد وتجاوز الإفادة وروابط الرضاعة) والقراءة المتوافقة مع v1/v2 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `backup_checksum.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
@@ -46,7 +46,7 @@
 | `lib/features/people/widgets/` | مكونات البحث والأفراد | `people_panel.dart` |
 | `lib/features/person/view/` | شاشة ملف الفرد | `person_screen.dart` |
 | `lib/features/person/state/` | حالة ملف الفرد | `person_controller.dart` |
-| `lib/features/person/widgets/` | مكونات ملف الفرد وقسم الدخول/الرضاعة المحرّمة | `person_panel.dart`، `person_union_section.dart`، `person_breastfeeding_section.dart` |
+| `lib/features/person/widgets/` | مكونات ملف الفرد وقسم الدخول/الرضاعة المحرّمة وقسم فصل المدموج | `person_panel.dart`، `person_union_section.dart`، `person_breastfeeding_section.dart`، `person_merge_section.dart` |
 | `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
 | `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
 | `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `other_parent_section.dart`، `same_other_parent_suggestion_card.dart`، `spouse_shortcut_buttons.dart`، `shared_parent_section.dart`، `relationship_explanation_panel.dart` |
