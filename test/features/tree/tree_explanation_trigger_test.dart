@@ -13,6 +13,7 @@ import 'package:nasab/features/relationships/widgets/relationship_explanation_pa
 import 'package:nasab/features/tree/state/tree_controller.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
+import 'package:nasab/shared/design/app_design.dart';
 
 import '../../support/kinship_builders.dart';
 import '../../support/layout_fixtures.dart';
@@ -218,6 +219,18 @@ void main() {
 
           await _openPicker(tester);
           expect(tester.takeException(), isNull);
+          expect(tester.widget(_picker()), isA<AppSheetSurface>());
+          expect(
+            find.descendant(
+              of: _picker(),
+              matching: find.byType(AppBackground),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: _picker(), matching: find.byType(AppCard)),
+            findsWidgets,
+          );
           expect(
             find.text(
               locale.languageCode == 'ar'

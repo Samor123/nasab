@@ -4,6 +4,7 @@ import '../../../application/family/people_directory.dart';
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 
 /// Opens the full-screen existing-person picker.
 ///
@@ -72,7 +73,8 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurfaceVariant;
+    final AppDesignColors design = AppDesignColors.of(context);
+    final Color muted = design.slate;
     final PeopleDirectory directory = PeopleDirectory.fromTree(
       widget.tree,
       anchorId: widget.anchorId,
@@ -99,9 +101,11 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
         })
         .toList(growable: false);
 
-    return Scaffold(
+    return AppPageShell(
       key: const ValueKey<String>('existing-person-picker'),
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
         title: Text(
           widget.title.isEmpty
@@ -130,7 +134,6 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
                 decoration: InputDecoration(
                   labelText: l10n.addPersonExistingPickerHint,
                   prefixIcon: const Icon(Icons.search_rounded),
-                  border: const OutlineInputBorder(),
                 ),
               ),
             ),
@@ -168,73 +171,90 @@ class _ExistingPersonPickerState extends State<ExistingPersonPicker> {
                         final PeopleEntry entry = entries[index];
                         final bool selected =
                             entry.person.id == widget.selectedId;
-                        return Card(
-                          key: ValueKey<String>(
-                            'existing-picker-option-${entry.person.id.value}',
-                          ),
-                          margin: const EdgeInsets.only(bottom: 8),
-                          color: selected
-                              ? theme.colorScheme.primaryContainer
-                              : null,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () =>
-                                Navigator.of(context).pop(entry.person.id),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 56),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: AppCard(
+                            key: ValueKey<String>(
+                              'existing-picker-option-${entry.person.id.value}',
+                            ),
+                            index: index,
+                            personIdValue: entry.person.id.value,
+                            radius: 20,
+                            showDeco: false,
+                            padding: EdgeInsets.zero,
+                            side: selected
+                                ? BorderSide(
+                                    color: theme.colorScheme.primary,
+                                    width: 2,
+                                  )
+                                : BorderSide(
+                                    color: design.cardBorder,
+                                    width: 2,
+                                  ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () =>
+                                  Navigator.of(context).pop(entry.person.id),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 56,
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      entry.person.displayName,
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      l10n.peopleIdLabel(
-                                        '\u2066${entry.person.id.value}\u2069',
-                                      ),
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(color: muted),
-                                    ),
-                                    if (entry.fatherNames.isNotEmpty)
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
                                       Text(
-                                        l10n.peopleFatherLabel(
-                                          entry.fatherNames.join(
-                                            l10n.peopleListSeparator,
-                                          ),
-                                        ),
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(color: muted),
-                                      ),
-                                    if (entry.motherNames.isNotEmpty)
-                                      Text(
-                                        l10n.peopleMotherLabel(
-                                          entry.motherNames.join(
-                                            l10n.peopleListSeparator,
-                                          ),
-                                        ),
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(color: muted),
-                                      ),
-                                    if (entry.hasSimilarName)
-                                      Text(
-                                        l10n.addSimilarTitle,
-                                        style: theme.textTheme.bodySmall
+                                        entry.person.displayName,
+                                        style: theme.textTheme.titleSmall
                                             ?.copyWith(
-                                              color: theme.colorScheme.error,
                                               fontWeight: FontWeight.w700,
+                                              color: design.ink,
                                             ),
                                       ),
-                                  ],
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        l10n.peopleIdLabel(
+                                          '\u2066${entry.person.id.value}\u2069',
+                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: muted),
+                                      ),
+                                      if (entry.fatherNames.isNotEmpty)
+                                        Text(
+                                          l10n.peopleFatherLabel(
+                                            entry.fatherNames.join(
+                                              l10n.peopleListSeparator,
+                                            ),
+                                          ),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(color: muted),
+                                        ),
+                                      if (entry.motherNames.isNotEmpty)
+                                        Text(
+                                          l10n.peopleMotherLabel(
+                                            entry.motherNames.join(
+                                              l10n.peopleListSeparator,
+                                            ),
+                                          ),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(color: muted),
+                                        ),
+                                      if (entry.hasSimilarName)
+                                        Text(
+                                          l10n.addSimilarTitle,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme.colorScheme.error,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

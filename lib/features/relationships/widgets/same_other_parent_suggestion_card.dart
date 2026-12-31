@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/family/add_person.dart';
 import '../../../domain/family/parent_link.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 
 /// Independent "same other parent" suggestion shown after a saved child.
 ///
@@ -40,74 +41,68 @@ class SameOtherParentSuggestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final bool isMother = suggestion.role == ParentRole.mother;
     final String title = titleFor(l10n, suggestion, otherParentName);
-    return Card(
+    return AppCard(
       key: const ValueKey<String>('add-same-other-parent-suggestion'),
+      index: 2,
       margin: const EdgeInsets.only(bottom: 12),
-      color: colors.secondaryContainer,
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.all(12),
       child: Semantics(
         container: true,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                title,
-                key: const ValueKey<String>('add-same-other-parent-title'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: colors.onSecondaryContainer,
-                  fontWeight: FontWeight.w700,
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              title,
+              key: const ValueKey<String>('add-same-other-parent-title'),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: design.ink,
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.addSameOtherParentHint,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  FilledButton.tonal(
-                    key: ValueKey<String>(
-                      'add-same-other-parent-use-'
-                      '${suggestion.otherParentId.value}',
-                    ),
-                    focusNode: useFocusNode,
-                    onPressed: onUse,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                    ),
-                    child: Text(
-                      isMother
-                          ? l10n.addSameOtherParentUseMother
-                          : l10n.addSameOtherParentUseFather,
-                    ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.addSameOtherParentHint,
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                FilledButton.tonal(
+                  key: ValueKey<String>(
+                    'add-same-other-parent-use-'
+                    '${suggestion.otherParentId.value}',
                   ),
-                  OutlinedButton(
-                    key: const ValueKey<String>(
-                      'add-same-other-parent-dismiss',
-                    ),
-                    onPressed: onDismiss,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                    ),
-                    child: Text(
-                      isMother
-                          ? l10n.addSameOtherParentDismissMother
-                          : l10n.addSameOtherParentDismissFather,
-                    ),
+                  focusNode: useFocusNode,
+                  onPressed: onUse,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                  child: Text(
+                    isMother
+                        ? l10n.addSameOtherParentUseMother
+                        : l10n.addSameOtherParentUseFather,
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+                OutlinedButton(
+                  key: const ValueKey<String>('add-same-other-parent-dismiss'),
+                  onPressed: onDismiss,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  child: Text(
+                    isMother
+                        ? l10n.addSameOtherParentDismissMother
+                        : l10n.addSameOtherParentDismissFather,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

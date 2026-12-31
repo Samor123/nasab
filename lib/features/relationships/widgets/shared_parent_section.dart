@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/family/add_person.dart';
 import '../../../domain/family/parent_link.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 
 /// Localized error label for shared-parent and F13 sibling claim problems.
 String sharedParentProblemLabel(
@@ -123,35 +124,34 @@ class SharedParentSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-    return Card(
+    final AppDesignColors design = AppDesignColors.of(context);
+    return AppCard(
       key: const ValueKey<String>('add-shared-parent-section'),
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.addSharedParentTitle,
-              key: const ValueKey<String>('add-shared-parent-title'),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+      padding: const EdgeInsets.all(12),
+      radius: 20,
+      showDeco: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            l10n.addSharedParentTitle,
+            key: const ValueKey<String>('add-shared-parent-title'),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: design.ink,
             ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.addSharedParentHint,
-              key: const ValueKey<String>('add-shared-parent-hint'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final ParentRole role in plan.requiredSharedParentRoles)
-              _buildRoleCard(context, l10n, role),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.addSharedParentHint,
+            key: const ValueKey<String>('add-shared-parent-hint'),
+            style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+          ),
+          const SizedBox(height: 8),
+          for (final ParentRole role in plan.requiredSharedParentRoles)
+            _buildRoleCard(context, l10n, role),
+        ],
       ),
     );
   }
@@ -163,6 +163,7 @@ class SharedParentSection extends StatelessWidget {
   ) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final String roleName = role.name;
     final String roleLabel = _roleLabel(l10n, role);
     final AddPersonSharedParentSlot? slot = plan.sharedParentSlotFor(role);
@@ -196,8 +197,6 @@ class SharedParentSection extends StatelessWidget {
       '\u2066$pinnedName\u2069',
       pinnedSubject,
     );
-    final Color cardColor = colors.surfaceContainerLow;
-
     final Widget cardContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -209,6 +208,7 @@ class SharedParentSection extends StatelessWidget {
                 key: ValueKey<String>('add-shared-parent-$roleName-title'),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
+                  color: design.ink,
                 ),
               ),
             ),
@@ -224,7 +224,7 @@ class SharedParentSection extends StatelessWidget {
                 pinnedText,
                 key: ValueKey<String>('add-shared-parent-$roleName-pinned'),
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
+                  color: design.slate,
                 ),
               ),
             ),
@@ -287,51 +287,50 @@ class SharedParentSection extends StatelessWidget {
           ),
           if (existingSelected && slot.personId != null) ...<Widget>[
             const SizedBox(height: 8),
-            Card(
+            AppCard(
               key: ValueKey<String>(
                 'add-shared-parent-$roleName-existing-${slot.personId!.value}',
               ),
+              index: 2,
               margin: EdgeInsets.zero,
-              color: colors.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            slot.displayName ?? slot.personId!.value,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+              radius: 16,
+              showDeco: false,
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          slot.displayName ?? slot.personId!.value,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: design.ink,
                           ),
-                          Text(
-                            l10n.peopleIdLabel(
-                              '\u2066${slot.personId!.value}\u2069',
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                        ),
+                        Text(
+                          l10n.peopleIdLabel(
+                            '\u2066${slot.personId!.value}\u2069',
                           ),
-                        ],
-                      ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: design.slate,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      key: ValueKey<String>(
-                        'add-shared-parent-$roleName-change',
-                      ),
-                      focusNode: changeFocusNodes[role],
-                      onPressed: () => onChangeExisting(role),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                      ),
-                      child: Text(l10n.addSharedParentChange),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    key: ValueKey<String>('add-shared-parent-$roleName-change'),
+                    focusNode: changeFocusNodes[role],
+                    onPressed: () => onChangeExisting(role),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48),
                     ),
-                  ],
-                ),
+                    child: Text(l10n.addSharedParentChange),
+                  ),
+                ],
               ),
             ),
           ],
@@ -345,7 +344,6 @@ class SharedParentSection extends StatelessWidget {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l10n.addSharedParentNewNameLabel,
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 4),
@@ -354,9 +352,7 @@ class SharedParentSection extends StatelessWidget {
                   ? l10n.addSharedParentNewSexFather
                   : l10n.addSharedParentNewSexMother,
               key: ValueKey<String>('add-shared-parent-$roleName-new-sex'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
             ),
           ],
           if (unknownSelected) ...<Widget>[
@@ -364,9 +360,7 @@ class SharedParentSection extends StatelessWidget {
             Text(
               l10n.addSharedParentUnknownGuidance(pinnedSubject),
               key: ValueKey<String>('add-shared-parent-$roleName-guidance'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
             ),
           ],
           if (showError) ...<Widget>[
@@ -384,11 +378,14 @@ class SharedParentSection extends StatelessWidget {
       ],
     );
 
-    final Widget card = Card(
+    final Widget card = AppCard(
       key: ValueKey<String>('add-shared-parent-$roleName-card'),
+      index: 1,
       margin: const EdgeInsets.only(bottom: 10),
-      color: cardColor,
-      child: Padding(padding: const EdgeInsets.all(10), child: cardContent),
+      radius: 16,
+      showDeco: false,
+      padding: const EdgeInsets.all(10),
+      child: cardContent,
     );
 
     return KeyedSubtree(

@@ -2317,4 +2317,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String addSharedParentPinnedSemantics(String role, String name) {
     return '$role pinned: $name';
   }
+
+  @override
+  String get settingsCardPaletteSection => 'Card colors';
+
+  @override
+  String get settingsCardPaletteDescription =>
+      'Pick one color for normal cards or keep Auto to vary them.';
+
+  @override
+  String get settingsCardPaletteAuto => 'Auto';
+
+  @override
+  String get settingsCardPaletteGreen => 'Green';
+
+  @override
+  String get settingsCardPalettePurple => 'Purple';
+
+  @override
+  String get settingsCardPaletteOrange => 'Orange';
+
+  @override
+  String get settingsCardPalettePink => 'Pink';
+
+  @override
+  String get settingsCardPaletteCyan => 'Cyan';
+
+  @override
+  String get settingsCardPaletteBlue => 'Blue';
+
+  @override
+  String get settingsCardPaletteIndigo => 'Indigo';
+
+  @override
+  String get settingsCardPaletteAmber => 'Amber';
+
+  @override
+  String get settingsCardPaletteTeal => 'Teal';
+
+  @override
+  String get settingsCardPaletteLime => 'Lime';
 }

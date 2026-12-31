@@ -4,9 +4,9 @@
 
 | المسار من الجذر | المسؤولية | أسماء الملفات المقترحة |
 |---|---|---|
-| `lib/app/` | تركيب الخدمات وربط التطبيق بالواجهة | `bootstrap.dart`، `nasab_app.dart` |
+| `lib/app/` | تركيب الخدمات وربط التطبيق بالواجهة | `bootstrap.dart`، `nasab_app.dart`، `app_shell.dart`، `app_preferences.dart`، `settings_page.dart`، `restore_flow.dart` |
 | `lib/app/routing/` | مسارات التنقل بين الشاشات | `app_router.dart` |
-| `lib/app/theme/` | المظهر والألوان وحجم الخط والوضع الليلي | `app_theme.dart`، `app_colors.dart` |
+| `lib/app/theme/` | بناء ThemeData من رموز Vocas المشتركة وتلوين لوحة البطاقات | `app_theme.dart`، `app_colors.dart` (ثوابت قديمة للتوافق) |
 | `lib/l10n/` | نصوص الواجهة والترجمة | `app_ar.arb`، `app_en.arb` |
 | `lib/core/` | أنواع مشتركة صغيرة دون اعتماد على الميزات | `result.dart`، `app_failure.dart` |
 | `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والإفادات | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `claim.dart`، `partial_date.dart` |
@@ -28,6 +28,7 @@
 | `lib/data/backup/` | الملف المحمول وفحص سلامته | `backup_manifest.dart`، `archive_store.dart` |
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
+| `lib/shared/design/` | رموز التصميم المشتركة المأخوذة من Vocas وفق 0036: الألوان والأسطح والخلفية ولوحات البطاقات وأغلفة الصفحات والأوراق والحوارات والبطاقات | `app_design_tokens.dart`، `card_palette.dart`، `app_design_colors.dart`، `app_background.dart`، `app_surfaces.dart`، `app_design.dart` |
 | `lib/shared/widgets/` | مكونات عرض تستخدمها أكثر من ميزة | `person_avatar.dart`، `empty_state.dart` |
 | `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `kinship_lineage_phrase.dart`، `kinship_path_label.dart`، `kinship_explanation_formatter.dart`، `partial_date_label.dart`، `person_lifespan_formatter.dart` |
 | `lib/features/tree/rendering/` | رسم الخطوط وانتقاء العناصر الظاهرة | `edge_painter.dart`، `viewport_culler.dart` |
@@ -47,15 +48,13 @@
 | `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
 | `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
 | `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `other_parent_section.dart`، `same_other_parent_suggestion_card.dart`، `spouse_shortcut_buttons.dart`، `shared_parent_section.dart`، `relationship_explanation_panel.dart` |
-| `lib/features/backup/view/` | شاشة النسخ والاستعادة | `backup_screen.dart` |
-| `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart` |
-| `lib/features/backup/widgets/` | مكونات النسخ والاستعادة | `backup_panel.dart` |
-| `lib/features/export/view/` | شاشة تصدير الشجرة | `export_screen.dart` |
+| `lib/features/backup/view/` | شاشتا النسخ والاستعادة بغلاف `AppSheetSurface` والألوان المشتركة | `backup_screen.dart`، `restore_screen.dart` |
+| `lib/features/backup/state/` | حالة النسخ والاستعادة | `backup_controller.dart`، `restore_controller.dart` |
+| `lib/features/backup/widgets/` | مكونات النسخ والاستعادة (غير مستخدمة بعد) | `backup_panel.dart` |
+| `lib/features/export/view/` | شاشة تصدير الشجرة بغلاف `AppSheetSurface` والألوان المشتركة | `export_screen.dart` |
 | `lib/features/export/state/` | حالة تصدير الشجرة | `export_controller.dart` |
-| `lib/features/export/widgets/` | مكونات تصدير الشجرة | `export_panel.dart` |
-| `lib/features/settings/view/` | شاشة الإعدادات | `settings_screen.dart` |
-| `lib/features/settings/state/` | حالة الإعدادات | `settings_controller.dart` |
-| `lib/features/settings/widgets/` | مكونات الإعدادات | `settings_panel.dart` |
+| `lib/features/export/widgets/` | مكونات تصدير الشجرة (غير مستخدمة بعد) | `export_panel.dart` |
+| `lib/features/settings/` | مجلد محفوظ للتوسعة فقط؛ شاشة الإعدادات الحالية في `lib/app/settings_page.dart` وتشمل مبدّل لوحة ألوان البطاقات | — |
 
 ## الاختبارات والأدوات
 

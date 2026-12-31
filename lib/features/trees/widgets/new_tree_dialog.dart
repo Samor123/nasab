@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../state/trees_controller.dart';
 import 'tree_name_form.dart';
 
@@ -14,19 +15,18 @@ class NewTreeDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
 
-    return AlertDialog(
+    return AppDialogShell(
       key: const ValueKey<String>('new-tree-dialog'),
-      title: Text(localizations.treesNewDialogTitle),
-      content: SingleChildScrollView(
-        child: TreeNameForm(
-          fieldKey: const ValueKey<String>('new-tree-name-field'),
-          submitKey: const ValueKey<String>('new-tree-confirm'),
-          submitLabel: localizations.treesDialogCreate,
-          onSubmit: (String name) {
-            controller.createTree(name);
-            Navigator.of(context).pop();
-          },
-        ),
+      title: localizations.treesNewDialogTitle,
+      scrollable: true,
+      content: TreeNameForm(
+        fieldKey: const ValueKey<String>('new-tree-name-field'),
+        submitKey: const ValueKey<String>('new-tree-confirm'),
+        submitLabel: localizations.treesDialogCreate,
+        onSubmit: (String name) {
+          controller.createTree(name);
+          Navigator.of(context).pop();
+        },
       ),
       actions: <Widget>[
         TextButton(

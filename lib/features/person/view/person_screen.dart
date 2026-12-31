@@ -5,6 +5,7 @@ import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/partial_date.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/partial_date_label.dart';
 import '../../../shared/widgets/person_avatar.dart';
 import '../state/person_controller.dart';
@@ -248,7 +249,6 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
       decoration: InputDecoration(
         isDense: true,
         labelText: l10n.personProfileYearLabel,
-        border: const OutlineInputBorder(),
       ),
     );
     final Widget monthField = TextField(
@@ -259,7 +259,6 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
       decoration: InputDecoration(
         isDense: true,
         labelText: l10n.personProfileMonthLabel,
-        border: const OutlineInputBorder(),
       ),
     );
     final Widget dayField = TextField(
@@ -270,136 +269,129 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
       decoration: InputDecoration(
         isDense: true,
         labelText: l10n.personProfileDayLabel,
-        border: const OutlineInputBorder(),
       ),
     );
 
-    return Card(
+    return AppCard(
       key: ValueKey<String>('person-profile-$prefix-section'),
+      index: prefix == 'birth' ? 1 : 2,
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            _sectionTitle(context, title),
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _sectionTitle(context, title),
+          SwitchListTile(
+            key: ValueKey<String>('person-profile-$prefix-none'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            visualDensity: VisualDensity.compact,
+            title: Text(l10n.personProfileDateNone),
+            value: !draft.hasDate,
+            onChanged: (bool none) => onChanged(draft.copyWith(hasDate: !none)),
+          ),
+          if (draft.hasDate) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.personProfileCalendarLabel,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  key: ValueKey<String>(
+                    'person-profile-$prefix-calendar-gregorian',
+                  ),
+                  label: Text(l10n.personProfileCalendarGregorian),
+                  selected: draft.calendar == CalendarSystem.gregorian,
+                  onSelected: (_) => onChanged(
+                    draft.copyWith(calendar: CalendarSystem.gregorian),
+                  ),
+                ),
+                ChoiceChip(
+                  key: ValueKey<String>(
+                    'person-profile-$prefix-calendar-hijri',
+                  ),
+                  label: Text(l10n.personProfileCalendarHijri),
+                  selected: draft.calendar == CalendarSystem.hijri,
+                  onSelected: (_) =>
+                      onChanged(draft.copyWith(calendar: CalendarSystem.hijri)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  key: ValueKey<String>(
+                    'person-profile-$prefix-precision-year',
+                  ),
+                  label: Text(l10n.personProfilePrecisionYear),
+                  selected: draft.precision == DatePrecision.year,
+                  onSelected: (_) =>
+                      onChanged(draft.copyWith(precision: DatePrecision.year)),
+                ),
+                ChoiceChip(
+                  key: ValueKey<String>(
+                    'person-profile-$prefix-precision-month',
+                  ),
+                  label: Text(l10n.personProfilePrecisionMonth),
+                  selected: draft.precision == DatePrecision.month,
+                  onSelected: (_) =>
+                      onChanged(draft.copyWith(precision: DatePrecision.month)),
+                ),
+                ChoiceChip(
+                  key: ValueKey<String>('person-profile-$prefix-precision-day'),
+                  label: Text(l10n.personProfilePrecisionDay),
+                  selected: draft.precision == DatePrecision.day,
+                  onSelected: (_) =>
+                      onChanged(draft.copyWith(precision: DatePrecision.day)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            yearField,
+            if (draft.precision != DatePrecision.year) ...<Widget>[
+              const SizedBox(height: 8),
+              monthField,
+            ],
+            if (draft.precision == DatePrecision.day) ...<Widget>[
+              const SizedBox(height: 8),
+              dayField,
+            ],
             SwitchListTile(
-              key: ValueKey<String>('person-profile-$prefix-none'),
+              key: ValueKey<String>('person-profile-$prefix-approximate'),
               contentPadding: EdgeInsets.zero,
               dense: true,
               visualDensity: VisualDensity.compact,
-              title: Text(l10n.personProfileDateNone),
-              value: !draft.hasDate,
-              onChanged: (bool none) =>
-                  onChanged(draft.copyWith(hasDate: !none)),
+              title: Text(l10n.personProfileApproximate),
+              value: draft.isApproximate,
+              onChanged: (bool approximate) =>
+                  onChanged(draft.copyWith(isApproximate: approximate)),
             ),
-            if (draft.hasDate) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                l10n.personProfileCalendarLabel,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
+            if (draft.isApproximate)
+              TextField(
+                key: ValueKey<String>('person-profile-$prefix-raw-field'),
+                controller: rawController,
+                onChanged: (String value) =>
+                    onChanged(draft.copyWith(rawValue: value)),
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: l10n.personProfileApproximateRawLabel,
+                  hintText: l10n.personProfileApproximateRawHint,
                 ),
               ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  ChoiceChip(
-                    key: ValueKey<String>(
-                      'person-profile-$prefix-calendar-gregorian',
-                    ),
-                    label: Text(l10n.personProfileCalendarGregorian),
-                    selected: draft.calendar == CalendarSystem.gregorian,
-                    onSelected: (_) => onChanged(
-                      draft.copyWith(calendar: CalendarSystem.gregorian),
-                    ),
-                  ),
-                  ChoiceChip(
-                    key: ValueKey<String>(
-                      'person-profile-$prefix-calendar-hijri',
-                    ),
-                    label: Text(l10n.personProfileCalendarHijri),
-                    selected: draft.calendar == CalendarSystem.hijri,
-                    onSelected: (_) => onChanged(
-                      draft.copyWith(calendar: CalendarSystem.hijri),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  ChoiceChip(
-                    key: ValueKey<String>(
-                      'person-profile-$prefix-precision-year',
-                    ),
-                    label: Text(l10n.personProfilePrecisionYear),
-                    selected: draft.precision == DatePrecision.year,
-                    onSelected: (_) => onChanged(
-                      draft.copyWith(precision: DatePrecision.year),
-                    ),
-                  ),
-                  ChoiceChip(
-                    key: ValueKey<String>(
-                      'person-profile-$prefix-precision-month',
-                    ),
-                    label: Text(l10n.personProfilePrecisionMonth),
-                    selected: draft.precision == DatePrecision.month,
-                    onSelected: (_) => onChanged(
-                      draft.copyWith(precision: DatePrecision.month),
-                    ),
-                  ),
-                  ChoiceChip(
-                    key: ValueKey<String>(
-                      'person-profile-$prefix-precision-day',
-                    ),
-                    label: Text(l10n.personProfilePrecisionDay),
-                    selected: draft.precision == DatePrecision.day,
-                    onSelected: (_) =>
-                        onChanged(draft.copyWith(precision: DatePrecision.day)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              yearField,
-              if (draft.precision != DatePrecision.year) ...<Widget>[
-                const SizedBox(height: 8),
-                monthField,
-              ],
-              if (draft.precision == DatePrecision.day) ...<Widget>[
-                const SizedBox(height: 8),
-                dayField,
-              ],
-              SwitchListTile(
-                key: ValueKey<String>('person-profile-$prefix-approximate'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                title: Text(l10n.personProfileApproximate),
-                value: draft.isApproximate,
-                onChanged: (bool approximate) =>
-                    onChanged(draft.copyWith(isApproximate: approximate)),
-              ),
-              if (draft.isApproximate)
-                TextField(
-                  key: ValueKey<String>('person-profile-$prefix-raw-field'),
-                  controller: rawController,
-                  onChanged: (String value) =>
-                      onChanged(draft.copyWith(rawValue: value)),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    labelText: l10n.personProfileApproximateRawLabel,
-                    hintText: l10n.personProfileApproximateRawHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -419,11 +411,7 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
         minLines: 1,
         maxLines: maxLines,
         onChanged: onChanged,
-        decoration: InputDecoration(
-          isDense: true,
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: InputDecoration(isDense: true, labelText: label),
       ),
     );
   }
@@ -433,7 +421,7 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
     required AppLocalizations l10n,
   }) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors colors = AppDesignColors.of(context);
     final Person? person = _controller.lastSaved?.person ?? _controller.person;
     final List<String> lines = <String>[];
     if (person != null) {
@@ -484,41 +472,43 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
         );
       }
     }
-    return Card(
+    return AppCard(
       key: const ValueKey<String>('person-profile-summary'),
+      index: 0,
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.personProfileSummaryTitle,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            l10n.personProfileSummaryTitle,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colors.ink,
             ),
-            const SizedBox(height: 4),
-            if (lines.isEmpty)
-              Text(
-                l10n.personProfileSummaryEmpty,
-                key: const ValueKey<String>('person-profile-summary-empty'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              )
-            else
-              for (int index = 0; index < lines.length; index++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    lines[index],
-                    key: ValueKey<String>('person-profile-summary-line-$index'),
-                    style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 4),
+          if (lines.isEmpty)
+            Text(
+              l10n.personProfileSummaryEmpty,
+              key: const ValueKey<String>('person-profile-summary-empty'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.slate),
+            )
+          else
+            for (int index = 0; index < lines.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  lines[index],
+                  key: ValueKey<String>('person-profile-summary-line-$index'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.ink,
                   ),
                 ),
-          ],
-        ),
+              ),
+        ],
       ),
     );
   }
@@ -528,6 +518,7 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final PersonProfileDraft draft = _controller.draft;
     final PersonProfileValidation validation = _controller.validation;
     final List<PersonProfileProblem> problems = <PersonProfileProblem>{
@@ -644,276 +635,279 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
       ),
     );
 
-    final Widget photoSection = Card(
+    final Widget photoSection = AppCard(
       key: const ValueKey<String>('person-profile-photo-section'),
+      index: 3,
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _sectionTitle(context, l10n.personProfilePhotoSection),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: PersonAvatar(
-                key: const ValueKey<String>('person-profile-avatar'),
-                person: preview,
-                size: 56,
-              ),
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _sectionTitle(context, l10n.personProfilePhotoSection),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PersonAvatar(
+              key: const ValueKey<String>('person-profile-avatar'),
+              person: preview,
+              size: 56,
             ),
-            const SizedBox(height: 8),
-            FilledButton.tonal(
-              key: const ValueKey<String>('person-profile-photo-set'),
-              onPressed: () => _controller.setPhotoRef('synthetic-photo'),
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonal(
+            key: const ValueKey<String>('person-profile-photo-set'),
+            onPressed: () => _controller.setPhotoRef('synthetic-photo'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: Text(
+              l10n.personProfilePhotoSynthetic,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          if (draft.photoRef.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            TextButton(
+              key: const ValueKey<String>('person-profile-photo-remove'),
+              onPressed: () => _controller.setPhotoRef(''),
+              style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
               child: Text(
-                l10n.personProfilePhotoSynthetic,
+                l10n.personProfilePhotoRemove,
                 textAlign: TextAlign.center,
               ),
             ),
-            if (draft.photoRef.trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 4),
-              TextButton(
-                key: const ValueKey<String>('person-profile-photo-remove'),
-                onPressed: () => _controller.setPhotoRef(''),
-                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-                child: Text(
-                  l10n.personProfilePhotoRemove,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-            const SizedBox(height: 6),
-            Text(
-              l10n.personProfilePhotoNote,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
           ],
-        ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.personProfilePhotoNote,
+            style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+          ),
+        ],
       ),
     );
 
     final Widget problemsCard = problemLines.isEmpty
         ? const SizedBox.shrink()
-        : Card(
+        : AppCard(
             key: const ValueKey<String>('person-profile-problems'),
+            index: 4,
             margin: const EdgeInsets.only(bottom: 12),
-            color: colors.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
+            radius: 20,
+            showDeco: false,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  l10n.personProfileProblemsTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: design.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (int index = 0; index < problemLines.length; index++)
                   Text(
-                    l10n.personProfileProblemsTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.onErrorContainer,
-                      fontWeight: FontWeight.w700,
+                    problemLines[index],
+                    key: ValueKey<String>('person-profile-problem-$index'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: design.ink,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  for (int index = 0; index < problemLines.length; index++)
-                    Text(
-                      problemLines[index],
-                      key: ValueKey<String>('person-profile-problem-$index'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onErrorContainer,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           );
 
     final Widget savedBanner = !saved
         ? const SizedBox.shrink()
-        : Card(
+        : AppCard(
             key: const ValueKey<String>('person-profile-saved'),
+            index: 5,
             margin: const EdgeInsets.only(bottom: 12),
-            color: colors.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                l10n.personProfileSavedBanner,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onTertiaryContainer,
-                  fontWeight: FontWeight.w700,
-                ),
+            radius: 20,
+            showDeco: false,
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              l10n.personProfileSavedBanner,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: design.ink,
+                fontWeight: FontWeight.w700,
               ),
             ),
           );
 
-    return Material(
-      key: const ValueKey<String>('person-profile-sheet'),
-      color: colors.surface,
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        l10n.personProfileTitle(titleName),
-                        key: const ValueKey<String>('person-profile-title'),
-                        style: theme.textTheme.headlineSmall,
+    return AppSheetSurface(
+      child: Material(
+        key: const ValueKey<String>('person-profile-sheet'),
+        color: Colors.transparent,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          l10n.personProfileTitle(titleName),
+                          key: const ValueKey<String>('person-profile-title'),
+                          style: theme.textTheme.headlineSmall,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      key: const ValueKey<String>('person-profile-close'),
-                      tooltip: l10n.personProfileClose,
-                      onPressed: _close,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
+                      IconButton(
+                        key: const ValueKey<String>('person-profile-close'),
+                        tooltip: l10n.personProfileClose,
+                        onPressed: _close,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 48,
+                          height: 48,
+                        ),
+                        icon: const Icon(Icons.close_rounded),
                       ),
-                      icon: const Icon(Icons.close_rounded),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.personProfileSubtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.personProfileSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  l10n.peopleIdLabel(_controller.personId.value),
-                  key: const ValueKey<String>('person-profile-id'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.peopleIdLabel(_controller.personId.value),
+                    key: const ValueKey<String>('person-profile-id'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                _sectionTitle(
-                  context,
-                  l10n.personProfileDetailsSection,
-                  key: const ValueKey<String>('person-profile-details-section'),
-                ),
-                _textField(
-                  keyName: 'person-profile-name-field',
-                  controller: _nameController,
-                  label: l10n.personProfileNameLabel,
-                  onChanged: _controller.setDisplayName,
-                ),
-                sexField,
-                lifeStatusField,
-                _sectionTitle(
-                  context,
-                  l10n.personProfileDatesSection,
-                  key: const ValueKey<String>('person-profile-dates-section'),
-                ),
-                _dateEditor(
-                  context: context,
-                  l10n: l10n,
-                  prefix: 'birth',
-                  title: l10n.personProfileBirthSection,
-                  draft: draft.birthDate,
-                  yearController: _birthYearController,
-                  monthController: _birthMonthController,
-                  dayController: _birthDayController,
-                  rawController: _birthRawController,
-                  onChanged: _controller.setBirthDate,
-                ),
-                _dateEditor(
-                  context: context,
-                  l10n: l10n,
-                  prefix: 'death',
-                  title: l10n.personProfileDeathSection,
-                  draft: draft.deathDate,
-                  yearController: _deathYearController,
-                  monthController: _deathMonthController,
-                  dayController: _deathDayController,
-                  rawController: _deathRawController,
-                  onChanged: _controller.setDeathDate,
-                ),
-                _textField(
-                  keyName: 'person-profile-birth-place-field',
-                  controller: _birthPlaceController,
-                  label: l10n.personProfileBirthPlaceLabel,
-                  onChanged: _controller.setBirthPlace,
-                ),
-                _textField(
-                  keyName: 'person-profile-death-place-field',
-                  controller: _deathPlaceController,
-                  label: l10n.personProfileDeathPlaceLabel,
-                  onChanged: _controller.setDeathPlace,
-                ),
-                _sectionTitle(
-                  context,
-                  l10n.personProfileOtherSection,
-                  key: const ValueKey<String>('person-profile-other-section'),
-                ),
-                _textField(
-                  keyName: 'person-profile-occupation-field',
-                  controller: _occupationController,
-                  label: l10n.personProfileOccupationLabel,
-                  onChanged: _controller.setOccupation,
-                ),
-                _textField(
-                  keyName: 'person-profile-education-field',
-                  controller: _educationController,
-                  label: l10n.personProfileEducationLabel,
-                  onChanged: _controller.setEducation,
-                ),
-                _textField(
-                  keyName: 'person-profile-residence-field',
-                  controller: _residenceController,
-                  label: l10n.personProfileResidenceLabel,
-                  onChanged: _controller.setResidence,
-                ),
-                _textField(
-                  keyName: 'person-profile-bio-field',
-                  controller: _bioController,
-                  label: l10n.personProfileBioLabel,
-                  onChanged: _controller.setBio,
-                  maxLines: 3,
-                ),
-                _textField(
-                  keyName: 'person-profile-notes-field',
-                  controller: _notesController,
-                  label: l10n.personProfileNotesLabel,
-                  onChanged: _controller.setNotes,
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 2),
-                photoSection,
-                _summaryCard(context: context, l10n: l10n),
-                problemsCard,
-                savedBanner,
-                FilledButton.icon(
-                  key: const ValueKey<String>('person-profile-save'),
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded,
+                  const SizedBox(height: 12),
+                  _sectionTitle(
+                    context,
+                    l10n.personProfileDetailsSection,
+                    key: const ValueKey<String>(
+                      'person-profile-details-section',
+                    ),
                   ),
-                  icon: const Icon(Icons.save_rounded),
-                  label: Text(l10n.personProfileSave),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  key: const ValueKey<String>('person-profile-delete'),
-                  onPressed: _delete,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                    foregroundColor: colors.error,
+                  _textField(
+                    keyName: 'person-profile-name-field',
+                    controller: _nameController,
+                    label: l10n.personProfileNameLabel,
+                    onChanged: _controller.setDisplayName,
                   ),
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: const Text('Delete person'),
-                ),
-              ],
+                  sexField,
+                  lifeStatusField,
+                  _sectionTitle(
+                    context,
+                    l10n.personProfileDatesSection,
+                    key: const ValueKey<String>('person-profile-dates-section'),
+                  ),
+                  _dateEditor(
+                    context: context,
+                    l10n: l10n,
+                    prefix: 'birth',
+                    title: l10n.personProfileBirthSection,
+                    draft: draft.birthDate,
+                    yearController: _birthYearController,
+                    monthController: _birthMonthController,
+                    dayController: _birthDayController,
+                    rawController: _birthRawController,
+                    onChanged: _controller.setBirthDate,
+                  ),
+                  _dateEditor(
+                    context: context,
+                    l10n: l10n,
+                    prefix: 'death',
+                    title: l10n.personProfileDeathSection,
+                    draft: draft.deathDate,
+                    yearController: _deathYearController,
+                    monthController: _deathMonthController,
+                    dayController: _deathDayController,
+                    rawController: _deathRawController,
+                    onChanged: _controller.setDeathDate,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-birth-place-field',
+                    controller: _birthPlaceController,
+                    label: l10n.personProfileBirthPlaceLabel,
+                    onChanged: _controller.setBirthPlace,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-death-place-field',
+                    controller: _deathPlaceController,
+                    label: l10n.personProfileDeathPlaceLabel,
+                    onChanged: _controller.setDeathPlace,
+                  ),
+                  _sectionTitle(
+                    context,
+                    l10n.personProfileOtherSection,
+                    key: const ValueKey<String>('person-profile-other-section'),
+                  ),
+                  _textField(
+                    keyName: 'person-profile-occupation-field',
+                    controller: _occupationController,
+                    label: l10n.personProfileOccupationLabel,
+                    onChanged: _controller.setOccupation,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-education-field',
+                    controller: _educationController,
+                    label: l10n.personProfileEducationLabel,
+                    onChanged: _controller.setEducation,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-residence-field',
+                    controller: _residenceController,
+                    label: l10n.personProfileResidenceLabel,
+                    onChanged: _controller.setResidence,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-bio-field',
+                    controller: _bioController,
+                    label: l10n.personProfileBioLabel,
+                    onChanged: _controller.setBio,
+                    maxLines: 3,
+                  ),
+                  _textField(
+                    keyName: 'person-profile-notes-field',
+                    controller: _notesController,
+                    label: l10n.personProfileNotesLabel,
+                    onChanged: _controller.setNotes,
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 2),
+                  photoSection,
+                  _summaryCard(context: context, l10n: l10n),
+                  problemsCard,
+                  savedBanner,
+                  FilledButton.icon(
+                    key: const ValueKey<String>('person-profile-save'),
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    icon: const Icon(Icons.save_rounded),
+                    label: Text(l10n.personProfileSave),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: const ValueKey<String>('person-profile-delete'),
+                    onPressed: _delete,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      foregroundColor: colors.error,
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: const Text('Delete person'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

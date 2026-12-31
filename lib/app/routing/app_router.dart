@@ -53,12 +53,14 @@ class AppRouter {
     onExportTree,
     Future<void> Function(BuildContext context, TreeController controller)?
     onDeleteTree,
+    bool paintBackground = true,
   }) {
     return switch (destination) {
       AppDestination.tree => TreeScreen(
         key: ValueKey<String>('tree-screen-${activeTree.id.value}'),
         tree: activeTree,
         controller: treeController,
+        paintBackground: paintBackground,
         showDemoNotice: false,
         showTreeName: true,
         explanationPanelBuilder: (
@@ -89,13 +91,18 @@ class AppRouter {
       AppDestination.people => _PeoplePage(
         controller: treeController,
         treeId: activeTree.id,
+        paintBackground: paintBackground,
         onOpenPerson: onOpenPerson,
       ),
       AppDestination.trees => TreesScreen(
         controller: trees,
         onOpenTree: onOpenTree,
+        paintBackground: paintBackground,
       ),
-      AppDestination.settings => SettingsPage(preferences: preferences),
+      AppDestination.settings => SettingsPage(
+        preferences: preferences,
+        paintBackground: paintBackground,
+      ),
     };
   }
 }
@@ -108,11 +115,13 @@ class _PeoplePage extends StatelessWidget {
     required this.controller,
     required this.treeId,
     required this.onOpenPerson,
+    this.paintBackground = true,
   });
 
   final TreeController controller;
   final FamilyTreeId treeId;
   final ValueChanged<PersonId> onOpenPerson;
+  final bool paintBackground;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +136,7 @@ class _PeoplePage extends StatelessWidget {
           centerId: controller.centerId,
           hiddenPersonIds: controller.visibility.hiddenPersonIds,
           onOpenPerson: onOpenPerson,
+          paintBackground: paintBackground,
         );
       },
     );

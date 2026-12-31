@@ -4,6 +4,7 @@ import '../../../application/perspective/perspective_snapshot.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/kinship/kinship_engine.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/kinship_label.dart';
 import '../state/tree_controller.dart';
 
@@ -107,6 +108,7 @@ class _ExplainTargetPickerState extends State<ExplainTargetPicker> {
     }
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
+    final AppDesignColors design = AppDesignColors.of(context);
     final TreeController controller = widget.controller;
     final PerspectiveSnapshot snapshot = widget.snapshot;
     final List<Person> people = <Person>[];
@@ -130,14 +132,8 @@ class _ExplainTargetPickerState extends State<ExplainTargetPicker> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.6,
         ),
-        child: Material(
+        child: AppSheetSurface(
           key: const ValueKey<String>('tree-explain-targets'),
-          color: theme.colorScheme.surface,
-          elevation: 0,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,7 +144,8 @@ class _ExplainTargetPickerState extends State<ExplainTargetPicker> {
                   localizations.treeExplainTargetsTitle,
                   key: const ValueKey<String>('tree-explain-targets-title'),
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
+                    color: design.ink,
                   ),
                 ),
               ),
@@ -156,7 +153,7 @@ class _ExplainTargetPickerState extends State<ExplainTargetPicker> {
               Flexible(
                 child: ListView.builder(
                   key: const ValueKey<String>('tree-explain-target-list'),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                   itemCount: people.length,
                   itemBuilder: (BuildContext context, int index) {
                     final Person person = people[index];
@@ -172,22 +169,44 @@ class _ExplainTargetPickerState extends State<ExplainTargetPicker> {
                           ? label.primary
                           : '${label.primary} $badge';
                     }
-                    return Semantics(
-                      key: ValueKey<String>(
-                        'tree-explain-target-${personId.value}',
-                      ),
-                      button: true,
-                      label:
-                          '${person.displayName} — '
-                          '${localizations.relationExplanationButtonFor(person.displayName)}',
-                      onTap: () => _select(personId),
-                      child: ExcludeSemantics(
-                        child: ListTile(
-                          title: Text(person.displayName),
-                          subtitle: relation == null || relation.isEmpty
-                              ? null
-                              : Text(relation),
-                          onTap: () => _select(personId),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Semantics(
+                        key: ValueKey<String>(
+                          'tree-explain-target-${personId.value}',
+                        ),
+                        button: true,
+                        label:
+                            '${person.displayName} — '
+                            '${localizations.relationExplanationButtonFor(person.displayName)}',
+                        onTap: () => _select(personId),
+                        child: ExcludeSemantics(
+                          child: AppCard(
+                            index: index,
+                            personIdValue: personId.value,
+                            radius: 18,
+                            showDeco: false,
+                            padding: EdgeInsets.zero,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              child: ListTile(
+                                title: Text(
+                                  person.displayName,
+                                  style: TextStyle(
+                                    color: design.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: relation == null || relation.isEmpty
+                                    ? null
+                                    : Text(
+                                        relation,
+                                        style: TextStyle(color: design.slate),
+                                      ),
+                                onTap: () => _select(personId),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     );

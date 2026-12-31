@@ -12,6 +12,7 @@ import 'package:nasab/features/tree/state/tree_controller.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/features/tree/widgets/tree_panel.dart';
 import 'package:nasab/l10n/app_localizations.dart';
+import 'package:nasab/shared/design/app_design.dart';
 import 'package:nasab/shared/widgets/person_avatar.dart';
 
 import '../../support/kinship_builders.dart';
@@ -142,42 +143,46 @@ void main() {
     await tester.pumpAndSettle();
     final TreeLayout layout = controller.layout;
 
-    // Regular card: very light grey, no border, light shadow.
+    // Regular card: palette fill for bro, 2px decorative border, light shadow.
     final Finder broCard = _cardFinder(layout, 'bro');
     expect(tester.getSize(broCard), const Size(148, 88));
     final BoxDecoration regular = _surface(tester, broCard);
-    expect(regular.color, const Color(0xFFF7F8FA));
-    expect(regular.border, isNull);
+    expect(regular.color, const Color(0xFFE0E7FF));
+    expect(regular.borderRadius, BorderRadius.circular(14));
+    expect(
+      regular.border,
+      Border.all(color: const Color(0xFFFFFFFF), width: 2),
+    );
     expect(regular.boxShadow, const <BoxShadow>[
-      BoxShadow(color: Color(0x140B2A3A), blurRadius: 12, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x1A325E91), blurRadius: 12, offset: Offset(0, 4)),
     ]);
     final RoundedRectangleBorder regularMaterialShape =
         _material(tester, broCard).shape! as RoundedRectangleBorder;
     expect(regularMaterialShape.side, BorderSide.none);
     expect(
       _text(tester, layout, 'tree-card-name', 'bro').style?.color,
-      const Color(0xFF102625),
+      const Color(0xFF082F49),
     );
     expect(
       _text(tester, layout, 'tree-card-relation', 'bro').style?.color,
-      const Color(0xFF3A4F4B),
+      const Color(0xFF475569),
     );
     expect(
       _text(tester, layout, 'tree-card-lifespan', 'bro').style?.color,
-      const Color(0xFF3A4F4B),
+      const Color(0xFF475569),
     );
     expect(_material(tester, broCard).color, Colors.transparent);
 
-    // Center card: deep luxurious teal with a gold border and deeper shadow.
+    // Center card: deep indigo fill, gold border and deeper shadow.
     final Finder meCard = _cardFinder(layout, 'me');
     final BoxDecoration center = _surface(tester, meCard);
-    expect(center.color, const Color(0xFF0B4C5C));
+    expect(center.color, const Color(0xFF1E3A8A));
     expect(
       center.border,
-      Border.all(color: const Color(0xFFD4A83C), width: 2.4),
+      Border.all(color: const Color(0xFFB5840A), width: 2.4),
     );
     expect(center.boxShadow, const <BoxShadow>[
-      BoxShadow(color: Color(0x260B2A3A), blurRadius: 14, offset: Offset(0, 5)),
+      BoxShadow(color: Color(0x26325E91), blurRadius: 14, offset: Offset(0, 5)),
     ]);
     expect(
       _text(tester, layout, 'tree-card-name', 'me').style?.color,
@@ -192,39 +197,39 @@ void main() {
       const Color(0xFFD8ECF5),
     );
     expect(
-      _contrast(const Color(0xFFFFFFFF), const Color(0xFF0B4C5C)),
+      _contrast(const Color(0xFFFFFFFF), const Color(0xFF1E3A8A)),
       greaterThanOrEqualTo(4.5),
     );
     expect(
-      _contrast(const Color(0xFFD8ECF5), const Color(0xFF0B4C5C)),
+      _contrast(const Color(0xFFD8ECF5), const Color(0xFF1E3A8A)),
       greaterThanOrEqualTo(4.5),
     );
 
-    // Highlighted card: soft sky teal with a visible teal border, center wins.
+    // Highlighted card: slate fill with a visible indigo border, center wins.
     expect(controller.openExplanation(PersonId('dad')), isTrue);
     await tester.pumpAndSettle();
     final Finder dadCard = _cardFinder(layout, 'dad');
     expect(tester.widget<TreePersonCard>(dadCard).isHighlighted, isTrue);
     expect(tester.widget<TreePersonCard>(dadCard).isCenter, isFalse);
     final BoxDecoration highlighted = _surface(tester, dadCard);
-    expect(highlighted.color, const Color(0xFFD5EEF2));
+    expect(highlighted.color, const Color(0xFFCBD5E1));
     expect(
       highlighted.border,
-      Border.all(color: const Color(0xFF0B5E73), width: 2.4),
+      Border.all(color: const Color(0xFF4F46E5), width: 2.4),
     );
     expect(highlighted.boxShadow, const <BoxShadow>[
-      BoxShadow(color: Color(0x140B2A3A), blurRadius: 12, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x1A325E91), blurRadius: 12, offset: Offset(0, 4)),
     ]);
     expect(
       _text(tester, layout, 'tree-card-name', 'dad').style?.color,
-      const Color(0xFF102625),
+      const Color(0xFF082F49),
     );
     expect(
       _text(tester, layout, 'tree-card-relation', 'dad').style?.color,
-      const Color(0xFF3A4F4B),
+      const Color(0xFF475569),
     );
     expect(tester.widget<TreePersonCard>(meCard).isCenter, isTrue);
-    expect(_surface(tester, meCard).color, const Color(0xFF0B4C5C));
+    expect(_surface(tester, meCard).color, const Color(0xFF1E3A8A));
     expect(
       _text(tester, layout, 'tree-card-name', 'me').style?.color,
       const Color(0xFFFFFFFF),
@@ -232,24 +237,23 @@ void main() {
 
     // Light text contrast on card surfaces and branch icon contrast.
     for (final (Color bg, Color fg) in <(Color, Color)>[
-      (const Color(0xFFF7F8FA), const Color(0xFF102625)),
-      (const Color(0xFFF7F8FA), const Color(0xFF3A4F4B)),
-      (const Color(0xFFD5EEF2), const Color(0xFF102625)),
-      (const Color(0xFFD5EEF2), const Color(0xFF3A4F4B)),
-      (const Color(0xFF0B4C5C), const Color(0xFFA6E2B2)),
-      (const Color(0xFF0B4C5C), const Color(0xFFFFE08A)),
-      (const Color(0xFFF7F8FA), const Color(0xFF0B5E73)),
-      (const Color(0xFFF7F8FA), const Color(0xFF7A5200)),
+      (const Color(0xFFE0E7FF), const Color(0xFF082F49)),
+      (const Color(0xFFE0E7FF), const Color(0xFF475569)),
+      (const Color(0xFFCBD5E1), const Color(0xFF082F49)),
+      (const Color(0xFFCBD5E1), const Color(0xFF475569)),
+      (const Color(0xFF1E3A8A), const Color(0xFFFFFFFF)),
+      (const Color(0xFF1E3A8A), const Color(0xFFA6E2B2)),
+      (const Color(0xFF1E3A8A), const Color(0xFFFFE08A)),
+      (const Color(0xFFDCFCE7), const Color(0xFF0B5E73)),
+      (const Color(0xFFDCFCE7), const Color(0xFF7A5200)),
       (const Color(0xFFFFE08A), const Color(0xFF102625)),
       (const Color(0xFF7A5200), const Color(0xFFFFE08A)),
-      (const Color(0xFFEAF5FC), const Color(0xFF0B4C5C)),
-      (const Color(0xFFEAF5FC), const Color(0xFF3A4F4B)),
-      (const Color(0xFF014242), const Color(0xFFFFE08A)),
+      (const Color(0xFF4F46E5), const Color(0xFFFFFFFF)),
     ]) {
       final double ratio = _contrast(bg, fg);
       expect(
         ratio,
-        greaterThanOrEqualTo(bg == const Color(0xFFEAF5FC) ? 4.5 : 3),
+        greaterThanOrEqualTo(bg == const Color(0xFF4F46E5) ? 4.5 : 3),
       );
     }
     expect(tester.takeException(), isNull);
@@ -279,69 +283,84 @@ void main() {
 
     final Finder broCard = _cardFinder(layout, 'bro');
     final BoxDecoration regular = _surface(tester, broCard);
-    expect(regular.color, const Color(0xFF1B3D3A));
+    expect(regular.color, const Color(0xFF1E1B4B));
+    expect(regular.borderRadius, BorderRadius.circular(14));
     expect(
       regular.border,
-      Border.all(color: const Color(0xFF365350), width: 1.2),
+      Border.all(color: const Color(0xFF334155), width: 2),
     );
-    expect(regular.boxShadow, anyOf(isNull, isEmpty));
+    expect(regular.boxShadow, const <BoxShadow>[
+      BoxShadow(color: Color(0x40000000), blurRadius: 12, offset: Offset(0, 4)),
+    ]);
     expect(
       _text(tester, layout, 'tree-card-name', 'bro').style?.color,
-      const Color(0xFFEAF4EF),
+      const Color(0xFFF1F5F9),
     );
     expect(
       _text(tester, layout, 'tree-card-relation', 'bro').style?.color,
-      const Color(0xFFA9C3BC),
+      const Color(0xFFA9B7C9),
     );
     expect(
       _text(tester, layout, 'tree-card-lifespan', 'bro').style?.color,
-      const Color(0xFFA9C3BC),
+      const Color(0xFFA9B7C9),
     );
 
     final Finder meCard = _cardFinder(layout, 'me');
     final BoxDecoration center = _surface(tester, meCard);
-    expect(center.color, const Color(0xFF7A5A00));
+    expect(center.color, const Color(0xFF4F46E5));
     expect(
       center.border,
-      Border.all(color: const Color(0xFFF2C230), width: 2.4),
+      Border.all(color: const Color(0xFFFDE68A), width: 2.4),
     );
-    expect(center.boxShadow, anyOf(isNull, isEmpty));
+    expect(center.boxShadow, const <BoxShadow>[
+      BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 5)),
+    ]);
     expect(
       _text(tester, layout, 'tree-card-name', 'me').style?.color,
-      const Color(0xFFEAF4EF),
+      const Color(0xFFFFFFFF),
     );
     expect(
       _text(tester, layout, 'tree-card-relation', 'me').style?.color,
-      const Color(0xFFFFE08A),
+      const Color(0xFFFFFFFF),
     );
     expect(
       _text(tester, layout, 'tree-card-lifespan', 'me').style?.color,
-      const Color(0xFFFFE08A),
+      const Color(0xFFD8ECF5),
     );
 
     expect(controller.openExplanation(PersonId('dad')), isTrue);
     await tester.pumpAndSettle();
     final Finder dadCard = _cardFinder(layout, 'dad');
     final BoxDecoration highlighted = _surface(tester, dadCard);
-    expect(highlighted.color, const Color(0xFF014242));
+    expect(highlighted.color, const Color(0xFF334155));
     expect(
       highlighted.border,
-      Border.all(color: const Color(0xFFA6E2B2), width: 2.4),
+      Border.all(color: const Color(0xFFA5B4FC), width: 2.4),
     );
-    expect(highlighted.boxShadow, anyOf(isNull, isEmpty));
+    expect(highlighted.boxShadow, const <BoxShadow>[
+      BoxShadow(color: Color(0x40000000), blurRadius: 12, offset: Offset(0, 4)),
+    ]);
     expect(
       _text(tester, layout, 'tree-card-name', 'dad').style?.color,
-      const Color(0xFFEAF4EF),
+      const Color(0xFFF1F5F9),
     );
     expect(
       _text(tester, layout, 'tree-card-relation', 'dad').style?.color,
-      const Color(0xFFD8F1DE),
+      const Color(0xFFA9B7C9),
     );
     expect(
       _text(tester, layout, 'tree-card-lifespan', 'dad').style?.color,
-      const Color(0xFFD8F1DE),
+      const Color(0xFFA9B7C9),
     );
-    expect(_surface(tester, meCard).color, const Color(0xFF7A5A00));
+    expect(_surface(tester, meCard).color, const Color(0xFF4F46E5));
+    expect(
+      _contrast(const Color(0xFFFFFFFF), const Color(0xFF4F46E5)),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contrast(const Color(0xFFD8ECF5), const Color(0xFF4F46E5)),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 
   testWidgets(
@@ -640,11 +659,84 @@ void main() {
     for (final Element element
         in find.byKey(const ValueKey<String>('same-person-f1')).evaluate()) {
       final DecoratedBox box = element.widget as DecoratedBox;
-      expect((box.decoration as BoxDecoration).color, const Color(0xFF7A5A00));
+      expect((box.decoration as BoxDecoration).color, const Color(0xFFFFE08A));
       final Text label = tester.widget<Text>(
         find.descendant(of: find.byWidget(box), matching: find.byType(Text)),
       );
-      expect(label.style?.color, const Color(0xFFFFE08A));
+      expect(label.style?.color, const Color(0xFF102625));
     }
   });
+
+  testWidgets(
+    'chosen palette colors only regular cards and cards avoid Vocas chrome',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1400, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final FamilyTree tree = _cardTree();
+      final TreeController controller = TreeController(
+        tree: tree,
+        initialCenterId: PersonId('me'),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: AppTheme.buildTheme(Brightness.light, CardColorPalette.cyan),
+          home: Scaffold(
+            body: TreeScreen(tree: tree, controller: controller),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final TreeLayout layout = controller.layout;
+
+      final Finder broCard = _cardFinder(layout, 'bro');
+      final BoxDecoration regular = _surface(tester, broCard);
+      expect(regular.color, const Color(0xFFCFFAFE));
+      expect(regular.borderRadius, BorderRadius.circular(14));
+      expect(
+        regular.border,
+        Border.all(color: const Color(0xFFFFFFFF), width: 2),
+      );
+      expect(regular.boxShadow, const <BoxShadow>[
+        BoxShadow(
+          color: Color(0x1A325E91),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ]);
+
+      final Finder meCard = _cardFinder(layout, 'me');
+      expect(_surface(tester, meCard).color, const Color(0xFF1E3A8A));
+      expect(controller.openExplanation(PersonId('dad')), isTrue);
+      await tester.pumpAndSettle();
+      final Finder dadCard = _cardFinder(layout, 'dad');
+      final BoxDecoration highlighted = _surface(tester, dadCard);
+      expect(highlighted.color, const Color(0xFFCBD5E1));
+      expect(
+        highlighted.border,
+        Border.all(color: const Color(0xFF4F46E5), width: 2.4),
+      );
+
+      for (final Finder card in <Finder>[broCard, dadCard, meCard]) {
+        expect(
+          find.descendant(of: card, matching: find.byType(AppIconChip)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(AppDecoCircle)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(PersonAvatar)),
+          findsNothing,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

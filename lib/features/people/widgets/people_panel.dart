@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../application/family/people_directory.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/localized_digits.dart';
 
 /// Scrollable people section: search field, identity counts and person rows.
@@ -61,6 +62,7 @@ class PeoplePanel extends StatelessWidget {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final bool useArabicIndicDigits = localizations.localeName.startsWith('ar');
     String digits(int value) => formatLocalizedDigits(
       value,
@@ -80,9 +82,7 @@ class PeoplePanel extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             localizations.peopleShellBody,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: design.slate),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -102,7 +102,6 @@ class PeoplePanel extends StatelessWidget {
                       icon: const Icon(Icons.close_rounded),
                     )
                   : null,
-              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 8),
@@ -177,6 +176,7 @@ class PeoplePanel extends StatelessWidget {
                 final PeopleEntry entry = entries[index];
                 return _PeopleRow(
                   entry: entry,
+                  index: index,
                   relationLabel: relationLabels[entry.person.id],
                   duplicateNames:
                       duplicateNames[entry.person.id] ?? const <String>[],
@@ -201,6 +201,7 @@ class PeoplePanel extends StatelessWidget {
 class _PeopleRow extends StatelessWidget {
   const _PeopleRow({
     required this.entry,
+    required this.index,
     required this.relationLabel,
     required this.duplicateNames,
     required this.claimConflictNames,
@@ -210,6 +211,7 @@ class _PeopleRow extends StatelessWidget {
   });
 
   final PeopleEntry entry;
+  final int index;
   final String? relationLabel;
   final List<String> duplicateNames;
   final List<String> claimConflictNames;
@@ -222,6 +224,7 @@ class _PeopleRow extends StatelessWidget {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final Person person = entry.person;
     final String id = person.id.value;
     final String idLabel = localizations.peopleIdLabel(id);
@@ -337,140 +340,145 @@ class _PeopleRow extends StatelessWidget {
       semanticParts.add(duplicateNote);
     }
 
-    return Card(
-      key: ValueKey<String>('person-row-$id'),
-      margin: const EdgeInsets.only(bottom: 8),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: theme.brightness == Brightness.light
-            ? (isCenter
-                  ? BorderSide(color: colors.secondary, width: 2)
-                  : BorderSide.none)
-            : BorderSide(
-                color: isCenter ? colors.secondary : colors.outlineVariant,
-                width: isCenter ? 2 : 1,
-              ),
-      ),
-      child: Semantics(
-        button: true,
-        enabled: onOpen != null,
-        label: semanticParts.join(' — '),
-        excludeSemantics: true,
-        child: InkWell(
-          key: ValueKey<String>('person-row-tap-$id'),
-          onTap: onOpen,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: isCenter
-                        ? colors.secondaryContainer
-                        : colors.primaryContainer,
-                    foregroundColor: isCenter
-                        ? colors.onSecondaryContainer
-                        : colors.onPrimaryContainer,
-                    child: const Icon(Icons.person_outline_rounded, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          person.displayName,
-                          key: ValueKey<String>('person-row-name-$id'),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          idLabel,
-                          key: ValueKey<String>('person-row-id-$id'),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        if (kinshipLabel != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              kinshipLabel,
-                              key: ValueKey<String>('person-row-relation-$id'),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        if (fatherLabel != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              fatherLabel,
-                              key: ValueKey<String>('person-row-father-$id'),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        if (motherLabel != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              motherLabel,
-                              key: ValueKey<String>('person-row-mother-$id'),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        if (duplicateNote != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              duplicateNote,
-                              key: ValueKey<String>(
-                                'person-row-duplicate-note-$id',
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.error,
-                              ),
-                            ),
-                          ),
-                        if (claimConflictNote != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              claimConflictNote,
-                              key: ValueKey<String>(
-                                'person-row-claim-conflict-note-$id',
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.tertiary,
-                              ),
-                            ),
-                          ),
-                        if (badges.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Wrap(
-                              key: ValueKey<String>('person-row-badges-$id'),
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: badges,
-                            ),
-                          ),
-                      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        key: ValueKey<String>('person-row-$id'),
+        index: index,
+        personIdValue: id,
+        padding: EdgeInsets.zero,
+        radius: 20,
+        showDeco: false,
+        side: BorderSide(
+          color: isCenter ? colors.primary : design.cardBorder,
+          width: 2,
+        ),
+        child: Semantics(
+          button: true,
+          enabled: onOpen != null,
+          label: semanticParts.join(' — '),
+          excludeSemantics: true,
+          child: InkWell(
+            key: ValueKey<String>('person-row-tap-$id'),
+            onTap: onOpen,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: isCenter
+                          ? colors.secondaryContainer
+                          : colors.primaryContainer,
+                      foregroundColor: isCenter
+                          ? colors.onSecondaryContainer
+                          : colors.onPrimaryContainer,
+                      child: const Icon(Icons.person_outline_rounded, size: 20),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            person.displayName,
+                            key: ValueKey<String>('person-row-name-$id'),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: design.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            idLabel,
+                            key: ValueKey<String>('person-row-id-$id'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: design.slate,
+                            ),
+                          ),
+                          if (kinshipLabel != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                kinshipLabel,
+                                key: ValueKey<String>(
+                                  'person-row-relation-$id',
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          if (fatherLabel != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                fatherLabel,
+                                key: ValueKey<String>('person-row-father-$id'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: design.slate,
+                                ),
+                              ),
+                            ),
+                          if (motherLabel != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                motherLabel,
+                                key: ValueKey<String>('person-row-mother-$id'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: design.slate,
+                                ),
+                              ),
+                            ),
+                          if (duplicateNote != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                duplicateNote,
+                                key: ValueKey<String>(
+                                  'person-row-duplicate-note-$id',
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.error,
+                                ),
+                              ),
+                            ),
+                          if (claimConflictNote != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                claimConflictNote,
+                                key: ValueKey<String>(
+                                  'person-row-claim-conflict-note-$id',
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.tertiary,
+                                ),
+                              ),
+                            ),
+                          if (badges.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Wrap(
+                                key: ValueKey<String>('person-row-badges-$id'),
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: badges,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

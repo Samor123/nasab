@@ -1547,5 +1547,21 @@
         "type": "String"
       }
     }
+  },
+  "settingsCardPaletteSection": "Card colors",
+  "settingsCardPaletteDescription": "Pick one color for normal cards or keep Auto to vary them.",
+  "settingsCardPaletteAuto": "Auto",
+  "settingsCardPaletteGreen": "Green",
+  "settingsCardPalettePurple": "Purple",
+  "settingsCardPaletteOrange": "Orange",
+  "settingsCardPalettePink": "Pink",
+  "settingsCardPaletteCyan": "Cyan",
+  "settingsCardPaletteBlue": "Blue",
+  "settingsCardPaletteIndigo": "Indigo",
+  "settingsCardPaletteAmber": "Amber",
+  "settingsCardPaletteTeal": "Teal",
+  "settingsCardPaletteLime": "Lime",
+  "@settingsCardPaletteSection": {
+    "description": "Title of the card color palette section in settings."
   }
 }

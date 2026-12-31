@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/preferences/preferences_store.dart';
+import '../shared/design/card_palette.dart';
 
 /// Language choice exposed by the app shell.
 ///
@@ -17,10 +18,12 @@ class AppPreferences {
   const AppPreferences({
     this.language = AppLanguage.system,
     this.themeMode = ThemeMode.system,
+    this.cardPalette = CardColorPalette.auto,
   });
 
   final AppLanguage language;
   final ThemeMode themeMode;
+  final CardColorPalette cardPalette;
 
   /// Explicit locale for `MaterialApp`, or `null` to follow the device.
   Locale? get locale => switch (language) {
@@ -29,39 +32,54 @@ class AppPreferences {
     AppLanguage.english => const Locale('en'),
   };
 
-  AppPreferences copyWith({AppLanguage? language, ThemeMode? themeMode}) =>
-      AppPreferences(
-        language: language ?? this.language,
-        themeMode: themeMode ?? this.themeMode,
-      );
+  AppPreferences copyWith({
+    AppLanguage? language,
+    ThemeMode? themeMode,
+    CardColorPalette? cardPalette,
+  }) => AppPreferences(
+    language: language ?? this.language,
+    themeMode: themeMode ?? this.themeMode,
+    cardPalette: cardPalette ?? this.cardPalette,
+  );
 
   Map<String, String> toJson() => <String, String>{
     'language': language.name,
     'themeMode': themeMode.name,
+    'cardPalette': cardPalette.name,
   };
 
   static AppPreferences fromJson(Map<String, dynamic> json) {
-    AppLanguage language = AppLanguage.system;
-    final String? languageName = json['language'] as String?;
-    if (languageName != null) {
-      for (final AppLanguage candidate in AppLanguage.values) {
-        if (candidate.name == languageName) {
-          language = candidate;
-          break;
-        }
+    return AppPreferences(
+      language: _enumValue<AppLanguage>(
+        AppLanguage.values,
+        json['language'],
+        AppLanguage.system,
+      ),
+      themeMode: _enumValue<ThemeMode>(
+        ThemeMode.values,
+        json['themeMode'],
+        ThemeMode.system,
+      ),
+      cardPalette: _enumValue<CardColorPalette>(
+        CardColorPalette.values,
+        json['cardPalette'],
+        CardColorPalette.auto,
+      ),
+    );
+  }
+
+  /// Tolerant enum lookup: any non-string, missing, null or unknown value
+  /// falls back to [fallback] without affecting the other fields.
+  static T _enumValue<T extends Enum>(List<T> values, Object? raw, T fallback) {
+    if (raw is! String) {
+      return fallback;
+    }
+    for (final T candidate in values) {
+      if (candidate.name == raw) {
+        return candidate;
       }
     }
-    ThemeMode themeMode = ThemeMode.system;
-    final String? themeModeName = json['themeMode'] as String?;
-    if (themeModeName != null) {
-      for (final ThemeMode candidate in ThemeMode.values) {
-        if (candidate.name == themeModeName) {
-          themeMode = candidate;
-          break;
-        }
-      }
-    }
-    return AppPreferences(language: language, themeMode: themeMode);
+    return fallback;
   }
 
   @override
@@ -69,17 +87,19 @@ class AppPreferences {
       identical(this, other) ||
       other is AppPreferences &&
           other.language == language &&
-          other.themeMode == themeMode;
+          other.themeMode == themeMode &&
+          other.cardPalette == cardPalette;
 
   @override
-  int get hashCode => Object.hash(language, themeMode);
+  int get hashCode => Object.hash(language, themeMode, cardPalette);
 
   @override
   String toString() =>
-      'AppPreferences(language: $language, themeMode: $themeMode)';
+      'AppPreferences(language: $language, themeMode: $themeMode, '
+      'cardPalette: $cardPalette)';
 }
 
-/// Notifies the app when the language or appearance preference changes.
+/// Notifies the app when the language, appearance or card palette changes.
 ///
 /// When a [storage] store is provided, every change is written so the choice
 /// survives restarts.
@@ -97,6 +117,8 @@ class AppPreferencesController extends ChangeNotifier {
   AppLanguage get language => _value.language;
 
   ThemeMode get themeMode => _value.themeMode;
+
+  CardColorPalette get cardPalette => _value.cardPalette;
 
   Locale? get locale => _value.locale;
 
@@ -126,6 +148,15 @@ class AppPreferencesController extends ChangeNotifier {
       return;
     }
     _value = _value.copyWith(themeMode: themeMode);
+    notifyListeners();
+    _persist();
+  }
+
+  void setCardPalette(CardColorPalette cardPalette) {
+    if (cardPalette == _value.cardPalette) {
+      return;
+    }
+    _value = _value.copyWith(cardPalette: cardPalette);
     notifyListeners();
     _persist();
   }

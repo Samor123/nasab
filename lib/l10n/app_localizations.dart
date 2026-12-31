@@ -4033,6 +4033,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{role} pinned: {name}'**
   String addSharedParentPinnedSemantics(String role, String name);
+
+  /// Title of the card color palette section in settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Card colors'**
+  String get settingsCardPaletteSection;
+
+  /// No description provided for @settingsCardPaletteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one color for normal cards or keep Auto to vary them.'**
+  String get settingsCardPaletteDescription;
+
+  /// No description provided for @settingsCardPaletteAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get settingsCardPaletteAuto;
+
+  /// No description provided for @settingsCardPaletteGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get settingsCardPaletteGreen;
+
+  /// No description provided for @settingsCardPalettePurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get settingsCardPalettePurple;
+
+  /// No description provided for @settingsCardPaletteOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get settingsCardPaletteOrange;
+
+  /// No description provided for @settingsCardPalettePink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get settingsCardPalettePink;
+
+  /// No description provided for @settingsCardPaletteCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get settingsCardPaletteCyan;
+
+  /// No description provided for @settingsCardPaletteBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get settingsCardPaletteBlue;
+
+  /// No description provided for @settingsCardPaletteIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get settingsCardPaletteIndigo;
+
+  /// No description provided for @settingsCardPaletteAmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get settingsCardPaletteAmber;
+
+  /// No description provided for @settingsCardPaletteTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get settingsCardPaletteTeal;
+
+  /// No description provided for @settingsCardPaletteLime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lime'**
+  String get settingsCardPaletteLime;
 }
 
 class _AppLocalizationsDelegate

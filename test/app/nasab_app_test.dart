@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -5,8 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/app/nasab_app.dart';
-import 'package:nasab/app/theme/app_colors.dart';
+import 'package:nasab/app/theme/app_theme.dart';
 import 'package:nasab/application/family/local_tree_catalog.dart';
+import 'package:nasab/shared/design/app_design.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/layout/node_position.dart';
@@ -15,9 +17,28 @@ import 'package:nasab/domain/ports/family_repository.dart';
 import 'package:nasab/features/backup/view/restore_screen.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
 import 'package:nasab/features/trees/state/trees_controller.dart';
+import 'package:nasab/features/trees/view/start_screen.dart';
 import 'package:nasab/main.dart' as entrypoint;
 
 import '../support/local_tree_fixtures.dart';
+
+class _DelayedRepository implements FamilyRepository {
+  _DelayedRepository(this.ids);
+
+  final Future<List<FamilyTreeId>> ids;
+
+  @override
+  Future<void> deleteTree(FamilyTreeId id) async {}
+
+  @override
+  Future<List<FamilyTreeId>> listTreeIds() => ids;
+
+  @override
+  Future<FamilyTree?> loadTree(FamilyTreeId id) async => null;
+
+  @override
+  Future<void> saveTree(FamilyTree tree) async {}
+}
 
 class _EmptyRepository implements FamilyRepository {
   @override
@@ -349,8 +370,8 @@ void main() {
       find.byKey(const ValueKey<String>('page-tree')),
     );
     expect(Theme.of(page).brightness, Brightness.dark);
-    expect(Theme.of(page).colorScheme.surface, AppColors.night);
-    expect(Theme.of(page).scaffoldBackgroundColor, AppColors.night);
+    expect(Theme.of(page).colorScheme.surface, const Color(0xFF111827));
+    expect(Theme.of(page).scaffoldBackgroundColor, const Color(0xFF0B1220));
 
     await tester.tap(_navDestination('settings'));
     await tester.pumpAndSettle();
@@ -359,7 +380,7 @@ void main() {
     page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
     expect(controller.themeMode, ThemeMode.light);
     expect(Theme.of(page).brightness, Brightness.light);
-    expect(Theme.of(page).colorScheme.surface, AppColors.daySky);
+    expect(Theme.of(page).colorScheme.surface, const Color(0xFFFFFFFF));
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.light,
@@ -370,7 +391,7 @@ void main() {
     page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
     expect(controller.themeMode, ThemeMode.dark);
     expect(Theme.of(page).brightness, Brightness.dark);
-    expect(Theme.of(page).colorScheme.surface, AppColors.night);
+    expect(Theme.of(page).colorScheme.surface, const Color(0xFF111827));
 
     await _tapSetting(tester, 'theme-system');
     expect(controller.themeMode, ThemeMode.system);
@@ -385,8 +406,252 @@ void main() {
     await tester.pumpAndSettle();
     page = tester.element(find.byKey(const ValueKey<String>('page-settings')));
     expect(Theme.of(page).brightness, Brightness.light);
-    expect(Theme.of(page).colorScheme.surface, AppColors.daySky);
+    expect(Theme.of(page).colorScheme.surface, const Color(0xFFFFFFFF));
     _expectNoOverflow(tester, 'theme switching');
+  });
+
+  testWidgets(
+    'loading screen carries theme, locale, background and primary spinner',
+    (WidgetTester tester) async {
+      final Completer<List<FamilyTreeId>> completer =
+          Completer<List<FamilyTreeId>>();
+      final _DelayedRepository repository = _DelayedRepository(
+        completer.future,
+      );
+      final AppPreferencesController controller = AppPreferencesController(
+        initial: const AppPreferences(
+          language: AppLanguage.arabic,
+          themeMode: ThemeMode.dark,
+          cardPalette: CardColorPalette.purple,
+        ),
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        NasabApp(preferences: controller, repository: repository),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey<String>('nasab-loading')),
+        findsOneWidget,
+      );
+      expect(find.byType(AppBackground), findsOneWidget);
+      final CircularProgressIndicator spinner = tester
+          .widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          );
+      expect(
+        spinner.color ??
+            Theme.of(tester.element(find.byType(CircularProgressIndicator)))
+                .progressIndicatorTheme
+                .color,
+        const Color(0xFFA5B4FC),
+      );
+      final MaterialApp app = tester.widget<MaterialApp>(
+        find.byType(MaterialApp),
+      );
+      expect(
+        app.theme,
+        AppTheme.buildTheme(Brightness.light, CardColorPalette.purple),
+      );
+      expect(
+        app.darkTheme,
+        AppTheme.buildTheme(Brightness.dark, CardColorPalette.purple),
+      );
+      expect(app.themeMode, ThemeMode.dark);
+      expect(app.locale, const Locale('ar'));
+      _expectNoOverflow(tester, 'loading screen');
+
+      completer.complete(const <FamilyTreeId>[]);
+      await tester.pumpAndSettle();
+      expect(find.byType(StartScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('nasab-loading')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'navigation bar shell uses the Vocas gradient, border, shadows and selected pill',
+    (WidgetTester tester) async {
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller);
+
+      final DecoratedBox shell = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey<String>('app-navigation-shell')),
+      );
+      final BoxDecoration decoration = shell.decoration as BoxDecoration;
+      final LinearGradient gradient = decoration.gradient! as LinearGradient;
+      expect(gradient.colors, const <Color>[
+        Color(0xFFFFFFFF),
+        Color(0xFFF1F5F9),
+      ]);
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.vertical(top: Radius.circular(28)),
+      );
+      expect(
+        decoration.border,
+        const Border(top: BorderSide(color: Color(0xFFFFFFFF), width: 2)),
+      );
+      expect(decoration.boxShadow, const <BoxShadow>[
+        BoxShadow(
+          color: Color(0x21325E91),
+          offset: Offset(0, -8),
+          blurRadius: 24,
+        ),
+        BoxShadow(
+          color: Color(0x1722577C),
+          offset: Offset(0, -1),
+          blurRadius: 4,
+        ),
+      ]);
+      final NavigationBar bar = tester.widget<NavigationBar>(
+        find.byKey(const ValueKey<String>('app-navigation')),
+      );
+      expect(bar.backgroundColor, Colors.transparent);
+      expect(bar.indicatorColor, Colors.transparent);
+      expect(bar.elevation, 0);
+
+      final Finder pill = find.byKey(const ValueKey<String>('nav-pill-tree'));
+      expect(pill, findsOneWidget);
+      expect(tester.getSize(pill), const Size(52, 32));
+      final Container pillContainer = tester.widget<Container>(pill);
+      final BoxDecoration pillDecoration =
+          pillContainer.decoration! as BoxDecoration;
+      expect((pillDecoration.gradient! as LinearGradient).colors, const <Color>[
+        Color(0xFF4F46E5),
+        Color(0xFF0E7490),
+      ]);
+      expect(pillDecoration.borderRadius, BorderRadius.circular(16));
+      expect(
+        pillDecoration.border,
+        Border.all(color: const Color(0xFFFFFFFF), width: 1.5),
+      );
+      expect(pillDecoration.boxShadow, const <BoxShadow>[
+        BoxShadow(
+          color: Color(0x404F46E5),
+          offset: Offset(0, 6),
+          blurRadius: 14,
+        ),
+        BoxShadow(
+          color: Color(0x1722577C),
+          offset: Offset(0, 2),
+          blurRadius: 5,
+        ),
+      ]);
+      final Icon pillIcon = tester.widget<Icon>(
+        find.descendant(of: pill, matching: find.byType(Icon)),
+      );
+      expect(pillIcon.size, 24);
+      expect(pillIcon.color, Colors.white);
+      _expectNoOverflow(tester, 'navigation shell');
+    },
+  );
+
+  testWidgets(
+    'shell paints one background across tabs and palette changes preserve tab and scroll',
+    (WidgetTester tester) async {
+      final AppPreferencesController controller = _controller();
+      await _pumpApp(tester, controller: controller);
+      expect(find.byType(AppBackground), findsOneWidget);
+
+      for (final String destination in <String>[
+        'people',
+        'trees',
+        'settings',
+      ]) {
+        await tester.tap(_navDestination(destination));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppBackground), findsOneWidget, reason: destination);
+      }
+
+      final Finder settingsScroll = find.descendant(
+        of: find.byKey(const ValueKey<String>('page-settings')),
+        matching: find.byType(Scrollable),
+      );
+      final Finder paletteGreen = find.byKey(
+        const ValueKey<String>('card-palette-0'),
+      );
+      await tester.ensureVisible(paletteGreen);
+      await tester.pumpAndSettle();
+      final double offsetBefore = tester
+          .state<ScrollableState>(settingsScroll)
+          .position
+          .pixels;
+      expect(offsetBefore, greaterThan(0));
+
+      await tester.tap(paletteGreen);
+      await tester.pumpAndSettle();
+
+      expect(controller.cardPalette, CardColorPalette.green);
+      expect(
+        find.byKey(const ValueKey<String>('page-settings')),
+        findsOneWidget,
+      );
+      final BuildContext page = tester.element(
+        find.byKey(const ValueKey<String>('page-settings')),
+      );
+      expect(
+        Theme.of(page).extension<AppDesignColors>()!.palette,
+        CardColorPalette.green,
+      );
+      expect(
+        tester
+            .widget<NavigationBar>(
+              find.byKey(const ValueKey<String>('app-navigation')),
+            )
+            .selectedIndex,
+        3,
+      );
+      expect(
+        tester.state<ScrollableState>(settingsScroll).position.pixels,
+        offsetBefore,
+      );
+      expect(find.byType(AppBackground), findsOneWidget);
+      _expectNoOverflow(tester, 'palette change in shell');
+    },
+  );
+
+  testWidgets('new tree dialog uses the AppDialogShell gradient', (
+    WidgetTester tester,
+  ) async {
+    final LocalTreesController trees = _seededTrees();
+    final AppPreferencesController controller = _controller();
+    await _pumpApp(tester, controller: controller, trees: trees);
+
+    await tester.tap(_navDestination('trees'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('trees-create-new')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('new-tree-dialog')),
+      findsOneWidget,
+    );
+    final AppDialogShell shell = tester.widget<AppDialogShell>(
+      find.byType(AppDialogShell),
+    );
+    expect(shell.title, isNotNull);
+    final DecoratedBox box = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(AppDialogShell),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final BoxDecoration decoration = box.decoration as BoxDecoration;
+    expect((decoration.gradient! as LinearGradient).colors, const <Color>[
+      Color(0xFFFFFFFF),
+      Color(0xFFF1F5F9),
+    ]);
+    expect(
+      decoration.border,
+      Border.all(color: const Color(0xFF475569), width: 2),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('new-tree-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('new-tree-dialog')), findsNothing);
   });
 
   testWidgets('applies the bundled Tajawal font in rendered text', (

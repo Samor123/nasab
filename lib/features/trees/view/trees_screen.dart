@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/family/family_tree.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/localized_digits.dart';
 import '../state/trees_controller.dart';
 import '../widgets/new_tree_dialog.dart';
@@ -12,12 +13,18 @@ import '../widgets/new_tree_dialog.dart';
 /// user create another tree from a name only and switches the active tree by
 /// its identifier so two trees with identical names never mix.
 class TreesScreen extends StatelessWidget {
-  const TreesScreen({super.key, required this.controller, this.onOpenTree});
+  const TreesScreen({
+    super.key,
+    required this.controller,
+    this.onOpenTree,
+    this.paintBackground = true,
+  });
 
   final LocalTreesController controller;
 
   /// Called after selecting a tree so the shell can open the tree section.
   final ValueChanged<FamilyTreeId>? onOpenTree;
+  final bool paintBackground;
 
   Future<void> _openNewTreeDialog(BuildContext context) {
     return showDialog<void>(
@@ -36,79 +43,83 @@ class TreesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final bool useArabicIndicDigits = localizations.localeName.startsWith('ar');
 
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (BuildContext context, Widget? child) {
-        final List<FamilyTree> trees = controller.trees;
-        final FamilyTreeId? activeId = controller.activeTreeId;
-        return ListView(
-          key: const ValueKey<String>('page-trees'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: <Widget>[
-            Text(
-              localizations.treesShellTitle,
-              key: const ValueKey<String>('page-title-trees'),
-              style: theme.textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              localizations.treesShellBody,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+    return AppPageShell(
+      paintBackground: paintBackground,
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (BuildContext context, Widget? child) {
+          final List<FamilyTree> trees = controller.trees;
+          final FamilyTreeId? activeId = controller.activeTreeId;
+          return ListView(
+            key: const ValueKey<String>('page-trees'),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: <Widget>[
+              Text(
+                localizations.treesShellTitle,
+                key: const ValueKey<String>('page-title-trees'),
+                style: theme.textTheme.headlineSmall,
               ),
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.icon(
-                key: const ValueKey<String>('trees-create-new'),
-                onPressed: () => _openNewTreeDialog(context),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  tapTargetSize: MaterialTapTargetSize.padded,
+              const SizedBox(height: 4),
+              Text(
+                localizations.treesShellBody,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: design.slate,
                 ),
-                icon: const Icon(Icons.add_rounded),
-                label: Text(localizations.treesCreateNew),
               ),
-            ),
-            const SizedBox(height: 12),
-            if (trees.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  localizations.treesEmpty,
-                  key: const ValueKey<String>('trees-empty'),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  key: const ValueKey<String>('trees-create-new'),
+                  onPressed: () => _openNewTreeDialog(context),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(localizations.treesCreateNew),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (trees.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    localizations.treesEmpty,
+                    key: const ValueKey<String>('trees-empty'),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: design.slate,
+                    ),
                   ),
                 ),
-              ),
-            for (int index = 0; index < trees.length; index++) ...<Widget>[
-              _TreeTile(
-                tree: trees[index],
-                positionLabel: formatLocalizedDigits(
-                  index + 1,
-                  useArabicIndicDigits: useArabicIndicDigits,
-                ),
-                peopleCountLabel: localizations.treesPeopleCount(
-                  formatLocalizedDigits(
-                    trees[index].people.length,
+              for (int index = 0; index < trees.length; index++) ...<Widget>[
+                _TreeTile(
+                  tree: trees[index],
+                  index: index,
+                  positionLabel: formatLocalizedDigits(
+                    index + 1,
                     useArabicIndicDigits: useArabicIndicDigits,
                   ),
+                  peopleCountLabel: localizations.treesPeopleCount(
+                    formatLocalizedDigits(
+                      trees[index].people.length,
+                      useArabicIndicDigits: useArabicIndicDigits,
+                    ),
+                  ),
+                  isActive: trees[index].id == activeId,
+                  activeLabel: localizations.treesActiveBadge,
+                  onTap: () => _selectTree(trees[index].id),
                 ),
-                isActive: trees[index].id == activeId,
-                activeLabel: localizations.treesActiveBadge,
-                onTap: () => _selectTree(trees[index].id),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -116,6 +127,7 @@ class TreesScreen extends StatelessWidget {
 class _TreeTile extends StatelessWidget {
   const _TreeTile({
     required this.tree,
+    required this.index,
     required this.positionLabel,
     required this.peopleCountLabel,
     required this.isActive,
@@ -124,6 +136,7 @@ class _TreeTile extends StatelessWidget {
   });
 
   final FamilyTree tree;
+  final int index;
   final String positionLabel;
   final String peopleCountLabel;
   final bool isActive;
@@ -133,24 +146,20 @@ class _TreeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final AppDesignColors design = AppDesignColors.of(context);
     final ColorScheme colors = theme.colorScheme;
     final String id = tree.id.value;
 
-    return Card(
+    return AppCard(
       key: ValueKey<String>('tree-item-$id'),
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: theme.brightness == Brightness.light
-            ? (isActive
-                  ? BorderSide(color: colors.primary, width: 2)
-                  : BorderSide.none)
-            : BorderSide(
-                color: isActive ? colors.primary : colors.outlineVariant,
-                width: isActive ? 2 : 1,
-              ),
-      ),
+      index: index,
+      tint: isActive ? design.selectedTint : null,
+      side: isActive
+          ? BorderSide(color: colors.primary, width: 2)
+          : BorderSide(color: design.cardBorder, width: 2),
+      radius: 20,
+      padding: EdgeInsets.zero,
+      showDeco: false,
       child: Semantics(
         button: true,
         selected: isActive,
@@ -168,10 +177,10 @@ class _TreeTile extends StatelessWidget {
                     radius: 20,
                     backgroundColor: isActive
                         ? colors.primary
-                        : colors.surfaceContainerHighest,
+                        : design.selectedTint,
                     foregroundColor: isActive
                         ? colors.onPrimary
-                        : colors.onSurfaceVariant,
+                        : colors.onPrimaryContainer,
                     child: Text(
                       positionLabel,
                       key: ValueKey<String>('tree-item-ordinal-$id'),
@@ -187,6 +196,7 @@ class _TreeTile extends StatelessWidget {
                           key: ValueKey<String>('tree-item-name-$id'),
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
+                            color: design.ink,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -218,7 +228,7 @@ class _TreeTile extends StatelessWidget {
                               peopleCountLabel,
                               key: ValueKey<String>('tree-item-people-$id'),
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
+                                color: design.slate,
                               ),
                             ),
                           ],

@@ -7,6 +7,7 @@ import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../state/relationships_controller.dart';
 import '../widgets/existing_person_picker.dart';
 import '../widgets/other_parent_section.dart';
@@ -252,10 +253,11 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
+        final AppDesignColors design = AppDesignColors.of(dialogContext);
+        return AppDialogShell(
           key: const ValueKey<String>('add-person-discard-dialog'),
+          title: l10n.addPersonDiscardTitle,
           scrollable: true,
-          title: Text(l10n.addPersonDiscardTitle),
           actions: <Widget>[
             TextButton(
               key: const ValueKey<String>('add-person-keep-editing'),
@@ -265,8 +267,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             FilledButton(
               key: const ValueKey<String>('add-person-discard'),
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(dialogContext).colorScheme.error,
-                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                backgroundColor: design.dangerButtonBackground,
+                foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: Text(l10n.addPersonDiscard),
@@ -726,42 +728,50 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
 
   Future<void> _openRelationPicker() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final AddRelativeKind?
-    selected = await showModalBottomSheet<AddRelativeKind>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  l10n.addRelationOtherTitle,
-                  style: Theme.of(sheetContext).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (final AddRelativeKind kind in AddRelativeKind.values)
-                      ChoiceChip(
-                        key: ValueKey<String>('add-relative-kind-${kind.name}'),
-                        label: Text(_kindLabel(l10n, kind)),
-                        selected: _controller.plan.relation == kind,
-                        onSelected: (_) => Navigator.of(sheetContext).pop(kind),
+    final AddRelativeKind? selected =
+        await showModalBottomSheet<AddRelativeKind>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          builder: (BuildContext sheetContext) {
+            return AppSheetSurface(
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        l10n.addRelationOtherTitle,
+                        style: Theme.of(sheetContext).textTheme.titleLarge,
                       ),
-                  ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final AddRelativeKind kind
+                              in AddRelativeKind.values)
+                            ChoiceChip(
+                              key: ValueKey<String>(
+                                'add-relative-kind-${kind.name}',
+                              ),
+                              label: Text(_kindLabel(l10n, kind)),
+                              selected: _controller.plan.relation == kind,
+                              onSelected: (_) =>
+                                  Navigator.of(sheetContext).pop(kind),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
-      },
-    );
     if (selected != null && mounted) {
       _controller.setRelation(selected);
       _focusNameIfNewTarget();
@@ -885,47 +895,52 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           builder: (BuildContext sheetContext) {
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      l10n.addPersonAddRelativeTitle,
-                      style: Theme.of(sheetContext).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        for (final AddPersonRelativeKind kind
-                            in AddPersonRelativeKind.values)
-                          if (!((isChildRelation || isSiblingRelation) &&
-                              kind.isParent))
-                            ChoiceChip(
-                              key: ValueKey<String>(
-                                'add-row-kind-${kind.name}',
+            return AppSheetSurface(
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        l10n.addPersonAddRelativeTitle,
+                        style: Theme.of(sheetContext).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final AddPersonRelativeKind kind
+                              in AddPersonRelativeKind.values)
+                            if (!((isChildRelation || isSiblingRelation) &&
+                                kind.isParent))
+                              ChoiceChip(
+                                key: ValueKey<String>(
+                                  'add-row-kind-${kind.name}',
+                                ),
+                                label: Text(_rowKindLabel(l10n, kind)),
+                                selected: false,
+                                onSelected:
+                                    (kind == AddPersonRelativeKind.father &&
+                                            (hasFatherRow ||
+                                                centerParentRole ==
+                                                    ParentRole.father)) ||
+                                        (kind == AddPersonRelativeKind.mother &&
+                                            (hasMotherRow ||
+                                                centerParentRole ==
+                                                    ParentRole.mother))
+                                    ? null
+                                    : (_) =>
+                                          Navigator.of(sheetContext).pop(kind),
                               ),
-                              label: Text(_rowKindLabel(l10n, kind)),
-                              selected: false,
-                              onSelected:
-                                  (kind == AddPersonRelativeKind.father &&
-                                          (hasFatherRow ||
-                                              centerParentRole ==
-                                                  ParentRole.father)) ||
-                                      (kind == AddPersonRelativeKind.mother &&
-                                          (hasMotherRow ||
-                                              centerParentRole ==
-                                                  ParentRole.mother))
-                                  ? null
-                                  : (_) => Navigator.of(sheetContext).pop(kind),
-                            ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -1232,165 +1247,160 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         else
           _problemLabel(l10n, problem),
     };
-    return Card(
+    return AppCard(
       key: ValueKey<String>('add-person-row-${row.key}'),
+      index: 1,
       margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  kindLabel,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: ValueKey<String>('add-person-row-delete-${row.key}'),
+                tooltip: removeLabel,
+                onPressed: () => _removeRow(row.key),
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ],
+          ),
+          if (row.isExisting)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    kindLabel,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                Text(
+                  existing?.displayName ?? '',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                IconButton(
-                  key: ValueKey<String>('add-person-row-delete-${row.key}'),
-                  tooltip: removeLabel,
-                  onPressed: () => _removeRow(row.key),
-                  constraints: const BoxConstraints.tightFor(
-                    width: 48,
-                    height: 48,
+                const SizedBox(height: 2),
+                Text(
+                  l10n.peopleIdLabel(
+                    '\u2066${row.existingPersonId?.value ?? ''}\u2069',
                   ),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              ],
-            ),
-            if (row.isExisting)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    existing?.displayName ?? '',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    l10n.peopleIdLabel(
-                      '\u2066${row.existingPersonId?.value ?? ''}\u2069',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      OutlinedButton(
-                        key: ValueKey<String>(
-                          'add-person-row-change-${row.key}',
-                        ),
-                        onPressed: () => _pickRowExisting(row.key),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                        ),
-                        child: Text(l10n.addRowChangePerson),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton(
+                      key: ValueKey<String>('add-person-row-change-${row.key}'),
+                      onPressed: () => _pickRowExisting(row.key),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
                       ),
-                      TextButton(
-                        key: ValueKey<String>('add-person-row-new-${row.key}'),
-                        onPressed: () =>
-                            _controller.setRowUseNewPerson(row.key),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                        ),
-                        child: Text(l10n.addTargetNew),
-                      ),
-                    ],
-                  ),
-                ],
-              )
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    key: ValueKey<String>('add-person-row-name-${row.key}'),
-                    controller: _rowNameControllers[row.key],
-                    focusNode: _rowFocusNodes[row.key],
-                    onChanged: (String value) =>
-                        _controller.setRowName(row.key, value),
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: l10n.addRelativeNameLabel,
-                      hintText: l10n.addRelativeNameHint,
-                      border: const OutlineInputBorder(),
+                      child: Text(l10n.addRowChangePerson),
                     ),
-                  ),
-                  if (!plan.isFirstPerson) ...<Widget>[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: ValueKey<String>(
-                          'add-person-row-choose-${row.key}',
-                        ),
-                        onPressed: () => _pickRowExisting(row.key),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                        ),
-                        icon: const Icon(Icons.person_search_rounded, size: 18),
-                        label: Text(l10n.addRowChooseExisting),
+                    TextButton(
+                      key: ValueKey<String>('add-person-row-new-${row.key}'),
+                      onPressed: () => _controller.setRowUseNewPerson(row.key),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
                       ),
+                      child: Text(l10n.addTargetNew),
                     ),
                   ],
-                ],
-              ),
-            if (row.kind.isSibling) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                l10n.addRowSiblingKindLabel,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
                 ),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  for (final AddPersonSiblingKind kind
-                      in AddPersonSiblingKind.values)
-                    ChoiceChip(
-                      key: ValueKey<String>(
-                        'add-person-row-sibling-kind-${row.key}-${kind.name}',
-                      ),
-                      label: Text(_siblingKindLabel(l10n, kind)),
-                      selected: row.siblingKind == kind,
-                      onSelected: (_) =>
-                          _controller.setRowSiblingKind(row.key, kind),
-                    ),
-                ],
-              ),
-            ],
-            if (errorLines.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 6),
-              for (final (int index, String line) in errorLines.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(
-                    line,
-                    key: index == 0
-                        ? ValueKey<String>('add-person-row-error-${row.key}')
-                        : null,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                      fontWeight: FontWeight.w600,
-                    ),
+              ],
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                TextField(
+                  key: ValueKey<String>('add-person-row-name-${row.key}'),
+                  controller: _rowNameControllers[row.key],
+                  focusNode: _rowFocusNodes[row.key],
+                  onChanged: (String value) =>
+                      _controller.setRowName(row.key, value),
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: l10n.addRelativeNameLabel,
+                    hintText: l10n.addRelativeNameHint,
                   ),
                 ),
-            ],
+                if (!plan.isFirstPerson) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: ValueKey<String>('add-person-row-choose-${row.key}'),
+                      onPressed: () => _pickRowExisting(row.key),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: const Icon(Icons.person_search_rounded, size: 18),
+                      label: Text(l10n.addRowChooseExisting),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          if (row.kind.isSibling) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.addRowSiblingKindLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final AddPersonSiblingKind kind
+                    in AddPersonSiblingKind.values)
+                  ChoiceChip(
+                    key: ValueKey<String>(
+                      'add-person-row-sibling-kind-${row.key}-${kind.name}',
+                    ),
+                    label: Text(_siblingKindLabel(l10n, kind)),
+                    selected: row.siblingKind == kind,
+                    onSelected: (_) =>
+                        _controller.setRowSiblingKind(row.key, kind),
+                  ),
+              ],
+            ),
           ],
-        ),
+          if (errorLines.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            for (final (int index, String line) in errorLines.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  line,
+                  key: index == 0
+                      ? ValueKey<String>('add-person-row-error-${row.key}')
+                      : null,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }
@@ -1420,9 +1430,13 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     }
     final bool showLockedCenterParent =
         lockedCenterRole != null && subject != null;
-    return Card(
+    return AppCard(
       key: const ValueKey<String>('add-person-relatives-section'),
+      index: 1,
       margin: const EdgeInsets.only(bottom: 12),
+      radius: 20,
+      showDeco: false,
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1505,26 +1519,26 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (showLockedCenterParent)
-                    Card(
+                    AppCard(
                       key: const ValueKey<String>(
                         'add-person-center-parent-locked',
                       ),
+                      index: 2,
                       margin: const EdgeInsets.only(bottom: 8),
-                      color: colors.surfaceContainerHighest,
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Row(
-                          children: <Widget>[
-                            const Icon(Icons.lock_outline_rounded, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${lockedCenterRole == ParentRole.father ? l10n.addRowKindFather : l10n.addRowKindMother}: ${subject.displayName}',
-                                style: theme.textTheme.bodyMedium,
-                              ),
+                      radius: 16,
+                      showDeco: false,
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(Icons.lock_outline_rounded, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${lockedCenterRole == ParentRole.father ? l10n.addRowKindFather : l10n.addRowKindMother}: ${subject.displayName}',
+                              style: theme.textTheme.bodyMedium,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   for (final AddPersonRelativeRow row in plan.rows)
@@ -1648,6 +1662,7 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final AddPersonPlan plan = _controller.plan;
     final AddPersonDraft draft = _controller.draft;
     final PeopleEntry? subjectEntry = plan.subjectEntry;
@@ -1694,75 +1709,77 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
 
     final Widget subjectCard = subjectEntry == null
         ? const SizedBox.shrink()
-        : Card(
+        : AppCard(
             key: const ValueKey<String>('add-relative-subject'),
+            index: 0,
             margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    l10n.addRelativeSubjectLabel,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+            radius: 20,
+            showDeco: false,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.addRelativeSubjectLabel,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subjectEntry.person.displayName,
-                    key: const ValueKey<String>('add-relative-subject-name'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subjectEntry.person.displayName,
+                  key: const ValueKey<String>('add-relative-subject-name'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: design.ink,
                   ),
-                  Text(
-                    l10n.peopleIdLabel(subjectEntry.person.id.value),
-                    key: const ValueKey<String>('add-relative-subject-id'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                ),
+                Text(
+                  l10n.peopleIdLabel(subjectEntry.person.id.value),
+                  key: const ValueKey<String>('add-relative-subject-id'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: design.slate,
                   ),
-                  const SizedBox(height: 4),
-                  _personCues(
-                    context,
-                    l10n,
-                    subjectEntry,
-                    fatherKey: const ValueKey<String>(
-                      'add-relative-subject-father',
-                    ),
-                    motherKey: const ValueKey<String>(
-                      'add-relative-subject-mother',
-                    ),
-                    noParentKey: const ValueKey<String>(
-                      'add-relative-subject-no-parents',
-                    ),
+                ),
+                const SizedBox(height: 4),
+                _personCues(
+                  context,
+                  l10n,
+                  subjectEntry,
+                  fatherKey: const ValueKey<String>(
+                    'add-relative-subject-father',
                   ),
-                  if (plan.subjectSimilarEntries.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        l10n.addRelativeSimilarSubject(
-                          plan.subjectSimilarEntries
-                              .map(
-                                (PeopleEntry peer) =>
-                                    '${peer.person.displayName} '
-                                    '(${peer.person.id.value})',
-                              )
-                              .join(l10n.peopleListSeparator),
-                        ),
-                        key: const ValueKey<String>(
-                          'add-relative-subject-similar',
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.error,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  motherKey: const ValueKey<String>(
+                    'add-relative-subject-mother',
+                  ),
+                  noParentKey: const ValueKey<String>(
+                    'add-relative-subject-no-parents',
+                  ),
+                ),
+                if (plan.subjectSimilarEntries.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      l10n.addRelativeSimilarSubject(
+                        plan.subjectSimilarEntries
+                            .map(
+                              (PeopleEntry peer) =>
+                                  '${peer.person.displayName} '
+                                  '(${peer.person.id.value})',
+                            )
+                            .join(l10n.peopleListSeparator),
+                      ),
+                      key: const ValueKey<String>(
+                        'add-relative-subject-similar',
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.error,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           );
 
@@ -1821,7 +1838,6 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                     labelText: l10n.addRelativeNameLabel,
                     hintText: l10n.addRelativeNameHint,
                     prefixIcon: const Icon(Icons.person_add_alt_1_rounded),
-                    border: const OutlineInputBorder(),
                     errorText: _nameTouched && plan.trimmedNewName.isEmpty
                         ? l10n.addRelativeNameRequired
                         : null,
@@ -1853,31 +1869,32 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                 ),
                 if (plan.existingTarget != null) ...<Widget>[
                   const SizedBox(height: 8),
-                  Card(
+                  AppCard(
                     key: const ValueKey<String>('add-existing-selected'),
+                    index: 1,
                     margin: EdgeInsets.zero,
-                    color: colors.primaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            plan.existingTarget!.displayName,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                    radius: 16,
+                    showDeco: false,
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          plan.existingTarget!.displayName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: design.ink,
                           ),
-                          Text(
-                            l10n.peopleIdLabel(
-                              '\u2066${plan.existingTarget!.id.value}\u2069',
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                        ),
+                        Text(
+                          l10n.peopleIdLabel(
+                            '\u2066${plan.existingTarget!.id.value}\u2069',
                           ),
-                        ],
-                      ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: design.slate,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -1890,63 +1907,65 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         plan.hasSimilarNewName &&
             targetIsNew &&
             (isFirstPerson || relation != null)
-        ? Card(
+        ? AppCard(
             key: const ValueKey<String>('add-similar-names'),
+            tint: design.semanticRedFill,
+            side: BorderSide(color: design.semanticRedBorder),
+            shadows: const <BoxShadow>[],
             margin: const EdgeInsets.only(bottom: 12),
-            color: colors.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    l10n.addSimilarTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colors.onErrorContainer,
-                      fontWeight: FontWeight.w700,
+            radius: 20,
+            showDeco: false,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  l10n.addSimilarTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: design.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final PeopleEntry entry in plan.similarNewNameEntries)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          '${entry.person.displayName} — '
+                          '${l10n.peopleIdLabel(entry.person.id.value)}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: design.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        _personCues(context, l10n, entry),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            key: ValueKey<String>(
+                              'add-similar-use-${entry.person.id.value}',
+                            ),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            onPressed: () {
+                              _controller.setTargetMode(
+                                AddTargetMode.existingPerson,
+                              );
+                              _controller.setExistingTarget(entry.person.id);
+                            },
+                            child: Text(
+                              l10n.addSimilarUse(entry.person.id.value),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  for (final PeopleEntry entry in plan.similarNewNameEntries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            '${entry.person.displayName} — '
-                            '${l10n.peopleIdLabel(entry.person.id.value)}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onErrorContainer,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          _personCues(context, l10n, entry),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton(
-                              key: ValueKey<String>(
-                                'add-similar-use-${entry.person.id.value}',
-                              ),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 48),
-                              ),
-                              onPressed: () {
-                                _controller.setTargetMode(
-                                  AddTargetMode.existingPerson,
-                                );
-                                _controller.setExistingTarget(entry.person.id);
-                              },
-                              child: Text(
-                                l10n.addSimilarUse(entry.person.id.value),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           )
         : const SizedBox.shrink();
@@ -2006,9 +2025,13 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             !childOfCenter &&
             !siblingOfCenter &&
             plan.canLinkParentsAsSpouse
-        ? Card(
+        ? AppCard(
             key: const ValueKey<String>('add-person-parents-union-card'),
+            index: 1,
             margin: const EdgeInsets.only(bottom: 12),
+            radius: 20,
+            showDeco: false,
+            padding: EdgeInsets.zero,
             child: CheckboxListTile(
               key: const ValueKey<String>('add-person-link-parents-spouse'),
               value: draft.linkParentsAsCurrentSpouse,
@@ -2056,99 +2079,97 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         : plan.willCreateOtherParentsUnion
         ? l10n.addRelativeSummaryOtherUnion(summarySubjectName, childOtherName)
         : l10n.addRelativeSummaryNoOtherUnion(summarySubjectName);
-    final Widget summaryCard = Card(
+    final Widget summaryCard = AppCard(
       key: const ValueKey<String>('add-relative-summary'),
+      index: 2,
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.addSummaryLabel,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+      radius: 20,
+      showDeco: false,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            l10n.addSummaryLabel,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: design.ink,
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            summaryText ?? l10n.addRelativeSubtitle,
+            key: const ValueKey<String>('add-relative-summary-text'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: design.ink),
+          ),
+          if (targetIsNew &&
+              (isFirstPerson || relation != null) &&
+              plan.effectiveSex != AddPersonSex.unset) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              summaryText ?? l10n.addRelativeSubtitle,
-              key: const ValueKey<String>('add-relative-summary-text'),
-              style: theme.textTheme.bodyMedium,
+              l10n.personProfileSexValue(_sexLabel(l10n, plan.effectiveSex)),
+              key: const ValueKey<String>('add-person-summary-sex'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-            if (targetIsNew &&
-                (isFirstPerson || relation != null) &&
-                plan.effectiveSex != AddPersonSex.unset) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                l10n.personProfileSexValue(_sexLabel(l10n, plan.effectiveSex)),
-                key: const ValueKey<String>('add-person-summary-sex'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (showRelatives) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                l10n.addPersonRelativesCount(plan.rows.length),
-                key: const ValueKey<String>('add-person-summary-relatives'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (sharedSectionVisible)
-              for (final ParentRole role in plan.requiredSharedParentRoles)
-                if (_sharedParentSummaryLine(l10n, plan, draft, role)
-                    case final String line) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(
-                    line,
-                    key: ValueKey<String>(
-                      'add-shared-parent-summary-${role.name}',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-            if (otherParentSummary != null) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                otherParentSummary,
-                key: const ValueKey<String>(
-                  'add-relative-summary-other-parent',
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (childUnionSummary != null) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                childUnionSummary,
-                key: const ValueKey<String>('add-relative-summary-other-union'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (!childOfCenter && plan.canLinkParentsAsSpouse) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                plan.willCreateParentsUnion
-                    ? l10n.addPersonSummaryParentsUnion
-                    : l10n.addPersonSummaryNoParentsUnion,
-                key: const ValueKey<String>('add-person-summary-union'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ],
           ],
-        ),
+          if (showRelatives) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.addPersonRelativesCount(plan.rows.length),
+              key: const ValueKey<String>('add-person-summary-relatives'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (sharedSectionVisible)
+            for (final ParentRole role in plan.requiredSharedParentRoles)
+              if (_sharedParentSummaryLine(l10n, plan, draft, role)
+                  case final String line) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  line,
+                  key: ValueKey<String>(
+                    'add-shared-parent-summary-${role.name}',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+          if (otherParentSummary != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              otherParentSummary,
+              key: const ValueKey<String>('add-relative-summary-other-parent'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (childUnionSummary != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              childUnionSummary,
+              key: const ValueKey<String>('add-relative-summary-other-union'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (!childOfCenter && plan.canLinkParentsAsSpouse) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              plan.willCreateParentsUnion
+                  ? l10n.addPersonSummaryParentsUnion
+                  : l10n.addPersonSummaryNoParentsUnion,
+              key: const ValueKey<String>('add-person-summary-union'),
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+            ),
+          ],
+        ],
       ),
     );
 
@@ -2157,32 +2178,34 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         : Semantics(
             liveRegion: true,
             container: true,
-            child: Card(
+            child: AppCard(
               key: const ValueKey<String>('add-relative-problems'),
+              tint: design.semanticRedFill,
+              side: BorderSide(color: design.semanticRedBorder),
+              shadows: const <BoxShadow>[],
               margin: const EdgeInsets.only(bottom: 12),
-              color: colors.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
+              radius: 20,
+              showDeco: false,
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    l10n.addProblemsTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: design.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  for (final String line in problemLines)
                     Text(
-                      l10n.addProblemsTitle,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: colors.onErrorContainer,
-                        fontWeight: FontWeight.w700,
+                      line,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: design.ink,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    for (final String line in problemLines)
-                      Text(
-                        line,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onErrorContainer,
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               ),
             ),
           );
@@ -2215,58 +2238,58 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       savedBanner = Semantics(
         liveRegion: true,
         container: true,
-        child: Card(
+        child: AppCard(
           key: const ValueKey<String>('add-relative-saved'),
+          index: 3,
           margin: const EdgeInsets.only(bottom: 12),
-          color: colors.tertiaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
+          radius: 20,
+          showDeco: false,
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                bannerText,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: design.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (lastSaved.sharedParentGuidance) ...<Widget>[
+                const SizedBox(height: 4),
                 Text(
-                  bannerText,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onTertiaryContainer,
-                    fontWeight: FontWeight.w700,
+                  l10n.addSharedParentSavedGuidance,
+                  key: const ValueKey<String>(
+                    'add-shared-parent-saved-guidance',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: design.slate,
                   ),
                 ),
-                if (lastSaved.sharedParentGuidance) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.addSharedParentSavedGuidance,
-                    key: const ValueKey<String>(
-                      'add-shared-parent-saved-guidance',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onTertiaryContainer,
-                    ),
-                  ),
-                ],
-                if (lastSaved.sharedParentUnderReview) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.addSharedParentSavedUnderReview,
-                    key: const ValueKey<String>(
-                      'add-shared-parent-saved-under-review',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onTertiaryContainer,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                if (showShortcuts) ...<Widget>[
-                  const SizedBox(height: 8),
-                  SpouseShortcutButtons(
-                    spouseId: visibleShortcutSpouseId,
-                    spouseName: shortcutSpouse.displayName,
-                    onAddChild: _useSpouseShortcut,
-                    sonFocusNode: _shortcutSonFocusNode,
-                  ),
-                ],
               ],
-            ),
+              if (lastSaved.sharedParentUnderReview) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.addSharedParentSavedUnderReview,
+                  key: const ValueKey<String>(
+                    'add-shared-parent-saved-under-review',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: design.slate,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              if (showShortcuts) ...<Widget>[
+                const SizedBox(height: 8),
+                SpouseShortcutButtons(
+                  spouseId: visibleShortcutSpouseId,
+                  spouseName: shortcutSpouse.displayName,
+                  onAddChild: _useSpouseShortcut,
+                  sonFocusNode: _shortcutSonFocusNode,
+                ),
+              ],
+            ],
           ),
         ),
       );
@@ -2289,47 +2312,47 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
             children: <Widget>[
               for (final AddRelativeSiblingSuggestion suggestion
                   in plan.siblingSuggestions)
-                Card(
+                AppCard(
                   key: ValueKey<String>(
                     'add-sibling-suggestion-${suggestion.relativeId.value}',
                   ),
+                  index: 2,
                   margin: const EdgeInsets.only(bottom: 12),
-                  color: colors.secondaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        Text(
-                          l10n.addSiblingSuggestionTitle(
-                            suggestion.parentName,
-                            suggestion.relativeName,
-                          ),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colors.onSecondaryContainer,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  radius: 20,
+                  showDeco: false,
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        l10n.addSiblingSuggestionTitle(
+                          suggestion.parentName,
+                          suggestion.relativeName,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.addSiblingSuggestionBody,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSecondaryContainer,
-                          ),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: design.ink,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonal(
-                          key: ValueKey<String>(
-                            'add-sibling-confirm-${suggestion.relativeId.value}',
-                          ),
-                          onPressed: () => _confirmSibling(suggestion),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                          ),
-                          child: Text(l10n.addSiblingConfirm),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.addSiblingSuggestionBody,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: design.slate,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton.tonal(
+                        key: ValueKey<String>(
+                          'add-sibling-confirm-${suggestion.relativeId.value}',
+                        ),
+                        onPressed: () => _confirmSibling(suggestion),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        child: Text(l10n.addSiblingConfirm),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -2364,153 +2387,155 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
           _requestClose();
         }
       },
-      child: Material(
-        key: const ValueKey<String>('add-relative-sheet'),
-        color: colors.surface,
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              headerText(
-                                Text(
-                                  title,
-                                  key: const ValueKey<String>(
-                                    'add-relative-title',
-                                  ),
-                                  softWrap: !compactHeaderFooter,
-                                  maxLines: compactHeaderFooter ? 1 : null,
-                                  style: theme.textTheme.headlineSmall,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              headerText(
-                                Text(
-                                  l10n.addRelativeSubtitle,
-                                  softWrap: !compactHeaderFooter,
-                                  maxLines: compactHeaderFooter ? 1 : null,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colors.onSurfaceVariant,
+      child: AppSheetSurface(
+        child: Material(
+          key: const ValueKey<String>('add-relative-sheet'),
+          color: Colors.transparent,
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                headerText(
+                                  Text(
+                                    title,
+                                    key: const ValueKey<String>(
+                                      'add-relative-title',
+                                    ),
+                                    softWrap: !compactHeaderFooter,
+                                    maxLines: compactHeaderFooter ? 1 : null,
+                                    style: theme.textTheme.headlineSmall,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        key: const ValueKey<String>('add-relative-close'),
-                        tooltip: l10n.addRelativeClose,
-                        onPressed: _requestClose,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 48,
-                          height: 48,
-                        ),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: childOfCenter
-                          ? <Widget>[
-                              savedBanner,
-                              suggestionCard,
-                              subjectCard,
-                              relationField,
-                              targetModeSelector,
-                              existingTargetSection,
-                              otherParentSection,
-                              newTargetFields,
-                              similarNewSection,
-                              relativesSection,
-                              parentsUnionOption,
-                              summaryCard,
-                              problemsCard,
-                              siblingSuggestions,
-                            ]
-                          : <Widget>[
-                              savedBanner,
-                              suggestionCard,
-                              subjectCard,
-                              relationField,
-                              targetModeSelector,
-                              newTargetFields,
-                              existingTargetSection,
-                              similarNewSection,
-                              sharedParentSection,
-                              relativesSection,
-                              parentsUnionOption,
-                              summaryCard,
-                              problemsCard,
-                              siblingSuggestions,
-                            ],
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    border: Border(
-                      top: BorderSide(color: colors.outlineVariant),
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      if (footerHint.isNotEmpty) ...<Widget>[
-                        headerText(
-                          Text(
-                            footerHint,
-                            key: const ValueKey<String>(
-                              'add-person-footer-hint',
-                            ),
-                            softWrap: !compactHeaderFooter,
-                            maxLines: compactHeaderFooter ? 1 : null,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: lastProblems.isNotEmpty
-                                  ? colors.error
-                                  : colors.onSurfaceVariant,
+                                const SizedBox(height: 2),
+                                headerText(
+                                  Text(
+                                    l10n.addRelativeSubtitle,
+                                    softWrap: !compactHeaderFooter,
+                                    maxLines: compactHeaderFooter ? 1 : null,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        IconButton(
+                          key: const ValueKey<String>('add-relative-close'),
+                          tooltip: l10n.addRelativeClose,
+                          onPressed: _requestClose,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 48,
+                            height: 48,
+                          ),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
                       ],
-                      FilledButton.icon(
-                        key: const ValueKey<String>('add-relative-save'),
-                        onPressed: plan.canSave ? _save : null,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          tapTargetSize: MaterialTapTargetSize.padded,
-                        ),
-                        icon: const Icon(Icons.save_rounded),
-                        label: Text(l10n.addSave),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: childOfCenter
+                            ? <Widget>[
+                                savedBanner,
+                                suggestionCard,
+                                subjectCard,
+                                relationField,
+                                targetModeSelector,
+                                existingTargetSection,
+                                otherParentSection,
+                                newTargetFields,
+                                similarNewSection,
+                                relativesSection,
+                                parentsUnionOption,
+                                summaryCard,
+                                problemsCard,
+                                siblingSuggestions,
+                              ]
+                            : <Widget>[
+                                savedBanner,
+                                suggestionCard,
+                                subjectCard,
+                                relationField,
+                                targetModeSelector,
+                                newTargetFields,
+                                existingTargetSection,
+                                similarNewSection,
+                                sharedParentSection,
+                                relativesSection,
+                                parentsUnionOption,
+                                summaryCard,
+                                problemsCard,
+                                siblingSuggestions,
+                              ],
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                    decoration: BoxDecoration(
+                      color: design.surface,
+                      border: Border(
+                        top: BorderSide(color: design.borderStrong),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (footerHint.isNotEmpty) ...<Widget>[
+                          headerText(
+                            Text(
+                              footerHint,
+                              key: const ValueKey<String>(
+                                'add-person-footer-hint',
+                              ),
+                              softWrap: !compactHeaderFooter,
+                              maxLines: compactHeaderFooter ? 1 : null,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: lastProblems.isNotEmpty
+                                    ? colors.error
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        FilledButton.icon(
+                          key: const ValueKey<String>('add-relative-save'),
+                          onPressed: plan.canSave ? _save : null,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                          ),
+                          icon: const Icon(Icons.save_rounded),
+                          label: Text(l10n.addSave),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

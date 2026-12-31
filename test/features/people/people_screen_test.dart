@@ -8,6 +8,7 @@ import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/features/people/view/people_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
+import 'package:nasab/shared/design/app_design.dart';
 
 Widget _wrap(
   Widget child, {
@@ -146,19 +147,19 @@ void main() {
           reason: id,
         );
       }
-      final Card centerRow = tester.widget<Card>(
+      final AppCard centerRow = tester.widget<AppCard>(
         find.byKey(const ValueKey<String>('person-row-p1')),
       );
-      final Card regularRow = tester.widget<Card>(
+      final AppCard regularRow = tester.widget<AppCard>(
         find.byKey(const ValueKey<String>('person-row-p2')),
       );
       expect(
-        (centerRow.shape! as RoundedRectangleBorder).side,
-        BorderSide(color: AppTheme.light.colorScheme.secondary, width: 2),
+        centerRow.side,
+        BorderSide(color: AppTheme.light.colorScheme.primary, width: 2),
       );
       expect(
-        (regularRow.shape! as RoundedRectangleBorder).side,
-        BorderSide.none,
+        regularRow.side,
+        const BorderSide(color: Color(0xFFFFFFFF), width: 2),
       );
       expect(find.text('المعرّف: p1'), findsOneWidget);
       expect(find.text('المعرّف: p2'), findsOneWidget);
@@ -366,7 +367,7 @@ void main() {
       find.byKey(const ValueKey<String>('people-separated-count')),
       findsNothing,
     );
-    expect(find.byType(Card), findsNothing);
+    expect(find.byType(AppCard), findsNothing);
   });
 
   testWidgets(

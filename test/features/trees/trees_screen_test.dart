@@ -7,6 +7,7 @@ import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/features/trees/state/trees_controller.dart';
 import 'package:nasab/features/trees/view/trees_screen.dart';
 import 'package:nasab/l10n/app_localizations.dart';
+import 'package:nasab/shared/design/app_design.dart';
 
 import '../../support/local_tree_fixtures.dart';
 
@@ -92,20 +93,21 @@ void main() {
       expect(find.byIcon(Icons.add_rounded), findsOneWidget);
       expect(find.text('١'), findsOneWidget);
       expect(find.text('٢'), findsOneWidget);
-      final Card activeTreeCard = tester.widget<Card>(
+      final AppCard activeTreeCard = tester.widget<AppCard>(
         find.byKey(const ValueKey<String>('tree-item-tree-a')),
       );
-      final Card inactiveTreeCard = tester.widget<Card>(
+      final AppCard inactiveTreeCard = tester.widget<AppCard>(
         find.byKey(const ValueKey<String>('tree-item-tree-b')),
       );
       expect(
-        (activeTreeCard.shape! as RoundedRectangleBorder).side,
+        activeTreeCard.side,
         BorderSide(color: AppTheme.light.colorScheme.primary, width: 2),
       );
       expect(
-        (inactiveTreeCard.shape! as RoundedRectangleBorder).side,
-        BorderSide.none,
+        inactiveTreeCard.side,
+        const BorderSide(color: Color(0xFFFFFFFF), width: 2),
       );
+      expect(activeTreeCard.tint, const Color(0xFFEEF2FF));
 
       await tester.tap(
         find.byKey(const ValueKey<String>('tree-item-tap-tree-b')),

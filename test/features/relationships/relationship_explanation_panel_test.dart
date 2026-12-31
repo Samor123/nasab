@@ -190,12 +190,14 @@ void main() {
       );
       expect(
         (selectedPath.shape! as RoundedRectangleBorder).side,
-        BorderSide(color: AppTheme.light.colorScheme.primary, width: 1.6),
+        const BorderSide(color: Color(0xFF4338CA), width: 1.6),
       );
       expect(
         (unselectedPath.shape! as RoundedRectangleBorder).side,
-        BorderSide.none,
+        const BorderSide(color: Color(0xFF475569), width: 1),
       );
+      expect(selectedPath.color, const Color(0x124F46E5));
+      expect(unselectedPath.color, const Color(0xB3FFFFFF));
 
       await tester.tap(
         find.byKey(const ValueKey<String>('relation-explanation-path-1')),

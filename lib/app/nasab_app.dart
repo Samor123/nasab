@@ -4,6 +4,7 @@ import '../domain/ports/family_repository.dart';
 import '../features/trees/state/trees_controller.dart';
 import '../features/trees/view/start_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../shared/design/app_design.dart';
 import 'app_preferences.dart';
 import 'app_shell.dart';
 import 'restore_flow.dart';
@@ -76,17 +77,40 @@ class _NasabAppState extends State<NasabApp> {
                 _loadFuture = null;
               }
               if (_trees == null) {
-                return const MaterialApp(
-                  home: Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  ),
-                );
+                return _buildLoading();
               }
               return _buildApp(context);
             },
       );
     }
     return _buildApp(context);
+  }
+
+  Widget _buildLoading() {
+    return ListenableBuilder(
+      listenable: _preferences,
+      builder: (BuildContext context, Widget? child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.buildTheme(
+            Brightness.light,
+            _preferences.cardPalette,
+          ),
+          darkTheme: AppTheme.buildTheme(
+            Brightness.dark,
+            _preferences.cardPalette,
+          ),
+          themeMode: _preferences.themeMode,
+          locale: _preferences.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const AppPageShell(
+            scaffoldKey: ValueKey<String>('nasab-loading'),
+            body: Center(child: CircularProgressIndicator()),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildApp(BuildContext context) {
@@ -97,8 +121,14 @@ class _NasabAppState extends State<NasabApp> {
           onGenerateTitle: (BuildContext context) =>
               AppLocalizations.of(context).appTitle,
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
+          theme: AppTheme.buildTheme(
+            Brightness.light,
+            _preferences.cardPalette,
+          ),
+          darkTheme: AppTheme.buildTheme(
+            Brightness.dark,
+            _preferences.cardPalette,
+          ),
           themeMode: _preferences.themeMode,
           locale: _preferences.locale,
           supportedLocales: AppLocalizations.supportedLocales,

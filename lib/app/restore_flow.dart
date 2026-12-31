@@ -52,6 +52,8 @@ Future<void> showRestoreBackupFlow(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (BuildContext sheetContext) {
         return SizedBox(
           height: MediaQuery.of(sheetContext).size.height * 0.85,

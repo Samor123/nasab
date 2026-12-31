@@ -26,19 +26,22 @@ void main() {
       CardColorPalette.teal,
       CardColorPalette.lime,
     ]);
-    expect(CardColorPalette.values.map((CardColorPalette p) => p.name), <String>[
-      'auto',
-      'green',
-      'purple',
-      'orange',
-      'pink',
-      'cyan',
-      'blue',
-      'indigo',
-      'amber',
-      'teal',
-      'lime',
-    ]);
+    expect(
+      CardColorPalette.values.map((CardColorPalette p) => p.name),
+      <String>[
+        'auto',
+        'green',
+        'purple',
+        'orange',
+        'pink',
+        'cyan',
+        'blue',
+        'indigo',
+        'amber',
+        'teal',
+        'lime',
+      ],
+    );
   });
 
   test('FNV-1a 32-bit vectors stay stable for every required id', () {
@@ -125,10 +128,7 @@ void main() {
       ),
       3,
     );
-    expect(
-      CardPaletteResolver.resolveIndex(palette: CardColorPalette.auto),
-      0,
-    );
+    expect(CardPaletteResolver.resolveIndex(palette: CardColorPalette.auto), 0);
   });
 
   test('a chosen palette overrides every index and person id', () {
@@ -293,8 +293,8 @@ void main() {
       }
       for (final CardColorPalette choice in CardColorPalette.values) {
         final ThemeData chosen = AppTheme.buildTheme(brightness, choice);
-        final AppDesignColors chosenColors =
-            chosen.extension<AppDesignColors>()!;
+        final AppDesignColors chosenColors = chosen
+            .extension<AppDesignColors>()!;
         final int index = CardPaletteResolver.resolveIndex(
           palette: choice,
           personIdValue: 'p1',
@@ -308,23 +308,17 @@ void main() {
       }
       for (int first = 0; first < 10; first++) {
         for (int second = first + 1; second < 10; second++) {
-          expect(
-            colors.paletteFill(first),
-            isNot(colors.paletteFill(second)),
-          );
+          expect(colors.paletteFill(first), isNot(colors.paletteFill(second)));
         }
       }
     }
   });
 
   test('auto styles keep a person on the same palette across lists', () {
-    final AppDesignColors colors = AppDesignColors.light(
-      CardColorPalette.auto,
-    );
+    final AppDesignColors colors = AppDesignColors.light(CardColorPalette.auto);
     final List<String> forward = <String>['p1', 'p2', 'p3', 'p4', 'p5'];
     final Map<String, Color> before = <String, Color>{
-      for (final String id in forward)
-        id: colors.cardFill(personIdValue: id),
+      for (final String id in forward) id: colors.cardFill(personIdValue: id),
     };
     final Map<String, Color> after = <String, Color>{
       for (final String id in forward.reversed)

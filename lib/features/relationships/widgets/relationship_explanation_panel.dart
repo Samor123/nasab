@@ -6,6 +6,7 @@ import '../../../domain/kinship/relation_code.dart';
 import '../../../domain/kinship/relation_meaning.dart';
 import '../../../domain/kinship/resolution/relation_explainer.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/kinship_explanation_formatter.dart';
 import '../../../shared/formatters/kinship_label.dart';
 
@@ -27,7 +28,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final KinshipLabelFormatter labels = KinshipLabelFormatter(localizations);
     final KinshipExplanationFormatter explanations =
         KinshipExplanationFormatter(localizations);
@@ -51,9 +52,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
               key: ValueKey<String>(
                 'relation-explanation-fallback-${meaning.code.code}',
               ),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: design.slate),
             ),
           ),
         );
@@ -69,7 +68,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
             ),
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: colors.onSurface,
+              color: design.ink,
             ),
           ),
         ),
@@ -108,15 +107,19 @@ class RelationshipExplanationPanel extends StatelessWidget {
               selected: selected,
               child: Material(
                 color: selected
-                    ? colors.primaryContainer
-                    : colors.surfaceContainerLow,
+                    ? design.semanticIndigoFill
+                    : design.semanticNeutralFill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: selected
-                      ? BorderSide(color: colors.primary, width: 1.6)
-                      : theme.brightness == Brightness.light
-                      ? BorderSide.none
-                      : BorderSide(color: colors.outlineVariant),
+                      ? BorderSide(
+                          color: design.semanticIndigoBorder,
+                          width: 1.6,
+                        )
+                      : BorderSide(
+                          color: design.semanticNeutralBorder,
+                          width: 1,
+                        ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -138,8 +141,8 @@ class RelationshipExplanationPanel extends StatelessWidget {
                                 : Icons.radio_button_unchecked_rounded,
                             size: 18,
                             color: selected
-                                ? colors.primary
-                                : colors.onSurfaceVariant,
+                                ? design.semanticIndigoBorder
+                                : design.slate,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -153,9 +156,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
                                   'relation-explanation-sentence-$index',
                                 ),
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: selected
-                                      ? colors.onPrimaryContainer
-                                      : colors.onSurface,
+                                  color: design.ink,
                                   fontWeight: selected
                                       ? FontWeight.w600
                                       : FontWeight.w400,
@@ -168,9 +169,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
                                     siblingReason,
                                     key: siblingReasonKey,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: selected
-                                          ? colors.onPrimaryContainer
-                                          : colors.onSurfaceVariant,
+                                      color: design.slate,
                                     ),
                                   ),
                                 ),
@@ -195,9 +194,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
           child: Text(
             localizations.relationSearchIncomplete,
             key: const ValueKey<String>('relation-explanation-incomplete'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
           ),
         ),
       );
@@ -209,9 +206,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
           child: Text(
             localizations.relationUndetermined,
             key: const ValueKey<String>('relation-explanation-empty'),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: design.slate),
           ),
         ),
       );
@@ -219,9 +214,12 @@ class RelationshipExplanationPanel extends StatelessWidget {
 
     return Material(
       key: const ValueKey<String>('relation-explanation-panel'),
-      color: colors.surfaceContainerHigh,
+      color: design.semanticNeutralFill,
       elevation: 8,
-      borderRadius: BorderRadius.circular(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: design.semanticNeutralBorder, width: 1.5),
+      ),
       clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
@@ -255,9 +253,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
             Text(
               localizations.relationExplanationSubtitle(targetName, centerName),
               key: const ValueKey<String>('relation-explanation-subtitle'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
             ),
             const SizedBox(height: 4),
             ...relationRows,

@@ -6,6 +6,7 @@ import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/kinship_label.dart';
 import '../../../shared/formatters/person_lifespan_formatter.dart';
 import '../navigation/branch_visibility.dart';
@@ -92,8 +93,7 @@ class TreePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final BranchVisibility? branch = visibility;
     final Rect? bounds = visibleBounds;
     final List<LayoutEdgeRoute> branchEdges =
@@ -116,11 +116,11 @@ class TreePanel extends StatelessWidget {
               key: const ValueKey<String>('tree-edges'),
               painter: TreeEdgePainter(
                 edges: visibleEdges,
-                parentColor: colors.primary,
-                unionColor: colors.secondary,
-                nonLineageColor: colors.outline,
+                parentColor: design.parentEdge,
+                unionColor: design.unionEdge,
+                nonLineageColor: design.nonLineageEdge,
                 highlightedEdgeIds: highlightedEdgeIds,
-                highlightColor: colors.secondary,
+                highlightColor: design.highlightEdge,
               ),
             ),
           ),
@@ -251,8 +251,7 @@ class TreePersonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-    final bool isDark = theme.brightness == Brightness.dark;
+    final AppDesignColors design = AppDesignColors.of(context);
     final TextScaler composedRelationScaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: 1.2);
     final AppLocalizations localizations = AppLocalizations.of(context);
@@ -268,105 +267,51 @@ class TreePersonCard extends StatelessWidget {
     final bool lit = isHighlighted && !isCenter;
 
     final Color backgroundColor;
-    final Color? borderColor;
+    final Color borderColor;
     final double borderWidth;
-    final List<BoxShadow>? shadows;
+    final List<BoxShadow> shadows;
     final Color nameColor;
     final Color relationColor;
     final Color lifespanColor;
-    final Color collapseColor;
-    final Color expandColor;
-    final Color indicatorBackground;
-    final Color indicatorForeground;
+    final Color collapseColor = design.treeBranchCollapse(isCenter: isCenter);
+    final Color expandColor = design.treeBranchExpand(isCenter: isCenter);
+    final Color indicatorBackground = design.treeBranchIndicatorBackground(
+      isCenter: isCenter,
+    );
+    final Color indicatorForeground = design.treeBranchIndicatorForeground(
+      isCenter: isCenter,
+    );
 
-    if (!isDark) {
-      if (isCenter) {
-        backgroundColor = dayCenter;
-        borderColor = dayCenterBorder;
-        borderWidth = 2.4;
-        shadows = const <BoxShadow>[
-          BoxShadow(
-            color: dayCenterShadow,
-            blurRadius: 14,
-            offset: Offset(0, 5),
-          ),
-        ];
-        nameColor = Colors.white;
-        relationColor = Colors.white;
-        lifespanColor = dayCenterLifespan;
-        collapseColor = branchLightCenterCollapse;
-        expandColor = branchLightCenterExpand;
-        indicatorBackground = branchLightCenterIndicatorBackground;
-        indicatorForeground = branchLightCenterIndicatorForeground;
-      } else if (lit) {
-        backgroundColor = dayHighlighted;
-        borderColor = dayTertiary;
-        borderWidth = 2.4;
-        shadows = const <BoxShadow>[
-          BoxShadow(color: dayCardShadow, blurRadius: 12, offset: Offset(0, 4)),
-        ];
-        nameColor = dayOnSurface;
-        relationColor = dayOnSurfaceVariant;
-        lifespanColor = dayOnSurfaceVariant;
-        collapseColor = branchLightCollapse;
-        expandColor = branchLightExpand;
-        indicatorBackground = branchLightIndicatorBackground;
-        indicatorForeground = branchLightIndicatorForeground;
-      } else {
-        backgroundColor = dayCard;
-        borderColor = null;
-        borderWidth = 0;
-        shadows = const <BoxShadow>[
-          BoxShadow(color: dayCardShadow, blurRadius: 12, offset: Offset(0, 4)),
-        ];
-        nameColor = dayOnSurface;
-        relationColor = dayOnSurfaceVariant;
-        lifespanColor = dayOnSurfaceVariant;
-        collapseColor = branchLightCollapse;
-        expandColor = branchLightExpand;
-        indicatorBackground = branchLightIndicatorBackground;
-        indicatorForeground = branchLightIndicatorForeground;
-      }
+    if (isCenter) {
+      backgroundColor = design.treeCenterFill;
+      borderColor = design.treeCenterBorder;
+      borderWidth = 2.4;
+      shadows = <BoxShadow>[design.treeCenterShadow];
+      nameColor = Colors.white;
+      relationColor = Colors.white;
+      lifespanColor = design.treeCenterLifespan;
+    } else if (lit) {
+      backgroundColor = design.treeHighlightedFill;
+      borderColor = design.treeHighlightedBorder;
+      borderWidth = 2.4;
+      shadows = <BoxShadow>[design.treeHighlightedShadow];
+      nameColor = design.ink;
+      relationColor = design.slate;
+      lifespanColor = design.slate;
     } else {
-      // Dark theme keeps its literal pre-F14 colors.
-      backgroundColor = isCenter
-          ? colors.secondaryContainer
-          : lit
-          ? colors.primaryContainer
-          : colors.surfaceContainerHighest;
-      borderColor = isCenter
-          ? colors.secondary
-          : lit
-          ? colors.primary
-          : colors.outlineVariant;
-      borderWidth = isCenter || lit ? 2.4 : 1.2;
-      shadows = null;
-      nameColor = colors.onSurface;
-      final Color highlightedContent = isCenter
-          ? colors.onSecondaryContainer
-          : colors.onPrimaryContainer;
-      relationColor = isCenter || lit
-          ? highlightedContent
-          : colors.onSurfaceVariant;
-      lifespanColor = isCenter || lit
-          ? highlightedContent
-          : colors.onSurfaceVariant;
-      collapseColor = isCenter ? branchDarkCenterCollapse : branchDarkCollapse;
-      expandColor = isCenter ? branchDarkCenterExpand : branchDarkExpand;
-      indicatorBackground = isCenter
-          ? branchDarkCenterIndicatorBackground
-          : branchDarkIndicatorBackground;
-      indicatorForeground = isCenter
-          ? branchDarkCenterIndicatorForeground
-          : branchDarkIndicatorForeground;
+      backgroundColor = design.cardFill(personIdValue: person.id.value);
+      borderColor = design.cardBorder;
+      borderWidth = 2;
+      shadows = <BoxShadow>[design.treeRegularShadow];
+      nameColor = design.ink;
+      relationColor = design.slate;
+      lifespanColor = design.slate;
     }
 
     final BoxDecoration decoration = BoxDecoration(
       color: backgroundColor,
       borderRadius: BorderRadius.circular(14),
-      border: borderColor == null
-          ? null
-          : Border.all(color: borderColor, width: borderWidth),
+      border: Border.all(color: borderColor, width: borderWidth),
       boxShadow: shadows,
     );
 
@@ -502,7 +447,7 @@ class TreePersonCard extends StatelessWidget {
                                             'same-person-${person.id.value}',
                                           ),
                                           decoration: BoxDecoration(
-                                            color: colors.secondaryContainer,
+                                            color: design.treeSamePersonFill,
                                             borderRadius: BorderRadius.circular(
                                               999,
                                             ),
@@ -517,8 +462,8 @@ class TreePersonCard extends StatelessWidget {
                                               maxLines: 1,
                                               style: theme.textTheme.labelSmall
                                                   ?.copyWith(
-                                                    color: colors
-                                                        .onSecondaryContainer,
+                                                    color: design
+                                                        .treeSamePersonText,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                             ),
@@ -598,33 +543,3 @@ class TreePersonCard extends StatelessWidget {
     );
   }
 }
-
-// Day-theme literals mirroring AppColors / decision 0034. Feature code cannot
-// import the app layer (import boundary rule), so these values are kept as
-// private palette constants beside the card rendering.
-const Color dayCard = Color(0xFFF7F8FA);
-const Color dayCardShadow = Color(0x140B2A3A);
-const Color dayHighlighted = Color(0xFFD5EEF2);
-const Color dayCenter = Color(0xFF0B4C5C);
-const Color dayCenterBorder = Color(0xFFD4A83C);
-const Color dayCenterShadow = Color(0x260B2A3A);
-const Color dayCenterLifespan = Color(0xFFD8ECF5);
-const Color dayOnSurface = Color(0xFF102625);
-const Color dayOnSurfaceVariant = Color(0xFF3A4F4B);
-const Color dayTertiary = Color(0xFF0B5E73);
-const Color branchLightCollapse = Color(0xFF0B5E73);
-const Color branchLightExpand = Color(0xFF7A5200);
-const Color branchLightIndicatorBackground = Color(0xFF7A5200);
-const Color branchLightIndicatorForeground = Color(0xFFFFE08A);
-const Color branchLightCenterCollapse = Color(0xFFA6E2B2);
-const Color branchLightCenterExpand = Color(0xFFFFE08A);
-const Color branchLightCenterIndicatorBackground = Color(0xFFFFE08A);
-const Color branchLightCenterIndicatorForeground = Color(0xFF102625);
-const Color branchDarkCollapse = Color(0xFFF2C230);
-const Color branchDarkExpand = Color(0xFFFFE08A);
-const Color branchDarkIndicatorBackground = Color(0xFFF2C230);
-const Color branchDarkIndicatorForeground = Color(0xFF102625);
-const Color branchDarkCenterCollapse = Color(0xFFA6E2B2);
-const Color branchDarkCenterExpand = Color(0xFFFFFFFF);
-const Color branchDarkCenterIndicatorBackground = Color(0xFFF2C230);
-const Color branchDarkCenterIndicatorForeground = Color(0xFF102625);

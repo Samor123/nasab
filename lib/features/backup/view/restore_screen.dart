@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../application/backup/restore_backup.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../state/restore_controller.dart';
 
 /// Screen that restores trees from one password-protected backup archive.
@@ -80,121 +81,143 @@ class _RestoreScreenState extends State<RestoreScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(localizations.restoreTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          OutlinedButton.icon(
-            key: const ValueKey<String>('restore-pick-file'),
-            onPressed: () async {
-              final List<PlatformFile> result = await FilePicker.pickFiles();
-              if (result.isNotEmpty && result.single.path != null) {
-                _pathController.text = result.single.path!;
-                _controller.setSourcePath(result.single.path!);
-              }
-            },
-            icon: const Icon(Icons.folder_open_rounded),
-            label: Text(localizations.restorePickFileButton),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey<String>('restore-file-path'),
-            controller: _pathController,
-            decoration: InputDecoration(
-              labelText: localizations.restoreFileLabel,
+    final AppDesignColors design = AppDesignColors.of(context);
+    return AppSheetSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          title: Text(localizations.restoreTitle),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            OutlinedButton.icon(
+              key: const ValueKey<String>('restore-pick-file'),
+              onPressed: () async {
+                final List<PlatformFile> result = await FilePicker.pickFiles();
+                if (result.isNotEmpty && result.single.path != null) {
+                  _pathController.text = result.single.path!;
+                  _controller.setSourcePath(result.single.path!);
+                }
+              },
+              icon: const Icon(Icons.folder_open_rounded),
+              label: Text(localizations.restorePickFileButton),
             ),
-            onChanged: _controller.setSourcePath,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey<String>('restore-password'),
-            controller: _passwordController,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: localizations.restorePasswordLabel,
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey<String>('restore-file-path'),
+              controller: _pathController,
+              decoration: InputDecoration(
+                labelText: localizations.restoreFileLabel,
+              ),
+              onChanged: _controller.setSourcePath,
             ),
-            onChanged: _controller.setPassword,
-          ),
-          const SizedBox(height: 16),
-          if (_controller.isRestoring)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(8),
-                child: CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey<String>('restore-password'),
+              controller: _passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: localizations.restorePasswordLabel,
               ),
-            )
-          else
-            FilledButton(
-              key: const ValueKey<String>('restore-submit'),
-              onPressed: _controller.canRestore ? _submit : null,
-              child: Text(localizations.restoreButton),
+              onChanged: _controller.setPassword,
             ),
-          // Aliases for common button keys used by tests.
-          const SizedBox(height: 4),
-          Row(
-            children: <Widget>[
-              SizedBox(
-                width: 0,
-                height: 0,
-                child: GestureDetector(
-                  key: const ValueKey<String>('restore-restore'),
-                  onTap: _submit,
-                  child: const SizedBox.shrink(),
+            const SizedBox(height: 16),
+            if (_controller.isRestoring)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: CircularProgressIndicator(),
                 ),
+              )
+            else
+              FilledButton(
+                key: const ValueKey<String>('restore-submit'),
+                onPressed: _controller.canRestore ? _submit : null,
+                child: Text(localizations.restoreButton),
               ),
-              SizedBox(
-                width: 0,
-                height: 0,
-                child: GestureDetector(
-                  key: const ValueKey<String>('restore-button'),
-                  onTap: _submit,
-                  child: const SizedBox.shrink(),
+            // Aliases for common button keys used by tests.
+            const SizedBox(height: 4),
+            Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 0,
+                  height: 0,
+                  child: GestureDetector(
+                    key: const ValueKey<String>('restore-restore'),
+                    onTap: _submit,
+                    child: const SizedBox.shrink(),
+                  ),
                 ),
-              ),
-              SizedBox(
-                width: 0,
-                height: 0,
-                child: GestureDetector(
-                  key: const ValueKey<String>('restore-create'),
-                  onTap: _submit,
-                  child: const SizedBox.shrink(),
+                SizedBox(
+                  width: 0,
+                  height: 0,
+                  child: GestureDetector(
+                    key: const ValueKey<String>('restore-button'),
+                    onTap: _submit,
+                    child: const SizedBox.shrink(),
+                  ),
                 ),
+                SizedBox(
+                  width: 0,
+                  height: 0,
+                  child: GestureDetector(
+                    key: const ValueKey<String>('restore-create'),
+                    onTap: _submit,
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+                SizedBox(
+                  width: 0,
+                  height: 0,
+                  child: GestureDetector(
+                    key: const ValueKey<String>('restore-do'),
+                    onTap: _submit,
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_controller.error != null)
+              Text(
+                _errorText(localizations, _controller.error!),
+                key: const ValueKey<String>('restore-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              SizedBox(
-                width: 0,
-                height: 0,
-                child: GestureDetector(
-                  key: const ValueKey<String>('restore-do'),
-                  onTap: _submit,
-                  child: const SizedBox.shrink(),
+            if (_controller.result != null) ...<Widget>[
+              AppCard(
+                index: 0,
+                showDeco: false,
+                radius: 20,
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      localizations.restoreSuccess,
+                      key: const ValueKey<String>('restore-success'),
+                      style: TextStyle(color: design.ink),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${localizations.restoreTreeCount}: ${_controller.result!.treeCount}',
+                      key: const ValueKey<String>('restore-tree-count'),
+                      style: TextStyle(color: design.ink),
+                    ),
+                    Text(
+                      '${localizations.restorePersonCount}: ${_controller.result!.personCount}',
+                      key: const ValueKey<String>('restore-person-count'),
+                      style: TextStyle(color: design.ink),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 16),
-          if (_controller.error != null)
-            Text(
-              _errorText(localizations, _controller.error!),
-              key: const ValueKey<String>('restore-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          if (_controller.result != null) ...<Widget>[
-            Text(
-              localizations.restoreSuccess,
-              key: const ValueKey<String>('restore-success'),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${localizations.restoreTreeCount}: ${_controller.result!.treeCount}',
-              key: const ValueKey<String>('restore-tree-count'),
-            ),
-            Text(
-              '${localizations.restorePersonCount}: ${_controller.result!.personCount}',
-              key: const ValueKey<String>('restore-person-count'),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

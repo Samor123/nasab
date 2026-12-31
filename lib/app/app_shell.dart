@@ -14,6 +14,7 @@ import '../features/relationships/view/relationships_screen.dart';
 import '../features/tree/state/tree_controller.dart';
 import '../features/trees/state/trees_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../shared/design/app_design.dart';
 import 'app_destination.dart';
 import 'app_preferences.dart';
 import 'restore_flow.dart';
@@ -162,6 +163,8 @@ class _AppShellState extends State<AppShell> {
       useSafeArea: true,
       isDismissible: false,
       enableDrag: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (BuildContext sheetContext) {
         return SizedBox(
           height: MediaQuery.sizeOf(sheetContext).height * 0.92,
@@ -190,6 +193,8 @@ class _AppShellState extends State<AppShell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (BuildContext sheetContext) {
         return PersonProfileScreen(
           initialTree: controller.tree,
@@ -236,6 +241,8 @@ class _AppShellState extends State<AppShell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (BuildContext sheetContext) {
         return SizedBox(
           height: MediaQuery.of(sheetContext).size.height * 0.85,
@@ -274,9 +281,9 @@ class _AppShellState extends State<AppShell> {
                 builder: (BuildContext context, StateSetter setState) {
                   final bool matches =
                       nameController.text.trim() == tree.name.trim();
-                  return AlertDialog(
+                  return AppDialogShell(
                     key: const ValueKey<String>('delete-tree-dialog'),
-                    title: Text(localizations.treeMenuDelete),
+                    title: localizations.treeMenuDelete,
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -374,8 +381,12 @@ class _AppShellState extends State<AppShell> {
     }
     final TreeController activeController = _controllerFor(activeTree);
 
-    return Scaffold(
+    final AppDesignColors design = AppDesignColors.of(context);
+    return AppPageShell(
+      paintBackground: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         title: Text(
           localizations.appTitle,
           key: const ValueKey<String>('app-bar-title'),
@@ -402,24 +413,138 @@ class _AppShellState extends State<AppShell> {
                 onRestoreTree: _showRestore,
                 onExportTree: _showExport,
                 onDeleteTree: _showDelete,
+                paintBackground: false,
               ),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        key: const ValueKey<String>('app-navigation'),
+      bottomNavigationBar: _AppBottomNavigation(
         selectedIndex: selectedIndex,
+        destinations: destinations,
+        localizations: localizations,
+        design: design,
         onDestinationSelected: _selectDestination,
-        destinations: <NavigationDestination>[
-          for (final AppDestination destination in destinations)
-            NavigationDestination(
-              key: ValueKey<String>('nav-${destination.name}'),
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
-              label: destination.navigationLabel(localizations),
-            ),
+      ),
+    );
+  }
+}
+
+class _AppBottomNavigation extends StatelessWidget {
+  const _AppBottomNavigation({
+    required this.selectedIndex,
+    required this.destinations,
+    required this.localizations,
+    required this.design,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final List<AppDestination> destinations;
+  final AppLocalizations localizations;
+  final AppDesignColors design;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const ValueKey<String>('app-navigation-shell'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[design.surface, design.slateTint],
+        ),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppDesignTokens.radiusSheet),
+        ),
+        border: Border(top: BorderSide(color: design.cardBorder, width: 2)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: design.cardShadowStrong,
+            offset: const Offset(0, -8),
+            blurRadius: 24,
+          ),
+          BoxShadow(
+            color: design.cardShadowSoft,
+            offset: const Offset(0, -1),
+            blurRadius: 4,
+          ),
         ],
       ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppDesignTokens.radiusSheet),
+        ),
+        child: NavigationBar(
+          key: const ValueKey<String>('app-navigation'),
+          backgroundColor: Colors.transparent,
+          indicatorColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+          destinations: <NavigationDestination>[
+            for (final AppDestination destination in destinations)
+              NavigationDestination(
+                key: ValueKey<String>('nav-${destination.name}'),
+                icon: Icon(
+                  destination.icon,
+                  size: 22,
+                  color: design.navUnselected,
+                ),
+                selectedIcon: _NavPill(
+                  pillKey: ValueKey<String>('nav-pill-${destination.name}'),
+                  icon: destination.selectedIcon,
+                  design: design,
+                ),
+                label: destination.navigationLabel(localizations),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const _NavPill({
+    required this.pillKey,
+    required this.icon,
+    required this.design,
+  });
+
+  final Key pillKey;
+  final IconData icon;
+  final AppDesignColors design;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: pillKey,
+      width: 52,
+      height: 32,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[design.navPillStart, design.navPillEnd],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: design.navPillBorder, width: 1.5),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: design.navPillShadow,
+            offset: const Offset(0, 6),
+            blurRadius: 14,
+          ),
+          BoxShadow(
+            color: design.cardShadowSoft,
+            offset: const Offset(0, 2),
+            blurRadius: 5,
+          ),
+        ],
+      ),
+      child: Icon(icon, size: 24, color: Colors.white),
     );
   }
 }

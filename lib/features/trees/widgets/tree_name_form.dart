@@ -63,7 +63,6 @@ class _TreeNameFormState extends State<TreeNameForm> {
               labelText: localizations.startNameLabel,
               hintText: localizations.startNameHint,
               prefixIcon: const Icon(Icons.park_outlined),
-              border: const OutlineInputBorder(),
             ),
             validator: (String? value) {
               if (value == null || value.trim().isEmpty) {

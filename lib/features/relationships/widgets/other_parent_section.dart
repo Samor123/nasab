@@ -6,6 +6,7 @@ import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/family/union_period.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 
 /// Parent-aware other-parent section shown for a child relation.
 class OtherParentSection extends StatelessWidget {
@@ -76,6 +77,7 @@ class OtherParentSection extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
     final String title = switch (plan.otherParentRole) {
       ParentRole.mother => l10n.addRowKindMother,
       ParentRole.father => l10n.addRowKindFather,
@@ -114,279 +116,279 @@ class OtherParentSection extends StatelessWidget {
               problem.code == AddPersonProblemCode.unknownParentSex),
     );
 
-    return Card(
+    return AppCard(
       key: const ValueKey<String>('add-other-parent-section'),
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              title,
-              key: const ValueKey<String>('add-other-parent-title'),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+      padding: const EdgeInsets.all(12),
+      radius: 20,
+      showDeco: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            title,
+            key: const ValueKey<String>('add-other-parent-title'),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                ChoiceChip(
-                  key: const ValueKey<String>('add-other-parent-unknown'),
-                  label: Text(l10n.addOtherParentUnknown),
-                  selected: unknownSelected,
-                  onSelected: (_) => onSelectUnknown(),
-                ),
-                for (final AddOtherParentPartnerOption option
-                    in plan.otherParentPartners)
-                  _buildPartnerChip(context, l10n, option, existingSelected),
-                for (final AddOtherParentCoParentOption option
-                    in plan.otherParentCoParents)
-                  _buildCoParentChip(context, l10n, option, existingSelected),
-                Semantics(
-                  button: true,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              ChoiceChip(
+                key: const ValueKey<String>('add-other-parent-unknown'),
+                label: Text(l10n.addOtherParentUnknown),
+                selected: unknownSelected,
+                onSelected: (_) => onSelectUnknown(),
+              ),
+              for (final AddOtherParentPartnerOption option
+                  in plan.otherParentPartners)
+                _buildPartnerChip(context, l10n, option, existingSelected),
+              for (final AddOtherParentCoParentOption option
+                  in plan.otherParentCoParents)
+                _buildCoParentChip(context, l10n, option, existingSelected),
+              Semantics(
+                button: true,
+                selected: newSelected,
+                enabled: roleKnown,
+                label: roleKnown
+                    ? l10n.addOtherParentNewOption
+                    : '${l10n.addOtherParentNewOption} — '
+                          '${l10n.addOtherParentDisabledUnknownSex}',
+                excludeSemantics: true,
+                child: ChoiceChip(
+                  key: const ValueKey<String>('add-other-parent-new'),
+                  label: Text(l10n.addOtherParentNewOption),
                   selected: newSelected,
-                  enabled: roleKnown,
-                  label: roleKnown
-                      ? l10n.addOtherParentNewOption
-                      : '${l10n.addOtherParentNewOption} — '
-                            '${l10n.addOtherParentDisabledUnknownSex}',
-                  excludeSemantics: true,
-                  child: ChoiceChip(
-                    key: const ValueKey<String>('add-other-parent-new'),
-                    label: Text(l10n.addOtherParentNewOption),
-                    selected: newSelected,
-                    onSelected: roleKnown ? (_) => onSelectNew() : null,
-                  ),
-                ),
-              ],
-            ),
-            if (!roleKnown) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                l10n.addOtherParentDisabledUnknownSex,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.error,
-                  fontWeight: FontWeight.w600,
+                  onSelected: roleKnown ? (_) => onSelectNew() : null,
                 ),
               ),
             ],
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                key: const ValueKey<String>('add-other-parent-existing'),
-                onPressed: roleKnown ? onPickExisting : null,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                icon: const Icon(Icons.person_search_rounded),
-                label: Text(l10n.addOtherParentExistingButton),
-              ),
-            ),
-            if (showSelectedCard) ...<Widget>[
-              const SizedBox(height: 8),
-              Card(
-                key: ValueKey<String>(
-                  'add-other-parent-existing-${selectedExisting.id.value}',
-                ),
-                margin: EdgeInsets.zero,
-                color: colors.primaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              selectedExisting.displayName,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              l10n.peopleIdLabel(
-                                '\u2066${selectedExisting.id.value}\u2069',
-                              ),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        key: const ValueKey<String>(
-                          'add-other-parent-existing-change',
-                        ),
-                        onPressed: onPickExisting,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: Text(l10n.addRowChangePerson),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (newSelected) ...<Widget>[
-              const SizedBox(height: 8),
-              TextField(
-                key: const ValueKey<String>('add-other-parent-new-name'),
-                controller: newNameController,
-                onChanged: onNewNameChanged,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.addOtherParentNewNameLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.addOtherParentNewSexNote(
-                  _sexLabel(l10n, plan.otherParentNewSex),
-                ),
-                key: const ValueKey<String>('add-other-parent-new-sex-note'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (showNameError && plan.trimmedOtherParentNewName.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    l10n.addErrorOtherParentNameRequired,
-                    key: const ValueKey<String>(
-                      'add-error-other-parent-name-required',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              if (plan.otherParentNewSimilarEntries.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 8),
-                Container(
-                  key: const ValueKey<String>('add-other-parent-new-similar'),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: colors.errorContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        l10n.addOtherParentNewSimilar(
-                          plan.otherParentNewSimilarEntries
-                              .map(
-                                (PeopleEntry entry) =>
-                                    '${entry.person.displayName} '
-                                    '(\u2066${entry.person.id.value}\u2069)',
-                              )
-                              .join(l10n.peopleListSeparator),
-                        ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onErrorContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: <Widget>[
-                          for (final PeopleEntry entry
-                              in plan.otherParentNewSimilarEntries)
-                            OutlinedButton(
-                              key: ValueKey<String>(
-                                'add-other-parent-new-use-'
-                                '${entry.person.id.value}',
-                              ),
-                              onPressed: () => onUseSimilar(entry.person.id),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 48),
-                              ),
-                              child: Text(
-                                l10n.addOtherParentNewUse(
-                                  '\u2066${entry.person.id.value}\u2069',
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-            if (sexUnsuitableProblem) ...<Widget>[
-              const SizedBox(height: 6),
-              Text(
-                l10n.addErrorOtherParentSexUnsuitable,
-                key: const ValueKey<String>(
-                  'add-error-other-parent-sex-unsuitable',
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (plan.canLinkOtherParentsAsSpouse) ...<Widget>[
-              const SizedBox(height: 8),
-              if (plan.otherParentHasExistingCurrentUnion)
-                Card(
-                  margin: EdgeInsets.zero,
-                  color: colors.surfaceContainerHighest,
-                  child: CheckboxListTile(
-                    key: const ValueKey<String>(
-                      'add-other-parent-record-union',
-                    ),
-                    value: false,
-                    onChanged: null,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      l10n.addOtherParentRecordUnion(subjectName, otherName),
-                    ),
-                    subtitle: Text(
-                      l10n.addOtherParentExistingUnionNote(
-                        l10n.unionStateCurrent,
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: CheckboxListTile(
-                    key: const ValueKey<String>(
-                      'add-other-parent-record-union',
-                    ),
-                    value: draft.linkParentsAsCurrentSpouse,
-                    onChanged: (bool? value) => onToggleUnion(value ?? false),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      l10n.addOtherParentRecordUnion(subjectName, otherName),
-                    ),
-                  ),
-                ),
-            ],
+          ),
+          if (!roleKnown) ...<Widget>[
             const SizedBox(height: 4),
             Text(
-              l10n.addOtherParentHint,
+              l10n.addOtherParentDisabledUnknownSex,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
+                color: colors.error,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
-        ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('add-other-parent-existing'),
+              onPressed: roleKnown ? onPickExisting : null,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              icon: const Icon(Icons.person_search_rounded),
+              label: Text(l10n.addOtherParentExistingButton),
+            ),
+          ),
+          if (showSelectedCard) ...<Widget>[
+            const SizedBox(height: 8),
+            AppCard(
+              key: ValueKey<String>(
+                'add-other-parent-existing-${selectedExisting.id.value}',
+              ),
+              index: 1,
+              margin: EdgeInsets.zero,
+              radius: 18,
+              showDeco: false,
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          selectedExisting.displayName,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: design.ink,
+                          ),
+                        ),
+                        Text(
+                          l10n.peopleIdLabel(
+                            '\u2066${selectedExisting.id.value}\u2069',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: design.slate,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    key: const ValueKey<String>(
+                      'add-other-parent-existing-change',
+                    ),
+                    onPressed: onPickExisting,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: Text(l10n.addRowChangePerson),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (newSelected) ...<Widget>[
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey<String>('add-other-parent-new-name'),
+              controller: newNameController,
+              onChanged: onNewNameChanged,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: l10n.addOtherParentNewNameLabel,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.addOtherParentNewSexNote(
+                _sexLabel(l10n, plan.otherParentNewSex),
+              ),
+              key: const ValueKey<String>('add-other-parent-new-sex-note'),
+              style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+            ),
+            if (showNameError && plan.trimmedOtherParentNewName.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.addErrorOtherParentNameRequired,
+                  key: const ValueKey<String>(
+                    'add-error-other-parent-name-required',
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            if (plan.otherParentNewSimilarEntries.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              AppCard(
+                key: const ValueKey<String>('add-other-parent-new-similar'),
+                tint: design.semanticRedFill,
+                side: BorderSide(color: design.semanticRedBorder),
+                shadows: const <BoxShadow>[],
+                radius: 12,
+                showDeco: false,
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      l10n.addOtherParentNewSimilar(
+                        plan.otherParentNewSimilarEntries
+                            .map(
+                              (PeopleEntry entry) =>
+                                  '${entry.person.displayName} '
+                                  '(\u2066${entry.person.id.value}\u2069)',
+                            )
+                            .join(l10n.peopleListSeparator),
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: design.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        for (final PeopleEntry entry
+                            in plan.otherParentNewSimilarEntries)
+                          OutlinedButton(
+                            key: ValueKey<String>(
+                              'add-other-parent-new-use-'
+                              '${entry.person.id.value}',
+                            ),
+                            onPressed: () => onUseSimilar(entry.person.id),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            child: Text(
+                              l10n.addOtherParentNewUse(
+                                '\u2066${entry.person.id.value}\u2069',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+          if (sexUnsuitableProblem) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              l10n.addErrorOtherParentSexUnsuitable,
+              key: const ValueKey<String>(
+                'add-error-other-parent-sex-unsuitable',
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (plan.canLinkOtherParentsAsSpouse) ...<Widget>[
+            const SizedBox(height: 8),
+            if (plan.otherParentHasExistingCurrentUnion)
+              AppCard(
+                index: 2,
+                margin: EdgeInsets.zero,
+                radius: 18,
+                showDeco: false,
+                padding: EdgeInsets.zero,
+                child: CheckboxListTile(
+                  key: const ValueKey<String>('add-other-parent-record-union'),
+                  value: false,
+                  onChanged: null,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    l10n.addOtherParentRecordUnion(subjectName, otherName),
+                  ),
+                  subtitle: Text(
+                    l10n.addOtherParentExistingUnionNote(
+                      l10n.unionStateCurrent,
+                    ),
+                  ),
+                ),
+              )
+            else
+              AppCard(
+                index: 2,
+                margin: EdgeInsets.zero,
+                radius: 18,
+                showDeco: false,
+                padding: EdgeInsets.zero,
+                child: CheckboxListTile(
+                  key: const ValueKey<String>('add-other-parent-record-union'),
+                  value: draft.linkParentsAsCurrentSpouse,
+                  onChanged: (bool? value) => onToggleUnion(value ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    l10n.addOtherParentRecordUnion(subjectName, otherName),
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            l10n.addOtherParentHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: design.slate),
+          ),
+        ],
       ),
     );
   }

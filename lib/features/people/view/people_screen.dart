@@ -5,6 +5,7 @@ import '../../../application/perspective/perspective_snapshot.dart';
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/kinship_label.dart';
 import '../state/people_controller.dart';
 import '../widgets/people_panel.dart';
@@ -27,6 +28,7 @@ class PeopleScreen extends StatefulWidget {
     this.centerId,
     this.hiddenPersonIds = const <PersonId>{},
     this.onOpenPerson,
+    this.paintBackground = true,
   });
 
   final FamilyTree tree;
@@ -43,6 +45,7 @@ class PeopleScreen extends StatefulWidget {
 
   /// Called with the tapped person identity to open it in the tree section.
   final ValueChanged<PersonId>? onOpenPerson;
+  final bool paintBackground;
 
   @override
   State<PeopleScreen> createState() => _PeopleScreenState();
@@ -165,21 +168,24 @@ class _PeopleScreenState extends State<PeopleScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
-    return PeoplePanel(
-      entries: _controller.results,
-      totalCount: _controller.totalCount,
-      separatedCount: _controller.separatedCount,
-      hasQuery: _controller.hasQuery,
-      isTreeEmpty: _controller.totalCount == 0,
-      searchController: _searchController,
-      onQueryChanged: _controller.setQuery,
-      onClearQuery: _clearQuery,
-      relationLabels: _relationLabels(localizations),
-      duplicateNames: _duplicateNames(),
-      claimConflictNames: _claimConflictNames(),
-      hiddenPersonIds: widget.hiddenPersonIds,
-      centerId: widget.centerId,
-      onOpenPerson: widget.onOpenPerson,
+    return AppPageShell(
+      paintBackground: widget.paintBackground,
+      body: PeoplePanel(
+        entries: _controller.results,
+        totalCount: _controller.totalCount,
+        separatedCount: _controller.separatedCount,
+        hasQuery: _controller.hasQuery,
+        isTreeEmpty: _controller.totalCount == 0,
+        searchController: _searchController,
+        onQueryChanged: _controller.setQuery,
+        onClearQuery: _clearQuery,
+        relationLabels: _relationLabels(localizations),
+        duplicateNames: _duplicateNames(),
+        claimConflictNames: _claimConflictNames(),
+        hiddenPersonIds: widget.hiddenPersonIds,
+        centerId: widget.centerId,
+        onOpenPerson: widget.onOpenPerson,
+      ),
     );
   }
 }

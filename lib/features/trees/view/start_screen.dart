@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design/app_design.dart';
 import '../state/trees_controller.dart';
 import '../widgets/tree_name_form.dart';
 
@@ -24,11 +25,13 @@ class StartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
+    final AppDesignColors design = AppDesignColors.of(context);
 
-    return Scaffold(
-      key: const ValueKey<String>('page-start'),
+    return AppPageShell(
+      scaffoldKey: const ValueKey<String>('page-start'),
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         title: Text(
           localizations.appTitle,
           key: const ValueKey<String>('start-app-bar-title'),
@@ -52,22 +55,11 @@ class StartScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Center(
-                          child: Container(
-                            width: 96,
-                            height: 96,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              color: colors.primaryContainer,
-                              border: Border.all(
-                                color: colors.tertiary,
-                                width: 2,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.park_rounded,
-                              size: 48,
-                              color: colors.onPrimaryContainer,
-                            ),
+                          child: AppIconChip(
+                            icon: Icons.park_rounded,
+                            color: design.cardContent(index: 0),
+                            size: 96,
+                            iconSize: 48,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -75,7 +67,7 @@ class StartScreen extends StatelessWidget {
                           localizations.appTagline,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelLarge?.copyWith(
-                            color: colors.secondary,
+                            color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -91,25 +83,24 @@ class StartScreen extends StatelessWidget {
                           localizations.startSubtitle,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
+                            color: design.slate,
                           ),
                         ),
                         const SizedBox(height: 20),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: TreeNameForm(
-                              fieldKey: const ValueKey<String>(
-                                'start-tree-name-field',
-                              ),
-                              submitKey: const ValueKey<String>(
-                                'start-create-tree',
-                              ),
-                              submitLabel: localizations.startCreate,
-                              onSubmit: (String name) {
-                                controller.createTree(name);
-                              },
+                        AppCard(
+                          index: 0,
+                          radius: 20,
+                          child: TreeNameForm(
+                            fieldKey: const ValueKey<String>(
+                              'start-tree-name-field',
                             ),
+                            submitKey: const ValueKey<String>(
+                              'start-create-tree',
+                            ),
+                            submitLabel: localizations.startCreate,
+                            onSubmit: (String name) {
+                              controller.createTree(name);
+                            },
                           ),
                         ),
                         const SizedBox(height: 16),
