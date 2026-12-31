@@ -822,15 +822,18 @@ void main() {
       }
     });
 
+    await tester.pumpWidget(const SizedBox.shrink());
     entrypoint.main();
-    await tester.runAsync(() async {
-      final String devDb = '${docs.path}${Platform.pathSeparator}nasab_dev.db';
-      final Stopwatch elapsed = Stopwatch()..start();
-      while (!File(devDb).existsSync() &&
-          elapsed.elapsed < const Duration(seconds: 10)) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+    final Finder startPage = find.byKey(const ValueKey<String>('page-start'));
+    for (int i = 0; i < 600; i++) {
+      if (startPage.evaluate().isNotEmpty) {
+        break;
       }
-    });
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
 
     expect(find.byType(NasabApp), findsOneWidget);

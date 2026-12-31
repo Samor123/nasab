@@ -8,6 +8,7 @@ import 'package:nasab/app/nasab_app.dart';
 import 'package:nasab/app/theme/app_theme.dart';
 import 'package:nasab/core/app_failure.dart';
 import 'package:nasab/data/database/app_database.dart';
+import 'package:nasab/data/database/device_database.dart';
 import 'package:nasab/data/preferences/preferences_store.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/ports/device_key_store.dart';

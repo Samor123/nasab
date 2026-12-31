@@ -143,6 +143,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       tester.platformDispatcher.textScaleFactorTestValue = 2.0;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final List<AppPreferencesController> controllers =
+          <AppPreferencesController>[];
+      addTearDown(() {
+        for (final AppPreferencesController controller in controllers) {
+          controller.dispose();
+        }
+      });
 
       for (final AppLanguage language in AppLanguage.values) {
         for (final ThemeMode theme in <ThemeMode>[
@@ -157,6 +164,7 @@ void main() {
                     themeMode: theme,
                   ),
                 );
+            controllers.add(controller);
             await tester.pumpWidget(
               NasabApp(
                 key: ValueKey<String>('${language.name}-${theme.name}-${kind.name}'),
@@ -174,7 +182,6 @@ void main() {
               tester,
               '$language $theme ${kind.name}',
             );
-            controller.dispose();
           }
         }
       }
