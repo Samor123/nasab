@@ -49,11 +49,18 @@ void main() {
 
     expect(englishKeys, arabicKeys);
     expect(englishKeys, containsAll(_shellKeys));
+    final RegExp onlyQuestionMarks = RegExp(r'^[?؟\s]+$');
     for (final String key in englishKeys) {
       expect(english[key], isA<String>(), reason: 'en $key');
       expect(arabic[key], isA<String>(), reason: 'ar $key');
-      expect((english[key] as String).trim(), isNotEmpty, reason: 'en $key');
-      expect((arabic[key] as String).trim(), isNotEmpty, reason: 'ar $key');
+      final String enValue = english[key] as String;
+      final String arValue = arabic[key] as String;
+      expect(enValue.trim(), isNotEmpty, reason: 'en $key');
+      expect(arValue.trim(), isNotEmpty, reason: 'ar $key');
+      expect(onlyQuestionMarks.hasMatch(enValue), isFalse, reason: 'en $key');
+      expect(onlyQuestionMarks.hasMatch(arValue), isFalse, reason: 'ar $key');
+      expect(enValue.contains('\uFFFD'), isFalse, reason: 'en $key');
+      expect(arValue.contains('\uFFFD'), isFalse, reason: 'ar $key');
     }
     for (final String key in english.keys.where(
       (String key) => key.startsWith('@') && key != '@@locale',
@@ -152,6 +159,54 @@ void main() {
     expect(
       arabic.siblingTypeUnspecifiedInsufficientData,
       'نوع الأخوّة غير محدد: البيانات المؤكدة لا تكفي لتحديده.',
+    );
+    expect(
+      arabic.relationClaimDerivedNotice,
+      'جزء من هذه الصلة مبني على إفادة أخوة مسجلة لم تُثبت برابط والدية.',
+    );
+    expect(
+      english.relationClaimDerivedNotice,
+      'Part of this relation is based on a recorded sibling declaration not confirmed by a parent link.',
+    );
+    expect(
+      arabic.claimSiblingStepUnspecified('خالد', 'محمد'),
+      'إفادة أخوة مسجلة بين خالد ومحمد (نوع الأخوة غير محدد)',
+    );
+    expect(
+      english.claimSiblingStepUnspecified('Khalid', 'Muhammad'),
+      'Recorded sibling declaration between Khalid and Muhammad (sibling type unspecified)',
+    );
+    expect(
+      arabic.claimSiblingStepFull('خالد', 'محمد'),
+      'إفادة أخوة شقيقة مسجلة بين خالد ومحمد',
+    );
+    expect(
+      english.claimSiblingStepFull('Khalid', 'Muhammad'),
+      'Recorded full-sibling declaration between Khalid and Muhammad',
+    );
+    expect(
+      arabic.claimSiblingStepPaternal('خالد', 'محمد'),
+      'إفادة أخوة لأب مسجلة بين خالد ومحمد',
+    );
+    expect(
+      english.claimSiblingStepPaternal('Khalid', 'Muhammad'),
+      'Recorded paternal half-sibling declaration between Khalid and Muhammad',
+    );
+    expect(
+      arabic.claimSiblingStepMaternal('خالد', 'محمد'),
+      'إفادة أخوة لأم مسجلة بين خالد ومحمد',
+    );
+    expect(
+      english.claimSiblingStepMaternal('Khalid', 'Muhammad'),
+      'Recorded maternal half-sibling declaration between Khalid and Muhammad',
+    );
+    expect(
+      arabic.addSharedParentUnknownGuidance('أحمد'),
+      'لن يُضاف والد الآن. ستُسجَّل الإفادة في الاتجاهين، وقد تُستنتج بعض علاقات الأقارب في الذاكرة من الإفادة دون إنشاء والد أو رابط والدية. لإظهار بقية الصلات أضف الوالد الناقص لـأحمد وللطرف الآخر لاحقًا أو أعد إضافة الأخوة نفسها.',
+    );
+    expect(
+      english.addSharedParentUnknownGuidance('Ahmad'),
+      'No parent will be added now. A declaration will be recorded in both directions, and some relations may be inferred in memory from the declaration without creating a parent or a parent link. To show the remaining relations, add the missing parent for Ahmad and for the other party later, or re-add the same sibling relation.',
     );
     expect(
       <String>{

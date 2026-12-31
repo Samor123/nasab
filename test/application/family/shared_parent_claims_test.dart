@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nasab/application/family/add_person.dart';
 import 'package:nasab/application/family/add_relative.dart';
@@ -9,6 +10,8 @@ import 'package:nasab/domain/kinship/kinship_engine.dart';
 import 'package:nasab/domain/kinship/relation_code.dart';
 import 'package:nasab/domain/kinship/relation_evidence.dart';
 import 'package:nasab/domain/kinship/relation_meaning.dart';
+import 'package:nasab/l10n/app_localizations.dart';
+import 'package:nasab/shared/formatters/kinship_label.dart';
 
 import '../../support/kinship_builders.dart';
 
@@ -740,7 +743,7 @@ void main() {
       },
     );
 
-    test('claims alone never derive third-party relations (K05/K06/B01)', () {
+    test('declared unilateral sibling claim derives third-party relations in memory without fabricated records (K05/K06/B01 adjusted by F18)', () {
       final FamilyTree base = testTree(
         id: 'claims-third-party',
         people: <Person>[
@@ -758,16 +761,91 @@ void main() {
       session.setSharedParentUnknown(ParentRole.mother);
       final AddPersonSaved saved = _saved(session.save(latestTree: base));
       final PersonId sisterId = saved.createdPersonId!;
+      final int peopleCount = saved.tree.people.length;
+      final int linksCount = saved.tree.parentLinks.length;
+      final List<RelationClaim> claimsBefore = saved.tree.claims.toList();
+      expect(peopleCount, 3);
+      expect(linksCount, 1);
+      expect(claimsBefore, hasLength(2));
       expect(
-        _codes(saved.tree, 'me', sisterId.value),
-        isNot(contains(RelationCode.maternalAunt)),
+        claimsBefore.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
+
+      final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
+      final KinshipLabelFormatter arabic = KinshipLabelFormatter(ar);
+      final KinshipResolution meToSister = KinshipEngine(saved.tree).resolve(
+        centerId: PersonId('me'),
+        targetId: sisterId,
+      );
+      final KinshipResolution sisterToMe = KinshipEngine(saved.tree).resolve(
+        centerId: sisterId,
+        targetId: PersonId('me'),
+      );
+      expect(meToSister.primaryCode, RelationCode.maternalAunt);
+      expect(sisterToMe.primaryCode, RelationCode.sistersSon);
+      expect(
+        arabic.formatResolution(meToSister, tree: saved.tree).primary,
+        'خالتي',
       );
       expect(
-        _codes(saved.tree, sisterId.value, 'me'),
-        isNot(contains(RelationCode.sistersSon)),
+        arabic.formatResolution(sisterToMe, tree: saved.tree).primary,
+        'ابن أختي',
       );
-      expect(saved.tree.parentLinks, hasLength(1));
+      expect(meToSister.primary.evidence, isNot(isA<ClaimEvidence>()));
+      expect(sisterToMe.primary.evidence, isNot(isA<ClaimEvidence>()));
+
+      // Resolution never fabricates or mutates stored records or statuses.
+      expect(saved.tree.people, hasLength(peopleCount));
+      expect(saved.tree.parentLinks, hasLength(linksCount));
       expect(saved.tree.unions, isEmpty);
+      expect(saved.tree.claims, claimsBefore);
+      expect(
+        saved.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
+
+      // A contradicting underReview declaration derives no third-party link.
+      final FamilyTree conflicted = testTree(
+        id: 'claims-third-party-conflict',
+        people: <Person>[
+          testPerson('me', sex: PersonSex.male, name: 'أنا'),
+          testPerson('mom', sex: PersonSex.female, name: 'أمي'),
+          testPerson('aunt', sex: PersonSex.female, name: 'خالتي'),
+          testPerson('f1', sex: PersonSex.male, name: 'أبو أمي'),
+          testPerson('f2', sex: PersonSex.male, name: 'أب أخرى'),
+        ],
+        parentLinks: <ParentLink>[
+          motherLink('mom', 'me'),
+          fatherLink('f1', 'mom'),
+          fatherLink('f2', 'aunt'),
+        ],
+        claims: <RelationClaim>[
+          testClaim(
+            'claim-1',
+            subjectId: 'mom',
+            relativeId: 'aunt',
+            relation: ClaimRelation.fullSister,
+          ),
+        ],
+      );
+      expect(conflicted.claims.single.status, ClaimStatus.underReview);
+      expect(
+        KinshipEngine(conflicted)
+            .resolve(centerId: PersonId('me'), targetId: PersonId('aunt'))
+            .isUndetermined,
+        isTrue,
+      );
+      expect(
+        KinshipEngine(conflicted)
+            .resolve(centerId: PersonId('aunt'), targetId: PersonId('me'))
+            .isUndetermined,
+        isTrue,
+      );
     });
 
     test(
