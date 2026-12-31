@@ -12,6 +12,7 @@ import 'package:nasab/domain/kinship/relation_code.dart';
 import 'package:nasab/domain/kinship/relation_evidence.dart';
 import 'package:nasab/domain/kinship/relation_meaning.dart';
 import 'package:nasab/domain/kinship/resolution/relation_explainer.dart';
+import 'package:nasab/domain/kinship/resolution/relation_ranker.dart';
 import 'package:nasab/domain/kinship/rules/claim_sibling_bridge_index.dart';
 import 'package:nasab/domain/kinship/search_limits.dart';
 import 'package:nasab/domain/layout/edge_route.dart';
@@ -136,6 +137,14 @@ void main() {
     expect(sonToMe.additionalRelationCount, 0);
     expect(sonToMe.explanations.single.isClaimOnly, isFalse);
     expect(sonToMe.explanations.single.isClaimDerived, isTrue);
+    expect(
+      const RelationRanker().priorityOf(sonToMe.primary),
+      const RelationPriority(
+        tier: RelationTier.blood,
+        distance: 5,
+        code: RelationCode.paternalDistantCousinMale,
+      ),
+    );
     final Set<PersonId> realIds = tree.people
         .map((Person person) => person.id)
         .toSet();
@@ -586,6 +595,7 @@ void main() {
     expect(tree.claims, hasLength(3000));
 
     final int buildsBefore = ClaimSiblingBridgeIndex.buildCount;
+    final Stopwatch combinedWatch = Stopwatch()..start();
     final Stopwatch buildWatch = Stopwatch()..start();
     final ClaimSiblingBridgeIndex index = ClaimSiblingBridgeIndex.forTree(tree);
     buildWatch.stop();
@@ -602,6 +612,7 @@ void main() {
       targetId: PersonId('me'),
     );
     resolveWatch.stop();
+    combinedWatch.stop();
     expect(resolution.isComplete, isTrue);
     expect(resolution.primaryCode, RelationCode.paternalDistantCousinMale);
     expect(
@@ -610,7 +621,12 @@ void main() {
     );
     // ignore: avoid_print
     print('F18_BENCH_2000_3000_resolve_ms=${resolveWatch.elapsedMilliseconds}');
+    // ignore: avoid_print
+    print(
+      'F18_BENCH_2000_3000_build_plus_resolve_ms=${combinedWatch.elapsedMilliseconds}',
+    );
     expect(resolveWatch.elapsedMilliseconds, lessThan(5000));
+    expect(combinedWatch.elapsedMilliseconds, lessThan(5000));
 
     final int buildsAfterFirst = ClaimSiblingBridgeIndex.buildCount;
     final KinshipEngine secondEngine = KinshipEngine(tree);

@@ -44,6 +44,34 @@ FamilyTree _ownerTree() => testTree(
   ],
 );
 
+FamilyTree _mixedNameTree() => testTree(
+  id: 'f18-ui-mixed-names',
+  people: <Person>[
+    testPerson(
+      'me',
+      sex: PersonSex.male,
+      name: 'أنا عبد الرحمن بن محمد الطويل جدًا',
+    ),
+    testPerson('mom', sex: PersonSex.female, name: 'سارة فاطمه نوروزی'),
+    testPerson('mgf', sex: PersonSex.male, name: 'Mohammad Reza Longname'),
+    testPerson('uncle', sex: PersonSex.male, name: 'خالد Khalid Al-Ahmad'),
+    testPerson('son', sex: PersonSex.male, name: 'عمر Omar'),
+  ],
+  parentLinks: <ParentLink>[
+    motherLink('mom', 'me'),
+    fatherLink('mgf', 'mom'),
+    fatherLink('uncle', 'son'),
+  ],
+  claims: <RelationClaim>[
+    testClaim(
+      'claim-1',
+      subjectId: 'mgf',
+      relativeId: 'uncle',
+      relation: ClaimRelation.brotherUnspecified,
+    ),
+  ],
+);
+
 Widget _wrap(
   Widget child, {
   Locale locale = const Locale('ar'),
@@ -60,10 +88,14 @@ Widget _wrap(
   );
 }
 
-TreeScreen _explainableTree(FamilyTree tree, {TreeController? controller}) {
+TreeScreen _explainableTree(
+  FamilyTree tree, {
+  TreeController? controller,
+  String centerId = 'son',
+}) {
   return TreeScreen(
     tree: tree,
-    initialCenterId: PersonId('son'),
+    initialCenterId: PersonId(centerId),
     controller: controller,
     explanationPanelBuilder: (
       BuildContext context,
@@ -87,24 +119,46 @@ Future<void> _openExplainPicker(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _selectExplainTarget(
-  WidgetTester tester,
-  PersonId targetId,
-) async {
-  await _openExplainPicker(tester);
+Future<void> _scrollPickerRowIntoView(WidgetTester tester, Finder row) async {
+  final Finder list = find.byKey(
+    const ValueKey<String>('tree-explain-target-list'),
+  );
+  final double screenHeight =
+      tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  for (int attempt = 0; attempt < 16; attempt++) {
+    if (row.evaluate().isEmpty) {
+      await tester.drag(list, const Offset(0, -60));
+      await tester.pumpAndSettle();
+      continue;
+    }
+    final Rect rect = tester.getRect(row);
+    if (rect.center.dy >= 0 && rect.center.dy <= screenHeight) {
+      return;
+    }
+    final double delta = rect.center.dy > screenHeight ? -60 : 60;
+    await tester.drag(list, Offset(0, delta));
+    await tester.pumpAndSettle();
+  }
+  expect(row, findsOneWidget);
+  final Rect rect = tester.getRect(row);
+  expect(rect.center.dy, greaterThanOrEqualTo(0));
+  expect(rect.center.dy, lessThanOrEqualTo(screenHeight));
+}
+
+Future<void> _scrollToPeopleRow(WidgetTester tester, String personId) async {
   final Finder row = find.byKey(
-    ValueKey<String>('tree-explain-target-${targetId.value}'),
+    ValueKey<String>('person-row-relation-$personId'),
   );
   await tester.scrollUntilVisible(
     row,
-    120,
-    scrollable: find.descendant(
-      of: find.byKey(const ValueKey<String>('tree-explain-targets')),
-      matching: find.byType(Scrollable),
-    ),
+    160,
+    scrollable: find
+        .descendant(
+          of: find.byType(PeopleScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first,
   );
-  await tester.pumpAndSettle();
-  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
@@ -137,6 +191,7 @@ void main() {
       expect(relation.maxLines, 2);
       expect(relation.overflow, TextOverflow.ellipsis);
       expect(find.byTooltip('ابن ابنة عمي'), findsOneWidget);
+      expect(find.text(ar.relationClaimDerivedNotice), findsNothing);
       final card = find.byKey(
         ValueKey<String>(
           'tree-card-${layout.registry.primaryOccurrenceOf(PersonId('me'))!.occurrenceId.value}',
@@ -172,8 +227,7 @@ void main() {
         find.descendant(of: targetRow, matching: find.text('ابن ابنة عمي')),
         findsOneWidget,
       );
-      await tester.ensureVisible(targetRow);
-      await tester.pumpAndSettle();
+      await _scrollPickerRowIntoView(tester, targetRow);
       await tester.tap(targetRow);
       await tester.pumpAndSettle();
       expect(controller.centerId, PersonId('son'));
@@ -387,7 +441,19 @@ void main() {
               );
           expect(paragraph.size.height, lessThanOrEqualTo(32.01));
 
-          await _selectExplainTarget(tester, PersonId('me'));
+          await _openExplainPicker(tester);
+          final Finder targetRow = find.byKey(
+            const ValueKey<String>('tree-explain-target-me'),
+          );
+          await _scrollPickerRowIntoView(tester, targetRow);
+          expect(
+            find.descendant(of: targetRow, matching: find.text(expectedLabel)),
+            findsOneWidget,
+            reason: '$locale $mode picker row label',
+          );
+          await tester.tap(targetRow);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
           expect(
             tester
                 .widget<Text>(
@@ -398,21 +464,363 @@ void main() {
                 .data,
             expectedSentence,
           );
+          expect(
+            tester
+                .getSemantics(
+                  find.byKey(
+                    const ValueKey<String>('relation-explanation-sentence-0'),
+                  ),
+                )
+                .label,
+            contains(expectedSentence),
+          );
           final Finder notice = find.byKey(
             const ValueKey<String>('relation-explanation-claim-notice'),
           );
           expect(notice, findsOneWidget);
+          final String expectedNotice = isArabic
+              ? f18ClaimDerivedNoticeArabic
+              : f18ClaimDerivedNoticeEnglish;
+          expect(tester.widget<Text>(notice).data, expectedNotice);
+          expect(tester.getSemantics(notice).label, contains(expectedNotice));
+          expect(tester.takeException(), isNull);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('relation-explanation-close')),
+          );
+          await tester.pumpAndSettle();
+
+          final PerspectiveSnapshot snapshot = const PerspectiveComputer()
+              .compute(
+                tree,
+                PerspectiveRequest(
+                  treeId: tree.id,
+                  restoreGeneration: 0,
+                  dataRevision: 0,
+                  centerId: PersonId('son'),
+                  requestSequence: 1,
+                ),
+              );
+          await tester.pumpWidget(
+            _wrap(
+              PeopleScreen(
+                tree: tree,
+                centerId: PersonId('son'),
+                snapshot: snapshot,
+              ),
+              locale: locale,
+              themeMode: mode,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await _scrollToPeopleRow(tester, 'me');
+          final AppLocalizations localizations = lookupAppLocalizations(locale);
+          final Text peopleRelation = tester.widget<Text>(
+            find.byKey(const ValueKey<String>('person-row-relation-me')),
+          );
           expect(
-            tester.widget<Text>(notice).data,
-            isArabic
-                ? f18ClaimDerivedNoticeArabic
-                : f18ClaimDerivedNoticeEnglish,
+            peopleRelation.data,
+            localizations.peopleKinshipLabel(expectedLabel),
+            reason: '$locale $mode people row label',
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'F18 mixed Arabic Latin and Persian long names stay readable across card, picker, panel and people list at 320x640 and 200 percent',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final FamilyTree tree = _mixedNameTree();
+      final TreeLayout layout = TreeLayout.compute(tree);
+      const String targetName = 'أنا عبد الرحمن بن محمد الطويل جدًا';
+      const String uncleName = 'خالد Khalid Al-Ahmad';
+      const String mgfName = 'Mohammad Reza Longname';
+      const String momName = 'سارة فاطمه نوروزی';
+      for (final Locale locale in <Locale>[
+        const Locale('ar'),
+        const Locale('en'),
+      ]) {
+        final bool isArabic = locale.languageCode == 'ar';
+        final String expectedLabel = isArabic
+            ? 'ابن ابنة عمي'
+            : 'son of daughter of my paternal uncle';
+        final String expectedEnding = isArabic
+            ? 'إذن $targetName ابن ابنة عمي.'
+            : 'So $targetName is son of daughter of my paternal uncle.';
+        final String expectedNotice = isArabic
+            ? f18ClaimDerivedNoticeArabic
+            : f18ClaimDerivedNoticeEnglish;
+        for (final ThemeMode mode in <ThemeMode>[
+          ThemeMode.light,
+          ThemeMode.dark,
+        ]) {
+          await tester.pumpWidget(
+            _wrap(_explainableTree(tree), locale: locale, themeMode: mode),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$locale $mode tree');
+          final Text relation = tester.widget<Text>(
+            _relationFinder(layout, PersonId('me')),
+          );
+          expect(relation.data, expectedLabel);
+          expect(relation.maxLines, 2);
+          expect(relation.overflow, TextOverflow.ellipsis);
+          expect(find.byTooltip(expectedLabel), findsOneWidget);
+          expect(find.text(expectedNotice), findsNothing);
+          final SemanticsNode cardSemantics = tester.getSemantics(
+            find
+                .descendant(
+                  of: find.byKey(
+                    ValueKey<String>(
+                      'tree-card-${layout.registry.primaryOccurrenceOf(PersonId('me'))!.occurrenceId.value}',
+                    ),
+                  ),
+                  matching: find.byWidgetPredicate(
+                    (Widget widget) =>
+                        widget is Semantics &&
+                        widget.properties.button == true &&
+                        (widget.properties.label?.contains(expectedLabel) ??
+                            false),
+                  ),
+                )
+                .first,
+          );
+          expect(cardSemantics.label, contains(targetName));
+          expect(cardSemantics.label, contains(expectedLabel));
+
+          await _openExplainPicker(tester);
+          final Finder targetRow = find.byKey(
+            const ValueKey<String>('tree-explain-target-me'),
+          );
+          await _scrollPickerRowIntoView(tester, targetRow);
+          expect(
+            find.descendant(of: targetRow, matching: find.text(expectedLabel)),
+            findsOneWidget,
+          );
+          await tester.tap(targetRow);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$locale $mode panel');
+          final String sentence = tester
+              .widget<Text>(
+                find.byKey(
+                  const ValueKey<String>('relation-explanation-sentence-0'),
+                ),
+              )
+              .data!;
+          expect(sentence, endsWith(expectedEnding));
+          expect(sentence, contains(uncleName));
+          expect(sentence, contains(mgfName));
+          expect(sentence, contains(momName));
+          expect(sentence, contains(targetName));
+          expect(
+            tester
+                .getSemantics(
+                  find.byKey(
+                    const ValueKey<String>('relation-explanation-sentence-0'),
+                  ),
+                )
+                .label,
+            contains(expectedEnding),
+          );
+          final Finder notice = find.byKey(
+            const ValueKey<String>('relation-explanation-claim-notice'),
+          );
+          expect(tester.widget<Text>(notice).data, expectedNotice);
+          expect(tester.getSemantics(notice).label, contains(expectedNotice));
+          expect(tester.takeException(), isNull);
+          await tester.tap(
+            find.byKey(const ValueKey<String>('relation-explanation-close')),
+          );
+          await tester.pumpAndSettle();
+
+          final PerspectiveSnapshot snapshot = const PerspectiveComputer()
+              .compute(
+                tree,
+                PerspectiveRequest(
+                  treeId: tree.id,
+                  restoreGeneration: 0,
+                  dataRevision: 0,
+                  centerId: PersonId('son'),
+                  requestSequence: 1,
+                ),
+              );
+          await tester.pumpWidget(
+            _wrap(
+              PeopleScreen(
+                tree: tree,
+                centerId: PersonId('son'),
+                snapshot: snapshot,
+              ),
+              locale: locale,
+              themeMode: mode,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await _scrollToPeopleRow(tester, 'me');
+          final AppLocalizations localizations = lookupAppLocalizations(locale);
+          final Text peopleRelation = tester.widget<Text>(
+            find.byKey(const ValueKey<String>('person-row-relation-me')),
+          );
+          expect(
+            peopleRelation.data,
+            localizations.peopleKinshipLabel(expectedLabel),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'F18 card, picker, panel and people list work from all five centers in Arabic and English',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final FamilyTree tree = _mixedNameTree();
+      final TreeLayout layout = TreeLayout.compute(tree);
+      final List<
+        (String center, String target, String code, String ar, String en)
+      >
+      cases = <(String, String, String, String, String)>[
+        (
+          'son',
+          'me',
+          'paternal_distant_cousin_male',
+          'ابن ابنة عمي',
+          'son of daughter of my paternal uncle',
+        ),
+        (
+          'mom',
+          'son',
+          'paternal_uncle_son',
+          'ابن عمي',
+          "My paternal uncle's son",
+        ),
+        (
+          'me',
+          'son',
+          'maternal_distant_cousin_male',
+          'ابن عم أمي',
+          'son of paternal uncle of my mother',
+        ),
+        ('mgf', 'son', 'brothers_son', 'ابن أخي', "My brother's son"),
+        (
+          'uncle',
+          'me',
+          'siblings_descendant_male',
+          'حفيد أحد إخوتي',
+          "My sibling's grandson",
+        ),
+      ];
+      int requestSequence = 0;
+      for (final Locale locale in <Locale>[
+        const Locale('ar'),
+        const Locale('en'),
+      ]) {
+        final bool isArabic = locale.languageCode == 'ar';
+        final AppLocalizations localizations = lookupAppLocalizations(locale);
+        for (final (
+              String center,
+              String target,
+              String code,
+              String arLabel,
+              String enLabel,
+            )
+            in cases) {
+          requestSequence++;
+          final String expectedLabel = isArabic ? arLabel : enLabel;
+          await tester.pumpWidget(
+            _wrap(_explainableTree(tree, centerId: center), locale: locale),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '$center->$target $locale tree',
+          );
+          expect(
+            tester.widget<Text>(_relationFinder(layout, PersonId(target))).data,
+            expectedLabel,
+            reason: '$center->$target $locale card',
+          );
+          expect(find.text(expectedLabel), findsWidgets);
+          await _openExplainPicker(tester);
+          final Finder targetRow = find.byKey(
+            ValueKey<String>('tree-explain-target-$target'),
+          );
+          await _scrollPickerRowIntoView(tester, targetRow);
+          expect(
+            find.descendant(of: targetRow, matching: find.text(expectedLabel)),
+            findsOneWidget,
+            reason: '$center->$target $locale picker',
+          );
+          await tester.tap(targetRow);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<Text>(
+                  find.byKey(
+                    ValueKey<String>('relation-explanation-meaning-$code'),
+                  ),
+                )
+                .data,
+            expectedLabel,
+            reason: '$center->$target $locale panel',
+          );
+          expect(
+            find.byKey(
+              const ValueKey<String>('relation-explanation-claim-notice'),
+            ),
+            findsOneWidget,
+            reason: '$center->$target $locale notice',
           );
           expect(tester.takeException(), isNull);
           await tester.tap(
             find.byKey(const ValueKey<String>('relation-explanation-close')),
           );
           await tester.pumpAndSettle();
+
+          final PerspectiveSnapshot snapshot = const PerspectiveComputer()
+              .compute(
+                tree,
+                PerspectiveRequest(
+                  treeId: tree.id,
+                  restoreGeneration: 0,
+                  dataRevision: 0,
+                  centerId: PersonId(center),
+                  requestSequence: requestSequence,
+                ),
+              );
+          await tester.pumpWidget(
+            _wrap(
+              PeopleScreen(
+                tree: tree,
+                centerId: PersonId(center),
+                snapshot: snapshot,
+              ),
+              locale: locale,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<Text>(
+                  find.byKey(ValueKey<String>('person-row-relation-$target')),
+                )
+                .data,
+            localizations.peopleKinshipLabel(expectedLabel),
+            reason: '$center->$target $locale people row',
+          );
+          expect(tester.takeException(), isNull);
         }
       }
     },

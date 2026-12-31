@@ -153,16 +153,27 @@ void main() {
   });
 
   test('F18 explanation step templates cover full, paternal, maternal and unspecified declarations', () {
-    final Map<ClaimRelation, String> expectedArabicBridges =
-        <ClaimRelation, String>{
-          ClaimRelation.fullBrother: 'إفادة أخوة شقيقة مسجلة بين خالد ومحمد',
-          ClaimRelation.paternalBrother: 'إفادة أخوة لأب مسجلة بين خالد ومحمد',
-          ClaimRelation.maternalBrother: 'إفادة أخوة لأم مسجلة بين خالد ومحمد',
-          ClaimRelation.brotherUnspecified:
-              'إفادة أخوة مسجلة بين خالد ومحمد (نوع الأخوة غير محدد)',
+    final Map<ClaimRelation, (String, String)> expectedBridges =
+        <ClaimRelation, (String, String)>{
+          ClaimRelation.fullBrother: (
+            'إفادة أخوة شقيقة مسجلة بين خالد ومحمد',
+            'Recorded full-sibling declaration between خالد and محمد',
+          ),
+          ClaimRelation.paternalBrother: (
+            'إفادة أخوة لأب مسجلة بين خالد ومحمد',
+            'Recorded paternal half-sibling declaration between خالد and محمد',
+          ),
+          ClaimRelation.maternalBrother: (
+            'إفادة أخوة لأم مسجلة بين خالد ومحمد',
+            'Recorded maternal half-sibling declaration between خالد and محمد',
+          ),
+          ClaimRelation.brotherUnspecified: (
+            'إفادة أخوة مسجلة بين خالد ومحمد (نوع الأخوة غير محدد)',
+            'Recorded sibling declaration between خالد and محمد (sibling type unspecified)',
+          ),
         };
-    for (final MapEntry<ClaimRelation, String> entry
-        in expectedArabicBridges.entries) {
+    for (final MapEntry<ClaimRelation, (String, String)> entry
+        in expectedBridges.entries) {
       final FamilyTree tree = _ownerTree(relation: entry.key);
       final KinshipResolution resolution = KinshipEngine(tree)
           .resolve(centerId: PersonId('son'), targetId: PersonId('me'));
@@ -171,13 +182,29 @@ void main() {
         RelationCode.paternalDistantCousinMale,
         reason: entry.key.name,
       );
-      final String sentence = KinshipExplanationFormatter(ar)
+      final String arabicSentence = KinshipExplanationFormatter(ar)
           .describe(resolution.explanations.single, tree);
-      expect(sentence, contains(entry.value), reason: entry.key.name);
       expect(
-        sentence,
+        arabicSentence,
+        contains(entry.value.$1),
+        reason: '${entry.key.name} ar',
+      );
+      expect(
+        arabicSentence,
         endsWith('إذن أنا ابن ابنة عمي.'),
-        reason: entry.key.name,
+        reason: '${entry.key.name} ar',
+      );
+      final String englishSentence = KinshipExplanationFormatter(en)
+          .describe(resolution.explanations.single, tree);
+      expect(
+        englishSentence,
+        contains(entry.value.$2),
+        reason: '${entry.key.name} en',
+      );
+      expect(
+        englishSentence,
+        endsWith('So أنا is son of daughter of my paternal uncle.'),
+        reason: '${entry.key.name} en',
       );
     }
   });

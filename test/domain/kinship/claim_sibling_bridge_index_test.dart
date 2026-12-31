@@ -105,7 +105,33 @@ void main() {
 
     test('underReview claims are excluded before merging', () {
       for (final ClaimRelation relation in _siblingRelations) {
-        expect(
+        for (final ClaimSource source in ClaimSource.values) {
+          for (final bool reverse in <bool>[false, true]) {
+            expect(
+              ClaimSiblingBridgeIndex.mergedBridge(
+                firstPersonId: PersonId('a'),
+                secondPersonId: PersonId('b'),
+                claims: <RelationClaim>[
+                  testClaim(
+                    'c1',
+                    subjectId: reverse ? 'b' : 'a',
+                    relativeId: reverse ? 'a' : 'b',
+                    relation: relation,
+                    status: ClaimStatus.underReview,
+                    source: source,
+                  ),
+                ],
+              ),
+              isNull,
+              reason: '${relation.name} $source $reverse',
+            );
+          }
+        }
+      }
+    });
+
+    test('an underReview claim on the same pair does not cancel a valid declaration', () {
+      final DeclaredSiblingBridge? bridge =
           ClaimSiblingBridgeIndex.mergedBridge(
             firstPersonId: PersonId('a'),
             secondPersonId: PersonId('b'),
@@ -114,15 +140,21 @@ void main() {
                 'c1',
                 subjectId: 'a',
                 relativeId: 'b',
-                relation: relation,
+                relation: ClaimRelation.brotherUnspecified,
+                status: ClaimStatus.declared,
+              ),
+              testClaim(
+                'c2',
+                subjectId: 'b',
+                relativeId: 'a',
+                relation: ClaimRelation.fullSister,
                 status: ClaimStatus.underReview,
               ),
             ],
-          ),
-          isNull,
-          reason: relation.name,
-        );
-      }
+          );
+      expect(bridge, isNotNull);
+      expect(bridge!.kind, SiblingKind.unspecified);
+      expect(bridge.claimIds, <ClaimId>[ClaimId('c1')]);
     });
 
     test('specified kinds absorb unspecified claims and collect every source id sorted', () {
