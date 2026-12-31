@@ -72,8 +72,8 @@ const List<_SiblingTypeCase> _typedCases = <_SiblingTypeCase>[
     targetSex: PersonSex.female,
     forward: ClaimRelation.maternalSister,
     reverse: ClaimRelation.maternalBrother,
-    forwardLabel: 'أختي لأمي',
-    reverseLabel: 'أخي لأمي',
+    forwardLabel: 'أختي لأم',
+    reverseLabel: 'أخي لأم',
   ),
   _SiblingTypeCase(
     relation: AddRelativeKind.paternalSister,
@@ -82,8 +82,8 @@ const List<_SiblingTypeCase> _typedCases = <_SiblingTypeCase>[
     targetSex: PersonSex.female,
     forward: ClaimRelation.paternalSister,
     reverse: ClaimRelation.paternalBrother,
-    forwardLabel: 'أختي لأبي',
-    reverseLabel: 'أخي لأبي',
+    forwardLabel: 'أختي لأب',
+    reverseLabel: 'أخي لأب',
   ),
   _SiblingTypeCase(
     relation: AddRelativeKind.maternalBrother,
@@ -92,8 +92,8 @@ const List<_SiblingTypeCase> _typedCases = <_SiblingTypeCase>[
     targetSex: PersonSex.male,
     forward: ClaimRelation.maternalBrother,
     reverse: ClaimRelation.maternalBrother,
-    forwardLabel: 'أخي لأمي',
-    reverseLabel: 'أخي لأمي',
+    forwardLabel: 'أخي لأم',
+    reverseLabel: 'أخي لأم',
   ),
   _SiblingTypeCase(
     relation: AddRelativeKind.paternalBrother,
@@ -102,8 +102,8 @@ const List<_SiblingTypeCase> _typedCases = <_SiblingTypeCase>[
     targetSex: PersonSex.male,
     forward: ClaimRelation.paternalBrother,
     reverse: ClaimRelation.paternalBrother,
-    forwardLabel: 'أخي لأبي',
-    reverseLabel: 'أخي لأبي',
+    forwardLabel: 'أخي لأب',
+    reverseLabel: 'أخي لأب',
   ),
 ];
 
@@ -418,10 +418,10 @@ void main() {
     final KinshipEngine finalEngine = KinshipEngine(afterSecond);
     for (final (PersonId center, PersonId target, String expectedLabel)
         in <(PersonId, PersonId, String)>[
-          (fullSisterId, maternalSisterId, 'أختي لأمي'),
-          (maternalSisterId, fullSisterId, 'أختي لأمي'),
-          (PersonId('mom'), maternalSisterId, 'أختي لأمي'),
-          (maternalSisterId, PersonId('mom'), 'أختي لأمي'),
+          (fullSisterId, maternalSisterId, 'أختي لأم'),
+          (maternalSisterId, fullSisterId, 'أختي لأم'),
+          (PersonId('mom'), maternalSisterId, 'أختي لأم'),
+          (maternalSisterId, PersonId('mom'), 'أختي لأم'),
         ]) {
       final KinshipResolution resolution = finalEngine.resolve(
         centerId: center,

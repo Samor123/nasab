@@ -136,7 +136,7 @@ const List<F18ClaimLineageOracleRow> f18OwnerOracle =
         centerId: 'me',
         targetId: 'mgf',
         code: RelationCode.maternalGrandfather,
-        arabic: 'جدي لأمي',
+        arabic: 'جدي لأم',
         english: 'My maternal grandfather',
         composedLayout: false,
       ),

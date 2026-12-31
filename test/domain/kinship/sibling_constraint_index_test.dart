@@ -124,7 +124,7 @@ void main() {
     arabic = KinshipLabelFormatter(lookupAppLocalizations(const Locale('ar')));
   });
 
-  test('third-party maternal claim refines a generic shared-mother sibling to أختي لأمي in both directions', () {
+  test('third-party maternal claim refines a generic shared-mother sibling to أختي لأم in both directions', () {
     final FamilyTree tree = _maternalOwnerTree();
     expect(tree.claims, hasLength(1));
     expect(tree.claims.single.status, ClaimStatus.declared);
@@ -145,7 +145,7 @@ void main() {
       expect(meaning.supportingClaimIds, <ClaimId>[ClaimId('c1')]);
       expect(
         arabic.formatResolution(resolution, tree: tree).primary,
-        'أختي لأمي',
+        'أختي لأم',
       );
     }
     // No invented parent link or reverse claim.
@@ -153,7 +153,7 @@ void main() {
     expect(tree.claims, hasLength(1));
   });
 
-  test('third-party paternal claim refines a generic shared-father sibling to أخي لأبي in both directions', () {
+  test('third-party paternal claim refines a generic shared-father sibling to أخي لأب in both directions', () {
     final FamilyTree tree = _paternalOwnerTree();
     expect(
       tree.claims.every(
@@ -179,12 +179,12 @@ void main() {
       ]);
       expect(
         arabic.formatResolution(resolution, tree: tree).primary,
-        'أخي لأبي',
+        'أخي لأب',
       );
     }
   });
 
-  test('paternal third-party claim refines a generic shared-father sister to أختي لأبي', () {
+  test('paternal third-party claim refines a generic shared-father sister to أختي لأب', () {
     final FamilyTree tree = _family(
       id: 'paternal-owner-female',
       people: <Person>[
@@ -236,7 +236,7 @@ void main() {
       ]);
       expect(
         arabic.formatResolution(resolution, tree: tree).primary,
-        'أختي لأبي',
+        'أختي لأب',
       );
     }
   });
@@ -553,7 +553,7 @@ void main() {
     ]);
     expect(
       arabic.formatResolution(resolution, tree: tree).primary,
-      'أختي لأمي',
+      'أختي لأم',
     );
     final FamilyTree reversed = _reversed(tree);
     expect(_resolve(reversed, 'a', 'b'), resolution);
@@ -781,7 +781,7 @@ void main() {
     ]);
     expect(
       arabic.formatResolution(resolution, tree: tree).primary,
-      'أختي لأمي',
+      'أختي لأم',
     );
     final FamilyTree reversed = _reversed(tree);
     expect(_resolve(reversed, 'a', 'b'), resolution);

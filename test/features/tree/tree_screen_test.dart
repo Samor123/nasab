@@ -82,8 +82,8 @@ const Map<String, String> _ahmadLabels = <String, String>{
 };
 
 const Map<String, String> _omarLabels = <String, String>{
-  'p1': 'جدي لأبي',
-  'p2': 'جدتي لأبي',
+  'p1': 'جدي لأب',
+  'p2': 'جدتي لأب',
   'p3': 'أبي',
   'p4': 'عمي',
   'p5': 'عمتي',
@@ -600,8 +600,8 @@ void main() {
       );
     }
     for (final String oldLabel in <String>[
-      'جدي لأبي',
-      'جدتي لأبي',
+      'جدي لأب',
+      'جدتي لأب',
       'عمي',
       'عمتي',
     ]) {
@@ -1133,7 +1133,7 @@ void main() {
       );
       expect(_relationTextOf(tester, layout, 'p4'), 'عمي');
       expect(_relationTextOf(tester, layout, 'p7'), 'المركز الحالي');
-      expect(_relationTextOf(tester, layout, 'p2'), 'جدتي لأبي');
+      expect(_relationTextOf(tester, layout, 'p2'), 'جدتي لأب');
       _expectHighlight(tester, layout, firstPath);
       expect(
         tester.widget<TreePersonCard>(_cardFinder(layout, 'p1')).isHighlighted,

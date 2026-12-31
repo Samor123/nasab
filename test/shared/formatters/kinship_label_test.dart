@@ -135,22 +135,22 @@ void main() {
       expect(arabic.labelForCode(RelationCode.husband), 'زوجي');
       expect(arabic.labelForCode(RelationCode.fullBrother), 'أخي الشقيق');
       expect(arabic.labelForCode(RelationCode.fullSister), 'أختي الشقيقة');
-      expect(arabic.labelForCode(RelationCode.paternalBrother), 'أخي لأبي');
-      expect(arabic.labelForCode(RelationCode.paternalSister), 'أختي لأبي');
-      expect(arabic.labelForCode(RelationCode.maternalBrother), 'أخي لأمي');
-      expect(arabic.labelForCode(RelationCode.maternalSister), 'أختي لأمي');
-      expect(arabic.labelForCode(RelationCode.paternalGrandfather), 'جدي لأبي');
+      expect(arabic.labelForCode(RelationCode.paternalBrother), 'أخي لأب');
+      expect(arabic.labelForCode(RelationCode.paternalSister), 'أختي لأب');
+      expect(arabic.labelForCode(RelationCode.maternalBrother), 'أخي لأم');
+      expect(arabic.labelForCode(RelationCode.maternalSister), 'أختي لأم');
+      expect(arabic.labelForCode(RelationCode.paternalGrandfather), 'جدي لأب');
       expect(
         arabic.labelForCode(RelationCode.maternalGrandmother),
-        'جدتي لأمي',
+        'جدتي لأم',
       );
       expect(
         arabic.labelForCode(RelationCode.paternalGreatGrandfather),
-        'جدي الأكبر لأبي',
+        'جدي الأكبر لأب',
       );
       expect(
         arabic.labelForCode(RelationCode.maternalGreatGrandmother),
-        'جدتي الكبرى لأمي',
+        'جدتي الكبرى لأم',
       );
       expect(arabic.labelForCode(RelationCode.sonsSon), 'حفيدي من ابني');
       expect(
@@ -183,11 +183,11 @@ void main() {
       );
       expect(
         arabic.labelForCode(RelationCode.paternalDistantCousinMale),
-        'قريب بعيد من جهة أبي',
+        'ابن ابن أحد إخوة أبي',
       );
       expect(
         arabic.labelForCode(RelationCode.maternalDistantCousinFemale),
-        'قريبة بعيدة من جهة أمي',
+        'ابنة ابن أحد إخوة أمي',
       );
       expect(
         arabic.labelForCode(RelationCode.paternalGreatUncle),
@@ -359,7 +359,7 @@ void main() {
         'p3->p8': 'ابنتي',
         'p7->p4': 'عمي',
         'p7->p5': 'عمتي',
-        'p7->p1': 'جدي لأبي',
+        'p7->p1': 'جدي لأب',
         'p4->p6': 'زوجة أخي',
         'p5->p7': 'ابن أخي',
       };
@@ -383,8 +383,8 @@ void main() {
             ('p3', 'p6', 'زوجتي', 'زوجي'),
             ('p3', 'p7', 'ابني', 'أبي'),
             ('p3', 'p8', 'ابنتي', 'أبي'),
-            ('p7', 'p1', 'جدي لأبي', 'حفيدي من ابني'),
-            ('p7', 'p2', 'جدتي لأبي', 'حفيدي من ابني'),
+            ('p7', 'p1', 'جدي لأب', 'حفيدي من ابني'),
+            ('p7', 'p2', 'جدتي لأب', 'حفيدي من ابني'),
             ('p7', 'p4', 'عمي', 'ابن أخي'),
             ('p7', 'p5', 'عمتي', 'ابن أخي'),
           ];

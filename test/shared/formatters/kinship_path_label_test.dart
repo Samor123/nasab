@@ -720,14 +720,14 @@ void main() {
       expectPair(
         'c',
         'u2',
-        'عم جدي لأبي',
+        'عم جدي لأب',
         RelationCode.paternalGreatUncle,
         'ابن ابن ابن أخي',
       );
       expectPair(
         'c',
         'mu2',
-        'خال جدتي لأمي',
+        'خال جدتي لأم',
         RelationCode.maternalGreatUncle,
         'ابن ابنة ابنة أختي',
       );

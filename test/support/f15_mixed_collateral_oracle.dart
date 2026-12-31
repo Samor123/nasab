@@ -153,7 +153,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'عم جدي لأبي',
+        arabic: 'عم جدي لأب',
         english: 'paternal uncle of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -161,7 +161,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'عمة جدي لأبي',
+        arabic: 'عمة جدي لأب',
         english: 'paternal aunt of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -169,7 +169,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'عم جدي لأبي أو عمة جدي لأبي',
+        arabic: 'عم جدي لأب أو عمة جدي لأب',
         english: 'paternal uncle of my paternal grandfather or paternal aunt of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -177,7 +177,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'خال جدي لأبي',
+        arabic: 'خال جدي لأب',
         english: 'maternal uncle of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -185,7 +185,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'خالة جدي لأبي',
+        arabic: 'خالة جدي لأب',
         english: 'maternal aunt of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -193,7 +193,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'خال جدي لأبي أو خالة جدي لأبي',
+        arabic: 'خال جدي لأب أو خالة جدي لأب',
         english: 'maternal uncle of my paternal grandfather or maternal aunt of my paternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -201,7 +201,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'عم جدتي لأبي',
+        arabic: 'عم جدتي لأب',
         english: 'paternal uncle of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -209,7 +209,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'عمة جدتي لأبي',
+        arabic: 'عمة جدتي لأب',
         english: 'paternal aunt of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -217,7 +217,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'عم جدتي لأبي أو عمة جدتي لأبي',
+        arabic: 'عم جدتي لأب أو عمة جدتي لأب',
         english: 'paternal uncle of my paternal grandmother or paternal aunt of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -225,7 +225,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'خال جدتي لأبي',
+        arabic: 'خال جدتي لأب',
         english: 'maternal uncle of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -233,7 +233,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'خالة جدتي لأبي',
+        arabic: 'خالة جدتي لأب',
         english: 'maternal aunt of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -241,7 +241,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _m, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'خال جدتي لأبي أو خالة جدتي لأبي',
+        arabic: 'خال جدتي لأب أو خالة جدتي لأب',
         english: 'maternal uncle of my paternal grandmother or maternal aunt of my paternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -249,7 +249,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'عم جدي لأمي',
+        arabic: 'عم جدي لأم',
         english: 'paternal uncle of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -257,7 +257,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'عمة جدي لأمي',
+        arabic: 'عمة جدي لأم',
         english: 'paternal aunt of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -265,7 +265,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'عم جدي لأمي أو عمة جدي لأمي',
+        arabic: 'عم جدي لأم أو عمة جدي لأم',
         english: 'paternal uncle of my maternal grandfather or paternal aunt of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -273,7 +273,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'خال جدي لأمي',
+        arabic: 'خال جدي لأم',
         english: 'maternal uncle of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -281,7 +281,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'خالة جدي لأمي',
+        arabic: 'خالة جدي لأم',
         english: 'maternal aunt of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -289,7 +289,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'خال جدي لأمي أو خالة جدي لأمي',
+        arabic: 'خال جدي لأم أو خالة جدي لأم',
         english: 'maternal uncle of my maternal grandfather or maternal aunt of my maternal grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -297,7 +297,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'عم جدتي لأمي',
+        arabic: 'عم جدتي لأم',
         english: 'paternal uncle of my maternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -305,7 +305,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'عمة جدتي لأمي',
+        arabic: 'عمة جدتي لأم',
         english: 'paternal aunt of my maternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -313,7 +313,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'عم جدتي لأمي أو عمة جدتي لأمي',
+        arabic: 'عم جدتي لأم أو عمة جدتي لأم',
         english: 'paternal uncle of my maternal grandmother or paternal aunt of my maternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -321,7 +321,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'خال جدتي لأمي',
+        arabic: 'خال جدتي لأم',
         english: 'maternal uncle of my maternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -329,7 +329,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'خالة جدتي لأمي',
+        arabic: 'خالة جدتي لأم',
         english: 'maternal aunt of my maternal grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -337,7 +337,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _m, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'خال جدتي لأمي أو خالة جدتي لأمي',
+        arabic: 'خال جدتي لأم أو خالة جدتي لأم',
         english: 'maternal uncle of my maternal grandmother or maternal aunt of my maternal grandmother',
       ),
 
@@ -347,7 +347,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'عم جدي الأكبر لأبي',
+        arabic: 'عم جدي الأكبر لأب',
         english: 'paternal uncle of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -355,7 +355,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'عمة جدي الأكبر لأبي',
+        arabic: 'عمة جدي الأكبر لأب',
         english: 'paternal aunt of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -363,7 +363,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'عم جدي الأكبر لأبي أو عمة جدي الأكبر لأبي',
+        arabic: 'عم جدي الأكبر لأب أو عمة جدي الأكبر لأب',
         english: 'paternal uncle of my paternal great-grandfather or paternal aunt of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -371,7 +371,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'خال جدي الأكبر لأبي',
+        arabic: 'خال جدي الأكبر لأب',
         english: 'maternal uncle of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -379,7 +379,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'خالة جدي الأكبر لأبي',
+        arabic: 'خالة جدي الأكبر لأب',
         english: 'maternal aunt of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -387,7 +387,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'خال جدي الأكبر لأبي أو خالة جدي الأكبر لأبي',
+        arabic: 'خال جدي الأكبر لأب أو خالة جدي الأكبر لأب',
         english: 'maternal uncle of my paternal great-grandfather or maternal aunt of my paternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -395,7 +395,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'عم جدتي الكبرى لأبي',
+        arabic: 'عم جدتي الكبرى لأب',
         english: 'paternal uncle of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -403,7 +403,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'عمة جدتي الكبرى لأبي',
+        arabic: 'عمة جدتي الكبرى لأب',
         english: 'paternal aunt of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -411,7 +411,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'عم جدتي الكبرى لأبي أو عمة جدتي الكبرى لأبي',
+        arabic: 'عم جدتي الكبرى لأب أو عمة جدتي الكبرى لأب',
         english: 'paternal uncle of my paternal great-grandmother or paternal aunt of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -419,7 +419,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.paternalGreatUncle,
-        arabic: 'خال جدتي الكبرى لأبي',
+        arabic: 'خال جدتي الكبرى لأب',
         english: 'maternal uncle of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -427,7 +427,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.paternalGreatAunt,
-        arabic: 'خالة جدتي الكبرى لأبي',
+        arabic: 'خالة جدتي الكبرى لأب',
         english: 'maternal aunt of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -435,7 +435,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_f, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.paternalGreatSiblingUnspecified,
-        arabic: 'خال جدتي الكبرى لأبي أو خالة جدتي الكبرى لأبي',
+        arabic: 'خال جدتي الكبرى لأب أو خالة جدتي الكبرى لأب',
         english: 'maternal uncle of my paternal great-grandmother or maternal aunt of my paternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -443,7 +443,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'عم جدي الأكبر لأمي',
+        arabic: 'عم جدي الأكبر لأم',
         english: 'paternal uncle of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -451,7 +451,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'عمة جدي الأكبر لأمي',
+        arabic: 'عمة جدي الأكبر لأم',
         english: 'paternal aunt of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -459,7 +459,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'عم جدي الأكبر لأمي أو عمة جدي الأكبر لأمي',
+        arabic: 'عم جدي الأكبر لأم أو عمة جدي الأكبر لأم',
         english: 'paternal uncle of my maternal great-grandfather or paternal aunt of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -467,7 +467,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'خال جدي الأكبر لأمي',
+        arabic: 'خال جدي الأكبر لأم',
         english: 'maternal uncle of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -475,7 +475,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'خالة جدي الأكبر لأمي',
+        arabic: 'خالة جدي الأكبر لأم',
         english: 'maternal aunt of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -483,7 +483,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _f, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'خال جدي الأكبر لأمي أو خالة جدي الأكبر لأمي',
+        arabic: 'خال جدي الأكبر لأم أو خالة جدي الأكبر لأم',
         english: 'maternal uncle of my maternal great-grandfather or maternal aunt of my maternal great-grandfather',
       ),
       F15MixedCollateralOracleCase(
@@ -491,7 +491,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'عم جدتي الكبرى لأمي',
+        arabic: 'عم جدتي الكبرى لأم',
         english: 'paternal uncle of my maternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -499,7 +499,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'عمة جدتي الكبرى لأمي',
+        arabic: 'عمة جدتي الكبرى لأم',
         english: 'paternal aunt of my maternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -507,7 +507,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _f, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'عم جدتي الكبرى لأمي أو عمة جدتي الكبرى لأمي',
+        arabic: 'عم جدتي الكبرى لأم أو عمة جدتي الكبرى لأم',
         english: 'paternal uncle of my maternal great-grandmother or paternal aunt of my maternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -515,7 +515,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_male],
         code: RelationCode.maternalGreatUncle,
-        arabic: 'خال جدتي الكبرى لأمي',
+        arabic: 'خال جدتي الكبرى لأم',
         english: 'maternal uncle of my maternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -523,7 +523,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_female],
         code: RelationCode.maternalGreatAunt,
-        arabic: 'خالة جدتي الكبرى لأمي',
+        arabic: 'خالة جدتي الكبرى لأم',
         english: 'maternal aunt of my maternal great-grandmother',
       ),
       F15MixedCollateralOracleCase(
@@ -531,7 +531,7 @@ const List<F15MixedCollateralOracleCase> f15MixedCollateralOracle =
         ascentRoles: <ParentRole>[_m, _f, _m, _m, _f],
         descentSexes: <PersonSex?>[_unknown],
         code: RelationCode.maternalGreatSiblingUnspecified,
-        arabic: 'خال جدتي الكبرى لأمي أو خالة جدتي الكبرى لأمي',
+        arabic: 'خال جدتي الكبرى لأم أو خالة جدتي الكبرى لأم',
         english: 'maternal uncle of my maternal great-grandmother or maternal aunt of my maternal great-grandmother',
       ),
 
@@ -612,7 +612,7 @@ const List<F15MixedCollateralOracleCase> f15TreeNullOracle =
         ascentRoles: <ParentRole>[_f, _m, _f],
         descentSexes: <PersonSex?>[_male, _male],
         code: RelationCode.paternalDistantCousinMale,
-        arabic: 'قريب بعيد من جهة أبي',
+        arabic: 'ابن ابن أحد إخوة أبي',
         english: 'Distant paternal male cousin',
       ),
     ];

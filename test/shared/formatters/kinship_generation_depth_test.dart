@@ -176,13 +176,13 @@ void main() {
     () {
       final FamilyTree tree = _patrilinealChain();
       final Map<String, (String, String)> expected = <String, (String, String)>{
-        'p3->p0': ('جدي الأكبر لأبي', 'My paternal great-grandfather'),
+        'p3->p0': ('جدي الأكبر لأب', 'My paternal great-grandfather'),
         'p4->p0': (
-          'أبو جدي الأكبر لأبي',
+          'أبو جدي الأكبر لأب',
           'father of my paternal great-grandfather',
         ),
         'p5->p0': (
-          'أبو أبي جدي الأكبر لأبي',
+          'أبو أبي جدي الأكبر لأب',
           'father of father of my paternal great-grandfather',
         ),
       };
@@ -211,13 +211,13 @@ void main() {
   test('F6: maternal ancestor chain composes generations four and five', () {
     final FamilyTree tree = _matrilinealChain();
     final Map<String, (String, String)> expected = <String, (String, String)>{
-      'kidDelta->m3': ('جدتي الكبرى لأمي', 'My maternal great-grandmother'),
+      'kidDelta->m3': ('جدتي الكبرى لأم', 'My maternal great-grandmother'),
       'kidDelta->m4': (
-        'أم جدتي الكبرى لأمي',
+        'أم جدتي الكبرى لأم',
         'mother of my maternal great-grandmother',
       ),
       'kidDelta->m5': (
-        'أم أم جدتي الكبرى لأمي',
+        'أم أم جدتي الكبرى لأم',
         'mother of mother of my maternal great-grandmother',
       ),
     };
