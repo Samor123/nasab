@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +45,7 @@ Future<AppBootstrapServices> initializeAppServices({
   Future<void> Function()? clearTempBackups,
   Future<void> Function(FamilyRepository repository)? recoverInterruptedRestore,
   DeviceKeyStore? deviceKeyStore,
-  Directory? documentsDirectory,
+  Object? documentsDirectory,
   DeviceKeyNamespace? keyNamespace,
 }) async {
   final DeviceKeyStore keyStore =
@@ -57,12 +56,14 @@ Future<AppBootstrapServices> initializeAppServices({
           ? DeviceKeyNamespace.development
           : DeviceKeyNamespace.production);
 
-  Future<Directory> resolveDocuments() async {
-    final Directory? injected = documentsDirectory;
+  Future<String> resolveDocumentsPath() async {
+    final Object? injected = documentsDirectory;
     if (injected != null) {
-      return injected;
+      final dynamic directory = injected;
+      return directory.path as String;
     }
-    return getApplicationDocumentsDirectory();
+    final dynamic directory = await getApplicationDocumentsDirectory();
+    return directory.path as String;
   }
 
   FamilyRepository? repository;
@@ -73,11 +74,11 @@ Future<AppBootstrapServices> initializeAppServices({
     if (openRepository != null) {
       repository = await openRepository();
     } else {
-      final Directory directory = await resolveDocuments();
+      final String directoryPath = await resolveDocumentsPath();
       final AppDatabase database = await openDeviceDatabase(
         keyStore: keyStore,
         namespace: namespace,
-        directoryPath: directory.path,
+        directoryPath: directoryPath,
       );
       repository = LocalFamilyRepository(database);
     }
@@ -99,9 +100,9 @@ Future<AppBootstrapServices> initializeAppServices({
     if (loadPreferences != null) {
       preferences = await loadPreferences();
     } else {
-      final Directory directory = await resolveDocuments();
+      final String directoryPath = await resolveDocumentsPath();
       preferences = await AppPreferencesController.load(
-        storage: PreferencesStore.inDirectory(directory),
+        storage: PreferencesStore.atDirectoryPath(directoryPath),
       );
     }
   } on PreferencesLoadException catch (error) {
@@ -116,9 +117,9 @@ Future<AppBootstrapServices> initializeAppServices({
     if (clearTempBackups != null) {
       await clearTempBackups();
     } else {
-      final Directory docs = await resolveDocuments();
+      final String docsPath = await resolveDocumentsPath();
       final LocalBackupTempStorage temp = LocalBackupTempStorage.atPath(
-        p.join(docs.path, 'nasab_backup_temp'),
+        p.join(docsPath, 'nasab_backup_temp'),
       );
       await temp.clear();
     }
@@ -131,12 +132,12 @@ Future<AppBootstrapServices> initializeAppServices({
       if (recoverInterruptedRestore != null) {
         await recoverInterruptedRestore(repository);
       } else {
-        final Directory docs = await resolveDocuments();
+        final String docsPath = await resolveDocumentsPath();
         final LocalRestoreJournal journal = LocalRestoreJournal.atPath(
-          docs.path,
+          docsPath,
         );
         final LocalMediaStore mediaStore = LocalMediaStore(
-          p.join(docs.path, 'nasab_media'),
+          p.join(docsPath, 'nasab_media'),
         );
         await journal.recover(repository: repository, mediaStore: mediaStore);
       }

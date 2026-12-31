@@ -37,8 +37,12 @@ class PreferencesStore {
   PreferencesStore(this.file, {this._beforeReplace});
 
   factory PreferencesStore.inDirectory(Directory directory) {
+    return PreferencesStore.atDirectoryPath(directory.path);
+  }
+
+  factory PreferencesStore.atDirectoryPath(String directoryPath) {
     return PreferencesStore(
-      File(p.join(directory.path, 'nasab_preferences.json')),
+      File(p.join(directoryPath, 'nasab_preferences.json')),
     );
   }
 
