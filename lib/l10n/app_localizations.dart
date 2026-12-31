@@ -4267,6 +4267,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recorded maternal half-sibling declaration between {first} and {second}'**
   String claimSiblingStepMaternal(String first, String second);
+
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the app'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the database saved on this device. Your data was not deleted. Try again; if the problem continues, check available storage.'**
+  String get startupErrorDatabase;
+
+  /// No description provided for @startupErrorKeyStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not access the secure encryption key on this device. Try again after restarting the device.'**
+  String get startupErrorKeyStore;
+
+  /// No description provided for @startupErrorPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the saved settings. Try again.'**
+  String get startupErrorPreferences;
+
+  /// No description provided for @startupErrorTrees.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the saved trees. Try again.'**
+  String get startupErrorTrees;
+
+  /// No description provided for @startupErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred while starting the app. Try again.'**
+  String get startupErrorUnexpected;
+
+  /// No description provided for @startupRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get startupRetry;
+
+  /// No description provided for @treesSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your latest change. The last saved version was restored.'**
+  String get treesSaveError;
+
+  /// No description provided for @settingsSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save settings. The previous value was restored.'**
+  String get settingsSaveError;
 }
 
 class _AppLocalizationsDelegate

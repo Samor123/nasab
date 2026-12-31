@@ -2453,4 +2453,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String claimSiblingStepMaternal(String first, String second) {
     return 'Recorded maternal half-sibling declaration between $first and $second';
   }
+
+  @override
+  String get startupErrorTitle => 'Could not start the app';
+
+  @override
+  String get startupErrorDatabase =>
+      'Could not open the database saved on this device. Your data was not deleted. Try again; if the problem continues, check available storage.';
+
+  @override
+  String get startupErrorKeyStore =>
+      'Could not access the secure encryption key on this device. Try again after restarting the device.';
+
+  @override
+  String get startupErrorPreferences =>
+      'Could not read the saved settings. Try again.';
+
+  @override
+  String get startupErrorTrees => 'Could not load the saved trees. Try again.';
+
+  @override
+  String get startupErrorUnexpected =>
+      'An unexpected error occurred while starting the app. Try again.';
+
+  @override
+  String get startupRetry => 'Try again';
+
+  @override
+  String get treesSaveError =>
+      'Could not save your latest change. The last saved version was restored.';
+
+  @override
+  String get settingsSaveError =>
+      'Could not save settings. The previous value was restored.';
 }

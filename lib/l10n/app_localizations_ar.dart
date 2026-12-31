@@ -2404,4 +2404,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String claimSiblingStepMaternal(String first, String second) {
     return 'إفادة أخوة لأم مسجلة بين $first و$second';
   }
+
+  @override
+  String get startupErrorTitle => 'تعذّر بدء التطبيق';
+
+  @override
+  String get startupErrorDatabase =>
+      'تعذّر فتح قاعدة البيانات المحفوظة على هذا الجهاز. لم تُحذف بياناتك. أعد المحاولة، وإن استمرت المشكلة فتحقق من مساحة التخزين المتاحة.';
+
+  @override
+  String get startupErrorKeyStore =>
+      'تعذّر الوصول إلى مفتاح التشفير الآمن على هذا الجهاز. أعد المحاولة بعد إعادة تشغيل الجهاز.';
+
+  @override
+  String get startupErrorPreferences =>
+      'تعذّر قراءة الإعدادات المحفوظة. أعد المحاولة.';
+
+  @override
+  String get startupErrorTrees => 'تعذّر تحميل الأشجار المحفوظة. أعد المحاولة.';
+
+  @override
+  String get startupErrorUnexpected =>
+      'حدث خطأ غير متوقع أثناء بدء التطبيق. أعد المحاولة.';
+
+  @override
+  String get startupRetry => 'إعادة المحاولة';
+
+  @override
+  String get treesSaveError => 'تعذّر حفظ آخر تغيير. أُعيدت آخر نسخة محفوظة.';
+
+  @override
+  String get settingsSaveError =>
+      'تعذّر حفظ الإعدادات. تمت استعادة القيمة السابقة.';
 }

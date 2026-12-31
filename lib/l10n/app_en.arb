@@ -1636,5 +1636,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "startupErrorTitle": "Could not start the app",
+  "startupErrorDatabase": "Could not open the database saved on this device. Your data was not deleted. Try again; if the problem continues, check available storage.",
+  "startupErrorKeyStore": "Could not access the secure encryption key on this device. Try again after restarting the device.",
+  "startupErrorPreferences": "Could not read the saved settings. Try again.",
+  "startupErrorTrees": "Could not load the saved trees. Try again.",
+  "startupErrorUnexpected": "An unexpected error occurred while starting the app. Try again.",
+  "startupRetry": "Try again",
+  "treesSaveError": "Could not save your latest change. The last saved version was restored.",
+  "settingsSaveError": "Could not save settings. The previous value was restored."
 }

@@ -99,8 +99,14 @@ void main() {
     );
     expect(target.readAsBytesSync(), original);
     expect(
-      tempDir.listSync().map((FileSystemEntity e) => e.path).toList(),
-      <String>[target.path],
+      tempDir
+          .listSync()
+          .map(
+            (FileSystemEntity e) =>
+                e.path.split(Platform.pathSeparator).last,
+          )
+          .toList(),
+      <String>['nasab_preferences.json'],
     );
   });
 

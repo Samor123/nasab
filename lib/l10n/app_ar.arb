@@ -1100,5 +1100,14 @@
   "claimSiblingStepUnspecified": "إفادة أخوة مسجلة بين {first} و{second} (نوع الأخوة غير محدد)",
   "claimSiblingStepFull": "إفادة أخوة شقيقة مسجلة بين {first} و{second}",
   "claimSiblingStepPaternal": "إفادة أخوة لأب مسجلة بين {first} و{second}",
-  "claimSiblingStepMaternal": "إفادة أخوة لأم مسجلة بين {first} و{second}"
+  "claimSiblingStepMaternal": "إفادة أخوة لأم مسجلة بين {first} و{second}",
+  "startupErrorTitle": "تعذّر بدء التطبيق",
+  "startupErrorDatabase": "تعذّر فتح قاعدة البيانات المحفوظة على هذا الجهاز. لم تُحذف بياناتك. أعد المحاولة، وإن استمرت المشكلة فتحقق من مساحة التخزين المتاحة.",
+  "startupErrorKeyStore": "تعذّر الوصول إلى مفتاح التشفير الآمن على هذا الجهاز. أعد المحاولة بعد إعادة تشغيل الجهاز.",
+  "startupErrorPreferences": "تعذّر قراءة الإعدادات المحفوظة. أعد المحاولة.",
+  "startupErrorTrees": "تعذّر تحميل الأشجار المحفوظة. أعد المحاولة.",
+  "startupErrorUnexpected": "حدث خطأ غير متوقع أثناء بدء التطبيق. أعد المحاولة.",
+  "startupRetry": "إعادة المحاولة",
+  "treesSaveError": "تعذّر حفظ آخر تغيير. أُعيدت آخر نسخة محفوظة.",
+  "settingsSaveError": "تعذّر حفظ الإعدادات. تمت استعادة القيمة السابقة."
 }

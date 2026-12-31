@@ -111,8 +111,14 @@ class AppPreferencesController extends ChangeNotifier {
 
   AppPreferences _value;
   final PreferencesStore? storage;
+  PreferencesWriteException? _persistenceError;
 
   AppPreferences get value => _value;
+
+  /// Last persistence failure, or `null` when the latest change was saved.
+  PreferencesWriteException? get persistenceError => _persistenceError;
+
+  bool get hasPersistenceError => _persistenceError != null;
 
   AppLanguage get language => _value.language;
 
@@ -138,30 +144,43 @@ class AppPreferencesController extends ChangeNotifier {
     if (language == _value.language) {
       return;
     }
-    _value = _value.copyWith(language: language);
-    notifyListeners();
-    _persist();
+    _apply(_value.copyWith(language: language));
   }
 
   void setThemeMode(ThemeMode themeMode) {
     if (themeMode == _value.themeMode) {
       return;
     }
-    _value = _value.copyWith(themeMode: themeMode);
-    notifyListeners();
-    _persist();
+    _apply(_value.copyWith(themeMode: themeMode));
   }
 
   void setCardPalette(CardColorPalette cardPalette) {
     if (cardPalette == _value.cardPalette) {
       return;
     }
-    _value = _value.copyWith(cardPalette: cardPalette);
-    notifyListeners();
-    _persist();
+    _apply(_value.copyWith(cardPalette: cardPalette));
   }
 
-  void _persist() {
-    storage?.write(_value.toJson());
+  void _apply(AppPreferences next) {
+    final PreferencesStore? store = storage;
+    if (store != null) {
+      try {
+        store.write(next.toJson());
+      } on PreferencesWriteException catch (error) {
+        _persistenceError = error;
+        notifyListeners();
+        return;
+      } catch (error) {
+        _persistenceError = PreferencesWriteException(
+          'could not write preferences',
+          cause: error,
+        );
+        notifyListeners();
+        return;
+      }
+    }
+    _value = next;
+    _persistenceError = null;
+    notifyListeners();
   }
 }
