@@ -263,6 +263,39 @@
   "treeCollapseBranch": "طي الفرع",
   "treeExpandBranch": "فتح الفرع",
   "treeCollapsedBranch": "فرع مطوي",
+  "treeFitAll": "ملاءمة الكل",
+  "treeFitCore": "ملاءمة المركز وجيلين",
+  "treeZoomOverview": "نظرة عامة",
+  "treeZoomStandard": "عرض قياسي",
+  "treeZoomDetail": "عرض تفصيلي",
+  "treeSearchOpen": "بحث بالاسم",
+  "treeSearchHint": "ابحث بالاسم",
+  "treeSearchClear": "مسح البحث",
+  "treeSearchEmpty": "لا توجد نتائج",
+  "treeSearchMovedTo": "انتقلت العارضة إلى {name}",
+  "@treeSearchMovedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeRepeatBadgeSemantics": "يظهر في {count} مواضع أخرى",
+  "@treeRepeatBadgeSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCollapsedBranchWithCount": "فرع مطوي — {count}",
+  "@treeCollapsedBranchWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "treeExplainTargetsTitle": "اختر شخصًا لشرح القرابة",
   "@treeExplainTargetsTitle": {
     "description": "Title of the picker for choosing a non-center person whose relation to the center will be explained."
@@ -1142,22 +1175,6 @@
         "type": "String"
       }
     }
-  },
-  "settingsCardPaletteSection": "ألوان البطاقات",
-  "settingsCardPaletteDescription": "اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.",
-  "settingsCardPaletteAuto": "تلقائي",
-  "settingsCardPaletteGreen": "أخضر",
-  "settingsCardPalettePurple": "بنفسجي",
-  "settingsCardPaletteOrange": "برتقالي",
-  "settingsCardPalettePink": "وردي",
-  "settingsCardPaletteCyan": "سماوي",
-  "settingsCardPaletteBlue": "أزرق",
-  "settingsCardPaletteIndigo": "نيلي",
-  "settingsCardPaletteAmber": "كهرماني",
-  "settingsCardPaletteTeal": "فيروزي",
-  "settingsCardPaletteLime": "ليموني",
-  "@settingsCardPaletteSection": {
-    "description": "Title of the card color palette section in settings."
   },
   "relationClaimDerivedNotice": "جزء من هذه الصلة مبني على إفادة أخوة مسجلة لم تُثبت برابط والدية.",
   "claimSiblingStepUnspecified": "إفادة أخوة مسجلة بين {first} و{second} (نوع الأخوة غير محدد)",

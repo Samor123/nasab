@@ -450,7 +450,6 @@ void main() {
         initial: const AppPreferences(
           language: AppLanguage.arabic,
           themeMode: ThemeMode.dark,
-          cardPalette: CardColorPalette.purple,
         ),
       );
       addTearDown(controller.dispose);
@@ -479,14 +478,8 @@ void main() {
       final MaterialApp app = tester.widget<MaterialApp>(
         find.byType(MaterialApp),
       );
-      expect(
-        app.theme,
-        AppTheme.buildTheme(Brightness.light, CardColorPalette.purple),
-      );
-      expect(
-        app.darkTheme,
-        AppTheme.buildTheme(Brightness.dark, CardColorPalette.purple),
-      );
+      expect(app.theme, AppTheme.light);
+      expect(app.darkTheme, AppTheme.dark);
       expect(app.themeMode, ThemeMode.dark);
       expect(app.locale, const Locale('ar'));
       _expectNoOverflow(tester, 'loading screen');
@@ -511,7 +504,7 @@ void main() {
       final LinearGradient gradient = decoration.gradient! as LinearGradient;
       expect(gradient.colors, const <Color>[
         Color(0xFFFFFFFF),
-        Color(0xFFF1F5F9),
+        Color(0xFFF1EFE8),
       ]);
       expect(
         decoration.borderRadius,
@@ -519,7 +512,7 @@ void main() {
       );
       expect(
         decoration.border,
-        const Border(top: BorderSide(color: Color(0xFFFFFFFF), width: 2)),
+        const Border(top: BorderSide(color: Color(0xFFE2D8C4), width: 2)),
       );
       expect(decoration.boxShadow, const <BoxShadow>[
         BoxShadow(
@@ -577,7 +570,7 @@ void main() {
   );
 
   testWidgets(
-    'shell paints one background across tabs and palette changes preserve tab and scroll',
+    'shell paints one plain background across tabs and theme changes preserve tab',
     (WidgetTester tester) async {
       final AppPreferencesController controller = _controller();
       await _pumpApp(tester, controller: controller);
@@ -593,35 +586,21 @@ void main() {
         expect(find.byType(AppBackground), findsOneWidget, reason: destination);
       }
 
-      final Finder settingsScroll = find.descendant(
-        of: find.byKey(const ValueKey<String>('page-settings')),
-        matching: find.byType(Scrollable),
+      expect(
+        find.byKey(const ValueKey<String>('settingsCardPaletteSection')),
+        findsNothing,
       );
-      final Finder paletteGreen = find.byKey(
-        const ValueKey<String>('card-palette-0'),
+      final Finder darkChoice = find.byKey(
+        const ValueKey<String>('theme-dark'),
       );
-      await tester.ensureVisible(paletteGreen);
+      await tester.ensureVisible(darkChoice);
       await tester.pumpAndSettle();
-      final double offsetBefore = tester
-          .state<ScrollableState>(settingsScroll)
-          .position
-          .pixels;
-      expect(offsetBefore, greaterThan(0));
-
-      await tester.tap(paletteGreen);
+      await tester.tap(darkChoice);
       await tester.pumpAndSettle();
-
-      expect(controller.cardPalette, CardColorPalette.green);
+      expect(controller.themeMode, ThemeMode.dark);
       expect(
         find.byKey(const ValueKey<String>('page-settings')),
         findsOneWidget,
-      );
-      final BuildContext page = tester.element(
-        find.byKey(const ValueKey<String>('page-settings')),
-      );
-      expect(
-        Theme.of(page).extension<AppDesignColors>()!.palette,
-        CardColorPalette.green,
       );
       expect(
         tester
@@ -631,12 +610,8 @@ void main() {
             .selectedIndex,
         3,
       );
-      expect(
-        tester.state<ScrollableState>(settingsScroll).position.pixels,
-        offsetBefore,
-      );
       expect(find.byType(AppBackground), findsOneWidget);
-      _expectNoOverflow(tester, 'palette change in shell');
+      _expectNoOverflow(tester, 'theme change in shell');
     },
   );
 

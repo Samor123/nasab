@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Literal Vocas-derived design tokens for Nasab (decision 0036).
+/// Shared design tokens for Nasab (0036 + 0042 plain surface and tree card
+/// palette).
 ///
 /// This file is the single source for theme colors, surfaces, semantic cards,
 /// tree card/edge tokens, radii and spacing constants. Feature widgets read
 /// [AppDesignColors] from the theme extension instead of importing the app
-/// layer.
+/// layer. Normal cards use one unified ivory (light) or neutral (dark) fill;
+/// there is no selectable card color palette (removed by 0042).
 abstract final class AppDesignTokens {
   // Seed and radius scale.
   static const Color seedColor = Color(0xFF4F46E5);
@@ -77,12 +79,18 @@ abstract final class AppDesignTokens {
   static const Color darkError = Color(0xFFFFB4AB);
   static const Color darkOnError = Color(0xFF690005);
 
-  // Shared surface and chrome tokens.
-  static const Color lightTopSurface = Color(0xFFEEFAFF);
-  static const Color darkTopSurface = Color(0xFF0B1220);
-  static const Color lightFieldFill = Color(0xFFF8FAFC);
+  // Shared surface and chrome tokens (updated by 0042 to plain surfaces).
+  static const Color lightPlainBackground = Color(0xFFEFEAE0);
+  static const Color darkPlainBackground = Color(0xFF0B1220);
+  static const Color lightTopSurface = lightPlainBackground;
+  static const Color darkTopSurface = darkPlainBackground;
+  static const Color lightCardFill = Color(0xFFFFFCF5);
+  static const Color darkCardFill = Color(0xFF1E293B);
+  static const Color lightCardBorder = Color(0xFFE2D8C4);
+  static const Color darkCardBorder = Color(0xFF334155);
+  static const Color lightFieldFill = Color(0xFFF8F7F3);
   static const Color darkFieldFill = Color(0xFF0B1220);
-  static const Color lightSlateTint = Color(0xFFF1F5F9);
+  static const Color lightSlateTint = Color(0xFFF1EFE8);
   static const Color darkSlateTint = Color(0xFF1E293B);
   static const Color lightSelectedTint = Color(0xFFEEF2FF);
   static const Color darkSelectedTint = Color(0xFF1E1B4B);
@@ -90,8 +98,6 @@ abstract final class AppDesignTokens {
   static const Color darkBorder = Color(0xFF334155);
   static const Color lightBorderStrong = Color(0xFFCBD5E1);
   static const Color darkBorderStrong = Color(0xFF475569);
-  static const Color lightCardBorder = Color(0xFFFFFFFF);
-  static const Color darkCardBorder = Color(0xFF334155);
   static const Color lightCardShadowStrong = Color(0x21325E91);
   static const Color darkCardShadowStrong = Color(0x66000000);
   static const Color lightCardShadowSoft = Color(0x1722577C);
@@ -102,26 +108,6 @@ abstract final class AppDesignTokens {
   static const Color darkIconChipShadow = Color(0x66000000);
   static const Color lightMuted = Color(0xFF64748B);
   static const Color darkMuted = Color(0xFF8B9AB0);
-
-  // Background gradient, glows, clouds and decoration circle.
-  static const List<Color> lightPageGradient = <Color>[
-    Color(0xFFEEFAFF),
-    Color(0xFFFFFAF0),
-    Color(0xFFFFF0F5),
-  ];
-  static const List<Color> darkPageGradient = <Color>[
-    Color(0xFF070B14),
-    Color(0xFF0B1220),
-    Color(0xFF111827),
-  ];
-  static const Color lightGlowWarm = Color(0x6BFFDD5C);
-  static const Color darkGlowWarm = Color(0x2EFFDD5C);
-  static const Color lightGlowCool = Color(0x5963E1D6);
-  static const Color darkGlowCool = Color(0x2463E1D6);
-  static const Color lightCloudColor = Color(0xA8FFFFFF);
-  static const Color darkCloudColor = Color(0x0DFFFFFF);
-  static const Color lightDecoColor = Color(0x73FFFFFF);
-  static const Color darkDecoColor = Color(0x14FFFFFF);
 
   // Dialog shell.
   static const List<Color> lightDialogGradient = <Color>[
@@ -137,7 +123,7 @@ abstract final class AppDesignTokens {
   static const Color lightDialogShadowStrong = Color(0x261B405C);
   static const Color lightDialogShadowSoft = Color(0x0F1B405C);
 
-  // Semantic content cards (do not follow the chosen card palette).
+  // Semantic content cards (do not follow any palette; fixed semantics).
   static const Color lightSemanticNeutralFill = Color(0xB3FFFFFF);
   static const Color lightSemanticNeutralBorder = Color(0xFF475569);
   static const Color darkSemanticNeutralFill = Color(0xFF1E293B);
@@ -182,24 +168,47 @@ abstract final class AppDesignTokens {
   static const Color lightKeyTermChip = Color(0x144F46E5);
   static const Color darkKeyTermChip = Color(0xFF262A5C);
 
-  // Tree card state literals.
-  static const Color lightTreeHighlightedFill = Color(0xFFCBD5E1);
-  static const Color lightTreeHighlightedBorder = Color(0xFF4F46E5);
-  static const Color darkTreeHighlightedFill = Color(0xFF334155);
-  static const Color darkTreeHighlightedBorder = Color(0xFFA5B4FC);
+  // Tree card tokens (0042 literal table).
+  static const Color lightTreeCardFill = Color(0xFFFFFCF5);
+  static const Color darkTreeCardFill = Color(0xFF1E293B);
+  static const Color lightTreeCardBorder = Color(0xFF7C7260);
+  static const Color darkTreeCardBorder = Color(0xFF64748B);
+  static const Color lightTreeCardYears = Color(0xFF5B6472);
+  static const Color darkTreeCardYears = Color(0xFF94A3B8);
   static const Color lightTreeCenterFill = Color(0xFF1E3A8A);
+  static const Color darkTreeCenterFill = Color(0xFF1E3A8A);
   static const Color lightTreeCenterBorder = Color(0xFFB5840A);
-  static const Color darkTreeCenterFill = Color(0xFF4F46E5);
-  static const Color darkTreeCenterBorder = Color(0xFFFDE68A);
-  static const Color treeCenterLifespan = Color(0xFFD8ECF5);
-  static const Color treeSamePersonFill = Color(0xFFFFE08A);
-  static const Color treeSamePersonText = Color(0xFF102625);
-  static const Color lightTreeRegularShadow = Color(0x1A325E91);
-  static const Color darkTreeRegularShadow = Color(0x40000000);
-  static const Color lightTreeCenterShadow = Color(0x26325E91);
+  static const Color darkTreeCenterBorder = Color(0xFFF2C230);
+  static const Color lightTreeCenterLifespan = Color(0xFFD8ECF5);
+  static const Color darkTreeCenterLifespan = Color(0xFFD8ECF5);
+  static const Color lightTreeSpouseFill = Color(0xFFF7E7B4);
+  static const Color darkTreeSpouseFill = Color(0xFF3B3118);
+  static const Color lightTreeSpouseBorder = Color(0xFF8A6A12);
+  static const Color darkTreeSpouseBorder = Color(0xFFF2C230);
+  static const Color lightTreeSpouseYears = Color(0xFF5B6472);
+  static const Color darkTreeSpouseYears = Color(0xFFE7D9A8);
+  static const Color lightTreeDeceasedFill = Color(0xFFE4E1DA);
+  static const Color darkTreeDeceasedFill = Color(0xFF2A2F36);
+  static const Color lightTreeDeceasedBorder = Color(0xFF7C7260);
+  static const Color darkTreeDeceasedBorder = Color(0xFF94A3B8);
+  static const Color lightTreeDeceasedYears = Color(0xFF4B5563);
+  static const Color darkTreeDeceasedYears = Color(0xFFCBD5E1);
+  static const Color lightTreeHighlightRing = Color(0xFF3730A3);
+  static const Color darkTreeHighlightRing = Color(0xFFFDE68A);
+  static const Color lightTreeSearchRing = Color(0xFF0F766E);
+  static const Color darkTreeSearchRing = Color(0xFF5EEAD4);
+  static const Color lightTreeRepeatBadgeFill = Color(0xFF082F49);
+  static const Color darkTreeRepeatBadgeFill = Color(0xFFF1F5F9);
+  static const Color lightTreeRepeatBadgeForeground = Color(0xFFFFFFFF);
+  static const Color darkTreeRepeatBadgeForeground = Color(0xFF0B1220);
+  static const Color lightTreeRepeatBadgeOutline = Color(0xFFFFFCF5);
+  static const Color darkTreeRepeatBadgeOutline = Color(0xFF0B1220);
+  static const Color lightTreeCenterShadow = Color(0x260B2A3A);
   static const Color darkTreeCenterShadow = Color(0x66000000);
+  static const Color lightTreeRegularShadow = Color(0x140B2A3A);
+  static const Color darkTreeRegularShadow = Color(0x40000000);
 
-  // Branch icon literals (from decision 0034, validated in 0036).
+  // Branch icon literals (from decision 0034/0036, kept by 0042).
   static const Color lightBranchCollapse = Color(0xFF0B5E73);
   static const Color lightBranchExpand = Color(0xFF7A5200);
   static const Color lightBranchCenterCollapse = Color(0xFFA6E2B2);
@@ -213,7 +222,7 @@ abstract final class AppDesignTokens {
   static const Color branchDarkIndicatorBackground = Color(0xFFF2C230);
   static const Color branchIndicatorForeground = Color(0xFF102625);
 
-  // Tree edge literals.
+  // Tree edge literals (from 0036, kept by 0042).
   static const Color lightParentEdge = Color(0xFF014242);
   static const Color darkParentEdge = Color(0xFFA6E2B2);
   static const Color lightUnionEdge = Color(0xFF4F3B00);

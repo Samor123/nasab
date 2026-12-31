@@ -275,7 +275,7 @@ void main() {
           ValueKey<String>('tree-card-${node.occurrenceId.value}'),
         );
         expect(card, findsOneWidget, reason: node.occurrenceId.value);
-        expect(tester.getSize(card), const Size(148, 88));
+        expect(tester.getSize(card), const Size(136, 76));
         final Person person = tree.personById(node.personId)!;
         expect(
           find.descendant(of: card, matching: find.text(person.displayName)),
@@ -283,8 +283,14 @@ void main() {
           reason: '${node.occurrenceId.value} ${person.id.value}',
         );
         expect(
-          find.descendant(of: card, matching: find.byType(FittedBox)),
-          findsWidgets,
+          find.descendant(
+            of: card,
+            matching: find.byKey(
+              ValueKey<String>('tree-card-name-${node.occurrenceId.value}'),
+            ),
+          ),
+          findsOneWidget,
+          reason: '${node.occurrenceId.value} name',
         );
       }
 
@@ -298,10 +304,16 @@ void main() {
         findsNWidgets(2),
       );
       expect(
+        find.byKey(const ValueKey<String>('same-person-w2')),
+        findsNWidgets(2),
+      );
+      expect(
         find.byKey(const ValueKey<String>('same-person-g1')),
         findsNothing,
       );
-      expect(find.text('نفس الشخص'), findsNWidgets(4));
+      // T05 repeats are corner badges (+M) with semantics only; no fourth
+      // textual "same person" line is drawn on the card.
+      expect(find.text('نفس الشخص'), findsNothing);
       expect(layout.registry.distinctPersonCount, tree.people.length);
       expect(layout.nodes.length, tree.people.length + 2);
       expect(tester.takeException(), isNull);
@@ -320,7 +332,19 @@ void main() {
 
     expect(find.text('Family tree'), findsOneWidget);
     expect(find.text('Demo view with synthetic data'), findsOneWidget);
-    expect(find.text('Same person'), findsNWidgets(4));
+    expect(find.text('Same person'), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('same-person-f1')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.byKey(const ValueKey<String>('same-person-w2')),
+      findsNWidgets(2),
+    );
+    for (final Element element
+        in find.byKey(const ValueKey<String>('same-person-f1')).evaluate()) {
+      expect((element.widget as Text).data, '+1');
+    }
     expect(
       Directionality.of(
         tester.element(find.byKey(const ValueKey<String>('page-tree'))),
@@ -919,6 +943,14 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final TreeLayout layout = TreeLayout.compute(base);
+      // Keep standard zoom with an external controller so the canvas stays
+      // scrollable enough to verify horizontal centering in both directions;
+      // auto fit-core on open is covered by the T05 navigation tests.
+      final TreeController controller = TreeController(
+        tree: base,
+        initialCenterId: PersonId('p3'),
+      );
+      addTearDown(controller.dispose);
 
       for (final (Locale locale, String target, String expectedTitle)
           in <(Locale, String, String)>[
@@ -927,7 +959,11 @@ void main() {
           ]) {
         await tester.pumpWidget(
           _wrap(
-            TreeScreen(tree: base, initialCenterId: PersonId('p3')),
+            TreeScreen(
+              tree: base,
+              initialCenterId: PersonId('p3'),
+              controller: controller,
+            ),
             locale: locale,
           ),
         );
@@ -937,6 +973,8 @@ void main() {
         );
         final Rect viewportBefore = tester.getRect(viewportFinder);
         final Finder targetCard = _cardFinder(layout, target);
+        await tester.ensureVisible(targetCard);
+        await tester.pumpAndSettle();
         final Rect targetBefore = tester.getRect(targetCard);
         expect(
           viewportBefore.contains(targetBefore.center),

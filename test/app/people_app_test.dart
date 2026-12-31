@@ -58,12 +58,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('tree-zoom-in')));
       await tester.pumpAndSettle();
-      expect(controller.zoom, 1.5);
+      expect(controller.zoom, 1.6);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey<String>('tree-zoom-level')))
             .data,
-        '١٥٠٪',
+        '١٦٠٪',
       );
 
       final NodePosition jewel = controller.layout.registry.primaryOccurrenceOf(
@@ -125,7 +125,7 @@ void main() {
       expect(controller.centerId, PersonId('s4'));
       expect(controller.visibility.isPersonVisible(PersonId('s4')), isTrue);
       expect(controller.collapsedPersonIds, isNot(contains(PersonId('s2'))));
-      expect(controller.zoom, 1.5);
+      expect(controller.zoom, 1.6);
       expect(
         tester
             .widget<Text>(
@@ -138,7 +138,7 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey<String>('tree-zoom-level')))
             .data,
-        '١٥٠٪',
+        '١٦٠٪',
       );
 
       final Finder back = find.byKey(const ValueKey<String>('tree-back'));
@@ -149,7 +149,7 @@ void main() {
       expect(controller.centerId, PersonId('s1'));
       expect(controller.collapsedPersonIds, contains(PersonId('s2')));
       expect(controller.visibility.isPersonVisible(PersonId('s4')), isFalse);
-      expect(controller.zoom, 1.5);
+      expect(controller.zoom, 1.6);
       expect(
         tester
             .widget<Text>(
@@ -162,7 +162,7 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey<String>('tree-zoom-level')))
             .data,
-        '١٥٠٪',
+        '١٦٠٪',
       );
       expect(tester.takeException(), isNull);
     },

@@ -294,6 +294,21 @@ void main() {
       );
       final TreeLayout ownerLayout = TreeLayout.compute(owner.tree);
       final TreeLayout longLayout = TreeLayout.compute(long.tree);
+      // T05 open-fit would zoom this synthetic tree to an overview level at
+      // 320x640/200%; keep standard zoom here so the composed-relation
+      // two-line layout and overflow checks stay measured at standard zoom.
+      final TreeController ownerController = TreeController(
+        tree: owner.tree,
+        initialCenterId: PersonId('c'),
+        initialZoom: 1.0,
+      );
+      final TreeController longController = TreeController(
+        tree: long.tree,
+        initialCenterId: PersonId('c'),
+        initialZoom: 1.0,
+      );
+      addTearDown(ownerController.dispose);
+      addTearDown(longController.dispose);
       for (final Locale locale in <Locale>[
         const Locale('ar'),
         const Locale('en'),
@@ -311,7 +326,7 @@ void main() {
         ]) {
           await tester.pumpWidget(
             _wrap(
-              _explainableTree(owner.tree),
+              _explainableTree(owner.tree, controller: ownerController),
               locale: locale,
               themeMode: mode,
             ),
@@ -373,7 +388,11 @@ void main() {
           expect(tester.takeException(), isNull);
 
           await tester.pumpWidget(
-            _wrap(_explainableTree(long.tree), locale: locale, themeMode: mode),
+            _wrap(
+              _explainableTree(long.tree, controller: longController),
+              locale: locale,
+              themeMode: mode,
+            ),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

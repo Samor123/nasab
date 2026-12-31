@@ -13,79 +13,75 @@ double _contrastRatio(Color first, Color second) {
 }
 
 void main() {
-  test(
-    'light theme uses the Vocas palette and rejects the legacy sky values',
-    () {
-      final ThemeData theme = AppTheme.light;
-      final ColorScheme scheme = theme.colorScheme;
+  test('light theme uses the plain surface and unified card fill', () {
+    final ThemeData theme = AppTheme.light;
+    final ColorScheme scheme = theme.colorScheme;
 
-      expect(theme.useMaterial3, isTrue);
-      expect(theme.brightness, Brightness.light);
-      expect(theme.scaffoldBackgroundColor, const Color(0xFFEEFAFF));
-      expect(theme.scaffoldBackgroundColor, isNot(const Color(0xFFA6D2EE)));
-      expect(AppColors.daySky, const Color(0xFFA6D2EE));
-      expect(scheme.surface, const Color(0xFFFFFFFF));
-      expect(scheme.onSurface, const Color(0xFF082F49));
-      expect(scheme.onSurfaceVariant, const Color(0xFF475569));
-      expect(scheme.surfaceContainerLowest, const Color(0xFFFFFFFF));
-      expect(scheme.surfaceContainerLow, const Color(0xFFF8FAFC));
-      expect(scheme.surfaceContainer, const Color(0xFFF1F5F9));
-      expect(scheme.surfaceContainerHigh, const Color(0xFFE2E8F0));
-      expect(scheme.surfaceContainerHighest, const Color(0xFFF1F5F9));
-      expect(scheme.primary, const Color(0xFF4F46E5));
-      expect(scheme.onPrimary, const Color(0xFFFFFFFF));
-      expect(scheme.primaryContainer, const Color(0xFFEEF2FF));
-      expect(scheme.onPrimaryContainer, const Color(0xFF3730A3));
-      expect(scheme.secondary, const Color(0xFF06B6D4));
-      expect(scheme.onSecondary, const Color(0xFF082F49));
-      expect(scheme.secondaryContainer, const Color(0xFFFFE08A));
-      expect(scheme.onSecondaryContainer, const Color(0xFF102625));
-      expect(scheme.tertiary, const Color(0xFF0E7490));
-      expect(scheme.onTertiary, const Color(0xFFFFFFFF));
-      expect(scheme.tertiaryContainer, const Color(0xFFCCFBF1));
-      expect(scheme.onTertiaryContainer, const Color(0xFF115E59));
-      expect(scheme.outline, const Color(0xFF64748B));
-      expect(scheme.outlineVariant, const Color(0xFFCBD5E1));
-      expect(scheme.error, const Color(0xFFB3261E));
-      expect(scheme.onError, const Color(0xFFFFFFFF));
+    expect(theme.useMaterial3, isTrue);
+    expect(theme.brightness, Brightness.light);
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFEFEAE0));
+    expect(theme.scaffoldBackgroundColor, isNot(const Color(0xFFA6D2EE)));
+    expect(AppColors.daySky, const Color(0xFFA6D2EE));
+    expect(scheme.surface, const Color(0xFFFFFFFF));
+    expect(scheme.onSurface, const Color(0xFF082F49));
+    expect(scheme.onSurfaceVariant, const Color(0xFF475569));
+    expect(scheme.surfaceContainerLowest, const Color(0xFFFFFFFF));
+    expect(scheme.surfaceContainerLow, const Color(0xFFF8FAFC));
+    expect(scheme.surfaceContainer, const Color(0xFFF1F5F9));
+    expect(scheme.surfaceContainerHigh, const Color(0xFFE2E8F0));
+    expect(scheme.surfaceContainerHighest, const Color(0xFFF1F5F9));
+    expect(scheme.primary, const Color(0xFF4F46E5));
+    expect(scheme.onPrimary, const Color(0xFFFFFFFF));
+    expect(scheme.primaryContainer, const Color(0xFFEEF2FF));
+    expect(scheme.onPrimaryContainer, const Color(0xFF3730A3));
+    expect(scheme.secondary, const Color(0xFF06B6D4));
+    expect(scheme.onSecondary, const Color(0xFF082F49));
+    expect(scheme.secondaryContainer, const Color(0xFFFFE08A));
+    expect(scheme.onSecondaryContainer, const Color(0xFF102625));
+    expect(scheme.tertiary, const Color(0xFF0E7490));
+    expect(scheme.onTertiary, const Color(0xFFFFFFFF));
+    expect(scheme.tertiaryContainer, const Color(0xFFCCFBF1));
+    expect(scheme.onTertiaryContainer, const Color(0xFF115E59));
+    expect(scheme.outline, const Color(0xFF64748B));
+    expect(scheme.outlineVariant, const Color(0xFFCBD5E1));
+    expect(scheme.error, const Color(0xFFB3261E));
+    expect(scheme.onError, const Color(0xFFFFFFFF));
 
-      final CardThemeData card = theme.cardTheme;
-      expect(card.color, const Color(0xFFDCFCE7));
-      expect(card.elevation, 0);
-      expect(card.shadowColor, Colors.transparent);
-      expect(card.surfaceTintColor, Colors.transparent);
-      expect(card.margin, EdgeInsets.zero);
-      final RoundedRectangleBorder shape =
-          card.shape! as RoundedRectangleBorder;
-      expect(shape.borderRadius, BorderRadius.circular(26));
-      expect(shape.side, const BorderSide(color: Color(0xFFFFFFFF), width: 2));
+    final CardThemeData card = theme.cardTheme;
+    expect(card.color, const Color(0xFFFFFCF5));
+    expect(card.elevation, 0);
+    expect(card.shadowColor, Colors.transparent);
+    expect(card.surfaceTintColor, Colors.transparent);
+    expect(card.margin, EdgeInsets.zero);
+    final RoundedRectangleBorder shape = card.shape! as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(26));
+    expect(shape.side, const BorderSide(color: Color(0xFFE2D8C4), width: 2));
 
-      expect(theme.dialogTheme.backgroundColor, Colors.transparent);
-      expect(theme.bottomSheetTheme.backgroundColor, const Color(0xFFFFFFFF));
-      expect(
-        theme.bottomSheetTheme.modalBackgroundColor,
-        const Color(0xFFFFFFFF),
-      );
+    expect(theme.dialogTheme.backgroundColor, Colors.transparent);
+    expect(theme.bottomSheetTheme.backgroundColor, const Color(0xFFFFFFFF));
+    expect(
+      theme.bottomSheetTheme.modalBackgroundColor,
+      const Color(0xFFFFFFFF),
+    );
 
-      final NavigationBarThemeData nav = theme.navigationBarTheme;
-      expect(nav.backgroundColor, Colors.transparent);
-      expect(nav.indicatorColor, Colors.transparent);
-      expect(nav.surfaceTintColor, Colors.transparent);
-      expect(nav.elevation, 0);
-      final TextStyle selectedLabel = nav.labelTextStyle!.resolve(<WidgetState>{
-        WidgetState.selected,
-      })!;
-      final TextStyle unselectedLabel = nav.labelTextStyle!.resolve(
-        <WidgetState>{},
-      )!;
-      expect(selectedLabel.color, const Color(0xFF3730A3));
-      expect(selectedLabel.fontWeight, FontWeight.w800);
-      expect(selectedLabel.fontSize, 12.5);
-      expect(unselectedLabel.color, const Color(0xFF475569));
-      expect(unselectedLabel.fontWeight, FontWeight.w600);
-      expect(unselectedLabel.fontSize, 12);
-    },
-  );
+    final NavigationBarThemeData nav = theme.navigationBarTheme;
+    expect(nav.backgroundColor, Colors.transparent);
+    expect(nav.indicatorColor, Colors.transparent);
+    expect(nav.surfaceTintColor, Colors.transparent);
+    expect(nav.elevation, 0);
+    final TextStyle selectedLabel = nav.labelTextStyle!.resolve(<WidgetState>{
+      WidgetState.selected,
+    })!;
+    final TextStyle unselectedLabel = nav.labelTextStyle!.resolve(
+      <WidgetState>{},
+    )!;
+    expect(selectedLabel.color, const Color(0xFF3730A3));
+    expect(selectedLabel.fontWeight, FontWeight.w800);
+    expect(selectedLabel.fontSize, 12.5);
+    expect(unselectedLabel.color, const Color(0xFF475569));
+    expect(unselectedLabel.fontWeight, FontWeight.w600);
+    expect(unselectedLabel.fontSize, 12);
+  });
 
   test('dark theme uses the Vocas dark palette and rejects the legacy night values', () {
     final ThemeData theme = AppTheme.dark;
@@ -129,7 +125,7 @@ void main() {
     expect(theme.appBarTheme.centerTitle, isTrue);
 
     final CardThemeData card = theme.cardTheme;
-    expect(card.color, const Color(0xFF0F2E22));
+    expect(card.color, const Color(0xFF1E293B));
     expect(card.elevation, 0);
     expect(card.shadowColor, Colors.transparent);
     expect(card.surfaceTintColor, Colors.transparent);
@@ -183,18 +179,28 @@ void main() {
     },
   );
 
-  test('buildTheme applies each chosen palette to cardTheme and extension', () {
-    for (final CardColorPalette palette in CardColorPalette.values) {
+  test(
+    'buildTheme uses one unified neutral card fill in both brightnesses',
+    () {
+      expect(AppTheme.light, AppTheme.buildTheme(Brightness.light));
+      expect(AppTheme.dark, AppTheme.buildTheme(Brightness.dark));
       for (final Brightness brightness in Brightness.values) {
-        final ThemeData theme = AppTheme.buildTheme(brightness, palette);
+        final ThemeData theme = AppTheme.buildTheme(brightness);
         final AppDesignColors colors = theme.extension<AppDesignColors>()!;
-        expect(colors.palette, palette);
-        expect(theme.cardTheme.color, colors.cardFill(index: 0));
-        expect(theme.scaffoldBackgroundColor, colors.topSurface);
+        expect(
+          theme.cardTheme.color,
+          colors.cardFill(index: 4, personIdValue: 'p1'),
+        );
+        expect(
+          colors.cardFill(personIdValue: 'p1'),
+          colors.cardFill(personIdValue: 'p2'),
+        );
+        expect(colors.cardFill(index: 0), colors.cardFill(index: 7));
+        expect(theme.scaffoldBackgroundColor, colors.plainBackground);
         expect(theme.colorScheme.surface, colors.surface);
       }
-    }
-  });
+    },
+  );
 
   test('key text pairs meet WCAG AA contrast in both themes', () {
     for (final ThemeData theme in <ThemeData>[AppTheme.light, AppTheme.dark]) {

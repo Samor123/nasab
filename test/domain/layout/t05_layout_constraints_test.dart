@@ -395,14 +395,14 @@ void main() {
             ? father.bounds.right
             : mother.bounds.right) +
         layout.metrics.coupleGap / 2;
-    expect(union.midpoint!.x, closeTo(expectedMidX, 1e-6));
+    expect(union.midpoint.x, closeTo(expectedMidX, 1e-6));
     expect(union.isEnded, isFalse);
     // At least one child route starts at the union midpoint.
     expect(
       layout.parentChildEdges.any(
         (ParentChildEdgeRoute route) =>
-            route.start.x == union.midpoint!.x &&
-            route.start.y == union.midpoint!.y,
+            route.start.x == union.midpoint.x &&
+            route.start.y == union.midpoint.y,
       ),
       isTrue,
     );

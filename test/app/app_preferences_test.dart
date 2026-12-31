@@ -6,17 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/app_preferences.dart';
 import 'package:nasab/data/preferences/preferences_store.dart';
 import 'package:nasab/features/trees/state/trees_controller.dart';
-import 'package:nasab/shared/design/app_design.dart';
 
 void main() {
   group('AppPreferences', () {
-    test('defaults to Arabic, system theme and auto palette', () {
+    test('defaults to Arabic and system theme without a card palette', () {
       const AppPreferences preferences = AppPreferences();
 
       expect(preferences.language, AppLanguage.arabic);
       expect(preferences.themeMode, ThemeMode.system);
-      expect(preferences.cardPalette, CardColorPalette.auto);
       expect(preferences.locale, const Locale('ar'));
+      expect(preferences.toJson(), <String, String>{
+        'language': 'arabic',
+        'themeMode': 'system',
+      });
     });
 
     test('maps every language choice to its explicit or system locale', () {
@@ -35,45 +37,34 @@ void main() {
       const AppPreferences first = AppPreferences(
         language: AppLanguage.arabic,
         themeMode: ThemeMode.dark,
-        cardPalette: CardColorPalette.teal,
       );
       const AppPreferences same = AppPreferences(
         language: AppLanguage.arabic,
         themeMode: ThemeMode.dark,
-        cardPalette: CardColorPalette.teal,
       );
       final AppPreferences changed = first.copyWith(themeMode: ThemeMode.light);
-      final AppPreferences paletteChanged = first.copyWith(
-        cardPalette: CardColorPalette.lime,
-      );
 
       expect(first, same);
       expect(first.hashCode, same.hashCode);
       expect(changed, isNot(first));
       expect(changed.language, AppLanguage.arabic);
       expect(changed.themeMode, ThemeMode.light);
-      expect(changed.cardPalette, CardColorPalette.teal);
-      expect(paletteChanged.cardPalette, CardColorPalette.lime);
       expect(first.copyWith().themeMode, ThemeMode.dark);
-      expect(first.copyWith().cardPalette, CardColorPalette.teal);
       expect(first.toString(), contains('AppLanguage.arabic'));
-      expect(first.toString(), contains('CardColorPalette.teal'));
     });
 
-    test('toJson writes exactly the three preference keys', () {
+    test('toJson writes exactly the two preference keys', () {
       const AppPreferences preferences = AppPreferences(
         language: AppLanguage.english,
         themeMode: ThemeMode.light,
-        cardPalette: CardColorPalette.amber,
       );
       expect(preferences.toJson(), <String, String>{
         'language': 'english',
         'themeMode': 'light',
-        'cardPalette': 'amber',
       });
     });
 
-    test('fromJson is tolerant per field and preserves valid siblings', () {
+    test('fromJson is tolerant per field and ignores legacy cardPalette', () {
       expect(
         AppPreferences.fromJson(<String, dynamic>{
           'language': 'english',
@@ -83,7 +74,6 @@ void main() {
         const AppPreferences(
           language: AppLanguage.english,
           themeMode: ThemeMode.light,
-          cardPalette: CardColorPalette.auto,
         ),
       );
       expect(
@@ -103,13 +93,7 @@ void main() {
         const AppPreferences(
           language: AppLanguage.english,
           themeMode: ThemeMode.dark,
-          cardPalette: CardColorPalette.teal,
         ),
-      );
-      expect(
-        AppPreferences.fromJson(<String, dynamic>{'cardPalette': 'unknown'})
-            .cardPalette,
-        CardColorPalette.auto,
       );
       expect(
         AppPreferences.fromJson(<String, dynamic>{
@@ -120,19 +104,16 @@ void main() {
         const AppPreferences(
           language: AppLanguage.arabic,
           themeMode: ThemeMode.system,
-          cardPalette: CardColorPalette.lime,
         ),
       );
       expect(
         AppPreferences.fromJson(<String, dynamic>{
           'language': null,
           'themeMode': 'dark',
-          'cardPalette': 'green',
         }),
         const AppPreferences(
           language: AppLanguage.arabic,
           themeMode: ThemeMode.dark,
-          cardPalette: CardColorPalette.green,
         ),
       );
       expect(
@@ -147,7 +128,6 @@ void main() {
       const AppPreferences initial = AppPreferences(
         language: AppLanguage.english,
         themeMode: ThemeMode.dark,
-        cardPalette: CardColorPalette.indigo,
       );
       final AppPreferencesController controller = AppPreferencesController(
         initial: initial,
@@ -158,7 +138,6 @@ void main() {
       expect(controller.language, AppLanguage.english);
       expect(controller.locale, const Locale('en'));
       expect(controller.themeMode, ThemeMode.dark);
-      expect(controller.cardPalette, CardColorPalette.indigo);
     });
 
     test('notifies once when language changes and ignores the same value', () {
@@ -190,56 +169,45 @@ void main() {
       expect(controller.locale, const Locale('en'));
     });
 
-    test('setCardPalette notifies once and ignores the same value', () {
-      final AppPreferencesController controller = AppPreferencesController();
-      addTearDown(controller.dispose);
-      int notifications = 0;
-      controller.addListener(() => notifications++);
+    test(
+      'persists changes and drops legacy cardPalette on next write',
+      () async {
+        final Directory directory = Directory.systemTemp.createTempSync(
+          'nasab_preferences_',
+        );
+        addTearDown(() {
+          if (directory.existsSync()) {
+            directory.deleteSync(recursive: true);
+          }
+        });
+        final PreferencesStore store = PreferencesStore.inDirectory(directory);
+        store.file.writeAsStringSync(
+          jsonEncode(<String, dynamic>{
+            'language': 'english',
+            'themeMode': 'dark',
+            'cardPalette': 'teal',
+          }),
+        );
+        final AppPreferencesController first =
+            await AppPreferencesController.load(storage: store);
+        addTearDown(first.dispose);
+        expect(first.language, AppLanguage.english);
+        expect(first.themeMode, ThemeMode.dark);
 
-      controller.setCardPalette(CardColorPalette.blue);
-      controller.setCardPalette(CardColorPalette.blue);
-      controller.setCardPalette(CardColorPalette.pink);
+        first.setThemeMode(ThemeMode.light);
+        final Map<String, dynamic> written =
+            jsonDecode(store.file.readAsStringSync()) as Map<String, dynamic>;
+        expect(written.keys.toSet(), <String>{'language', 'themeMode'});
+        expect(written['language'], 'english');
+        expect(written['themeMode'], 'light');
 
-      expect(notifications, 2);
-      expect(controller.cardPalette, CardColorPalette.pink);
-      expect(controller.language, AppLanguage.arabic);
-      expect(controller.themeMode, ThemeMode.system);
-    });
-
-    test('persists changes through the store and reloads them', () async {
-      final Directory directory = Directory.systemTemp.createTempSync(
-        'nasab_preferences_',
-      );
-      addTearDown(() {
-        if (directory.existsSync()) {
-          directory.deleteSync(recursive: true);
-        }
-      });
-      final AppPreferencesController first =
-          await AppPreferencesController.load(
-            storage: PreferencesStore.inDirectory(directory),
-          );
-      addTearDown(first.dispose);
-
-      first.setLanguage(AppLanguage.english);
-      first.setThemeMode(ThemeMode.dark);
-      first.setCardPalette(CardColorPalette.lime);
-
-      final File file = PreferencesStore.inDirectory(directory).file;
-      final Map<String, dynamic> stored =
-          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-      expect(stored['cardPalette'], 'lime');
-
-      final AppPreferencesController second =
-          await AppPreferencesController.load(
-            storage: PreferencesStore.inDirectory(directory),
-          );
-      addTearDown(second.dispose);
-
-      expect(second.language, AppLanguage.english);
-      expect(second.themeMode, ThemeMode.dark);
-      expect(second.cardPalette, CardColorPalette.lime);
-    });
+        final AppPreferencesController second =
+            await AppPreferencesController.load(storage: store);
+        addTearDown(second.dispose);
+        expect(second.language, AppLanguage.english);
+        expect(second.themeMode, ThemeMode.light);
+      },
+    );
 
     test(
       'tree creation and deletion do not change stored preferences',
@@ -256,7 +224,7 @@ void main() {
         final AppPreferencesController first =
             await AppPreferencesController.load(storage: store);
         addTearDown(first.dispose);
-        first.setCardPalette(CardColorPalette.amber);
+        first.setThemeMode(ThemeMode.dark);
         final String saved = store.file.readAsStringSync();
 
         final LocalTreesController trees = LocalTreesController();
@@ -269,7 +237,7 @@ void main() {
         final AppPreferencesController reloaded =
             await AppPreferencesController.load(storage: store);
         addTearDown(reloaded.dispose);
-        expect(reloaded.cardPalette, CardColorPalette.amber);
+        expect(reloaded.themeMode, ThemeMode.dark);
       },
     );
   });

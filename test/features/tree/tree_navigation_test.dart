@@ -18,31 +18,26 @@ void main() {
       expect(camera.canZoomIn, isTrue);
       expect(camera.canZoomOut, isTrue);
 
-      expect(camera.zoomIn(), 1.25);
-      expect(camera.zoomIn(), 1.5);
-      expect(camera.zoomIn(), 1.75);
-      expect(camera.zoomIn(), 2.0);
+      expect(camera.zoomIn(), 1.6);
       expect(camera.canZoomIn, isFalse);
-      expect(camera.zoomIn(), 2.0);
-      expect(camera.zoom, 2.0);
+      expect(camera.zoomIn(), 1.6);
+      expect(camera.zoom, 1.6);
 
-      expect(camera.zoomOut(), 1.75);
-      expect(camera.zoomOut(), 1.5);
-      expect(camera.zoomOut(), 1.25);
       expect(camera.zoomOut(), 1.0);
-      expect(camera.zoomOut(), 0.75);
       expect(camera.zoomOut(), 0.5);
       expect(camera.canZoomOut, isFalse);
       expect(camera.zoomOut(), 0.5);
+      expect(CameraController.minZoom, 0.05);
+      expect(CameraController.maxZoom, 2.0);
     });
 
     test('clamps arbitrary finite zoom and rejects non-finite values', () {
       final CameraController camera = CameraController(initialZoom: 1.5);
       expect(camera.zoom, 1.5);
-      expect(camera.setZoom(0.1), CameraController.minZoom);
+      expect(camera.setZoom(0.1), closeTo(0.1, 1e-9));
       expect(camera.setZoom(9.0), CameraController.maxZoom);
       expect(camera.setZoom(1.1), closeTo(1.1, 1e-9));
-      expect(camera.setZoom(0.1), CameraController.minZoom);
+      expect(camera.setZoom(0.01), CameraController.minZoom);
       expect(camera.setZoom(1.25), 1.25);
       expect(() => camera.setZoom(double.nan), throwsArgumentError);
       expect(() => camera.setZoom(double.infinity), throwsArgumentError);
@@ -156,9 +151,12 @@ void main() {
             isFalse,
           );
         }
-        expect(visibility.isPersonVisible(PersonId('w1')), isTrue);
+        // Whole units are hidden: w1 has no other visible unit, while w2 stays
+        // visible through her separate unit with h2 (and child c5).
+        expect(visibility.isPersonVisible(PersonId('w1')), isFalse);
         expect(visibility.isPersonVisible(PersonId('w2')), isTrue);
         expect(visibility.isPersonVisible(PersonId('h2')), isTrue);
+        expect(visibility.hiddenDescendantCountOf(PersonId('g1')), 7);
         final UnionEdgeRoute f1W1 = layout.unionEdges.singleWhere(
           (UnionEdgeRoute route) => route.union.id.value == 'u2',
         );

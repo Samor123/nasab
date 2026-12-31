@@ -105,7 +105,7 @@ void main() {
       );
       expect(
         inactiveTreeCard.side,
-        const BorderSide(color: Color(0xFFFFFFFF), width: 2),
+        const BorderSide(color: Color(0xFFE2D8C4), width: 2),
       );
       expect(activeTreeCard.tint, const Color(0xFFEEF2FF));
 

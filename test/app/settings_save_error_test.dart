@@ -19,7 +19,7 @@ Widget _settingsApp(AppPreferencesController controller) {
         locale: const Locale('ar'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: AppTheme.buildTheme(Brightness.light, controller.cardPalette),
+        theme: AppTheme.light,
         home: SettingsPage(preferences: controller),
       );
     },

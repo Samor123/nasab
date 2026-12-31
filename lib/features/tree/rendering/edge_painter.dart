@@ -1,26 +1,103 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 
-/// Paints routed tree edges for one static [TreeLayout].
+/// Builds a rounded orthogonal/turn polyline path for [points].
 ///
-/// Confirmed biological parenthood links use [parentColor], union records use
-/// [unionColor], and non-lineage links (adoptive, foster, provisional or under
-/// review) use [nonLineageColor] with a dashed stroke. Edges whose ids are in
-/// [highlightedEdgeIds] are painted again on top with [highlightColor] and
-/// [highlightStrokeWidth] so one explained path stands out. The painter only
-/// draws the abstract routes supplied by the domain layout; it never computes
-/// positions or relationships.
+/// Two-point segments stay straight. Interior corners are trimmed by up to
+/// [radius] (clamped to half the adjacent segment length) and joined with a
+/// quadratic curve. A radius of zero keeps sharp corners.
+Path buildRoundedPolyline(List<LayoutPoint> points, double radius) {
+  final Path path = Path();
+  if (points.isEmpty) {
+    return path;
+  }
+  path.moveTo(points.first.x, points.first.y);
+  if (points.length == 2 || radius <= 0) {
+    for (int i = 1; i < points.length; i++) {
+      path.lineTo(points[i].x, points[i].y);
+    }
+    return path;
+  }
+  for (int i = 1; i < points.length - 1; i++) {
+    final LayoutPoint previous = points[i - 1];
+    final LayoutPoint corner = points[i];
+    final LayoutPoint next = points[i + 1];
+    final double inLength = _distance(previous, corner);
+    final double outLength = _distance(corner, next);
+    final double trim = math.min(radius, math.min(inLength, outLength) / 2);
+    final LayoutPoint before = _toward(corner, previous, trim);
+    final LayoutPoint after = _toward(corner, next, trim);
+    path.lineTo(before.x, before.y);
+    path.quadraticBezierTo(corner.x, corner.y, after.x, after.y);
+  }
+  path.lineTo(points.last.x, points.last.y);
+  return path;
+}
+
+/// Converts [source] into a dashed path along its actual curves.
+Path buildDashedRoundedPath(
+  Path source, {
+  double dashLength = 7,
+  double gapLength = 5,
+}) {
+  final Path dashed = Path();
+  if (dashLength <= 0) {
+    return Path.from(source);
+  }
+  final double period = dashLength + gapLength;
+  for (final ui.PathMetric metric in source.computeMetrics()) {
+    double distance = 0;
+    while (distance < metric.length) {
+      final double end = math.min(distance + dashLength, metric.length);
+      dashed.addPath(
+        metric.extractPath(distance, end, startWithMoveTo: true),
+        Offset.zero,
+      );
+      distance += period;
+    }
+  }
+  return dashed;
+}
+
+double _distance(LayoutPoint a, LayoutPoint b) {
+  final double dx = a.x - b.x;
+  final double dy = a.y - b.y;
+  return math.sqrt(dx * dx + dy * dy);
+}
+
+LayoutPoint _toward(LayoutPoint from, LayoutPoint to, double distance) {
+  final double total = _distance(from, to);
+  if (total <= 0) {
+    return from;
+  }
+  final double t = distance / total;
+  return LayoutPoint(
+    from.x + (to.x - from.x) * t,
+    from.y + (to.y - from.y) * t,
+  );
+}
+
+/// Paints routed tree edges for one static [TreeLayout] (0042).
+///
+/// Lineage links use a solid 2.0 stroke, union lines use 2.5 with a midpoint
+/// node (hollow for ended unions), non-lineage/provisional links and ended
+/// unions are dashed along rounded bends, and highlighted paths redraw on top
+/// with a 4.5 stroke. Rounded corners use [cornerRadius].
 class TreeEdgePainter extends CustomPainter {
   const TreeEdgePainter({
     required this.edges,
     required this.parentColor,
     required this.unionColor,
     required this.nonLineageColor,
-    this.strokeWidth = 2,
+    this.strokeWidth = 2.0,
+    this.unionStrokeWidth = 2.5,
+    this.cornerRadius = 8.0,
+    this.unionNodeRadius = 3.5,
     this.highlightedEdgeIds = const <LayoutEdgeId>{},
     this.highlightColor,
     this.highlightStrokeWidth = 4.5,
@@ -30,61 +107,96 @@ class TreeEdgePainter extends CustomPainter {
   final Color parentColor;
   final Color unionColor;
   final Color nonLineageColor;
+
+  /// Parenthood/lineage stroke width (2.0 by default).
   final double strokeWidth;
+  final double unionStrokeWidth;
+  final double cornerRadius;
+  final double unionNodeRadius;
   final Set<LayoutEdgeId> highlightedEdgeIds;
   final Color? highlightColor;
   final double highlightStrokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
-    Paint paintWith(Color color) => Paint()
+    Paint strokePaint(Color color, double width) => Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = width
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final Paint parentPaint = paintWith(parentColor);
-    final Paint unionPaint = paintWith(unionColor);
-    final Paint endedUnionPaint = paintWith(unionColor.withValues(alpha: 0.6));
-    final Paint nonLineagePaint = paintWith(nonLineageColor);
+
+    // Parent-child edges first.
     for (final LayoutEdgeRoute edge in edges) {
-      final Paint paint = switch (edge) {
-        UnionEdgeRoute(:final union) =>
-          union.isCurrent ? unionPaint : endedUnionPaint,
-        ParentChildEdgeRoute(:final parentLink) =>
-          parentLink.establishesBiologicalLineage
-              ? parentPaint
-              : nonLineagePaint,
-      };
-      if (_isDashed(edge)) {
-        _drawDashedPolyline(canvas, edge.points, paint);
+      if (edge is! ParentChildEdgeRoute) {
+        continue;
+      }
+      final bool lineage = edge.parentLink.establishesBiologicalLineage;
+      final Paint paint = strokePaint(
+        lineage ? parentColor : nonLineageColor,
+        strokeWidth,
+      );
+      final Path path = buildRoundedPolyline(edge.points, cornerRadius);
+      if (lineage) {
+        canvas.drawPath(path, paint);
       } else {
-        _drawSolidPolyline(canvas, edge.points, paint);
+        canvas.drawPath(buildDashedRoundedPath(path), paint);
       }
     }
+
+    // Union edges and midpoint nodes.
+    for (final LayoutEdgeRoute edge in edges) {
+      if (edge is! UnionEdgeRoute) {
+        continue;
+      }
+      final bool ended = edge.isEnded;
+      final Color color = ended
+          ? unionColor.withValues(alpha: 0.6)
+          : unionColor;
+      final Paint paint = strokePaint(color, unionStrokeWidth);
+      final Path path = buildRoundedPolyline(edge.points, cornerRadius);
+      if (ended) {
+        canvas.drawPath(buildDashedRoundedPath(path), paint);
+      } else {
+        canvas.drawPath(path, paint);
+      }
+      final LayoutPoint midpoint = edge.midpoint;
+      final Offset nodeCenter = Offset(midpoint.x, midpoint.y);
+      if (ended) {
+        canvas.drawCircle(nodeCenter, unionNodeRadius, strokePaint(color, 1.5));
+      } else {
+        canvas.drawCircle(
+          nodeCenter,
+          unionNodeRadius,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.fill,
+        );
+      }
+    }
+
     final Color? highlight = highlightColor;
     if (highlight == null || highlightedEdgeIds.isEmpty) {
       return;
     }
-    final Paint highlightPaint = Paint()
-      ..color = highlight
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = highlightStrokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final Paint highlightPaint = strokePaint(highlight, highlightStrokeWidth);
     for (final LayoutEdgeRoute edge in edges) {
-      if (highlightedEdgeIds.contains(edge.id)) {
-        _drawSolidPolyline(canvas, edge.points, highlightPaint);
+      if (!highlightedEdgeIds.contains(edge.id)) {
+        continue;
+      }
+      final Path path = buildRoundedPolyline(edge.points, cornerRadius);
+      canvas.drawPath(path, highlightPaint);
+      if (edge is UnionEdgeRoute) {
+        final LayoutPoint midpoint = edge.midpoint;
+        canvas.drawCircle(
+          Offset(midpoint.x, midpoint.y),
+          unionNodeRadius + 0.5,
+          Paint()
+            ..color = highlight
+            ..style = PaintingStyle.fill,
+        );
       }
     }
-  }
-
-  bool _isDashed(LayoutEdgeRoute edge) {
-    return switch (edge) {
-      UnionEdgeRoute(:final union) => !union.isCurrent,
-      ParentChildEdgeRoute(:final parentLink) =>
-        !parentLink.establishesBiologicalLineage,
-    };
   }
 
   @override
@@ -94,6 +206,9 @@ class TreeEdgePainter extends CustomPainter {
         oldDelegate.unionColor != unionColor ||
         oldDelegate.nonLineageColor != nonLineageColor ||
         oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.unionStrokeWidth != unionStrokeWidth ||
+        oldDelegate.cornerRadius != cornerRadius ||
+        oldDelegate.unionNodeRadius != unionNodeRadius ||
         !_setEquals(oldDelegate.highlightedEdgeIds, highlightedEdgeIds)) {
       return true;
     }
@@ -102,49 +217,6 @@ class TreeEdgePainter extends CustomPainter {
     }
     return oldDelegate.highlightColor != highlightColor ||
         oldDelegate.highlightStrokeWidth != highlightStrokeWidth;
-  }
-}
-
-void _drawSolidPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
-  if (points.length == 2) {
-    canvas.drawLine(
-      Offset(points.first.x, points.first.y),
-      Offset(points.last.x, points.last.y),
-      paint,
-    );
-    return;
-  }
-  final Path path = Path()..moveTo(points.first.x, points.first.y);
-  for (int index = 1; index < points.length; index++) {
-    path.lineTo(points[index].x, points[index].y);
-  }
-  canvas.drawPath(path, paint);
-}
-
-void _drawDashedPolyline(Canvas canvas, List<LayoutPoint> points, Paint paint) {
-  const double dashLength = 7;
-  const double gapLength = 5;
-  for (int index = 1; index < points.length; index++) {
-    final LayoutPoint start = points[index - 1];
-    final LayoutPoint end = points[index];
-    final double dx = end.x - start.x;
-    final double dy = end.y - start.y;
-    final double distance = math.sqrt(dx * dx + dy * dy);
-    if (distance <= 0) {
-      continue;
-    }
-    final double stepX = dx / distance;
-    final double stepY = dy / distance;
-    double progress = 0;
-    while (progress < distance) {
-      final double dashEnd = math.min(progress + dashLength, distance);
-      canvas.drawLine(
-        Offset(start.x + stepX * progress, start.y + stepY * progress),
-        Offset(start.x + stepX * dashEnd, start.y + stepY * dashEnd),
-        paint,
-      );
-      progress += dashLength + gapLength;
-    }
   }
 }
 

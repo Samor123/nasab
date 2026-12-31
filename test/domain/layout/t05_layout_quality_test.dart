@@ -9,7 +9,6 @@ import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 
 import '../../../tool/perf_tree_generator.dart';
-import '../../support/kinship_builders.dart';
 import '../../support/layout_fixtures.dart';
 import '../../support/qa_domain_tree.dart';
 import '../../support/qa_family.dart';

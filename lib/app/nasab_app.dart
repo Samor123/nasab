@@ -119,8 +119,8 @@ class _NasabAppState extends State<NasabApp> {
       onGenerateTitle: (BuildContext context) =>
           AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.buildTheme(Brightness.light, _preferences.cardPalette),
-      darkTheme: AppTheme.buildTheme(Brightness.dark, _preferences.cardPalette),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
       themeMode: _preferences.themeMode,
       locale: _preferences.locale,
       supportedLocales: AppLocalizations.supportedLocales,

@@ -4,11 +4,9 @@ import 'package:nasab/app/theme/app_theme.dart';
 import 'package:nasab/application/perspective/relation_explanation.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/person.dart';
-import 'package:nasab/domain/layout/edge_route.dart';
 import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 import 'package:nasab/features/relationships/widgets/relationship_explanation_panel.dart';
-import 'package:nasab/features/tree/navigation/branch_visibility.dart';
 import 'package:nasab/features/tree/rendering/edge_painter.dart';
 import 'package:nasab/features/tree/state/tree_controller.dart';
 import 'package:nasab/features/tree/view/tree_screen.dart';
@@ -246,18 +244,18 @@ void main() {
         ),
         findsOneWidget,
       );
-      final BranchVisibility collapsed = BranchVisibility.resolve(
-        layout,
-        <PersonId>{PersonId('p3')},
-      );
-      final List<LayoutEdgeRoute> expectedEdges = layout.edges
-          .where(collapsed.isEdgeVisible)
-          .toList(growable: false);
+      // T05 collapses reflow the displayed layout with hidden people excluded,
+      // so the painter receives the reflowed layout edges directly.
+      final TreeLayout collapsedLayout = controller.layout;
+      expect(identical(collapsedLayout, layout), isFalse);
+      expect(collapsedLayout.nodes.length, lessThan(layout.nodes.length));
+      expect(collapsedLayout.edges.length, lessThan(layout.edges.length));
       final TreeEdgePainter collapsedPainter = _edgePainter(tester);
-      expect(collapsedPainter.edges, expectedEdges);
-      expect(collapsedPainter.edges.length, lessThan(layout.edges.length));
-      expect(_cardPanelOffset(tester, khalid), khalidOffsetBefore);
-      expect(identical(controller.layout, controller.layout), isTrue);
+      expect(collapsedPainter.edges, collapsedLayout.edges);
+      expect(
+        _cardPanelOffset(tester, _primary(collapsedLayout, 'p4')).dx,
+        closeTo(_primary(collapsedLayout, 'p4').bounds.left, 1e-6),
+      );
 
       // Change center while the branch is collapsed.
       await _tapPerson(tester, layout, 'p5');
@@ -291,7 +289,8 @@ void main() {
         ),
         findsNothing,
       );
-      expect(_edgePainter(tester).edges, layout.edges);
+      expect(_edgePainter(tester).edges, controller.layout.edges);
+      expect(controller.layout.edges.length, layout.edges.length);
 
       // Back restores the previous scene (Ahmad, branch collapsed again) with
       // Ahmad's labels and no Sara label left under him.
@@ -336,7 +335,8 @@ void main() {
       expect(_relationText(tester, mariam), 'زوجتي');
       expect(_relationText(tester, omar), 'ابني');
       expect(_relationText(tester, layan), 'ابنتي');
-      expect(_edgePainter(tester).edges, layout.edges);
+      expect(_edgePainter(tester).edges, controller.layout.edges);
+      expect(controller.layout.edges.length, layout.edges.length);
       expect(tester.takeException(), isNull);
     },
   );
@@ -533,22 +533,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('tree-zoom-in')));
       await tester.pump();
       await tester.pump();
-      expect(controller.zoom, 1.25);
-      expect(_zoomText(tester), '١٢٥٪');
+      expect(controller.zoom, 1.6);
+      expect(_zoomText(tester), '١٦٠٪');
       final Offset focusAfter = _focusInPanel(tester, controller.zoom);
       expect(focusAfter.dx, closeTo(focusBefore.dx, 2.0));
       expect(focusAfter.dy, closeTo(focusBefore.dy, 2.0));
       expect(identical(controller.layout, layoutBefore), isTrue);
       final NodePosition ahmad = _primary(layout, 'p3');
       final Offset ahmadOffset = _cardPanelOffset(tester, ahmad);
-      expect(ahmadOffset.dx, closeTo(ahmad.bounds.left * 1.25, 1e-3));
-      expect(ahmadOffset.dy, closeTo(ahmad.bounds.top * 1.25, 1e-3));
+      expect(ahmadOffset.dx, closeTo(ahmad.bounds.left * 1.6, 1e-3));
+      expect(ahmadOffset.dy, closeTo(ahmad.bounds.top * 1.6, 1e-3));
 
       // Tapping a middle card at zoom centers the tapped occurrence and keeps
       // zoom; cards at the canvas edge remain clamped inside the viewport.
       await _tapPerson(tester, layout, 'p4');
       expect(controller.centerId, PersonId('p4'));
-      expect(controller.zoom, 1.25);
+      expect(controller.zoom, 1.6);
       expect(_title(tester), 'القرابة من منظور خالد');
       final Rect horizontal = tester.getRect(
         find.byKey(const ValueKey<String>('tree-horizontal-scroll')),
@@ -610,13 +610,32 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('tree-return-to-me')));
+      final Finder returnButton = find.byKey(
+        const ValueKey<String>('tree-return-to-me'),
+      );
+      await tester.ensureVisible(returnButton);
+      await tester.pumpAndSettle();
+      await tester.tap(returnButton);
       await tester.pumpAndSettle();
       expect(controller.centerId, PersonId('p3'));
       expect(controller.zoom, pinchedZoom);
       expect(_title(tester), 'القرابة من منظور أحمد');
       expect(_relationText(tester, ahmad), 'المركز الحالي');
-      expect(identical(controller.layout, layoutBefore), isTrue);
+      // The collapsed branch stays collapsed when returning to its own root.
+      expect(controller.collapsedPersonIds, <PersonId>{PersonId('p3')});
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(
+        controller.layout.nodes.length,
+        lessThan(layoutBefore.nodes.length),
+      );
+      expect(
+        find.byKey(
+          ValueKey<String>(
+            'tree-card-${_primary(layout, 'p7').occurrenceId.value}',
+          ),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -908,7 +927,7 @@ void main() {
   );
 
   testWidgets(
-    'N18 secondary card details fade when zoomed out and return to full opacity at normal zoom',
+    'N18 secondary card details keep a 0.9 overview floor and return to full opacity at standard zoom',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(420, 440);
       tester.view.devicePixelRatio = 1.0;
@@ -937,15 +956,19 @@ void main() {
       );
       expect(tester.widget<Opacity>(detailFinder).opacity, 1.0);
 
+      // 0.75 is still the standard level (three lines, opacity 1.0).
       controller.setZoom(0.75);
       await tester.pump();
-      final double mediumOpacity = tester.widget<Opacity>(detailFinder).opacity;
-      expect(mediumOpacity, lessThan(1.0));
-      expect(mediumOpacity, greaterThan(0.4));
+      expect(tester.widget<Opacity>(detailFinder).opacity, 1.0);
+
+      // Below 0.75 the title stays legible with a 0.9 opacity floor.
+      controller.setZoom(0.74);
+      await tester.pump();
+      expect(tester.widget<Opacity>(detailFinder).opacity, closeTo(0.9, 1e-9));
 
       controller.setZoom(controller.minZoom);
       await tester.pump();
-      expect(tester.widget<Opacity>(detailFinder).opacity, 0.4);
+      expect(tester.widget<Opacity>(detailFinder).opacity, closeTo(0.9, 1e-9));
       expect(
         find.byKey(
           ValueKey<String>('tree-card-name-${khalid.occurrenceId.value}'),
@@ -979,9 +1002,18 @@ void main() {
           const Locale('ar'),
           const Locale('en'),
         ]) {
+          final TreeController toolbarController = TreeController(
+            tree: ownedBase,
+            initialCenterId: PersonId('p3'),
+          );
+          addTearDown(toolbarController.dispose);
           await tester.pumpWidget(
             _wrap(
-              TreeScreen(tree: ownedBase, initialCenterId: PersonId('p3')),
+              TreeScreen(
+                tree: ownedBase,
+                initialCenterId: PersonId('p3'),
+                controller: toolbarController,
+              ),
               locale: locale,
               themeMode: mode,
             ),

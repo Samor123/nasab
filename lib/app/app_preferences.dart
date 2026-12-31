@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/preferences/preferences_store.dart';
-import '../shared/design/card_palette.dart';
 
 /// Language choice exposed by the app shell.
 ///
@@ -12,18 +11,17 @@ enum AppLanguage { system, arabic, english }
 /// Session-level preferences owned by the app shell.
 ///
 /// Persisted to a small JSON file in the application documents directory so
-/// choices survive application restarts.
+/// choices survive application restarts. The removed legacy `cardPalette`
+/// key is tolerated on read and dropped on the next write (0042).
 @immutable
 class AppPreferences {
   const AppPreferences({
     this.language = AppLanguage.arabic,
     this.themeMode = ThemeMode.system,
-    this.cardPalette = CardColorPalette.auto,
   });
 
   final AppLanguage language;
   final ThemeMode themeMode;
-  final CardColorPalette cardPalette;
 
   /// Explicit locale for `MaterialApp`, or `null` to follow the device.
   Locale? get locale => switch (language) {
@@ -32,20 +30,15 @@ class AppPreferences {
     AppLanguage.english => const Locale('en'),
   };
 
-  AppPreferences copyWith({
-    AppLanguage? language,
-    ThemeMode? themeMode,
-    CardColorPalette? cardPalette,
-  }) => AppPreferences(
-    language: language ?? this.language,
-    themeMode: themeMode ?? this.themeMode,
-    cardPalette: cardPalette ?? this.cardPalette,
-  );
+  AppPreferences copyWith({AppLanguage? language, ThemeMode? themeMode}) =>
+      AppPreferences(
+        language: language ?? this.language,
+        themeMode: themeMode ?? this.themeMode,
+      );
 
   Map<String, String> toJson() => <String, String>{
     'language': language.name,
     'themeMode': themeMode.name,
-    'cardPalette': cardPalette.name,
   };
 
   static AppPreferences fromJson(Map<String, dynamic> json) {
@@ -59,11 +52,6 @@ class AppPreferences {
         ThemeMode.values,
         json['themeMode'],
         ThemeMode.system,
-      ),
-      cardPalette: _enumValue<CardColorPalette>(
-        CardColorPalette.values,
-        json['cardPalette'],
-        CardColorPalette.auto,
       ),
     );
   }
@@ -87,19 +75,17 @@ class AppPreferences {
       identical(this, other) ||
       other is AppPreferences &&
           other.language == language &&
-          other.themeMode == themeMode &&
-          other.cardPalette == cardPalette;
+          other.themeMode == themeMode;
 
   @override
-  int get hashCode => Object.hash(language, themeMode, cardPalette);
+  int get hashCode => Object.hash(language, themeMode);
 
   @override
   String toString() =>
-      'AppPreferences(language: $language, themeMode: $themeMode, '
-      'cardPalette: $cardPalette)';
+      'AppPreferences(language: $language, themeMode: $themeMode)';
 }
 
-/// Notifies the app when the language, appearance or card palette changes.
+/// Notifies the app when the language or appearance changes.
 ///
 /// When a [storage] store is provided, every change is written so the choice
 /// survives restarts.
@@ -123,8 +109,6 @@ class AppPreferencesController extends ChangeNotifier {
   AppLanguage get language => _value.language;
 
   ThemeMode get themeMode => _value.themeMode;
-
-  CardColorPalette get cardPalette => _value.cardPalette;
 
   Locale? get locale => _value.locale;
 
@@ -152,13 +136,6 @@ class AppPreferencesController extends ChangeNotifier {
       return;
     }
     _apply(_value.copyWith(themeMode: themeMode));
-  }
-
-  void setCardPalette(CardColorPalette cardPalette) {
-    if (cardPalette == _value.cardPalette) {
-      return;
-    }
-    _apply(_value.copyWith(cardPalette: cardPalette));
   }
 
   void _apply(AppPreferences next) {

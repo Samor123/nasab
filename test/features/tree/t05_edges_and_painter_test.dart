@@ -23,27 +23,30 @@ double _pathLength(Path path) {
 }
 
 void main() {
-  test('rounded polyline shortens sharp corners, keeps bounds and straight lines', () {
-    const List<LayoutPoint> straight = <LayoutPoint>[
-      LayoutPoint(0, 0),
-      LayoutPoint(20, 0),
-    ];
-    final Path straightPath = buildRoundedPolyline(straight, 8);
-    expect(_pathLength(straightPath), closeTo(20, 1e-6));
-    expect(straightPath.getBounds(), const Rect.fromLTRB(0, 0, 20, 0));
+  test(
+    'rounded polyline shortens sharp corners, keeps bounds and straight lines',
+    () {
+      const List<LayoutPoint> straight = <LayoutPoint>[
+        LayoutPoint(0, 0),
+        LayoutPoint(20, 0),
+      ];
+      final Path straightPath = buildRoundedPolyline(straight, 8);
+      expect(_pathLength(straightPath), closeTo(20, 1e-6));
+      expect(straightPath.getBounds(), const Rect.fromLTRB(0, 0, 20, 0));
 
-    const List<LayoutPoint> bent = <LayoutPoint>[
-      LayoutPoint(0, 0),
-      LayoutPoint(0, 10),
-      LayoutPoint(10, 10),
-      LayoutPoint(10, 20),
-    ];
-    final Path sharp = buildRoundedPolyline(bent, 0);
-    final Path rounded = buildRoundedPolyline(bent, 8);
-    expect(_pathLength(sharp), closeTo(30, 1e-6));
-    expect(_pathLength(rounded), lessThan(_pathLength(sharp) - 0.1));
-    expect(rounded.getBounds(), const Rect.fromLTRB(0, 0, 10, 20));
-  });
+      const List<LayoutPoint> bent = <LayoutPoint>[
+        LayoutPoint(0, 0),
+        LayoutPoint(0, 10),
+        LayoutPoint(10, 10),
+        LayoutPoint(10, 20),
+      ];
+      final Path sharp = buildRoundedPolyline(bent, 0);
+      final Path rounded = buildRoundedPolyline(bent, 8);
+      expect(_pathLength(sharp), closeTo(30, 1e-6));
+      expect(_pathLength(rounded), lessThan(_pathLength(sharp) - 0.1));
+      expect(rounded.getBounds(), const Rect.fromLTRB(0, 0, 10, 20));
+    },
+  );
 
   test('dashed path follows bends as multiple subpaths', () {
     const List<LayoutPoint> bent = <LayoutPoint>[
@@ -64,34 +67,40 @@ void main() {
     expect(_pathLength(dashed), greaterThan(_pathLength(rounded) * 0.4));
   });
 
-  test('sibling bus lanes stay inside the row gap and routes avoid card interiors', () {
-    final TreeLayout layout = TreeLayout.compute(ownerCoreScenarioTree());
-    expect(layout.parentChildEdges, isNotEmpty);
-    final Map<int, Set<double>> lanesByGap = <int, Set<double>>{};
-    for (final ParentChildEdgeRoute route in layout.parentChildEdges) {
-      final NodePosition parent = layout.registry.occurrenceById(
-        route.parentOccurrenceId,
-      )!;
-      final NodePosition child = layout.registry.occurrenceById(
-        route.childOccurrenceId,
-      )!;
-      expect(parent.generation, lessThan(child.generation));
-      if (child.generation == parent.generation + 1) {
-        final double gapTop = parent.bounds.bottom;
-        final double gapBottom = child.bounds.top;
-        for (final LayoutPoint point in route.points) {
-          expect(point.y, greaterThanOrEqualTo(gapTop - 1e-6));
-          expect(point.y, lessThanOrEqualTo(gapBottom + 1e-6));
-        }
-        if (route.points.length > 2) {
-          lanesByGap
-              .putIfAbsent(parent.generation, () => <double>{})
-              .add(route.points[1].y);
+  test(
+    'sibling bus lanes stay inside the row gap and routes avoid card interiors',
+    () {
+      final TreeLayout layout = TreeLayout.compute(ownerCoreScenarioTree());
+      expect(layout.parentChildEdges, isNotEmpty);
+      final Map<int, Set<double>> lanesByGap = <int, Set<double>>{};
+      for (final ParentChildEdgeRoute route in layout.parentChildEdges) {
+        final NodePosition parent = layout.registry.occurrenceById(
+          route.parentOccurrenceId,
+        )!;
+        final NodePosition child = layout.registry.occurrenceById(
+          route.childOccurrenceId,
+        )!;
+        expect(parent.generation, lessThan(child.generation));
+        if (child.generation == parent.generation + 1) {
+          final double gapTop = parent.bounds.bottom;
+          final double gapBottom = child.bounds.top;
+          // The route starts at the parent card/union midpoint and ends at the
+          // child top edge; every intermediate bend/lane point sits in the gap.
+          for (int i = 1; i < route.points.length; i++) {
+            final LayoutPoint point = route.points[i];
+            expect(point.y, greaterThanOrEqualTo(gapTop - 1e-6));
+            expect(point.y, lessThanOrEqualTo(gapBottom + 1e-6));
+          }
+          if (route.points.length > 2) {
+            lanesByGap
+                .putIfAbsent(parent.generation, () => <double>{})
+                .add(route.points[1].y);
+          }
         }
       }
-    }
-    expect(lanesByGap.values.expand((Set<double> s) => s), isNotEmpty);
-  });
+      expect(lanesByGap.values.expand((Set<double> s) => s), isNotEmpty);
+    },
+  );
 
   testWidgets('TreePanel passes explicit T05 painter geometry tokens', (
     WidgetTester tester,
@@ -158,10 +167,8 @@ void main() {
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder);
     expect(
-      () => painter.paint(
-        canvas,
-        Size(layout.canvasWidth, layout.canvasHeight),
-      ),
+      () =>
+          painter.paint(canvas, Size(layout.canvasWidth, layout.canvasHeight)),
       returnsNormally,
     );
     recorder.endRecording();

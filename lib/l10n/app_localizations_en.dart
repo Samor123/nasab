@@ -870,6 +870,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeCollapsedBranch => 'Collapsed branch';
 
   @override
+  String get treeFitAll => 'Fit all';
+
+  @override
+  String get treeFitCore => 'Fit center and two generations';
+
+  @override
+  String get treeZoomOverview => 'Overview';
+
+  @override
+  String get treeZoomStandard => 'Standard view';
+
+  @override
+  String get treeZoomDetail => 'Detail view';
+
+  @override
+  String get treeSearchOpen => 'Search by name';
+
+  @override
+  String get treeSearchHint => 'Search by name';
+
+  @override
+  String get treeSearchClear => 'Clear search';
+
+  @override
+  String get treeSearchEmpty => 'No results';
+
+  @override
+  String treeSearchMovedTo(String name) {
+    return 'Moved view to $name';
+  }
+
+  @override
+  String treeRepeatBadgeSemantics(String count) {
+    return 'Appears in $count other places';
+  }
+
+  @override
+  String treeCollapsedBranchWithCount(String count) {
+    return 'Collapsed branch — $count';
+  }
+
+  @override
   String get treeExplainTargetsTitle => 'Choose a person to explain';
 
   @override
@@ -2593,46 +2635,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String addSharedParentPinnedSemantics(String role, String name) {
     return '$role pinned: $name';
   }
-
-  @override
-  String get settingsCardPaletteSection => 'Card colors';
-
-  @override
-  String get settingsCardPaletteDescription =>
-      'Pick one color for normal cards or keep Auto to vary them.';
-
-  @override
-  String get settingsCardPaletteAuto => 'Auto';
-
-  @override
-  String get settingsCardPaletteGreen => 'Green';
-
-  @override
-  String get settingsCardPalettePurple => 'Purple';
-
-  @override
-  String get settingsCardPaletteOrange => 'Orange';
-
-  @override
-  String get settingsCardPalettePink => 'Pink';
-
-  @override
-  String get settingsCardPaletteCyan => 'Cyan';
-
-  @override
-  String get settingsCardPaletteBlue => 'Blue';
-
-  @override
-  String get settingsCardPaletteIndigo => 'Indigo';
-
-  @override
-  String get settingsCardPaletteAmber => 'Amber';
-
-  @override
-  String get settingsCardPaletteTeal => 'Teal';
-
-  @override
-  String get settingsCardPaletteLime => 'Lime';
 
   @override
   String get relationClaimDerivedNotice =>

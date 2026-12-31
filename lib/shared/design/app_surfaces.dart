@@ -4,11 +4,10 @@ import 'app_background.dart';
 import 'app_design_colors.dart';
 import 'app_design_tokens.dart';
 
-/// Standard Vocas-style normal card shell.
+/// Standard normal card shell (0042: one unified neutral fill per brightness).
 ///
-/// In [CardColorPalette.auto] a [personIdValue] selects the fill by FNV-1a,
-/// otherwise [index] is used; a chosen palette overrides both. Semantic and
-/// tree-state cards pass explicit [tint]/[side]/[shadows] overrides instead.
+/// Semantic cards pass explicit [tint]/[side]/[shadows] overrides instead.
+/// Legacy [index]/[personIdValue] arguments are accepted but ignored.
 BoxDecoration appCardDecoration(
   Color tint, {
   required AppDesignColors colors,
@@ -229,7 +228,11 @@ class AppDialogShell extends StatelessWidget {
   }
 }
 
-/// Normal card using the active card palette and Vocas decoration.
+/// Normal card using the unified card fill and plain decoration (0042).
+///
+/// The [index], [personIdValue] and [showDeco] parameters are kept for source
+/// compatibility with older call sites but are ignored: normal cards use one
+/// neutral fill and never draw a decorative corner circle.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -271,8 +274,7 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppDesignColors colors = AppDesignColors.of(context);
-    final Color fill =
-        tint ?? colors.cardFill(index: index, personIdValue: personIdValue);
+    final Color fill = tint ?? colors.cardFill();
     final BorderSide resolvedSide =
         side ?? BorderSide(color: colors.cardBorder, width: borderWidth);
     final List<BoxShadow> resolvedShadows =
@@ -303,41 +305,10 @@ class AppCard extends StatelessWidget {
           decoration: decoration,
           child: ClipRRect(
             borderRadius: borderRadius,
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: <Widget>[
-                if (showDeco) const AppDecoCircle(),
-                Material(
-                  color: Colors.transparent,
-                  child: Padding(padding: padding, child: child),
-                ),
-              ],
+            child: Material(
+              color: Colors.transparent,
+              child: Padding(padding: padding, child: child),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Decorative translucent corner circle placed inside normal cards.
-class AppDecoCircle extends StatelessWidget {
-  const AppDecoCircle({super.key, this.size = 96});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return PositionedDirectional(
-      top: -32,
-      end: -28,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: AppDesignColors.of(context).decoColor,
-            shape: BoxShape.circle,
           ),
         ),
       ),

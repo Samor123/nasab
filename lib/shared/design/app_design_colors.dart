@@ -1,33 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_design_tokens.dart';
-import 'card_palette.dart';
 
 /// Theme-aware design tokens exposed through the theme extension.
 ///
 /// Features read `AppDesignColors.of(context)` so they never import the app
-/// theme layer. The active [palette] decides normal card colors; semantic
-/// cards, tree states, dialog/sheet chrome and navigation stay fixed per
+/// theme layer. Normal cards use one unified neutral fill (0042 removed the
+/// selectable ten-color palette); semantic and tree-state tokens stay fixed per
 /// brightness.
 @immutable
 class AppDesignColors extends ThemeExtension<AppDesignColors> {
-  const AppDesignColors({
-    required this.brightness,
-    this.palette = CardColorPalette.auto,
-  });
+  const AppDesignColors({required this.brightness});
 
   final Brightness brightness;
-  final CardColorPalette palette;
 
-  static AppDesignColors light(CardColorPalette palette) =>
-      AppDesignColors(brightness: Brightness.light, palette: palette);
-
-  static AppDesignColors dark(CardColorPalette palette) =>
-      AppDesignColors(brightness: Brightness.dark, palette: palette);
+  static AppDesignColors light() =>
+      const AppDesignColors(brightness: Brightness.light);
+  static AppDesignColors dark() =>
+      const AppDesignColors(brightness: Brightness.dark);
 
   static AppDesignColors of(BuildContext context) {
     return Theme.of(context).extension<AppDesignColors>() ??
-        AppDesignColors.light(CardColorPalette.auto);
+        const AppDesignColors(brightness: Brightness.light);
   }
 
   bool get isDark => brightness == Brightness.dark;
@@ -39,10 +33,12 @@ class AppDesignColors extends ThemeExtension<AppDesignColors> {
       : AppDesignTokens.lightOnSurfaceVariant;
   Color get muted =>
       isDark ? AppDesignTokens.darkMuted : AppDesignTokens.lightMuted;
+  Color get plainBackground => isDark
+      ? AppDesignTokens.darkPlainBackground
+      : AppDesignTokens.lightPlainBackground;
   Color get surface =>
       isDark ? AppDesignTokens.darkSurface : AppDesignTokens.lightSurface;
-  Color get topSurface =>
-      isDark ? AppDesignTokens.darkTopSurface : AppDesignTokens.lightTopSurface;
+  Color get topSurface => plainBackground;
   Color get fieldFill =>
       isDark ? AppDesignTokens.darkFieldFill : AppDesignTokens.lightFieldFill;
   Color get slateTint =>
@@ -69,17 +65,6 @@ class AppDesignColors extends ThemeExtension<AppDesignColors> {
   Color get iconChipShadow => isDark
       ? AppDesignTokens.darkIconChipShadow
       : AppDesignTokens.lightIconChipShadow;
-  Color get decoColor =>
-      isDark ? AppDesignTokens.darkDecoColor : AppDesignTokens.lightDecoColor;
-  Color get cloudColor =>
-      isDark ? AppDesignTokens.darkCloudColor : AppDesignTokens.lightCloudColor;
-  List<Color> get pageGradient => isDark
-      ? AppDesignTokens.darkPageGradient
-      : AppDesignTokens.lightPageGradient;
-  Color get glowWarm =>
-      isDark ? AppDesignTokens.darkGlowWarm : AppDesignTokens.lightGlowWarm;
-  Color get glowCool =>
-      isDark ? AppDesignTokens.darkGlowCool : AppDesignTokens.lightGlowCool;
   List<Color> get dialogGradient => isDark
       ? AppDesignTokens.darkDialogGradient
       : AppDesignTokens.lightDialogGradient;
@@ -151,47 +136,70 @@ class AppDesignColors extends ThemeExtension<AppDesignColors> {
       ? AppDesignTokens.darkKeyTermChip
       : AppDesignTokens.lightKeyTermChip;
 
-  // Palette resolution.
-  int resolvePaletteIndex({int index = 0, String? personIdValue}) {
-    return CardPaletteResolver.resolveIndex(
-      palette: palette,
-      personIdValue: personIdValue,
-      index: index,
-    );
-  }
+  // Unified normal cards (compatibility helpers ignore palette index/person).
+  Color cardFill({int index = 0, String? personIdValue}) =>
+      isDark ? AppDesignTokens.darkCardFill : AppDesignTokens.lightCardFill;
+  Color cardContent({int index = 0, String? personIdValue}) => ink;
+  Color cardAccent({int index = 0, String? personIdValue}) => brandNavy;
 
-  Color paletteFill(int index) => CardPaletteResolver.fill(index, brightness);
-  Color paletteContent(int index) =>
-      CardPaletteResolver.content(index, brightness);
-  Color paletteAccent(int index) =>
-      CardPaletteResolver.accent(index, brightness);
-
-  Color cardFill({int index = 0, String? personIdValue}) => paletteFill(
-    resolvePaletteIndex(index: index, personIdValue: personIdValue),
-  );
-  Color cardContent({int index = 0, String? personIdValue}) => paletteContent(
-    resolvePaletteIndex(index: index, personIdValue: personIdValue),
-  );
-  Color cardAccent({int index = 0, String? personIdValue}) => paletteAccent(
-    resolvePaletteIndex(index: index, personIdValue: personIdValue),
-  );
-
-  // Tree card tokens.
-  Color get treeHighlightedFill => isDark
-      ? AppDesignTokens.darkTreeHighlightedFill
-      : AppDesignTokens.lightTreeHighlightedFill;
-  Color get treeHighlightedBorder => isDark
-      ? AppDesignTokens.darkTreeHighlightedBorder
-      : AppDesignTokens.lightTreeHighlightedBorder;
+  // Tree card tokens (0042).
+  Color get treeCardFill => isDark
+      ? AppDesignTokens.darkTreeCardFill
+      : AppDesignTokens.lightTreeCardFill;
+  Color get treeCardBorder => isDark
+      ? AppDesignTokens.darkTreeCardBorder
+      : AppDesignTokens.lightTreeCardBorder;
+  Color get treeCardYears => isDark
+      ? AppDesignTokens.darkTreeCardYears
+      : AppDesignTokens.lightTreeCardYears;
   Color get treeCenterFill => isDark
       ? AppDesignTokens.darkTreeCenterFill
       : AppDesignTokens.lightTreeCenterFill;
   Color get treeCenterBorder => isDark
       ? AppDesignTokens.darkTreeCenterBorder
       : AppDesignTokens.lightTreeCenterBorder;
-  Color get treeCenterLifespan => AppDesignTokens.treeCenterLifespan;
-  Color get treeSamePersonFill => AppDesignTokens.treeSamePersonFill;
-  Color get treeSamePersonText => AppDesignTokens.treeSamePersonText;
+  Color get treeCenterLifespan => isDark
+      ? AppDesignTokens.darkTreeCenterLifespan
+      : AppDesignTokens.lightTreeCenterLifespan;
+  Color get treeSpouseFill => isDark
+      ? AppDesignTokens.darkTreeSpouseFill
+      : AppDesignTokens.lightTreeSpouseFill;
+  Color get treeSpouseBorder => isDark
+      ? AppDesignTokens.darkTreeSpouseBorder
+      : AppDesignTokens.lightTreeSpouseBorder;
+  Color get treeSpouseYears => isDark
+      ? AppDesignTokens.darkTreeSpouseYears
+      : AppDesignTokens.lightTreeSpouseYears;
+  Color get treeDeceasedFill => isDark
+      ? AppDesignTokens.darkTreeDeceasedFill
+      : AppDesignTokens.lightTreeDeceasedFill;
+  Color get treeDeceasedBorder => isDark
+      ? AppDesignTokens.darkTreeDeceasedBorder
+      : AppDesignTokens.lightTreeDeceasedBorder;
+  Color get treeDeceasedYears => isDark
+      ? AppDesignTokens.darkTreeDeceasedYears
+      : AppDesignTokens.lightTreeDeceasedYears;
+  Color get treeHighlightRing => isDark
+      ? AppDesignTokens.darkTreeHighlightRing
+      : AppDesignTokens.lightTreeHighlightRing;
+  Color get treeSearchRing => isDark
+      ? AppDesignTokens.darkTreeSearchRing
+      : AppDesignTokens.lightTreeSearchRing;
+  Color get treeRepeatBadgeFill => isDark
+      ? AppDesignTokens.darkTreeRepeatBadgeFill
+      : AppDesignTokens.lightTreeRepeatBadgeFill;
+  Color get treeRepeatBadgeForeground => isDark
+      ? AppDesignTokens.darkTreeRepeatBadgeForeground
+      : AppDesignTokens.lightTreeRepeatBadgeForeground;
+  Color get treeRepeatBadgeOutline => isDark
+      ? AppDesignTokens.darkTreeRepeatBadgeOutline
+      : AppDesignTokens.lightTreeRepeatBadgeOutline;
+
+  // Compatibility aliases for older callers; semantic values follow 0042.
+  Color get treeSamePersonFill => treeRepeatBadgeFill;
+  Color get treeSamePersonText => treeRepeatBadgeForeground;
+  Color get treeHighlightedFill => treeCardFill;
+  Color get treeHighlightedBorder => treeHighlightRing;
   BoxShadow get treeRegularShadow => BoxShadow(
     color: isDark
         ? AppDesignTokens.darkTreeRegularShadow
@@ -278,14 +286,8 @@ class AppDesignColors extends ThemeExtension<AppDesignColors> {
   Color get dangerButtonBackground => AppDesignTokens.dangerButtonBackground;
 
   @override
-  AppDesignColors copyWith({
-    Brightness? brightness,
-    CardColorPalette? palette,
-  }) {
-    return AppDesignColors(
-      brightness: brightness ?? this.brightness,
-      palette: palette ?? this.palette,
-    );
+  AppDesignColors copyWith({Brightness? brightness}) {
+    return AppDesignColors(brightness: brightness ?? this.brightness);
   }
 
   @override
@@ -305,12 +307,10 @@ class AppDesignColors extends ThemeExtension<AppDesignColors> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AppDesignColors &&
-          other.brightness == brightness &&
-          other.palette == palette;
+      other is AppDesignColors && other.brightness == brightness;
 
   @override
-  int get hashCode => Object.hash(brightness, palette);
+  int get hashCode => brightness.hashCode;
 }
 
 extension AppDesignColorsContext on BuildContext {

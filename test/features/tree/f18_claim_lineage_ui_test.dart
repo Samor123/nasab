@@ -404,6 +404,15 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final FamilyTree tree = _ownerTree();
       final TreeLayout layout = TreeLayout.compute(tree);
+      // T05 open-fit would zoom this synthetic tree to an overview level at
+      // 320x640/200%; keep standard zoom here so composed label two-line
+      // measurement stays exercised.
+      final TreeController treeController = TreeController(
+        tree: tree,
+        initialCenterId: PersonId('son'),
+        initialZoom: 1.0,
+      );
+      addTearDown(treeController.dispose);
       for (final Locale locale in <Locale>[
         const Locale('ar'),
         const Locale('en'),
@@ -420,7 +429,11 @@ void main() {
           ThemeMode.dark,
         ]) {
           await tester.pumpWidget(
-            _wrap(_explainableTree(tree), locale: locale, themeMode: mode),
+            _wrap(
+              _explainableTree(tree, controller: treeController),
+              locale: locale,
+              themeMode: mode,
+            ),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
@@ -539,6 +552,12 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final FamilyTree tree = _mixedNameTree();
       final TreeLayout layout = TreeLayout.compute(tree);
+      final TreeController treeController = TreeController(
+        tree: tree,
+        initialCenterId: PersonId('son'),
+        initialZoom: 1.0,
+      );
+      addTearDown(treeController.dispose);
       const String targetName = 'أنا عبد الرحمن بن محمد الطويل جدًا';
       const String uncleName = 'خالد Khalid Al-Ahmad';
       const String mgfName = 'Mohammad Reza Longname';
@@ -562,7 +581,11 @@ void main() {
           ThemeMode.dark,
         ]) {
           await tester.pumpWidget(
-            _wrap(_explainableTree(tree), locale: locale, themeMode: mode),
+            _wrap(
+              _explainableTree(tree, controller: treeController),
+              locale: locale,
+              themeMode: mode,
+            ),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: '$locale $mode tree');

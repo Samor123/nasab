@@ -4,21 +4,15 @@ import '../../shared/design/app_design.dart';
 
 /// Vocas-based light and dark themes for Nasab (decision 0036).
 ///
-/// Both themes share the Tajawal font family and the palette-aware
-/// [AppDesignColors] extension. [light] and [dark] are the automatic-palette
-/// defaults; [buildTheme] rebuilds every component for a chosen card palette.
+/// Both themes share the Tajawal font family and the unified [AppDesignColors]
+/// extension. [buildTheme] builds each brightness once (0042 removed the
+/// selectable card color palette).
 abstract final class AppTheme {
   /// Font family declared under `flutter.fonts` in `pubspec.yaml`.
   static const String fontFamily = 'Tajawal';
 
-  static final ThemeData light = buildTheme(
-    Brightness.light,
-    CardColorPalette.auto,
-  );
-  static final ThemeData dark = buildTheme(
-    Brightness.dark,
-    CardColorPalette.auto,
-  );
+  static final ThemeData light = buildTheme(Brightness.light);
+  static final ThemeData dark = buildTheme(Brightness.dark);
 
   static ColorScheme _scheme(Brightness brightness) {
     final bool isDark = brightness == Brightness.dark;
@@ -99,29 +93,22 @@ abstract final class AppTheme {
     );
   }
 
-  static final Map<(Brightness, CardColorPalette), ThemeData> _cache =
-      <(Brightness, CardColorPalette), ThemeData>{};
+  static final Map<Brightness, ThemeData> _cache = <Brightness, ThemeData>{};
 
-  /// Builds the complete theme for [brightness] and [palette].
+  /// Builds the complete theme for [brightness].
   ///
-  /// Results are cached per brightness/palette pair so the static defaults
-  /// and repeated builds share one immutable value.
-  static ThemeData buildTheme(Brightness brightness, CardColorPalette palette) {
-    return _cache.putIfAbsent((
-      brightness,
-      palette,
-    ), () => _buildTheme(brightness, palette));
+  /// Results are cached per brightness so the static defaults and repeated
+  /// builds share one immutable value.
+  static ThemeData buildTheme(Brightness brightness) {
+    return _cache.putIfAbsent(brightness, () => _buildTheme(brightness));
   }
 
-  static ThemeData _buildTheme(
-    Brightness brightness,
-    CardColorPalette palette,
-  ) {
+  static ThemeData _buildTheme(Brightness brightness) {
     final bool isDark = brightness == Brightness.dark;
     final ColorScheme scheme = _scheme(brightness);
     final AppDesignColors colors = isDark
-        ? AppDesignColors.dark(palette)
-        : AppDesignColors.light(palette);
+        ? AppDesignColors.dark()
+        : AppDesignColors.light();
     final Color topSurface = colors.topSurface;
     final Color fieldFill = colors.fieldFill;
     final Color border = colors.border;
@@ -143,7 +130,7 @@ abstract final class AppTheme {
     final Color snackAction = isDark
         ? const Color(0xFF3730A3)
         : const Color(0xFF67E8F9);
-    final Color cardColor = colors.cardFill(index: 0);
+    final Color cardColor = colors.cardFill();
 
     final ThemeData base = ThemeData(
       useMaterial3: true,

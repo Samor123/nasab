@@ -52,7 +52,7 @@ void main() {
     expect(theme.useMaterial3, isTrue);
     expect(theme.brightness, Brightness.light);
     expect(scheme.surface, const Color(0xFFFFFFFF));
-    expect(theme.scaffoldBackgroundColor, const Color(0xFFEEFAFF));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFEFEAE0));
     expect(theme.scaffoldBackgroundColor, isNot(const Color(0xFFA6D2EE)));
     expect(scheme.onSurface, const Color(0xFF082F49));
     expect(scheme.onSurfaceVariant, const Color(0xFF475569));
@@ -63,7 +63,7 @@ void main() {
     expect(scheme.outlineVariant, const Color(0xFFCBD5E1));
 
     final CardThemeData card = theme.cardTheme;
-    expect(card.color, const Color(0xFFDCFCE7));
+    expect(card.color, const Color(0xFFFFFCF5));
     expect(card.elevation, 0);
     expect(card.shadowColor, Colors.transparent);
     expect(card.surfaceTintColor, Colors.transparent);
@@ -75,7 +75,7 @@ void main() {
     expect(cardShape.borderRadius, BorderRadius.circular(26));
     expect(
       cardShape.side,
-      const BorderSide(color: Color(0xFFFFFFFF), width: 2),
+      const BorderSide(color: Color(0xFFE2D8C4), width: 2),
     );
 
     final NavigationBarThemeData nav = theme.navigationBarTheme;
@@ -124,7 +124,7 @@ void main() {
       expect(theme.appBarTheme.centerTitle, isTrue);
 
       final CardThemeData card = theme.cardTheme;
-      expect(card.color, const Color(0xFF0F2E22));
+      expect(card.color, const Color(0xFF1E293B));
       expect(card.elevation, 0);
       expect(card.shadowColor, Colors.transparent);
       expect(card.margin, EdgeInsets.zero);
@@ -181,11 +181,8 @@ void main() {
         reason: role,
       );
     }
-    final AppDesignColors design = AppDesignColors.light(CardColorPalette.auto);
-    for (final Color background in <Color>[
-      ...design.pageGradient,
-      ...List<Color>.generate(10, design.paletteFill),
-    ]) {
+    final AppDesignColors design = AppDesignColors.light();
+    for (final Color background in <Color>[design.plainBackground]) {
       for (final (String role, Color edge, double alpha)
           in <(String, Color, double)>[
             ('parent edge', design.parentEdge, 1),
@@ -220,12 +217,12 @@ void main() {
     final ShapeDecoration shape = decorated.decoration as ShapeDecoration;
     expect(
       shape.shape,
-      const StadiumBorder(side: BorderSide(color: Color(0xFFFFFFFF), width: 2)),
+      const StadiumBorder(side: BorderSide(color: Color(0xFFE2D8C4), width: 2)),
     );
     final LinearGradient gradient = shape.gradient! as LinearGradient;
     expect(gradient.colors, const <Color>[
       Color(0xFFFFFFFF),
-      Color(0xFFF1F5F9),
+      Color(0xFFF1EFE8),
     ]);
     expect(shape.shadows, const <BoxShadow>[
       BoxShadow(color: Color(0x1722577C), blurRadius: 16, offset: Offset(0, 6)),

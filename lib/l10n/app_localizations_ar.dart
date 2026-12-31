@@ -845,6 +845,48 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeCollapsedBranch => 'فرع مطوي';
 
   @override
+  String get treeFitAll => 'ملاءمة الكل';
+
+  @override
+  String get treeFitCore => 'ملاءمة المركز وجيلين';
+
+  @override
+  String get treeZoomOverview => 'نظرة عامة';
+
+  @override
+  String get treeZoomStandard => 'عرض قياسي';
+
+  @override
+  String get treeZoomDetail => 'عرض تفصيلي';
+
+  @override
+  String get treeSearchOpen => 'بحث بالاسم';
+
+  @override
+  String get treeSearchHint => 'ابحث بالاسم';
+
+  @override
+  String get treeSearchClear => 'مسح البحث';
+
+  @override
+  String get treeSearchEmpty => 'لا توجد نتائج';
+
+  @override
+  String treeSearchMovedTo(String name) {
+    return 'انتقلت العارضة إلى $name';
+  }
+
+  @override
+  String treeRepeatBadgeSemantics(String count) {
+    return 'يظهر في $count مواضع أخرى';
+  }
+
+  @override
+  String treeCollapsedBranchWithCount(String count) {
+    return 'فرع مطوي — $count';
+  }
+
+  @override
   String get treeExplainTargetsTitle => 'اختر شخصًا لشرح القرابة';
 
   @override
@@ -2542,46 +2584,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String addSharedParentPinnedSemantics(String role, String name) {
     return '$role المثبت: $name';
   }
-
-  @override
-  String get settingsCardPaletteSection => 'ألوان البطاقات';
-
-  @override
-  String get settingsCardPaletteDescription =>
-      'اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.';
-
-  @override
-  String get settingsCardPaletteAuto => 'تلقائي';
-
-  @override
-  String get settingsCardPaletteGreen => 'أخضر';
-
-  @override
-  String get settingsCardPalettePurple => 'بنفسجي';
-
-  @override
-  String get settingsCardPaletteOrange => 'برتقالي';
-
-  @override
-  String get settingsCardPalettePink => 'وردي';
-
-  @override
-  String get settingsCardPaletteCyan => 'سماوي';
-
-  @override
-  String get settingsCardPaletteBlue => 'أزرق';
-
-  @override
-  String get settingsCardPaletteIndigo => 'نيلي';
-
-  @override
-  String get settingsCardPaletteAmber => 'كهرماني';
-
-  @override
-  String get settingsCardPaletteTeal => 'فيروزي';
-
-  @override
-  String get settingsCardPaletteLime => 'ليموني';
 
   @override
   String get relationClaimDerivedNotice =>

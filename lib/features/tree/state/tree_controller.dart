@@ -32,19 +32,26 @@ class TreeController extends ChangeNotifier {
     required FamilyTree tree,
     PersonId? initialCenterId,
     TreeLayoutMetrics metrics = const TreeLayoutMetrics(),
+    LayoutDirection direction = LayoutDirection.rtl,
     PerspectiveResolver? resolver,
     int restoreGeneration = 0,
     double initialZoom = 1.0,
   }) : _metrics = metrics,
+       _direction = direction,
        _resolver = resolver ?? _computeSynchronously,
-       _layout = TreeLayout.compute(tree, metrics: metrics),
        _camera = CameraController(initialZoom: initialZoom),
        _coordinator = PerspectiveCoordinator(
          tree: tree,
          initialCenterId: initialCenterId,
          restoreGeneration: restoreGeneration,
        ) {
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _baseLayout = TreeLayout.compute(
+      tree,
+      metrics: metrics,
+      direction: direction,
+    );
+    _layout = _baseLayout;
+    _visibility = BranchVisibility.resolve(_baseLayout, _collapsedPersonIds);
     final PerspectiveRequest? initial = _coordinator.currentRequest;
     if (initial != null) {
       _resolveRequest(initial, notifyPending: false);
@@ -52,11 +59,13 @@ class TreeController extends ChangeNotifier {
   }
 
   TreeLayoutMetrics _metrics;
+  LayoutDirection _direction;
   final PerspectiveResolver _resolver;
   final CameraController _camera;
   final SceneHistory _sceneHistory = SceneHistory();
   late final PerspectiveCoordinator _coordinator;
-  TreeLayout _layout;
+  late TreeLayout _baseLayout;
+  late TreeLayout _layout;
   late BranchVisibility _visibility;
   Set<PersonId> _collapsedPersonIds = const <PersonId>{};
   RelationExplanationSelection? _explanationSelection;
@@ -67,14 +76,17 @@ class TreeController extends ChangeNotifier {
 
   FamilyTree get tree => _coordinator.tree;
   TreeLayout get layout => _layout;
+  TreeLayout get baseLayout => _baseLayout;
   TreeLayoutMetrics get metrics => _metrics;
+  LayoutDirection get direction => _direction;
   PersonId? get centerId => _coordinator.centerId;
   double get zoom => _camera.zoom;
   double get minZoom => CameraController.minZoom;
   double get maxZoom => CameraController.maxZoom;
-  double get zoomStep => CameraController.zoomStep;
   bool get canZoomIn => _camera.canZoomIn;
   bool get canZoomOut => _camera.canZoomOut;
+  double? nextZoomIn() => _camera.nextZoomIn();
+  double? nextZoomOut() => _camera.nextZoomOut();
 
   /// Current collapsed branch roots; immutable snapshot for rendering.
   Set<PersonId> get collapsedPersonIds => _collapsedPersonIds;
@@ -308,8 +320,9 @@ class TreeController extends ChangeNotifier {
       return;
     }
     _sceneHistory.record(tree.id, previousScene);
+    final TreeLayout previousDisplay = _layout;
     _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _explanationSelection = null;
     _resolutionError = null;
     _resolveRequest(request, notifyPending: true);
@@ -352,8 +365,9 @@ class TreeController extends ChangeNotifier {
       ..._collapsedPersonIds,
       personId,
     };
+    final TreeLayout previousDisplay = _layout;
     final BranchVisibility nextVisibility = BranchVisibility.resolve(
-      _layout,
+      _baseLayout,
       nextCollapsed,
     );
     final PersonId? previousCenter = centerId;
@@ -367,7 +381,7 @@ class TreeController extends ChangeNotifier {
       final PerspectiveRequest? request = _coordinator.changeCenter(personId);
       _sceneHistory.record(tree.id, previousScene);
       _collapsedPersonIds = Set<PersonId>.unmodifiable(visibleCollapsed);
-      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
       _resolutionError = null;
       if (request == null) {
@@ -378,7 +392,7 @@ class TreeController extends ChangeNotifier {
       return true;
     }
     _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
-    _visibility = nextVisibility;
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     final PersonId? explained = explainedTargetId;
     if (explained != null && !_visibility.isPersonVisible(explained)) {
       _explanationSelection = null;
@@ -401,8 +415,9 @@ class TreeController extends ChangeNotifier {
     }
     final Set<PersonId> nextCollapsed = <PersonId>{..._collapsedPersonIds}
       ..remove(personId);
+    final TreeLayout previousDisplay = _layout;
     _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _notify();
     return true;
   }
@@ -433,19 +448,21 @@ class TreeController extends ChangeNotifier {
       if (request == null) {
         return false;
       }
+      final TreeLayout previousDisplay = _layout;
       _collapsedPersonIds = Set<PersonId>.unmodifiable(
         restored.collapsedPersonIds,
       );
-      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
       _resolutionError = null;
       _resolveRequest(request, notifyPending: true);
       return true;
     }
+    final TreeLayout previousDisplay = _layout;
     _collapsedPersonIds = Set<PersonId>.unmodifiable(
       restored.collapsedPersonIds,
     );
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _explanationSelection = null;
     _notify();
     return true;
@@ -478,15 +495,17 @@ class TreeController extends ChangeNotifier {
         return false;
       }
       _sceneHistory.record(tree.id, previousScene);
+      final TreeLayout previousDisplay = _layout;
       _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
-      _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+      _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
       _resolutionError = null;
       _resolveRequest(request, notifyPending: true);
       return true;
     }
+    final TreeLayout previousDisplay = _layout;
     _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _explanationSelection = null;
     _notify();
     return true;
@@ -506,8 +525,15 @@ class TreeController extends ChangeNotifier {
     }
     final PerspectiveRequest? request = _coordinator.applyEdit(editedTree);
     _explanationSelection = null;
-    _layout = TreeLayout.compute(editedTree, metrics: _metrics);
-    _reconcileNavigationAfterDataChange(editedTree);
+    final TreeLayout previousDisplay = _layout;
+    _baseLayout = TreeLayout.compute(
+      editedTree,
+      metrics: _metrics,
+      direction: _direction,
+      previous: _baseLayout,
+    );
+    _reconcileCollapsedAfterBaseChange(editedTree);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _resolutionError = null;
     if (request == null) {
       _notify();
@@ -560,8 +586,15 @@ class TreeController extends ChangeNotifier {
       restoreGeneration: restoreGeneration,
     );
     _explanationSelection = null;
-    _layout = TreeLayout.compute(restoredTree, metrics: _metrics);
-    _reconcileNavigationAfterDataChange(restoredTree);
+    final TreeLayout previousDisplay = _layout;
+    _baseLayout = TreeLayout.compute(
+      restoredTree,
+      metrics: _metrics,
+      direction: _direction,
+      previous: _baseLayout,
+    );
+    _reconcileCollapsedAfterBaseChange(restoredTree);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _sceneHistory.clear(restoredTree.id);
     _resolutionError = null;
     if (request == null) {
@@ -578,9 +611,14 @@ class TreeController extends ChangeNotifier {
       initialCenterId: initialCenterId,
     );
     _explanationSelection = null;
-    _layout = TreeLayout.compute(replacement, metrics: _metrics);
+    final TreeLayout previousDisplay = _layout;
+    _baseLayout = TreeLayout.compute(
+      replacement,
+      metrics: _metrics,
+      direction: _direction,
+    );
     _collapsedPersonIds = const <PersonId>{};
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _sceneHistory.prune(replacement.id, isValid: _isSceneValid);
     _resolutionError = null;
     if (request == null) {
@@ -597,8 +635,33 @@ class TreeController extends ChangeNotifier {
       return;
     }
     _metrics = metrics;
-    _layout = TreeLayout.compute(tree, metrics: metrics);
-    _reconcileNavigationAfterDataChange(tree);
+    final TreeLayout previousDisplay = _layout;
+    _baseLayout = TreeLayout.compute(
+      tree,
+      metrics: metrics,
+      direction: _direction,
+      previous: _baseLayout,
+    );
+    _reconcileCollapsedAfterBaseChange(tree);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
+    _notify();
+  }
+
+  /// Recomputes the layout for a new reading direction (rtl/ltr).
+  void updateDirection(LayoutDirection direction) {
+    if (direction == _direction) {
+      return;
+    }
+    _direction = direction;
+    final TreeLayout previousDisplay = _layout;
+    _baseLayout = TreeLayout.compute(
+      tree,
+      metrics: _metrics,
+      direction: direction,
+      previous: _baseLayout,
+    );
+    _reconcileCollapsedAfterBaseChange(tree);
+    _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _notify();
   }
 
@@ -670,7 +733,7 @@ class TreeController extends ChangeNotifier {
     for (final PersonId root in current) {
       final Set<PersonId> candidate = <PersonId>{...kept, root};
       final BranchVisibility visibility = BranchVisibility.resolve(
-        _layout,
+        _baseLayout,
         candidate,
       );
       if (visibility.isPersonVisible(personId)) {
@@ -680,9 +743,24 @@ class TreeController extends ChangeNotifier {
     return kept;
   }
 
-  void _reconcileNavigationAfterDataChange(FamilyTree nextTree) {
+  void _refreshVisibilityAndDisplay({TreeLayout? previousDisplay}) {
+    _visibility = BranchVisibility.resolve(_baseLayout, _collapsedPersonIds);
+    if (_collapsedPersonIds.isEmpty) {
+      _layout = _baseLayout;
+      return;
+    }
+    _layout = TreeLayout.compute(
+      tree,
+      metrics: _metrics,
+      direction: _direction,
+      previous: previousDisplay,
+      excludedPersonIds: _visibility.hiddenPersonIds,
+    );
+  }
+
+  void _reconcileCollapsedAfterBaseChange(FamilyTree nextTree) {
     final BranchVisibility full = BranchVisibility.resolve(
-      _layout,
+      _baseLayout,
       const <PersonId>{},
     );
     final Set<PersonId> existing = <PersonId>{
@@ -696,7 +774,6 @@ class TreeController extends ChangeNotifier {
         ? existing
         : _collapsedWithoutHiding(currentCenter, source: existing);
     _collapsedPersonIds = Set<PersonId>.unmodifiable(kept);
-    _visibility = BranchVisibility.resolve(_layout, _collapsedPersonIds);
     _sceneHistory.prune(nextTree.id, isValid: _isSceneValid);
   }
 

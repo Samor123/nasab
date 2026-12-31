@@ -102,38 +102,35 @@ void main() {
     expect(english.settingsThemeDark, 'Dark');
     expect(arabic.treeExplainTargetsTitle, 'اختر شخصًا لشرح القرابة');
     expect(english.treeExplainTargetsTitle, 'Choose a person to explain');
-    expect(arabic.settingsCardPaletteSection, 'ألوان البطاقات');
-    expect(english.settingsCardPaletteSection, 'Card colors');
+    expect(arabic.treeFitAll, 'ملاءمة الكل');
+    expect(english.treeFitAll, 'Fit all');
+    expect(arabic.treeFitCore, 'ملاءمة المركز وجيلين');
+    expect(english.treeFitCore, 'Fit center and two generations');
+    expect(arabic.treeZoomOverview, 'نظرة عامة');
+    expect(english.treeZoomOverview, 'Overview');
+    expect(arabic.treeZoomStandard, 'عرض قياسي');
+    expect(english.treeZoomStandard, 'Standard view');
+    expect(arabic.treeZoomDetail, 'عرض تفصيلي');
+    expect(english.treeZoomDetail, 'Detail view');
+    expect(arabic.treeSearchOpen, 'بحث بالاسم');
+    expect(english.treeSearchOpen, 'Search by name');
+    expect(arabic.treeSearchHint, 'ابحث بالاسم');
+    expect(english.treeSearchHint, 'Search by name');
+    expect(arabic.treeSearchClear, 'مسح البحث');
+    expect(english.treeSearchClear, 'Clear search');
+    expect(arabic.treeSearchEmpty, 'لا توجد نتائج');
+    expect(english.treeSearchEmpty, 'No results');
+    expect(arabic.treeSearchMovedTo('سارة'), 'انتقلت العارضة إلى سارة');
+    expect(english.treeSearchMovedTo('Sarah'), 'Moved view to Sarah');
+    expect(arabic.treeRepeatBadgeSemantics('٢'), 'يظهر في ٢ مواضع أخرى');
+    expect(english.treeRepeatBadgeSemantics('2'), 'Appears in 2 other places');
+    expect(arabic.treeCollapsedBranchWithCount('٣'), 'فرع مطوي — ٣');
+    expect(english.treeCollapsedBranchWithCount('3'), 'Collapsed branch — 3');
+    final Map<String, dynamic> arabicArb = _readArb('lib/l10n/app_ar.arb');
     expect(
-      arabic.settingsCardPaletteDescription,
-      'اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.',
+      arabicArb.keys.where((String key) => key.contains('settingsCardPalette')),
+      isEmpty,
     );
-    expect(
-      english.settingsCardPaletteDescription,
-      'Pick one color for normal cards or keep Auto to vary them.',
-    );
-    expect(arabic.settingsCardPaletteAuto, 'تلقائي');
-    expect(english.settingsCardPaletteAuto, 'Auto');
-    expect(arabic.settingsCardPaletteGreen, 'أخضر');
-    expect(english.settingsCardPaletteGreen, 'Green');
-    expect(arabic.settingsCardPalettePurple, 'بنفسجي');
-    expect(english.settingsCardPalettePurple, 'Purple');
-    expect(arabic.settingsCardPaletteOrange, 'برتقالي');
-    expect(english.settingsCardPaletteOrange, 'Orange');
-    expect(arabic.settingsCardPalettePink, 'وردي');
-    expect(english.settingsCardPalettePink, 'Pink');
-    expect(arabic.settingsCardPaletteCyan, 'سماوي');
-    expect(english.settingsCardPaletteCyan, 'Cyan');
-    expect(arabic.settingsCardPaletteBlue, 'أزرق');
-    expect(english.settingsCardPaletteBlue, 'Blue');
-    expect(arabic.settingsCardPaletteIndigo, 'نيلي');
-    expect(english.settingsCardPaletteIndigo, 'Indigo');
-    expect(arabic.settingsCardPaletteAmber, 'كهرماني');
-    expect(english.settingsCardPaletteAmber, 'Amber');
-    expect(arabic.settingsCardPaletteTeal, 'فيروزي');
-    expect(english.settingsCardPaletteTeal, 'Teal');
-    expect(arabic.settingsCardPaletteLime, 'ليموني');
-    expect(english.settingsCardPaletteLime, 'Lime');
     expect(arabic.relationBrotherUnspecified, 'أخي');
     expect(arabic.relationSisterUnspecified, 'أختي');
     expect(arabic.relationSiblingUnspecified, 'أخي أو أختي');

@@ -24,10 +24,7 @@ void main() {
     () {
       for (final Brightness brightness in Brightness.values) {
         final bool isDark = brightness == Brightness.dark;
-        final ThemeData theme = AppTheme.buildTheme(
-          brightness,
-          CardColorPalette.auto,
-        );
+        final ThemeData theme = AppTheme.buildTheme(brightness);
         final AppDesignColors c = theme.extension<AppDesignColors>()!;
         expect(
           c.parentEdge,
@@ -46,10 +43,7 @@ void main() {
           isDark ? const Color(0xFFFDE68A) : const Color(0xFF3730A3),
         );
         expect(c.nonLineageEdge, isNot(theme.colorScheme.outline));
-        final List<Color> backgrounds = <Color>[
-          ...c.pageGradient,
-          ...List<Color>.generate(10, c.paletteFill),
-        ];
+        final List<Color> backgrounds = <Color>[c.plainBackground];
         for (final Color background in backgrounds) {
           for (final (String name, Color color, double alpha)
               in <(String, Color, double)>[
@@ -75,9 +69,9 @@ void main() {
         _contrast(
           Color.alphaBlend(
             const Color(0xFF7A5A00).withValues(alpha: 0.6),
-            const Color(0xFFE0E7FF),
+            const Color(0xFFEFEAE0),
           ),
-          const Color(0xFFE0E7FF),
+          const Color(0xFFEFEAE0),
         ),
         lessThan(3),
       );
@@ -96,7 +90,7 @@ void main() {
             locale: const Locale('ar'),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: AppTheme.buildTheme(brightness, CardColorPalette.auto),
+            theme: AppTheme.buildTheme(brightness),
             home: Scaffold(
               body: TreePanel(
                 tree: tree,

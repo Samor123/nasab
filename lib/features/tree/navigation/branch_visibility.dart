@@ -5,11 +5,12 @@ import '../../../domain/layout/tree_layout.dart';
 
 /// Visibility of cards and edges after collapsing branches of one layout.
 ///
-/// Collapsing a person hides every descendant occurrence reachable through
-/// parent-child routes of the immutable [TreeLayout] without moving any other
-/// card or edge. A person is hidden only when all of their occurrences are
-/// hidden, and union routes are hidden whenever one of their endpoint cards is
-/// hidden. The collapsed root itself stays visible.
+/// Collapsing works on whole drawing units (0042): every unit containing a
+/// descendant of a collapsed root is hidden, so no orphan spouse or half couple
+/// unit remains. Units containing a collapsed root itself stay visible. People
+/// whose every occurrence is hidden count as hidden people; counts are distinct
+/// persons, never drawn cards. Collapse reflow in the controller recomputes a
+/// layout from visible people only, so no empty slots remain.
 class BranchVisibility {
   const BranchVisibility._(
     this._hiddenOccurrenceIds,
@@ -22,17 +23,20 @@ class BranchVisibility {
     TreeLayout layout,
     Set<PersonId> collapsedPersonIds,
   ) {
-    final Map<OccurrenceId, List<OccurrenceId>> childrenByOccurrence =
-        <OccurrenceId, List<OccurrenceId>>{};
+    final Map<PersonId, Set<PersonId>> childrenByPerson =
+        <PersonId, Set<PersonId>>{};
     final Set<PersonId> childBearingPersonIds = <PersonId>{};
     for (final ParentChildEdgeRoute edge in layout.parentChildEdges) {
-      childrenByOccurrence
-          .putIfAbsent(edge.parentOccurrenceId, () => <OccurrenceId>[])
-          .add(edge.childOccurrenceId);
-      final PersonId parentPerson =
-          layout.registry.personOfOccurrence(edge.parentOccurrenceId) ??
-          edge.parentId;
-      childBearingPersonIds.add(parentPerson);
+      final PersonId? parent = layout.registry.personOfOccurrence(
+        edge.parentOccurrenceId,
+      );
+      final PersonId? child = layout.registry.personOfOccurrence(
+        edge.childOccurrenceId,
+      );
+      final PersonId parentId = parent ?? edge.parentId;
+      final PersonId childId = child ?? edge.childId;
+      childrenByPerson.putIfAbsent(parentId, () => <PersonId>{}).add(childId);
+      childBearingPersonIds.add(parentId);
     }
     if (collapsedPersonIds.isEmpty) {
       return BranchVisibility._(
@@ -43,54 +47,101 @@ class BranchVisibility {
       );
     }
 
-    final Set<OccurrenceId> hiddenOccurrences = <OccurrenceId>{};
-    final Map<PersonId, int> hiddenDescendantCounts = <PersonId, int>{};
-    for (final PersonId collapsedPerson in collapsedPersonIds) {
-      final List<NodePosition> roots = layout.registry.occurrencesOf(
-        collapsedPerson,
-      );
-      if (roots.isEmpty) {
-        continue;
-      }
-      final Set<OccurrenceId> branchHidden = <OccurrenceId>{};
-      final Set<OccurrenceId> expanded = <OccurrenceId>{};
-      final List<OccurrenceId> queue = <OccurrenceId>[
-        for (final NodePosition root in roots) root.occurrenceId,
-      ];
-      while (queue.isNotEmpty) {
-        final OccurrenceId current = queue.removeLast();
-        if (!expanded.add(current)) {
+    final Map<PersonId, List<OccurrenceId>> occurrencesByPerson =
+        <PersonId, List<OccurrenceId>>{
+          for (final PersonId personId in layout.registry.people)
+            personId: <OccurrenceId>[
+              for (final NodePosition node in layout.registry.occurrencesOf(
+                personId,
+              ))
+                node.occurrenceId,
+            ],
+        };
+    final Map<String, List<OccurrenceId>> occurrencesByUnit =
+        <String, List<OccurrenceId>>{
+          for (final LayoutUnit unit in layout.units)
+            unit.key: unit.occurrenceIds,
+        };
+
+    Set<OccurrenceId> hiddenUnitsForRoot(PersonId root) {
+      final Set<PersonId> descendants = <PersonId>{};
+      final List<PersonId> queue = <PersonId>[...?childrenByPerson[root]];
+      int head = 0;
+      while (head < queue.length) {
+        final PersonId current = queue[head++];
+        if (current == root || !descendants.add(current)) {
           continue;
         }
-        for (final OccurrenceId child
-            in childrenByOccurrence[current] ?? const <OccurrenceId>[]) {
-          if (branchHidden.add(child)) {
-            hiddenOccurrences.add(child);
+        queue.addAll(childrenByPerson[current] ?? const <PersonId>{});
+      }
+      final Set<OccurrenceId> hiddenOccurrences = <OccurrenceId>{};
+      for (final LayoutUnit unit in layout.units) {
+        bool containsDescendant = false;
+        bool containsRoot = false;
+        for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
+          final PersonId? personId = layout.registry.personOfOccurrence(
+            occurrenceId,
+          );
+          if (personId == null) {
+            continue;
           }
-          if (!expanded.contains(child)) {
-            queue.add(child);
+          if (personId == root) {
+            containsRoot = true;
+          }
+          if (descendants.contains(personId)) {
+            containsDescendant = true;
           }
         }
+        if (containsDescendant && !containsRoot) {
+          hiddenOccurrences.addAll(occurrencesByUnit[unit.key]!);
+        }
       }
-      hiddenDescendantCounts[collapsedPerson] = branchHidden.length;
+      // Hide any descendant whose whole unit was kept only because it also
+      // held a collapsed root (not possible in valid trees, but safe).
+      for (final PersonId descendant in descendants) {
+        final List<OccurrenceId> occurrences =
+            occurrencesByPerson[descendant] ?? const <OccurrenceId>[];
+        if (occurrences.isNotEmpty &&
+            occurrences.every(hiddenOccurrences.contains)) {
+          hiddenOccurrences.addAll(occurrences);
+        }
+      }
+      return hiddenOccurrences;
+    }
+
+    final Set<OccurrenceId> allHiddenOccurrences = <OccurrenceId>{};
+    final Map<PersonId, int> hiddenDescendantCounts = <PersonId, int>{};
+    final Set<PersonId> roots = collapsedPersonIds.toSet();
+    for (final PersonId root in roots) {
+      if (!layout.registry.containsPerson(root)) {
+        hiddenDescendantCounts[root] = 0;
+        continue;
+      }
+      final Set<OccurrenceId> rootHidden = hiddenUnitsForRoot(root);
+      allHiddenOccurrences.addAll(rootHidden);
+      final int count = layout.registry.people.where((PersonId personId) {
+        if (personId == root) {
+          return false;
+        }
+        final List<OccurrenceId> occurrences =
+            occurrencesByPerson[personId] ?? const <OccurrenceId>[];
+        return occurrences.isNotEmpty && occurrences.every(rootHidden.contains);
+      }).length;
+      hiddenDescendantCounts[root] = count;
     }
 
     final Set<PersonId> hiddenPersons = <PersonId>{};
     for (final PersonId personId in layout.registry.people) {
-      final List<NodePosition> occurrences = layout.registry.occurrencesOf(
-        personId,
-      );
+      final List<OccurrenceId> occurrences =
+          occurrencesByPerson[personId] ?? const <OccurrenceId>[];
       if (occurrences.isNotEmpty &&
-          occurrences.every(
-            (NodePosition node) =>
-                hiddenOccurrences.contains(node.occurrenceId),
-          )) {
+          occurrences.every(allHiddenOccurrences.contains)) {
         hiddenPersons.add(personId);
       }
     }
 
     return BranchVisibility._(
-      Set<OccurrenceId>.unmodifiable(hiddenOccurrences),
+      Set<OccurrenceId>.unmodifiable(allHiddenOccurrences),
       Set<PersonId>.unmodifiable(hiddenPersons),
       Set<PersonId>.unmodifiable(childBearingPersonIds),
       Map<PersonId, int>.unmodifiable(hiddenDescendantCounts),
@@ -116,6 +167,7 @@ class BranchVisibility {
   bool hasChildren(PersonId personId) =>
       _childBearingPersonIds.contains(personId);
 
+  /// Distinct hidden people caused by collapsing [personId]'s branch.
   int hiddenDescendantCountOf(PersonId personId) =>
       _hiddenDescendantCounts[personId] ?? 0;
 
