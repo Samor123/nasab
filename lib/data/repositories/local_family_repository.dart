@@ -6,12 +6,14 @@ import '../../domain/family/breastfeeding_link.dart';
 import '../../domain/family/claim.dart';
 import '../../domain/family/duplicate_suspicion.dart';
 import '../../domain/family/family_tree.dart';
+import '../../domain/family/merge_record.dart';
 import '../../domain/family/partial_date.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/family/union_period.dart';
 import '../../domain/ports/atomic_family_repository.dart';
 import '../../domain/ports/family_repository.dart';
+import '../backup/backup_serializer.dart';
 import '../database/app_database.dart' as db;
 
 /// Local encrypted implementation of [FamilyRepository] backed by drift.
@@ -48,6 +50,18 @@ class LocalFamilyRepository
     final List<db.BreastfeedingLink> breastfeedingRows = await (_db.select(
       _db.breastfeedingLinks,
     )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.MergeRecord> mergeRecordRows =
+        await (_db.select(_db.mergeRecords)
+              ..where((t) => t.treeId.equals(id.value))
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
+    const BackupSerializer serializer = BackupSerializer();
+    final List<MergeRecord> mergeRecords = mergeRecordRows
+        .map(
+          (db.MergeRecord row) =>
+              serializer.decodeMergeRecordPayload(row.payload),
+        )
+        .toList();
 
     final List<Person> people = personRows.map(_personFromRow).toList();
     final List<ParentLink> links = linkRows.map(_linkFromRow).toList();
@@ -81,6 +95,7 @@ class LocalFamilyRepository
       breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: suspicions,
+      mergeRecords: mergeRecords,
     );
   }
 
@@ -105,6 +120,9 @@ class LocalFamilyRepository
   }
 
   Future<void> _deleteTreeRows(String treeId) async {
+    await (_db.delete(
+      _db.mergeRecords,
+    )..where((t) => t.treeId.equals(treeId))).go();
     await (_db.delete(
       _db.duplicateSuspicions,
     )..where((t) => t.treeId.equals(treeId))).go();
@@ -198,6 +216,21 @@ class LocalFamilyRepository
             ),
           );
     }
+    const BackupSerializer serializer = BackupSerializer();
+    for (int seq = 0; seq < tree.mergeRecords.length; seq++) {
+      final MergeRecord record = tree.mergeRecords[seq];
+      await _db
+          .into(_db.mergeRecords)
+          .insert(
+            db.MergeRecordsCompanion.insert(
+              treeId: tree.id.value,
+              seq: seq,
+              keptPersonId: record.keptPersonId.value,
+              duplicatePersonId: record.duplicatePersonId.value,
+              payload: serializer.encodeMergeRecordPayload(record),
+            ),
+          );
+    }
   }
 
   @override
@@ -209,6 +242,9 @@ class LocalFamilyRepository
   @override
   Future<void> deleteTree(FamilyTreeId id) async {
     await _db.transaction(() async {
+      await (_db.delete(
+        _db.mergeRecords,
+      )..where((t) => t.treeId.equals(id.value))).go();
       await (_db.delete(
         _db.duplicateSuspicions,
       )..where((t) => t.treeId.equals(id.value))).go();

@@ -106,6 +106,9 @@ class LocalRestoreJournal implements RestoreJournal {
           referenced.add(ref);
         }
       }
+      for (final record in tree.mergeRecords) {
+        referenced.addAll(record.referencedPhotoRefs);
+      }
     }
     for (final String ref in journalRefs) {
       if (!referenced.contains(ref)) {

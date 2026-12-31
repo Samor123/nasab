@@ -11,6 +11,7 @@ import 'rules/affinity_rules.dart';
 import 'rules/claim_lineage_path_rules.dart';
 import 'rules/claim_rules.dart';
 import 'rules/composed_path_rules.dart';
+import 'rules/foster_rules.dart';
 import 'rules/lineage_path_rules.dart';
 import 'rules/lineage_rules.dart';
 import 'rules/sibling_constraint_index.dart';
@@ -178,6 +179,7 @@ class KinshipEngine {
   static const SiblingRules _siblingRules = SiblingRules();
   static const LineagePathRules _pathRules = LineagePathRules();
   static const AffinityRules _affinityRules = AffinityRules();
+  static const FosterRules _fosterRules = FosterRules();
   static const ComposedPathRules _composedRules = ComposedPathRules();
   static const ClaimLineagePathRules _claimPathRules = ClaimLineagePathRules();
 
@@ -252,12 +254,22 @@ class KinshipEngine {
         centerId: centerId,
         targetId: targetId,
       ),
+      ..._fosterRules.evaluateAll(
+        tree: tree,
+        centerId: centerId,
+        targetId: targetId,
+      ),
     ];
     final List<RelationClaim> relevantClaims =
-        tree.claimsBetween(centerId, targetId).toList()..sort(
-          (RelationClaim first, RelationClaim second) =>
-              first.id.value.compareTo(second.id.value),
-        );
+        tree.claimsBetween(centerId, targetId).toList()
+          ..sort((RelationClaim first, RelationClaim second) {
+            final int specificity = _claimSpecificity(second)
+                .compareTo(_claimSpecificity(first));
+            if (specificity != 0) {
+              return specificity;
+            }
+            return first.id.value.compareTo(second.id.value);
+          });
     const EvidenceMerger merger = EvidenceMerger();
     final List<RelationMeaning> derivedMeanings = merger.merge(
       derivedCandidates,
@@ -383,7 +395,11 @@ class KinshipEngine {
       }
     }
 
-    if (meaningsByCode.isNotEmpty) {
+    final bool hasConfirmedNamed = meaningsByCode.values.any(
+      (RelationMeaning meaning) =>
+          meaning.evidences.any((RelationEvidence e) => e is! ClaimEvidence),
+    );
+    if (hasConfirmedNamed) {
       final List<RelationMeaning> ranked = const RelationRanker().rank(
         meaningsByCode.values,
       );
@@ -396,12 +412,12 @@ class KinshipEngine {
       );
     }
 
-    // F7 fallback: only when no named derived relation and no proven claim
-    // exists, and never for the center itself (handled above). Its limits are
-    // separate from the lineage-path search. When the lineage search is
-    // incomplete, a non-canonical composed route (through a marriage or a
-    // turn-around parent route) is still proven, while a pure canonical
-    // lineage shape keeps the explicit searchIncomplete verdict.
+    // F7 fallback: when no named derived relation exists (claim-only meanings
+    // do not hide a confirmed composed path), and never for the center itself
+    // (handled above). Its limits are separate from the lineage-path search.
+    // When the lineage search is incomplete, a non-canonical composed route
+    // (through a marriage or a turn-around parent route) is still proven,
+    // while a pure canonical lineage shape keeps searchIncomplete.
     final ComposedPathSearch composedSearch = _composedSearchFor(centerId);
     final ComposedPathEvidence? composedEvidence = composedSearch.evidenceFor(
       targetId,
@@ -410,13 +426,24 @@ class KinshipEngine {
         (!pathEvaluation.isComplete
             ? !_isCanonicalLineageShape(composedEvidence)
             : true)) {
+      meaningsByCode[RelationCode.composedPath] = RelationMeaning.proven(
+        code: RelationCode.composedPath,
+        evidence: composedEvidence,
+      );
       final List<RelationMeaning> ranked = const RelationRanker().rank(
-        <RelationMeaning>[
-          RelationMeaning.proven(
-            code: RelationCode.composedPath,
-            evidence: composedEvidence,
-          ),
-        ],
+        meaningsByCode.values,
+      );
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: ranked,
+        isComplete: pathEvaluation.isComplete,
+        pendingClaims: pendingClaims,
+      );
+    }
+    if (meaningsByCode.isNotEmpty) {
+      final List<RelationMeaning> ranked = const RelationRanker().rank(
+        meaningsByCode.values,
       );
       return KinshipResolution(
         centerId: centerId,
@@ -515,6 +542,56 @@ class KinshipEngine {
       pendingClaims: pendingClaims,
     );
   }
+}
+
+int _claimSpecificity(RelationClaim claim) {
+  int score = 0;
+  switch (claim.relation) {
+    case ClaimRelation.fullBrother:
+    case ClaimRelation.fullSister:
+    case ClaimRelation.fullSiblingUnspecified:
+    case ClaimRelation.paternalBrother:
+    case ClaimRelation.paternalSister:
+    case ClaimRelation.paternalSiblingUnspecified:
+    case ClaimRelation.maternalBrother:
+    case ClaimRelation.maternalSister:
+    case ClaimRelation.maternalSiblingUnspecified:
+      score += 4;
+    case ClaimRelation.brotherUnspecified:
+    case ClaimRelation.sisterUnspecified:
+    case ClaimRelation.siblingUnspecified:
+      score += 0;
+    case ClaimRelation.paternalUncle:
+    case ClaimRelation.paternalAunt:
+    case ClaimRelation.fatherSiblingUnspecified:
+    case ClaimRelation.maternalUncle:
+    case ClaimRelation.maternalAunt:
+    case ClaimRelation.motherSiblingUnspecified:
+      score += 1;
+  }
+  switch (claim.relation) {
+    case ClaimRelation.fullBrother:
+    case ClaimRelation.paternalBrother:
+    case ClaimRelation.maternalBrother:
+    case ClaimRelation.brotherUnspecified:
+    case ClaimRelation.fullSister:
+    case ClaimRelation.paternalSister:
+    case ClaimRelation.maternalSister:
+    case ClaimRelation.sisterUnspecified:
+    case ClaimRelation.paternalUncle:
+    case ClaimRelation.maternalUncle:
+    case ClaimRelation.paternalAunt:
+    case ClaimRelation.maternalAunt:
+      score += 2;
+    case ClaimRelation.fullSiblingUnspecified:
+    case ClaimRelation.paternalSiblingUnspecified:
+    case ClaimRelation.maternalSiblingUnspecified:
+    case ClaimRelation.siblingUnspecified:
+    case ClaimRelation.fatherSiblingUnspecified:
+    case ClaimRelation.motherSiblingUnspecified:
+      score += 0;
+  }
+  return score;
 }
 
 SiblingKind? _siblingKindForCode(RelationCode code) {

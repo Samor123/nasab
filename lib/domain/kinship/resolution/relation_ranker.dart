@@ -51,11 +51,16 @@ class RelationPriority implements Comparable<RelationPriority> {
 
   @override
   int compareTo(RelationPriority other) {
-    int order = tier.index.compareTo(other.tier.index);
+    final bool declared = tier == RelationTier.declared;
+    final bool otherDeclared = other.tier == RelationTier.declared;
+    if (declared != otherDeclared) {
+      return declared ? 1 : -1;
+    }
+    int order = distance.compareTo(other.distance);
     if (order != 0) {
       return order;
     }
-    order = distance.compareTo(other.distance);
+    order = tier.index.compareTo(other.tier.index);
     if (order != 0) {
       return order;
     }
@@ -123,11 +128,14 @@ class RelationRanker {
       tier = RelationTier.declared;
       distance = 0;
     } else if (primary is SpouseEvidence) {
-      tier = primary.union.isCurrent
+      tier = primary.union.preservesAffinityTitle
           ? RelationTier.direct
           : RelationTier.historical;
       distance = 1;
     } else if (primary is DirectLineageEvidence) {
+      tier = RelationTier.direct;
+      distance = 1;
+    } else if (primary is FosterLinkEvidence) {
       tier = RelationTier.direct;
       distance = 1;
     } else if (primary is SiblingEvidence) {
@@ -142,28 +150,63 @@ class RelationRanker {
       tier = RelationTier.blood;
       distance = primary.distance;
     } else if (primary is SiblingSpouseEvidence) {
-      tier = primary.union.isCurrent
+      tier = primary.union.preservesAffinityTitle
           ? RelationTier.affinity
           : RelationTier.historical;
       distance = 3;
     } else if (primary is ChildSpouseEvidence) {
-      tier = primary.union.isCurrent
+      tier = primary.union.preservesAffinityTitle
           ? RelationTier.affinity
           : RelationTier.historical;
       distance = 2;
     } else if (primary is SpousesSiblingSpouseEvidence) {
       final bool isCurrent =
-          primary.centerUnion.isCurrent && primary.siblingUnion.isCurrent;
+          primary.centerUnion.preservesAffinityTitle &&
+          primary.siblingUnion.preservesAffinityTitle;
       tier = isCurrent
           ? RelationTier.compoundAffinity
           : RelationTier.historical;
       distance = 4;
     } else if (primary is CoWifeEvidence) {
       final bool isCurrent =
-          primary.centerUnion.isCurrent && primary.targetUnion.isCurrent;
+          primary.centerUnion.preservesAffinityTitle &&
+          primary.targetUnion.preservesAffinityTitle;
       tier = isCurrent
           ? RelationTier.compoundAffinity
           : RelationTier.historical;
+      distance = 2;
+    } else if (primary is SpouseParentEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 2;
+    } else if (primary is SpouseSiblingEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 3;
+    } else if (primary is ParentSpouseEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 2;
+    } else if (primary is StepChildEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 2;
+    } else if (primary is GrandchildSpouseEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 3;
+    } else if (primary is SpouseGrandparentEvidence) {
+      tier = primary.union.preservesAffinityTitle
+          ? RelationTier.affinity
+          : RelationTier.historical;
+      distance = 3;
+    } else if (primary is SharedChildrenEvidence) {
+      tier = RelationTier.affinity;
       distance = 2;
     } else if (primary is ComposedPathEvidence) {
       tier = RelationTier.composed;

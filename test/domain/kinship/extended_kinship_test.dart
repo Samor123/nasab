@@ -455,8 +455,8 @@ void main() {
       ]);
       expect(_resolve(tree, 'p6', 'p3').primaryCode, RelationCode.husband);
       expect(_codes(tree, 'p3', 'p9'), <RelationCode>[
-        RelationCode.paternalUncle,
         RelationCode.wifesFather,
+        RelationCode.paternalUncle,
       ]);
 
       // The shared children add no third relation between the parents: they

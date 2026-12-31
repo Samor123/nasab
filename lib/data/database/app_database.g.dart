@@ -4277,6 +4277,381 @@ class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
   }
 }
 
+class $MergeRecordsTable extends MergeRecords
+    with TableInfo<$MergeRecordsTable, MergeRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MergeRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _treeIdMeta = const VerificationMeta('treeId');
+  @override
+  late final GeneratedColumn<String> treeId = GeneratedColumn<String>(
+    'tree_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _keptPersonIdMeta = const VerificationMeta(
+    'keptPersonId',
+  );
+  @override
+  late final GeneratedColumn<String> keptPersonId = GeneratedColumn<String>(
+    'kept_person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _duplicatePersonIdMeta = const VerificationMeta(
+    'duplicatePersonId',
+  );
+  @override
+  late final GeneratedColumn<String> duplicatePersonId =
+      GeneratedColumn<String>(
+        'duplicate_person_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    treeId,
+    seq,
+    keptPersonId,
+    duplicatePersonId,
+    payload,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merge_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MergeRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('tree_id')) {
+      context.handle(
+        _treeIdMeta,
+        treeId.isAcceptableOrUnknown(data['tree_id']!, _treeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_treeIdMeta);
+    }
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seqMeta);
+    }
+    if (data.containsKey('kept_person_id')) {
+      context.handle(
+        _keptPersonIdMeta,
+        keptPersonId.isAcceptableOrUnknown(
+          data['kept_person_id']!,
+          _keptPersonIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_keptPersonIdMeta);
+    }
+    if (data.containsKey('duplicate_person_id')) {
+      context.handle(
+        _duplicatePersonIdMeta,
+        duplicatePersonId.isAcceptableOrUnknown(
+          data['duplicate_person_id']!,
+          _duplicatePersonIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_duplicatePersonIdMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {treeId, seq};
+  @override
+  MergeRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MergeRecord(
+      treeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tree_id'],
+      )!,
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      keptPersonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kept_person_id'],
+      )!,
+      duplicatePersonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}duplicate_person_id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $MergeRecordsTable createAlias(String alias) {
+    return $MergeRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class MergeRecord extends DataClass implements Insertable<MergeRecord> {
+  final String treeId;
+  final int seq;
+  final String keptPersonId;
+  final String duplicatePersonId;
+  final String payload;
+  const MergeRecord({
+    required this.treeId,
+    required this.seq,
+    required this.keptPersonId,
+    required this.duplicatePersonId,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['tree_id'] = Variable<String>(treeId);
+    map['seq'] = Variable<int>(seq);
+    map['kept_person_id'] = Variable<String>(keptPersonId);
+    map['duplicate_person_id'] = Variable<String>(duplicatePersonId);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  MergeRecordsCompanion toCompanion(bool nullToAbsent) {
+    return MergeRecordsCompanion(
+      treeId: Value(treeId),
+      seq: Value(seq),
+      keptPersonId: Value(keptPersonId),
+      duplicatePersonId: Value(duplicatePersonId),
+      payload: Value(payload),
+    );
+  }
+
+  factory MergeRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MergeRecord(
+      treeId: serializer.fromJson<String>(json['treeId']),
+      seq: serializer.fromJson<int>(json['seq']),
+      keptPersonId: serializer.fromJson<String>(json['keptPersonId']),
+      duplicatePersonId: serializer.fromJson<String>(json['duplicatePersonId']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'treeId': serializer.toJson<String>(treeId),
+      'seq': serializer.toJson<int>(seq),
+      'keptPersonId': serializer.toJson<String>(keptPersonId),
+      'duplicatePersonId': serializer.toJson<String>(duplicatePersonId),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  MergeRecord copyWith({
+    String? treeId,
+    int? seq,
+    String? keptPersonId,
+    String? duplicatePersonId,
+    String? payload,
+  }) => MergeRecord(
+    treeId: treeId ?? this.treeId,
+    seq: seq ?? this.seq,
+    keptPersonId: keptPersonId ?? this.keptPersonId,
+    duplicatePersonId: duplicatePersonId ?? this.duplicatePersonId,
+    payload: payload ?? this.payload,
+  );
+  MergeRecord copyWithCompanion(MergeRecordsCompanion data) {
+    return MergeRecord(
+      treeId: data.treeId.present ? data.treeId.value : this.treeId,
+      seq: data.seq.present ? data.seq.value : this.seq,
+      keptPersonId: data.keptPersonId.present
+          ? data.keptPersonId.value
+          : this.keptPersonId,
+      duplicatePersonId: data.duplicatePersonId.present
+          ? data.duplicatePersonId.value
+          : this.duplicatePersonId,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeRecord(')
+          ..write('treeId: $treeId, ')
+          ..write('seq: $seq, ')
+          ..write('keptPersonId: $keptPersonId, ')
+          ..write('duplicatePersonId: $duplicatePersonId, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(treeId, seq, keptPersonId, duplicatePersonId, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MergeRecord &&
+          other.treeId == this.treeId &&
+          other.seq == this.seq &&
+          other.keptPersonId == this.keptPersonId &&
+          other.duplicatePersonId == this.duplicatePersonId &&
+          other.payload == this.payload);
+}
+
+class MergeRecordsCompanion extends UpdateCompanion<MergeRecord> {
+  final Value<String> treeId;
+  final Value<int> seq;
+  final Value<String> keptPersonId;
+  final Value<String> duplicatePersonId;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const MergeRecordsCompanion({
+    this.treeId = const Value.absent(),
+    this.seq = const Value.absent(),
+    this.keptPersonId = const Value.absent(),
+    this.duplicatePersonId = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MergeRecordsCompanion.insert({
+    required String treeId,
+    required int seq,
+    required String keptPersonId,
+    required String duplicatePersonId,
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : treeId = Value(treeId),
+       seq = Value(seq),
+       keptPersonId = Value(keptPersonId),
+       duplicatePersonId = Value(duplicatePersonId),
+       payload = Value(payload);
+  static Insertable<MergeRecord> custom({
+    Expression<String>? treeId,
+    Expression<int>? seq,
+    Expression<String>? keptPersonId,
+    Expression<String>? duplicatePersonId,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (treeId != null) 'tree_id': treeId,
+      if (seq != null) 'seq': seq,
+      if (keptPersonId != null) 'kept_person_id': keptPersonId,
+      if (duplicatePersonId != null) 'duplicate_person_id': duplicatePersonId,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MergeRecordsCompanion copyWith({
+    Value<String>? treeId,
+    Value<int>? seq,
+    Value<String>? keptPersonId,
+    Value<String>? duplicatePersonId,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return MergeRecordsCompanion(
+      treeId: treeId ?? this.treeId,
+      seq: seq ?? this.seq,
+      keptPersonId: keptPersonId ?? this.keptPersonId,
+      duplicatePersonId: duplicatePersonId ?? this.duplicatePersonId,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (treeId.present) {
+      map['tree_id'] = Variable<String>(treeId.value);
+    }
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (keptPersonId.present) {
+      map['kept_person_id'] = Variable<String>(keptPersonId.value);
+    }
+    if (duplicatePersonId.present) {
+      map['duplicate_person_id'] = Variable<String>(duplicatePersonId.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MergeRecordsCompanion(')
+          ..write('treeId: $treeId, ')
+          ..write('seq: $seq, ')
+          ..write('keptPersonId: $keptPersonId, ')
+          ..write('duplicatePersonId: $duplicatePersonId, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4289,6 +4664,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DuplicateSuspicionsTable(this);
   late final $BreastfeedingLinksTable breastfeedingLinks =
       $BreastfeedingLinksTable(this);
+  late final $MergeRecordsTable mergeRecords = $MergeRecordsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4301,6 +4677,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     claims,
     duplicateSuspicions,
     breastfeedingLinks,
+    mergeRecords,
   ];
 }
 
@@ -6455,6 +6832,219 @@ typedef $$BreastfeedingLinksTableProcessedTableManager =
       BreastfeedingLink,
       PrefetchHooks Function()
     >;
+typedef $$MergeRecordsTableCreateCompanionBuilder =
+    MergeRecordsCompanion Function({
+      required String treeId,
+      required int seq,
+      required String keptPersonId,
+      required String duplicatePersonId,
+      required String payload,
+      Value<int> rowid,
+    });
+typedef $$MergeRecordsTableUpdateCompanionBuilder =
+    MergeRecordsCompanion Function({
+      Value<String> treeId,
+      Value<int> seq,
+      Value<String> keptPersonId,
+      Value<String> duplicatePersonId,
+      Value<String> payload,
+      Value<int> rowid,
+    });
+
+class $$MergeRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $MergeRecordsTable> {
+  $$MergeRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get treeId => $composableBuilder(
+    column: $table.treeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keptPersonId => $composableBuilder(
+    column: $table.keptPersonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get duplicatePersonId => $composableBuilder(
+    column: $table.duplicatePersonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MergeRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MergeRecordsTable> {
+  $$MergeRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get treeId => $composableBuilder(
+    column: $table.treeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keptPersonId => $composableBuilder(
+    column: $table.keptPersonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get duplicatePersonId => $composableBuilder(
+    column: $table.duplicatePersonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MergeRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MergeRecordsTable> {
+  $$MergeRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get treeId =>
+      $composableBuilder(column: $table.treeId, builder: (column) => column);
+
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get keptPersonId => $composableBuilder(
+    column: $table.keptPersonId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get duplicatePersonId => $composableBuilder(
+    column: $table.duplicatePersonId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$MergeRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MergeRecordsTable,
+          MergeRecord,
+          $$MergeRecordsTableFilterComposer,
+          $$MergeRecordsTableOrderingComposer,
+          $$MergeRecordsTableAnnotationComposer,
+          $$MergeRecordsTableCreateCompanionBuilder,
+          $$MergeRecordsTableUpdateCompanionBuilder,
+          (
+            MergeRecord,
+            BaseReferences<_$AppDatabase, $MergeRecordsTable, MergeRecord>,
+          ),
+          MergeRecord,
+          PrefetchHooks Function()
+        > {
+  $$MergeRecordsTableTableManager(_$AppDatabase db, $MergeRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MergeRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MergeRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MergeRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> treeId = const Value.absent(),
+                Value<int> seq = const Value.absent(),
+                Value<String> keptPersonId = const Value.absent(),
+                Value<String> duplicatePersonId = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MergeRecordsCompanion(
+                treeId: treeId,
+                seq: seq,
+                keptPersonId: keptPersonId,
+                duplicatePersonId: duplicatePersonId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String treeId,
+                required int seq,
+                required String keptPersonId,
+                required String duplicatePersonId,
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => MergeRecordsCompanion.insert(
+                treeId: treeId,
+                seq: seq,
+                keptPersonId: keptPersonId,
+                duplicatePersonId: duplicatePersonId,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MergeRecordsTable, MergeRecord>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MergeRecordsTable,
+                    MergeRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MergeRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MergeRecordsTable,
+      MergeRecord,
+      $$MergeRecordsTableFilterComposer,
+      $$MergeRecordsTableOrderingComposer,
+      $$MergeRecordsTableAnnotationComposer,
+      $$MergeRecordsTableCreateCompanionBuilder,
+      $$MergeRecordsTableUpdateCompanionBuilder,
+      (
+        MergeRecord,
+        BaseReferences<_$AppDatabase, $MergeRecordsTable, MergeRecord>,
+      ),
+      MergeRecord,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6473,4 +7063,6 @@ class $AppDatabaseManager {
       $$DuplicateSuspicionsTableTableManager(_db, _db.duplicateSuspicions);
   $$BreastfeedingLinksTableTableManager get breastfeedingLinks =>
       $$BreastfeedingLinksTableTableManager(_db, _db.breastfeedingLinks);
+  $$MergeRecordsTableTableManager get mergeRecords =>
+      $$MergeRecordsTableTableManager(_db, _db.mergeRecords);
 }

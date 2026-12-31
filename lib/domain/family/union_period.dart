@@ -70,6 +70,24 @@ class UnionPeriod {
 
   bool get isCurrent => state == UnionState.current;
 
+  /// Whether this union keeps affinity (in-law) titles visible under T04.
+  ///
+  /// Titles remain through contract, current marriage, revocable divorce,
+  /// waiting period and widowhood, and disappear after irrevocable divorce.
+  /// An unknown state never proves a title.
+  bool get preservesAffinityTitle => switch (state) {
+    UnionState.contracted ||
+    UnionState.current ||
+    UnionState.revocablyDivorced ||
+    UnionState.waitingPeriod ||
+    UnionState.widowed => true,
+    UnionState.irrevocablyDivorced || UnionState.unknown => false,
+  };
+
+  /// Whether this union is definitely ongoing for temporal-overlap proofs.
+  /// Only a current union is known to overlap another current union.
+  bool get isOpenEndedForOverlap => state == UnionState.current;
+
   /// Effective consummation for mahram rules.
   ///
   /// [UnionState.contracted] is never consummated. A legacy union with

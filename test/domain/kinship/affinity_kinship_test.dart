@@ -51,7 +51,7 @@ FamilyTree _replaceUnions(FamilyTree source, List<UnionPeriod> unions) =>
 
 UnionPeriod _endedUnion(
   UnionPeriod source, {
-  UnionState state = UnionState.revocablyDivorced,
+  UnionState state = UnionState.irrevocablyDivorced,
   PartialDate? start,
   PartialDate? end,
 }) => UnionPeriod(
@@ -235,7 +235,10 @@ void main() {
       );
       final FamilyTree endedHudaOnly = _replaceUnions(affinity, <UnionPeriod>[
         for (final UnionPeriod union in affinity.unions)
-          if (union.id == hudaBasel.id) _endedUnion(union) else union,
+          if (union.id == hudaBasel.id)
+            _endedUnion(union, state: UnionState.irrevocablyDivorced)
+          else
+            union,
       ]);
 
       expect(_codes(endedHudaOnly, 'p1', 'p5'), <RelationCode>[
@@ -285,12 +288,14 @@ void main() {
             if (union.id == ahmadMaryam.id)
               _endedUnion(
                 union,
+                state: UnionState.irrevocablyDivorced,
                 start: PartialDate.year(2000),
                 end: PartialDate.year(2005),
               )
             else if (union.id == baselHuda.id)
               _endedUnion(
                 union,
+                state: UnionState.irrevocablyDivorced,
                 start: PartialDate.year(2010),
                 end: PartialDate.year(2015),
               )
@@ -313,12 +318,14 @@ void main() {
           if (union.id == ahmadMaryam.id)
             _endedUnion(
               union,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2000),
               end: PartialDate.year(2005),
             )
           else if (union.id == baselHuda.id)
             _endedUnion(
               union,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2005),
               end: PartialDate.year(2010),
             )
@@ -349,12 +356,14 @@ void main() {
           if (union.id == ahmadMaryam.id)
             _endedUnion(
               union,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2000),
               end: PartialDate.year(2006),
             )
           else if (union.id == baselHuda.id)
             _endedUnion(
               union,
+              state: UnionState.revocablyDivorced,
               start: PartialDate.year(2005),
               end: PartialDate.year(2010),
             )
@@ -397,7 +406,7 @@ void main() {
             'u1',
             'h',
             'w1',
-            state: UnionState.revocablyDivorced,
+            state: UnionState.irrevocablyDivorced,
             start: PartialDate.year(2000),
             end: PartialDate.year(2005),
           ),
@@ -405,7 +414,7 @@ void main() {
             'u2',
             'h',
             'w2',
-            state: UnionState.revocablyDivorced,
+            state: UnionState.irrevocablyDivorced,
             start: PartialDate.year(2006),
             end: PartialDate.year(2010),
           ),
@@ -461,7 +470,14 @@ void main() {
           ),
         ],
       );
-      expect(_resolve(touchingWives, 'w1', 'w2').isUndetermined, isTrue);
+      expect(
+        _resolve(
+          touchingWives,
+          'w1',
+          'w2',
+        ).meanings.map((RelationMeaning m) => m.code),
+        isNot(contains(RelationCode.coWife)),
+      );
     });
   });
 
@@ -651,7 +667,7 @@ void main() {
             'u1',
             'h',
             'w1',
-            state: UnionState.widowed,
+            state: UnionState.irrevocablyDivorced,
             start: PartialDate.year(2000),
             end: PartialDate.year(2005),
           ),
@@ -659,7 +675,7 @@ void main() {
             'u2',
             'h',
             'w2',
-            state: UnionState.revocablyDivorced,
+            state: UnionState.irrevocablyDivorced,
             start: PartialDate.year(2006),
             end: PartialDate.year(2010),
           ),

@@ -243,7 +243,6 @@ void main() {
 
       for (final String parentId in <String>[
         'adoptiveFather',
-        'fosterMother',
         'reviewedFather',
         'provisionalMother',
       ]) {
@@ -258,6 +257,16 @@ void main() {
           reason: '$parentId center -> child',
         );
       }
+      // A confirmed foster link yields only the foster label, never father or
+      // mother lineage.
+      expect(
+        _singleMeaning(engine, 'child', 'fosterMother').code,
+        RelationCode.fosterMother,
+      );
+      expect(
+        _singleMeaning(engine, 'fosterMother', 'child').code,
+        RelationCode.fosterChildMale,
+      );
     });
   });
 }

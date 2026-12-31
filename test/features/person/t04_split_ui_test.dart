@@ -41,11 +41,9 @@ FamilyTree _mergedTree() {
     unions: <UnionPeriod>[testUnion('u1', 'sarah2', 'husband')],
   );
   return (tree.tryMergePeople(
-            keepId: PersonId('sarah1'),
-            duplicateId: PersonId('sarah2'),
-          )
-          as FamilyTreeChanged)
-      .tree;
+    keepId: PersonId('sarah1'),
+    duplicateId: PersonId('sarah2'),
+  ) as FamilyTreeChanged).tree;
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
@@ -114,10 +112,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final FamilyTree initial = _mergedTree();
     FamilyTree latest = (initial.tryAddPerson(
-              testPerson('sarah2', sex: PersonSex.female, name: 'شخص آخر'),
-            )
-            as FamilyTreeChanged)
-        .tree;
+      testPerson('sarah2', sex: PersonSex.female, name: 'شخص آخر'),
+    ) as FamilyTreeChanged).tree;
     await tester.pumpWidget(
       _wrap(
         PersonProfileScreen(

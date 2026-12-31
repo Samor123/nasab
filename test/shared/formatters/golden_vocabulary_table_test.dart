@@ -41,16 +41,12 @@ void main() {
     final Map<String, String> golden = _goldenFromDoc();
     expect(golden, hasLength(114));
     final Map<String, RelationCode> byCode = <String, RelationCode>{
-      for (final RelationCode code in RelationCode.values) code.code: code,
+      for (final RelationCode code in RelationCode.values) code.name: code,
     };
     for (final MapEntry<String, String> entry in golden.entries) {
       final RelationCode? code = byCode[entry.key];
       expect(code, isNotNull, reason: entry.key);
-      expect(
-        arabic.labelForCode(code!),
-        entry.value,
-        reason: entry.key,
-      );
+      expect(arabic.labelForCode(code!), entry.value, reason: entry.key);
       expect(english.labelForCode(code).trim(), isNotEmpty, reason: entry.key);
     }
     for (final String forbidden in <String>[
@@ -74,10 +70,7 @@ void main() {
   });
 
   test('new T04 symbols have approved literal Arabic labels', () {
-    expect(
-      arabic.labelForCode(RelationCode.motherOfMyChildren),
-      'أم أبنائي',
-    );
+    expect(arabic.labelForCode(RelationCode.motherOfMyChildren), 'أم أبنائي');
     expect(arabic.labelForCode(RelationCode.fatherOfMyChildren), 'أبو أبنائي');
     expect(
       arabic.labelForCode(RelationCode.granddaughtersHusband),

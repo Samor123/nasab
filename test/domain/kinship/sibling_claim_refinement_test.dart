@@ -324,7 +324,7 @@ void main() {
       );
     });
 
-    test('two contradictory specific claims are not guessed and stay declaration-only beside the generic proof', () {
+    test('two contradictory specific claims are not guessed and stay under review beside the generic proof', () {
       FamilyTree build({required bool reverse}) {
         final FamilyTree base = testTree(
           id: 'refine-ambiguous',
@@ -374,28 +374,21 @@ void main() {
       final FamilyTree forward = build(reverse: false);
       expect(
         forward.claims.every(
-          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+          (RelationClaim claim) => claim.status == ClaimStatus.underReview,
         ),
         isTrue,
       );
       final KinshipResolution resolution = _resolve(forward, 'a', 'b');
       expect(
         resolution.meanings.map((RelationMeaning m) => m.code).toList(),
-        <RelationCode>[
-          RelationCode.sisterUnspecified,
-          RelationCode.fullSister,
-          RelationCode.maternalSister,
-        ],
+        <RelationCode>[RelationCode.sisterUnspecified],
       );
       final RelationMeaning generic = resolution.meanings[0];
       expect(generic.evidence, isA<SiblingEvidence>());
       expect(generic.claims, isEmpty);
-      expect(resolution.meanings[1].evidence, isA<ClaimEvidence>());
-      expect(resolution.meanings[1].claims.single.id, ClaimId('c2'));
-      expect(resolution.meanings[2].evidence, isA<ClaimEvidence>());
-      expect(resolution.meanings[2].claims.single.id, ClaimId('c1'));
+      expect(resolution.pendingClaims, hasLength(2));
       expect(resolution.primaryCode, RelationCode.sisterUnspecified);
-      expect(resolution.additionalRelationCount, 2);
+      expect(resolution.additionalRelationCount, 0);
 
       // Input list order never changes the result.
       final FamilyTree reversed = build(reverse: true);

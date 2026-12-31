@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nasab/data/database/app_database.dart';
+import 'package:nasab/data/database/app_database.dart' hide ParentLink;
 import 'package:nasab/data/database/migrations/migration_registry.dart';
 import 'package:nasab/data/repositories/local_family_repository.dart';
 import 'package:nasab/domain/family/family_tree.dart';
@@ -52,16 +52,12 @@ void main() {
       unions: <UnionPeriod>[testUnion('u1', 'sarah2', 'husband')],
     );
     tree = (tree.tryMergePeople(
-              keepId: PersonId('sarah1'),
-              duplicateId: PersonId('sarah2'),
-            )
-            as FamilyTreeChanged)
-        .tree;
+      keepId: PersonId('sarah1'),
+      duplicateId: PersonId('sarah2'),
+    ) as FamilyTreeChanged).tree;
     tree = (tree.tryUpdatePerson(
-              testPerson('sarah1', sex: PersonSex.female, name: 'سارة بعد الدمج'),
-            )
-            as FamilyTreeChanged)
-        .tree;
+      testPerson('sarah1', sex: PersonSex.female, name: 'سارة بعد الدمج'),
+    ) as FamilyTreeChanged).tree;
     expect(tree.mergeRecords, hasLength(1));
 
     final db1 = await openAppDatabase(
@@ -77,19 +73,24 @@ void main() {
       passphrase: 'synthetic-test-key',
       directory: tempDir,
     );
-    final loaded = await LocalFamilyRepository(
-      db2,
-    ).loadTree(FamilyTreeId('tree-merge'));
+    final loaded = await LocalFamilyRepository(db2)
+        .loadTree(FamilyTreeId('tree-merge'));
     expect(loaded, isNotNull);
     expect(loaded!.mergeRecords, hasLength(1));
     expect(loaded.mergeRecords.single.duplicatePerson.displayName, 'سارة');
-    expect(loaded.personById(PersonId('sarah1'))!.displayName, 'سارة بعد الدمج');
+    expect(
+      loaded.personById(PersonId('sarah1'))!.displayName,
+      'سارة بعد الدمج',
+    );
     final split = loaded.trySplitPerson(
       keepId: PersonId('sarah1'),
       duplicateId: PersonId('sarah2'),
     );
     expect(split, isA<FamilyTreeChanged>());
-    expect((split as FamilyTreeChanged).tree.hasPerson(PersonId('sarah2')), isTrue);
+    expect(
+      (split as FamilyTreeChanged).tree.hasPerson(PersonId('sarah2')),
+      isTrue,
+    );
     await db2.close();
   });
 }

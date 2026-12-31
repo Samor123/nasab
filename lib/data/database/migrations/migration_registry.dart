@@ -19,7 +19,7 @@ class MigrationRegistry {
   const MigrationRegistry();
 
   /// Current schema version supported by this build.
-  static const int currentVersion = 3;
+  static const int currentVersion = 4;
 
   List<MigrationStep> get steps => <MigrationStep>[
     MigrationStep(
@@ -48,6 +48,22 @@ class MigrationRegistry {
         );
         await migrator.database.customStatement(
           'ALTER TABLE breastfeeding_links ADD COLUMN wet_nurse_husband_id TEXT',
+        );
+      },
+    ),
+    MigrationStep(
+      from: 3,
+      to: 4,
+      run: (migrator) async {
+        await migrator.database.customStatement(
+          'CREATE TABLE IF NOT EXISTS merge_records ('
+          'tree_id TEXT NOT NULL, '
+          'seq INTEGER NOT NULL, '
+          'kept_person_id TEXT NOT NULL, '
+          'duplicate_person_id TEXT NOT NULL, '
+          'payload TEXT NOT NULL, '
+          'PRIMARY KEY (tree_id, seq)'
+          ')',
         );
       },
     ),

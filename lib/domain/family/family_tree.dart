@@ -839,13 +839,92 @@ class FamilyTree {
       duplicateId: duplicateId,
     );
 
+    final List<ParentLink> duplicateOnlyLinks = <ParentLink>[];
+    final List<ParentLink> sharedLinks = <ParentLink>[];
+    for (final ParentLink link in parentLinks) {
+      if (link.parentId != duplicateId && link.childId != duplicateId) {
+        continue;
+      }
+      final ParentLink rewritten = ParentLink(
+        parentId: link.parentId == duplicateId ? keepId : link.parentId,
+        childId: link.childId == duplicateId ? keepId : link.childId,
+        role: link.role,
+        type: link.type,
+        status: link.status,
+      );
+      final bool shared = parentLinks.any(
+        (ParentLink existing) => existing == rewritten,
+      );
+      if (shared) {
+        sharedLinks.add(link);
+      } else {
+        duplicateOnlyLinks.add(link);
+      }
+    }
+    final List<UnionPeriod> duplicateUnions = <UnionPeriod>[
+      for (final UnionPeriod union in unions)
+        if (union.involves(duplicateId)) union,
+    ];
+    final List<BreastfeedingLink> duplicateOnlyBreastfeeding =
+        <BreastfeedingLink>[];
+    final List<BreastfeedingLink> sharedBreastfeeding = <BreastfeedingLink>[];
+    for (final BreastfeedingLink link in breastfeedingLinks) {
+      if (link.childId != duplicateId &&
+          link.wetNurseId != duplicateId &&
+          link.wetNurseHusbandId != duplicateId) {
+        continue;
+      }
+      final PersonId childId = link.childId == duplicateId
+          ? keepId
+          : link.childId;
+      final PersonId nurseId = link.wetNurseId == duplicateId
+          ? keepId
+          : link.wetNurseId;
+      final PersonId? fatherId = link.wetNurseHusbandId == duplicateId
+          ? keepId
+          : link.wetNurseHusbandId;
+      if (childId == nurseId ||
+          (fatherId != null && (fatherId == childId || fatherId == nurseId))) {
+        continue;
+      }
+      final bool shared = breastfeedingLinks.any(
+        (BreastfeedingLink existing) =>
+            existing.childId == childId && existing.wetNurseId == nurseId,
+      );
+      if (shared) {
+        sharedBreastfeeding.add(link);
+      } else {
+        duplicateOnlyBreastfeeding.add(link);
+      }
+    }
+    final List<RelationClaim> duplicateClaims = <RelationClaim>[
+      for (final RelationClaim claim in claims)
+        if (claim.subjectId == duplicateId || claim.relativeId == duplicateId)
+          claim,
+    ];
+    final List<DuplicateSuspicion> duplicateSuspicionRecords =
+        <DuplicateSuspicion>[
+          for (final DuplicateSuspicion suspicion in duplicateSuspicions)
+            if (suspicion.firstPersonId == duplicateId ||
+                suspicion.secondPersonId == duplicateId)
+              suspicion,
+        ];
     final MergeRecord record = MergeRecord(
       keptPersonId: keepId,
       duplicatePersonId: duplicateId,
-      previousTree: this,
+      duplicatePerson: duplicatePerson!,
+      duplicateOnlyParentLinks: duplicateOnlyLinks,
+      sharedParentLinks: sharedLinks,
+      duplicateUnions: duplicateUnions,
+      duplicateOnlyBreastfeedingLinks: duplicateOnlyBreastfeeding,
+      sharedBreastfeedingLinks: sharedBreastfeeding,
+      duplicateClaims: duplicateClaims,
+      duplicateSuspicions: duplicateSuspicionRecords,
+      duplicateWasOwner: ownerId == duplicateId,
     );
     final List<MergeRecord> rewrittenRecords = <MergeRecord>[
-      ...mergeRecords,
+      for (final MergeRecord existing in mergeRecords)
+        existing.rewritePersonId(duplicateId, keepId),
       record,
     ];
 
@@ -869,16 +948,16 @@ class FamilyTree {
   /// Returns [FamilyTreeRejected] with [GraphIssueCode.unknownPerson] when no
   /// matching merge record exists.
   FamilyTreeChange _split({required PersonId keepId, PersonId? duplicateId}) {
-    MergeRecord? record;
+    int recordIndex = -1;
     for (int i = mergeRecords.length - 1; i >= 0; i--) {
       final MergeRecord candidate = mergeRecords[i];
       if (candidate.keptPersonId == keepId &&
           (duplicateId == null || candidate.duplicatePersonId == duplicateId)) {
-        record = candidate;
+        recordIndex = i;
         break;
       }
     }
-    if (record == null) {
+    if (recordIndex < 0) {
       return FamilyTreeRejected(<GraphIssue>[
         GraphIssue(
           code: GraphIssueCode.unknownPerson,
@@ -891,22 +970,231 @@ class FamilyTree {
         ),
       ]);
     }
-    // Restore the pre-merge tree, dropping this merge record, and revalidate
-    // strictly so a crafted or stale history cannot reintroduce violations.
-    final FamilyTree restored = record.previousTree;
-    final GraphValidationResult validation = const GraphValidator().validate(
-      ownerId: restored.ownerId,
-      people: restored.people,
-      parentLinks: restored.parentLinks,
-      unions: restored.unions,
-      breastfeedingLinks: restored.breastfeedingLinks,
-      claims: restored.claims,
-      duplicateSuspicions: restored.duplicateSuspicions,
-    );
-    if (!validation.isValid) {
-      return FamilyTreeRejected(validation.issues);
+    final MergeRecord record = mergeRecords[recordIndex];
+    if (!hasPerson(keepId)) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownPerson,
+          message: 'Person "${keepId.value}" is not in this tree',
+          personIds: <PersonId>[keepId],
+        ),
+      ]);
     }
-    return FamilyTreeChanged(restored);
+    final PersonId restoredId = record.duplicatePersonId;
+    if (hasPerson(restoredId) || restoredId == keepId) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.duplicatePersonId,
+          message:
+              'Cannot split because person "${restoredId.value}" already exists',
+          personIds: <PersonId>[restoredId],
+        ),
+      ]);
+    }
+
+    final List<Person> nextPeople = <Person>[...people, record.duplicatePerson];
+    final List<ParentLink> nextLinks = <ParentLink>[...parentLinks];
+    final List<UnionPeriod> nextUnions = <UnionPeriod>[...unions];
+    final List<BreastfeedingLink> nextBreastfeeding = <BreastfeedingLink>[
+      ...breastfeedingLinks,
+    ];
+    final List<RelationClaim> nextClaims = <RelationClaim>[...claims];
+    final List<DuplicateSuspicion> nextSuspicions = <DuplicateSuspicion>[
+      ...duplicateSuspicions,
+    ];
+
+    ParentLink toDuplicate(ParentLink link) => ParentLink(
+      parentId: link.parentId == keepId ? restoredId : link.parentId,
+      childId: link.childId == keepId ? restoredId : link.childId,
+      role: link.role,
+      type: link.type,
+      status: link.status,
+    );
+    ParentLink toKept(ParentLink link) => ParentLink(
+      parentId: link.parentId == restoredId ? keepId : link.parentId,
+      childId: link.childId == restoredId ? keepId : link.childId,
+      role: link.role,
+      type: link.type,
+      status: link.status,
+    );
+    bool sameLinkKey(ParentLink a, ParentLink b) =>
+        a.parentId == b.parentId && a.childId == b.childId && a.role == b.role;
+
+    for (final ParentLink original in record.duplicateOnlyParentLinks) {
+      final ParentLink merged = toKept(original);
+      final int index = nextLinks.indexWhere(
+        (ParentLink current) => sameLinkKey(current, merged),
+      );
+      if (index < 0) {
+        continue;
+      }
+      final ParentLink current = nextLinks.removeAt(index);
+      final ParentLink restored = toDuplicate(current);
+      if (!nextLinks.any((ParentLink link) => link == restored)) {
+        nextLinks.add(restored);
+      }
+    }
+    for (final ParentLink original in record.sharedParentLinks) {
+      final ParentLink merged = toKept(original);
+      if (nextLinks.any((ParentLink current) => sameLinkKey(current, merged))) {
+        if (!nextLinks.any((ParentLink link) => link == original)) {
+          nextLinks.add(original);
+        }
+      }
+    }
+
+    UnionPeriod replaceKeepWithDuplicate(UnionPeriod union) {
+      final PersonId a = union.personAId == keepId
+          ? restoredId
+          : union.personAId;
+      final PersonId b = union.personBId == keepId
+          ? restoredId
+          : union.personBId;
+      if (a == union.personAId && b == union.personBId) return union;
+      return UnionPeriod(
+        id: union.id,
+        personAId: a,
+        personBId: b,
+        state: union.state,
+        start: union.start,
+        end: union.end,
+        consummation: union.consummation,
+        acknowledgedClaimIds: union.acknowledgedClaimIds,
+      );
+    }
+
+    for (final UnionPeriod original in record.duplicateUnions) {
+      final int index = nextUnions.indexWhere(
+        (UnionPeriod current) => current.id == original.id,
+      );
+      if (index < 0) continue;
+      final UnionPeriod current = nextUnions.removeAt(index);
+      nextUnions.add(replaceKeepWithDuplicate(current));
+    }
+
+    for (final BreastfeedingLink original
+        in record.duplicateOnlyBreastfeedingLinks) {
+      final PersonId mergedChild = original.childId == restoredId
+          ? keepId
+          : original.childId;
+      final PersonId mergedNurse = original.wetNurseId == restoredId
+          ? keepId
+          : original.wetNurseId;
+      final int index = nextBreastfeeding.indexWhere(
+        (BreastfeedingLink link) =>
+            link.childId == mergedChild && link.wetNurseId == mergedNurse,
+      );
+      if (index < 0) continue;
+      final BreastfeedingLink current = nextBreastfeeding.removeAt(index);
+      nextBreastfeeding.add(
+        BreastfeedingLink(
+          childId: current.childId == keepId ? restoredId : current.childId,
+          wetNurseId: current.wetNurseId == keepId
+              ? restoredId
+              : current.wetNurseId,
+          wetNurseHusbandId: current.wetNurseHusbandId == keepId
+              ? restoredId
+              : current.wetNurseHusbandId,
+        ),
+      );
+    }
+    for (final BreastfeedingLink original in record.sharedBreastfeedingLinks) {
+      final PersonId mergedChild = original.childId == restoredId
+          ? keepId
+          : original.childId;
+      final PersonId mergedNurse = original.wetNurseId == restoredId
+          ? keepId
+          : original.wetNurseId;
+      if (nextBreastfeeding.any(
+        (BreastfeedingLink link) =>
+            link.childId == mergedChild && link.wetNurseId == mergedNurse,
+      )) {
+        if (!nextBreastfeeding.any(
+          (BreastfeedingLink link) => link == original,
+        )) {
+          nextBreastfeeding.add(original);
+        }
+      }
+    }
+
+    for (final RelationClaim original in record.duplicateClaims) {
+      final int index = nextClaims.indexWhere(
+        (RelationClaim current) => current.id == original.id,
+      );
+      if (index < 0) {
+        // A claim between the two merged people was dropped by the merge
+        // itself because it became self-referential; restore it.
+        final bool selfAfterMerge =
+            (original.subjectId == keepId ||
+                original.subjectId == restoredId) &&
+            (original.relativeId == keepId ||
+                original.relativeId == restoredId);
+        if (selfAfterMerge &&
+            !nextClaims.any((RelationClaim c) => c.id == original.id)) {
+          nextClaims.add(original);
+        }
+        continue;
+      }
+      final RelationClaim current = nextClaims.removeAt(index);
+      nextClaims.add(
+        current.copyWith(
+          subjectId: current.subjectId == keepId
+              ? restoredId
+              : current.subjectId,
+          relativeId: current.relativeId == keepId
+              ? restoredId
+              : current.relativeId,
+        ),
+      );
+    }
+
+    for (final DuplicateSuspicion original in record.duplicateSuspicions) {
+      final int index = nextSuspicions.indexWhere(
+        (DuplicateSuspicion current) => current.id == original.id,
+      );
+      if (index < 0) {
+        final bool selfAfterMerge =
+            (original.firstPersonId == keepId ||
+                original.firstPersonId == restoredId) &&
+            (original.secondPersonId == keepId ||
+                original.secondPersonId == restoredId);
+        if (selfAfterMerge &&
+            !nextSuspicions.any(
+              (DuplicateSuspicion s) => s.id == original.id,
+            )) {
+          nextSuspicions.add(original);
+        }
+        continue;
+      }
+      final DuplicateSuspicion current = nextSuspicions.removeAt(index);
+      nextSuspicions.add(
+        current.copyWith(
+          firstPersonId: current.firstPersonId == keepId
+              ? restoredId
+              : current.firstPersonId,
+          secondPersonId: current.secondPersonId == keepId
+              ? restoredId
+              : current.secondPersonId,
+        ),
+      );
+    }
+
+    final PersonId? restoredOwner =
+        record.duplicateWasOwner && ownerId == keepId ? restoredId : ownerId;
+    final List<MergeRecord> remainingRecords = <MergeRecord>[
+      for (int i = 0; i < mergeRecords.length; i++)
+        if (i != recordIndex) mergeRecords[i],
+    ];
+    return _apply(
+      ownerId: restoredOwner,
+      people: nextPeople,
+      parentLinks: nextLinks,
+      unions: nextUnions,
+      breastfeedingLinks: nextBreastfeeding,
+      claims: nextClaims,
+      duplicateSuspicions: nextSuspicions,
+      mergeRecords: remainingRecords,
+    );
   }
 
   /// Splits a previously merged person back into two records.
@@ -916,8 +1204,13 @@ class FamilyTree {
     PersonId? personId,
     PersonId? mergedId,
   }) {
-    final PersonId resolvedKeep =
-        keepId ?? personId ?? mergedId ?? duplicateId!;
+    final PersonId? resolvedKeep =
+        keepId ?? personId ?? mergedId ?? duplicateId;
+    if (resolvedKeep == null) {
+      throw ArgumentError(
+        'trySplitPerson requires keepId, personId, mergedId or duplicateId',
+      );
+    }
     return _split(keepId: resolvedKeep, duplicateId: duplicateId);
   }
 
@@ -965,8 +1258,10 @@ class FamilyTree {
     required List<BreastfeedingLink> breastfeedingLinks,
     required List<RelationClaim> claims,
     required List<DuplicateSuspicion> duplicateSuspicions,
-    List<MergeRecord> mergeRecords = const <MergeRecord>[],
+    List<MergeRecord>? mergeRecords,
   }) {
+    final List<MergeRecord> nextMergeRecords =
+        mergeRecords ?? this.mergeRecords;
     final GraphValidationResult result = const GraphValidator().validate(
       ownerId: ownerId,
       people: people,
@@ -990,7 +1285,7 @@ class FamilyTree {
         breastfeedingLinks: breastfeedingLinks,
         claims: claims,
         duplicateSuspicions: duplicateSuspicions,
-        mergeRecords: mergeRecords,
+        mergeRecords: nextMergeRecords,
         mahramReviewIssues: const <GraphIssue>[],
       ),
     );

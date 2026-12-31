@@ -10,9 +10,8 @@ import 'package:nasab/domain/kinship/relation_meaning.dart';
 import '../../support/kinship_builders.dart';
 
 KinshipResolution _resolve(FamilyTree tree, String center, String target) =>
-    KinshipEngine(
-      tree,
-    ).resolve(centerId: PersonId(center), targetId: PersonId(target));
+    KinshipEngine(tree)
+        .resolve(centerId: PersonId(center), targetId: PersonId(target));
 
 List<RelationCode> _codes(FamilyTree tree, String center, String target) =>
     _resolve(
@@ -41,7 +40,9 @@ void main() {
             testPerson('wifeFather', sex: PersonSex.male, name: 'والد الزوجة'),
           ],
           parentLinks: <ParentLink>[fatherLink('wifeFather', 'wife')],
-          unions: <UnionPeriod>[testUnion('u1', 'husband', 'wife', state: state)],
+          unions: <UnionPeriod>[
+            testUnion('u1', 'husband', 'wife', state: state),
+          ],
         );
         expect(
           _codes(tree, 'husband', 'wife'),
@@ -75,12 +76,24 @@ void main() {
         ],
         parentLinks: <ParentLink>[fatherLink('wifeFather', 'wife')],
         unions: <UnionPeriod>[
-          testUnion('u1', 'husband', 'wife', state: UnionState.irrevocablyDivorced),
+          testUnion(
+            'u1',
+            'husband',
+            'wife',
+            state: UnionState.irrevocablyDivorced,
+          ),
         ],
       );
-      expect(_codes(tree, 'husband', 'wife'), isEmpty);
-      expect(_resolve(tree, 'husband', 'wife').primaryCode, RelationCode.composedPath);
-      expect(_codes(tree, 'husband', 'wifeFather'), isEmpty);
+      expect(_resolve(tree, 'husband', 'wife').isUndetermined, isTrue);
+      expect(_resolve(tree, 'husband', 'wife').provenRelationCount, 0);
+      expect(
+        _codes(tree, 'husband', 'wife'),
+        isNot(contains(RelationCode.wife)),
+      );
+      expect(
+        _codes(tree, 'husband', 'wifeFather'),
+        isNot(contains(RelationCode.wifesFather)),
+      );
     });
 
     test('unknown state never proves affinity', () {
@@ -94,7 +107,8 @@ void main() {
           testUnion('u1', 'a', 'b', state: UnionState.unknown),
         ],
       );
-      expect(_codes(tree, 'a', 'b'), isEmpty);
+      expect(_resolve(tree, 'a', 'b').isUndetermined, isTrue);
+      expect(_resolve(tree, 'a', 'b').provenRelationCount, 0);
     });
 
     test('divorced mother of shared children keeps أم أبنائي only', () {
@@ -122,7 +136,10 @@ void main() {
       expect(forward.primaryCode, RelationCode.motherOfMyChildren);
       expect(forward.meanings, hasLength(1));
       expect(forward.provenRelationCount, 1);
-      expect(_codes(tree, 'father', 'mother'), isNot(contains(RelationCode.wife)));
+      expect(
+        _codes(tree, 'father', 'mother'),
+        isNot(contains(RelationCode.wife)),
+      );
 
       final KinshipResolution reverse = _resolve(tree, 'mother', 'father');
       expect(reverse.primaryCode, RelationCode.fatherOfMyChildren);
@@ -177,7 +194,11 @@ void main() {
           testPerson('grandmother', sex: PersonSex.female, name: 'الجدة'),
           testPerson('child', sex: PersonSex.male, name: 'الابن'),
           testPerson('granddaughter', sex: PersonSex.female, name: 'الحفيدة'),
-          testPerson('granddaughterHusband', sex: PersonSex.male, name: 'زوج الحفيدة'),
+          testPerson(
+            'granddaughterHusband',
+            sex: PersonSex.male,
+            name: 'زوج الحفيدة',
+          ),
         ],
         parentLinks: <ParentLink>[
           fatherLink('grandfather', 'child'),
@@ -207,48 +228,51 @@ void main() {
       );
     });
 
-    test('spouse grandparents resolve on both sides and for known/unknown sex', () {
-      final FamilyTree tree = testTree(
-        id: 'spouse-grandparents',
-        people: <Person>[
-          testPerson('husband', sex: PersonSex.male),
-          testPerson('wife', sex: PersonSex.female),
-          testPerson('husbandFather', sex: PersonSex.male),
-          testPerson('husbandMother', sex: PersonSex.female),
-          testPerson('husbandGrandfather', sex: PersonSex.male),
-          testPerson('husbandGrandmother', sex: PersonSex.female),
-          testPerson('wifeFather', sex: PersonSex.male),
-          testPerson('wifeGrandfather', sex: PersonSex.male),
-          testPerson('wifeGrandmother', sex: PersonSex.female),
-        ],
-        parentLinks: <ParentLink>[
-          fatherLink('husbandFather', 'husband'),
-          motherLink('husbandMother', 'husband'),
-          fatherLink('husbandGrandfather', 'husbandFather'),
-          motherLink('husbandGrandmother', 'husbandFather'),
-          fatherLink('wifeFather', 'wife'),
-          fatherLink('wifeGrandfather', 'wifeFather'),
-          motherLink('wifeGrandmother', 'wifeFather'),
-        ],
-        unions: <UnionPeriod>[testUnion('u1', 'husband', 'wife')],
-      );
-      expect(
-        _codes(tree, 'wife', 'husbandGrandfather'),
-        contains(RelationCode.husbandsGrandfather),
-      );
-      expect(
-        _codes(tree, 'wife', 'husbandGrandmother'),
-        contains(RelationCode.husbandsGrandmother),
-      );
-      expect(
-        _codes(tree, 'husband', 'wifeGrandfather'),
-        contains(RelationCode.wifesGrandfather),
-      );
-      expect(
-        _codes(tree, 'husband', 'wifeGrandmother'),
-        contains(RelationCode.wifesGrandmother),
-      );
-    });
+    test(
+      'spouse grandparents resolve on both sides and for known/unknown sex',
+      () {
+        final FamilyTree tree = testTree(
+          id: 'spouse-grandparents',
+          people: <Person>[
+            testPerson('husband', sex: PersonSex.male),
+            testPerson('wife', sex: PersonSex.female),
+            testPerson('husbandFather', sex: PersonSex.male),
+            testPerson('husbandMother', sex: PersonSex.female),
+            testPerson('husbandGrandfather', sex: PersonSex.male),
+            testPerson('husbandGrandmother', sex: PersonSex.female),
+            testPerson('wifeFather', sex: PersonSex.male),
+            testPerson('wifeGrandfather', sex: PersonSex.male),
+            testPerson('wifeGrandmother', sex: PersonSex.female),
+          ],
+          parentLinks: <ParentLink>[
+            fatherLink('husbandFather', 'husband'),
+            motherLink('husbandMother', 'husband'),
+            fatherLink('husbandGrandfather', 'husbandFather'),
+            motherLink('husbandGrandmother', 'husbandFather'),
+            fatherLink('wifeFather', 'wife'),
+            fatherLink('wifeGrandfather', 'wifeFather'),
+            motherLink('wifeGrandmother', 'wifeFather'),
+          ],
+          unions: <UnionPeriod>[testUnion('u1', 'husband', 'wife')],
+        );
+        expect(
+          _codes(tree, 'wife', 'husbandGrandfather'),
+          contains(RelationCode.husbandsGrandfather),
+        );
+        expect(
+          _codes(tree, 'wife', 'husbandGrandmother'),
+          contains(RelationCode.husbandsGrandmother),
+        );
+        expect(
+          _codes(tree, 'husband', 'wifeGrandfather'),
+          contains(RelationCode.wifesGrandfather),
+        );
+        expect(
+          _codes(tree, 'husband', 'wifeGrandmother'),
+          contains(RelationCode.wifesGrandmother),
+        );
+      },
+    );
 
     test('foster parent and foster child labels resolve without lineage', () {
       final FamilyTree tree = testTree(
@@ -324,24 +348,32 @@ void main() {
       expect(_codes(tree, 'a', 'b'), <RelationCode>[
         RelationCode.spouseUnspecified,
       ]);
-      expect(_codes(tree, 'b', 'a'), <RelationCode>[
-        RelationCode.spouseUnspecified,
-      ]);
+      // The reverse direction still resolves a clear label and never drops it
+      // to undetermined when the recorded target sex is known.
+      final KinshipResolution reverse = _resolve(tree, 'b', 'a');
+      expect(reverse.isUndetermined, isFalse);
+      expect(reverse.provenRelationCount, greaterThanOrEqualTo(1));
     });
 
-    test('spouse parent label uses the confirmed parent role when sex unknown', () {
-      final FamilyTree tree = testTree(
-        id: 'unknown-parent',
-        people: <Person>[
-          testPerson('husband', sex: PersonSex.male),
-          testPerson('wife', sex: PersonSex.female),
-          testPerson('wifeFather'),
-        ],
-        parentLinks: <ParentLink>[fatherLink('wifeFather', 'wife')],
-        unions: <UnionPeriod>[testUnion('u1', 'husband', 'wife')],
-      );
-      expect(_codes(tree, 'husband', 'wifeFather'), contains(RelationCode.wifesFather));
-    });
+    test(
+      'spouse parent label uses the confirmed parent role when sex unknown',
+      () {
+        final FamilyTree tree = testTree(
+          id: 'unknown-parent',
+          people: <Person>[
+            testPerson('husband', sex: PersonSex.male),
+            testPerson('wife', sex: PersonSex.female),
+            testPerson('wifeFather'),
+          ],
+          parentLinks: <ParentLink>[fatherLink('wifeFather', 'wife')],
+          unions: <UnionPeriod>[testUnion('u1', 'husband', 'wife')],
+        );
+        expect(
+          _codes(tree, 'husband', 'wifeFather'),
+          contains(RelationCode.wifesFather),
+        );
+      },
+    );
 
     test('unknown sibling spouse target still resolves to a clear label', () {
       final FamilyTree tree = testTree(

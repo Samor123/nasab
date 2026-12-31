@@ -136,6 +136,8 @@ class AffinityRules {
       collect,
     );
     _collectGrandchildSpouse(tree, centerId, targetId, collect);
+    _collectSpouseGrandparent(tree, centerUnions, centerId, targetId, collect);
+    _collectSharedChildren(tree, centerUnions, centerId, targetId, collect);
 
     if (evidencesByCode.isEmpty) {
       return const <RelationMeaning>[];
@@ -198,7 +200,7 @@ void _collectDirectSpouse(
 ) {
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   for (final UnionPeriod union in unions) {
-    if (union.state != UnionState.current) {
+    if (!union.preservesAffinityTitle) {
       continue;
     }
     if (union.partnerOf(centerId) != targetId) {
@@ -223,7 +225,7 @@ void _collectSiblingSpouse(
 ) {
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   for (final UnionPeriod union in unions) {
-    if (union.state != UnionState.current) {
+    if (!union.preservesAffinityTitle) {
       continue;
     }
     final PersonId? siblingId = union.partnerOf(targetId);
@@ -266,7 +268,7 @@ void _collectChildSpouse(
 ) {
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   for (final UnionPeriod union in unions) {
-    if (union.state != UnionState.current) {
+    if (!union.preservesAffinityTitle) {
       continue;
     }
     final PersonId? childId = union.partnerOf(targetId);
@@ -320,6 +322,7 @@ void _collectWifesSistersHusband(
     return;
   }
   for (final UnionPeriod centerUnion in centerUnions) {
+    if (!centerUnion.preservesAffinityTitle) continue;
     final PersonId? spouseId = centerUnion.partnerOf(centerId);
     if (spouseId == null || spouseId == targetId) {
       continue;
@@ -328,6 +331,7 @@ void _collectWifesSistersHusband(
       continue;
     }
     for (final UnionPeriod sisterUnion in targetUnions) {
+      if (!sisterUnion.preservesAffinityTitle) continue;
       if (centerUnion.id == sisterUnion.id) {
         continue;
       }
@@ -375,6 +379,7 @@ void _collectHusbandsBrothersWife(
     return;
   }
   for (final UnionPeriod centerUnion in centerUnions) {
+    if (!centerUnion.preservesAffinityTitle) continue;
     final PersonId? husbandId = centerUnion.partnerOf(centerId);
     if (husbandId == null || husbandId == targetId) {
       continue;
@@ -383,6 +388,7 @@ void _collectHusbandsBrothersWife(
       continue;
     }
     for (final UnionPeriod brotherUnion in targetUnions) {
+      if (!brotherUnion.preservesAffinityTitle) continue;
       if (centerUnion.id == brotherUnion.id) {
         continue;
       }
@@ -429,6 +435,7 @@ void _collectCoWife(
     return;
   }
   for (final UnionPeriod centerUnion in centerUnions) {
+    if (!centerUnion.preservesAffinityTitle) continue;
     final PersonId? sharedSpouseId = centerUnion.partnerOf(centerId);
     if (sharedSpouseId == null || sharedSpouseId == targetId) {
       continue;
@@ -437,6 +444,7 @@ void _collectCoWife(
       continue;
     }
     for (final UnionPeriod targetUnion in targetUnions) {
+      if (!targetUnion.preservesAffinityTitle) continue;
       if (centerUnion.id == targetUnion.id) {
         continue;
       }
@@ -466,68 +474,49 @@ void _collectSpouseParent(
   void Function(RelationCode, RelationEvidence) collect,
 ) {
   final PersonSex? centerSex = tree.personById(centerId)?.sex;
-  final PersonSex? targetSex = tree.personById(targetId)?.sex;
   // wifesFather / wifesMother: center male, target parent of center's wife.
   if (centerSex == PersonSex.male) {
     for (final UnionPeriod union in centerUnions) {
-      if (union.state != UnionState.current) continue;
+      if (!union.preservesAffinityTitle) continue;
       final PersonId? spouseId = union.partnerOf(centerId);
       if (spouseId == null) continue;
       if (tree.personById(spouseId)?.sex != PersonSex.female) continue;
       for (final ParentLink link in tree.parentLinksOfChild(spouseId)) {
         if (!link.establishesBiologicalLineage) continue;
         if (link.parentId != targetId) continue;
-        if (targetSex == PersonSex.male) {
-          collect(
-            RelationCode.wifesFather,
-            SpouseParentEvidence(
-              spouseId: spouseId,
-              union: union,
-              parentLink: link,
-            ),
-          );
-        } else if (targetSex == PersonSex.female) {
-          collect(
-            RelationCode.wifesMother,
-            SpouseParentEvidence(
-              spouseId: spouseId,
-              union: union,
-              parentLink: link,
-            ),
-          );
-        }
+        collect(
+          link.role == ParentRole.father
+              ? RelationCode.wifesFather
+              : RelationCode.wifesMother,
+          SpouseParentEvidence(
+            spouseId: spouseId,
+            union: union,
+            parentLink: link,
+          ),
+        );
       }
     }
   }
   // husbandsFather / husbandsMother: center female, target parent of center's husband.
   if (centerSex == PersonSex.female) {
     for (final UnionPeriod union in centerUnions) {
-      if (union.state != UnionState.current) continue;
+      if (!union.preservesAffinityTitle) continue;
       final PersonId? spouseId = union.partnerOf(centerId);
       if (spouseId == null) continue;
       if (tree.personById(spouseId)?.sex != PersonSex.male) continue;
       for (final ParentLink link in tree.parentLinksOfChild(spouseId)) {
         if (!link.establishesBiologicalLineage) continue;
         if (link.parentId != targetId) continue;
-        if (targetSex == PersonSex.male) {
-          collect(
-            RelationCode.husbandsFather,
-            SpouseParentEvidence(
-              spouseId: spouseId,
-              union: union,
-              parentLink: link,
-            ),
-          );
-        } else if (targetSex == PersonSex.female) {
-          collect(
-            RelationCode.husbandsMother,
-            SpouseParentEvidence(
-              spouseId: spouseId,
-              union: union,
-              parentLink: link,
-            ),
-          );
-        }
+        collect(
+          link.role == ParentRole.father
+              ? RelationCode.husbandsFather
+              : RelationCode.husbandsMother,
+          SpouseParentEvidence(
+            spouseId: spouseId,
+            union: union,
+            parentLink: link,
+          ),
+        );
       }
     }
   }
@@ -544,7 +533,7 @@ void _collectSpouseSibling(
   final PersonSex? centerSex = tree.personById(centerId)?.sex;
   final PersonSex? targetSex = tree.personById(targetId)?.sex;
   for (final UnionPeriod union in centerUnions) {
-    if (union.state != UnionState.current) continue;
+    if (!union.preservesAffinityTitle) continue;
     final PersonId? spouseId = union.partnerOf(centerId);
     if (spouseId == null || spouseId == targetId) continue;
     final SiblingEvidence? sibling = siblings.between(spouseId, targetId);
@@ -619,7 +608,7 @@ void _collectParentSpouse(
     }
     final PersonId fatherId = link.parentId;
     for (final UnionPeriod union in tree.unionsOf(fatherId)) {
-      if (union.state != UnionState.current) continue;
+      if (!union.preservesAffinityTitle) continue;
       if (union.partnerOf(fatherId) != targetId) continue;
       if (targetSex == PersonSex.female) {
         collect(
@@ -640,7 +629,7 @@ void _collectParentSpouse(
     }
     final PersonId motherId = link.parentId;
     for (final UnionPeriod union in tree.unionsOf(motherId)) {
-      if (union.state != UnionState.current) continue;
+      if (!union.preservesAffinityTitle) continue;
       if (union.partnerOf(motherId) != targetId) continue;
       if (targetSex == PersonSex.male) {
         collect(
@@ -674,7 +663,7 @@ void _collectStepChild(
   if (targetIsChild) return;
   // center is spouse of target's parent.
   for (final UnionPeriod union in centerUnions) {
-    if (union.state != UnionState.current) continue;
+    if (!union.preservesAffinityTitle) continue;
     final PersonId? spouseId = union.partnerOf(centerId);
     if (spouseId == null) continue;
     for (final ParentLink link in tree.parentLinksOfChild(targetId)) {
@@ -721,7 +710,7 @@ void _collectUncleAuntSpouse(
       if (ev == null) continue;
       final PersonSex? sibSex = person.sex;
       for (final UnionPeriod union in tree.unionsOf(person.id)) {
-        if (union.state != UnionState.current) continue;
+        if (!union.preservesAffinityTitle) continue;
         if (union.partnerOf(person.id) != targetId) continue;
         if (sibSex == PersonSex.male && targetSex == PersonSex.female) {
           collect(
@@ -753,7 +742,7 @@ void _collectUncleAuntSpouse(
       if (ev == null) continue;
       final PersonSex? sibSex = person.sex;
       for (final UnionPeriod union in tree.unionsOf(person.id)) {
-        if (union.state != UnionState.current) continue;
+        if (!union.preservesAffinityTitle) continue;
         if (union.partnerOf(person.id) != targetId) continue;
         if (sibSex == PersonSex.male && targetSex == PersonSex.female) {
           collect(
@@ -792,6 +781,7 @@ void _collectHusbandsSistersHusband(
   if (tree.personById(targetId)?.sex != PersonSex.male) return;
   if (centerUnions.isEmpty || targetUnions.isEmpty) return;
   for (final UnionPeriod centerUnion in centerUnions) {
+    if (!centerUnion.preservesAffinityTitle) continue;
     final PersonId? husbandId = centerUnion.partnerOf(centerId);
     if (husbandId == null || husbandId == targetId) continue;
     if (tree.personById(husbandId)?.sex != PersonSex.male) continue;
@@ -800,6 +790,7 @@ void _collectHusbandsSistersHusband(
       final SiblingEvidence? sibling = siblings.between(husbandId, sisterId);
       if (sibling == null) continue;
       for (final UnionPeriod sisterUnion in targetUnions) {
+        if (!sisterUnion.preservesAffinityTitle) continue;
         if (centerUnion.id == sisterUnion.id) continue;
         if (sisterUnion.partnerOf(targetId) != sisterId) continue;
         if (!_overlapsInTime(centerUnion, sisterUnion)) continue;
@@ -831,6 +822,7 @@ void _collectWifesBrothersWife(
   if (tree.personById(targetId)?.sex != PersonSex.female) return;
   if (centerUnions.isEmpty || targetUnions.isEmpty) return;
   for (final UnionPeriod centerUnion in centerUnions) {
+    if (!centerUnion.preservesAffinityTitle) continue;
     final PersonId? wifeId = centerUnion.partnerOf(centerId);
     if (wifeId == null || wifeId == targetId) continue;
     if (tree.personById(wifeId)?.sex != PersonSex.female) continue;
@@ -839,6 +831,7 @@ void _collectWifesBrothersWife(
       final SiblingEvidence? sibling = siblings.between(wifeId, brotherId);
       if (sibling == null) continue;
       for (final UnionPeriod brotherUnion in targetUnions) {
+        if (!brotherUnion.preservesAffinityTitle) continue;
         if (centerUnion.id == brotherUnion.id) continue;
         if (brotherUnion.partnerOf(targetId) != brotherId) continue;
         if (!_overlapsInTime(centerUnion, brotherUnion)) continue;
@@ -863,8 +856,8 @@ void _collectGrandchildSpouse(
   PersonId targetId,
   void Function(RelationCode, RelationEvidence) collect,
 ) {
-  if (tree.personById(targetId)?.sex != PersonSex.female) return;
-  // center's confirmed grandchild (male) married target (current union).
+  final PersonSex? targetSex = tree.personById(targetId)?.sex;
+  // center's confirmed grandchild married target (active union, T04).
   // Walk only confirmed children of the center and their confirmed children
   // instead of scanning every person for every resolution.
   for (final ParentLink childLink in tree.parentLinksOfParent(centerId)) {
@@ -875,7 +868,14 @@ void _collectGrandchildSpouse(
     )) {
       if (!grandchildLink.establishesBiologicalLineage) continue;
       final PersonId grandchildId = grandchildLink.childId;
-      if (tree.personById(grandchildId)?.sex != PersonSex.male) continue;
+      final PersonSex? grandchildSex = tree.personById(grandchildId)?.sex;
+      final RelationCode? code = switch ((grandchildSex, targetSex)) {
+        (PersonSex.male, PersonSex.female) => RelationCode.grandsonsWife,
+        (PersonSex.female, PersonSex.male) =>
+          RelationCode.granddaughtersHusband,
+        _ => null,
+      };
+      if (code == null) continue;
       final ParentLink? link2 = _confirmedParentLink(
         tree,
         centerId,
@@ -894,10 +894,10 @@ void _collectGrandchildSpouse(
         ],
       );
       for (final UnionPeriod union in tree.unionsOf(grandchildId)) {
-        if (union.state != UnionState.current) continue;
+        if (!union.preservesAffinityTitle) continue;
         if (union.partnerOf(grandchildId) != targetId) continue;
         collect(
-          RelationCode.grandsonsWife,
+          code,
           GrandchildSpouseEvidence(
             grandchildId: grandchildId,
             lineage: path,
@@ -906,6 +906,118 @@ void _collectGrandchildSpouse(
         );
       }
     }
+  }
+}
+
+void _collectSpouseGrandparent(
+  FamilyTree tree,
+  List<UnionPeriod> centerUnions,
+  PersonId centerId,
+  PersonId targetId,
+  void Function(RelationCode, RelationEvidence) collect,
+) {
+  final PersonSex? centerSex = tree.personById(centerId)?.sex;
+  for (final UnionPeriod union in centerUnions) {
+    if (!union.preservesAffinityTitle) continue;
+    final PersonId? spouseId = union.partnerOf(centerId);
+    if (spouseId == null || spouseId == targetId) continue;
+    final PersonSex? spouseSex = tree.personById(spouseId)?.sex;
+    final bool centerIsMale =
+        centerSex == PersonSex.male && spouseSex == PersonSex.female;
+    final bool centerIsFemale =
+        centerSex == PersonSex.female && spouseSex == PersonSex.male;
+    if (!centerIsMale && !centerIsFemale) continue;
+    for (final ParentLink parentLink in tree.parentLinksOfChild(spouseId)) {
+      if (!parentLink.establishesBiologicalLineage) continue;
+      final PersonId parentId = parentLink.parentId;
+      for (final ParentLink grandparentLink in tree.parentLinksOfChild(
+        parentId,
+      )) {
+        if (!grandparentLink.establishesBiologicalLineage) continue;
+        if (grandparentLink.parentId != targetId) continue;
+        final bool isGrandfather = grandparentLink.role == ParentRole.father;
+        final RelationCode code = centerIsMale
+            ? (isGrandfather
+                  ? RelationCode.wifesGrandfather
+                  : RelationCode.wifesGrandmother)
+            : (isGrandfather
+                  ? RelationCode.husbandsGrandfather
+                  : RelationCode.husbandsGrandmother);
+        collect(
+          code,
+          SpouseGrandparentEvidence(
+            spouseId: spouseId,
+            union: union,
+            parentLink: parentLink,
+            grandparentLink: grandparentLink,
+          ),
+        );
+      }
+    }
+  }
+}
+
+void _collectSharedChildren(
+  FamilyTree tree,
+  List<UnionPeriod> centerUnions,
+  PersonId centerId,
+  PersonId targetId,
+  void Function(RelationCode, RelationEvidence) collect,
+) {
+  if (centerUnions.any(
+    (UnionPeriod union) =>
+        union.involves(targetId) && union.preservesAffinityTitle,
+  )) {
+    return;
+  }
+  final List<ParentLink> centerChildLinks = tree
+      .parentLinksOfParent(centerId)
+      .where((ParentLink link) => link.establishesBiologicalLineage)
+      .toList();
+  if (centerChildLinks.isEmpty) return;
+  final List<UnionPeriod> endedUnions = centerUnions
+      .where(
+        (UnionPeriod union) =>
+            union.involves(targetId) &&
+            union.state == UnionState.irrevocablyDivorced,
+      )
+      .toList();
+  if (endedUnions.isEmpty) return;
+  for (final UnionPeriod union in endedUnions) {
+    final List<ParentLink> centerLinks = <ParentLink>[];
+    final List<ParentLink> targetLinks = <ParentLink>[];
+    ParentRole? centerRole;
+    ParentRole? targetRole;
+    for (final ParentLink centerLink in centerChildLinks) {
+      final PersonId childId = centerLink.childId;
+      ParentLink? targetLink;
+      for (final ParentLink candidate in tree.parentLinksOfChild(childId)) {
+        if (candidate.parentId == targetId &&
+            candidate.establishesBiologicalLineage) {
+          targetLink = candidate;
+          break;
+        }
+      }
+      if (targetLink == null) continue;
+      if (centerLink.role == targetLink.role) continue;
+      centerLinks.add(centerLink);
+      targetLinks.add(targetLink);
+      centerRole = centerLink.role;
+      targetRole = targetLink.role;
+    }
+    if (centerLinks.isEmpty) continue;
+    final RelationCode code =
+        centerRole == ParentRole.father && targetRole == ParentRole.mother
+        ? RelationCode.motherOfMyChildren
+        : RelationCode.fatherOfMyChildren;
+    collect(
+      code,
+      SharedChildrenEvidence(
+        union: union,
+        centerChildLinks: centerLinks,
+        targetChildLinks: targetLinks,
+      ),
+    );
   }
 }
 
@@ -995,7 +1107,7 @@ _Bound _latestStart(UnionPeriod union) {
 }
 
 _Bound _earliestEnd(UnionPeriod union) {
-  if (union.state == UnionState.current) {
+  if (union.isOpenEndedForOverlap) {
     return const _Bound.positive();
   }
   final PartialDate? end = union.end;

@@ -64,7 +64,8 @@ const String redactedPersonLabel = 'Private person';
 ///
 /// Deceased people are preserved unchanged. The tree identity, links, unions,
 /// claims and duplicate suspicions are preserved so the exported image keeps the
-/// family structure without leaking private facts.
+/// family structure without leaking private facts. Merge-record deltas are
+/// dropped entirely because they carry pre-merge profile snapshots.
 FamilyTree redactTree(
   FamilyTree tree, {
   ExportRedactionPolicy policy = ExportRedactionPolicy.standard,
@@ -105,6 +106,6 @@ FamilyTree redactTree(
     breastfeedingLinks: tree.breastfeedingLinks,
     claims: tree.claims,
     duplicateSuspicions: tree.duplicateSuspicions,
-    mergeRecords: tree.mergeRecords,
+    mergeRecords: const [],
   );
 }

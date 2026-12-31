@@ -179,6 +179,13 @@ class RestoreBackup {
           neededRefs.add(ref);
         }
       }
+      for (final record in tree.mergeRecords) {
+        for (final String ref in record.referencedPhotoRefs) {
+          if (snapshot.media.containsKey(ref)) {
+            neededRefs.add(ref);
+          }
+        }
+      }
     }
 
     final List<String> storedNewRefs = <String>[];
@@ -226,7 +233,11 @@ class RestoreBackup {
             breastfeedingLinks: tree.breastfeedingLinks,
             claims: tree.claims,
             duplicateSuspicions: tree.duplicateSuspicions,
-            mergeRecords: tree.mergeRecords,
+            mergeRecords: tree.mergeRecords
+                .map(
+                  (record) => record.mapPhotoRef((String ref) => refMap[ref]),
+                )
+                .toList(growable: false),
           ),
         );
       }
@@ -283,6 +294,9 @@ class RestoreBackup {
             refs.add(ref);
           }
         }
+        for (final record in tree.mergeRecords) {
+          refs.addAll(record.referencedPhotoRefs);
+        }
       }
       for (final String ref in refs) {
         final Uint8List? bytes = await _mediaStore.load(ref);
@@ -333,6 +347,9 @@ class RestoreBackup {
           oldRefs.add(ref);
         }
       }
+      for (final record in tree.mergeRecords) {
+        oldRefs.addAll(record.referencedPhotoRefs);
+      }
     }
     if (oldRefs.isEmpty) return;
     final Set<String> stillReferenced = <String>{};
@@ -345,6 +362,9 @@ class RestoreBackup {
         if (ref != null && ref.isNotEmpty) {
           stillReferenced.add(ref);
         }
+      }
+      for (final record in tree.mergeRecords) {
+        stillReferenced.addAll(record.referencedPhotoRefs);
       }
     }
     for (final String ref in oldRefs) {

@@ -52,10 +52,10 @@ void main() {
       displayName: 'أحمد',
       birthDate: PartialDate.year(1990),
     );
-    final FamilyTree previous = FamilyTree.fromParts(
-      id: FamilyTreeId('t1'),
-      name: 'عائلة',
-      people: [person],
+    final Person duplicate = Person(
+      id: PersonId('p2'),
+      displayName: 'سارة',
+      birthDate: PartialDate.year(1992),
     );
     final FamilyTree tree = FamilyTree.fromParts(
       id: FamilyTreeId('t1'),
@@ -65,7 +65,8 @@ void main() {
         MergeRecord(
           keptPersonId: PersonId('p1'),
           duplicatePersonId: PersonId('p2'),
-          previousTree: previous,
+          duplicatePerson: duplicate,
+          duplicateWasOwner: true,
         ),
       ],
     );
@@ -78,11 +79,9 @@ void main() {
     expect(decoded.mergeRecords, hasLength(1));
     expect(decoded.mergeRecords.single.keptPersonId, PersonId('p1'));
     expect(decoded.mergeRecords.single.duplicatePersonId, PersonId('p2'));
-    expect(decoded.mergeRecords.single.previousTree.name, 'عائلة');
-    expect(
-      decoded.mergeRecords.single.previousTree.people.single.displayName,
-      'أحمد',
-    );
+    expect(decoded.mergeRecords.single.previousTree, isNull);
+    expect(decoded.mergeRecords.single.duplicatePerson.displayName, 'سارة');
+    expect(decoded.mergeRecords.single.duplicatePerson.birthDate, isNotNull);
   });
 
   test(

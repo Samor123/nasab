@@ -369,27 +369,19 @@ void main() {
           ),
         ),
       );
-      expect(tree.claimById(ClaimId('c4'))!.status, ClaimStatus.declared);
+      expect(tree.claimById(ClaimId('c3'))!.status, ClaimStatus.underReview);
+      expect(tree.claimById(ClaimId('c4'))!.status, ClaimStatus.underReview);
       final KinshipResolution resolution = _resolve(
         tree,
         'fullSis',
         'maternalSis',
       );
-      expect(resolution.primaryCode, RelationCode.sisterUnspecified);
+      expect(resolution.primaryCode, RelationCode.maternalSister);
       expect(resolution.primary.evidence, isA<SiblingEvidence>());
-      expect(resolution.primary.supportingClaimIds, isEmpty);
-      expect(
-        resolution.meanings
-            .where(
-              (RelationMeaning meaning) =>
-                  meaning.code != RelationCode.sisterUnspecified,
-            )
-            .every(
-              (RelationMeaning meaning) => meaning.evidence is ClaimEvidence,
-            ),
-        isTrue,
-      );
-      expect(resolution.additionalRelationCount, 2);
+      expect(resolution.primary.supportingClaimIds, <ClaimId>[ClaimId('c1')]);
+      expect(resolution.meanings, hasLength(1));
+      expect(resolution.pendingClaims, hasLength(2));
+      expect(resolution.additionalRelationCount, 0);
     },
   );
 
@@ -551,10 +543,7 @@ void main() {
       ClaimId('c1'),
       ClaimId('c3'),
     ]);
-    expect(
-      arabic.formatResolution(resolution, tree: tree).primary,
-      'أختي لأم',
-    );
+    expect(arabic.formatResolution(resolution, tree: tree).primary, 'أختي لأم');
     final FamilyTree reversed = _reversed(tree);
     expect(_resolve(reversed, 'a', 'b'), resolution);
   });
@@ -779,10 +768,7 @@ void main() {
       ClaimId('c2'),
       ClaimId('c3'),
     ]);
-    expect(
-      arabic.formatResolution(resolution, tree: tree).primary,
-      'أختي لأم',
-    );
+    expect(arabic.formatResolution(resolution, tree: tree).primary, 'أختي لأم');
     final FamilyTree reversed = _reversed(tree);
     expect(_resolve(reversed, 'a', 'b'), resolution);
   });

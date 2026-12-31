@@ -87,13 +87,13 @@ void main() {
           'u5',
           'h',
           'c',
-          state: UnionState.revocablyDivorced,
+          state: UnionState.irrevocablyDivorced,
         ),
         targetUnion: testUnion(
           'u6',
           'h',
           't',
-          state: UnionState.revocablyDivorced,
+          state: UnionState.irrevocablyDivorced,
         ),
       ),
     );
@@ -129,11 +129,11 @@ void main() {
         directSpouse,
         directSibling,
         bloodClose,
-        bloodMiddle,
-        bloodFar,
-        affinity,
         compound,
         historical,
+        bloodMiddle,
+        affinity,
+        bloodFar,
         declared,
       ]);
       expect(ranked.map((RelationMeaning m) => m.code).toList(), <RelationCode>[
@@ -141,11 +141,11 @@ void main() {
         RelationCode.wife,
         RelationCode.fullBrother,
         RelationCode.paternalGrandfather,
+        RelationCode.coWife,
+        RelationCode.coWife,
         RelationCode.paternalUncle,
-        RelationCode.paternalUncleSon,
         RelationCode.brothersWife,
-        RelationCode.coWife,
-        RelationCode.coWife,
+        RelationCode.paternalUncleSon,
         RelationCode.maternalUncle,
       ]);
 

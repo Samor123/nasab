@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../domain/family/breastfeeding_link.dart';
 import '../../domain/family/claim.dart';
 import '../../domain/family/duplicate_suspicion.dart';
@@ -274,12 +276,77 @@ class BackupSerializer {
   Map<String, dynamic> _mergeRecordToJson(MergeRecord r) => <String, dynamic>{
     'keptPersonId': r.keptPersonId.value,
     'duplicatePersonId': r.duplicatePersonId.value,
-    'previousTree': serializeTree(r.previousTree),
+    'duplicatePerson': _personToJson(r.duplicatePerson),
+    'duplicateOnlyParentLinks': r.duplicateOnlyParentLinks
+        .map(_linkToJson)
+        .toList(),
+    'sharedParentLinks': r.sharedParentLinks.map(_linkToJson).toList(),
+    'duplicateUnions': r.duplicateUnions.map(_unionToJson).toList(),
+    'duplicateOnlyBreastfeedingLinks': r.duplicateOnlyBreastfeedingLinks
+        .map(_breastfeedingLinkToJson)
+        .toList(),
+    'sharedBreastfeedingLinks': r.sharedBreastfeedingLinks
+        .map(_breastfeedingLinkToJson)
+        .toList(),
+    'duplicateClaims': r.duplicateClaims.map(_claimToJson).toList(),
+    'duplicateSuspicions': r.duplicateSuspicions.map(_suspicionToJson).toList(),
+    'duplicateWasOwner': r.duplicateWasOwner,
   };
 
-  MergeRecord _mergeRecordFromJson(Map<String, dynamic> j) => MergeRecord(
-    keptPersonId: PersonId(j['keptPersonId'] as String),
-    duplicatePersonId: PersonId(j['duplicatePersonId'] as String),
-    previousTree: deserializeTree(j['previousTree'] as Map<String, dynamic>),
-  );
+  MergeRecord _mergeRecordFromJson(Map<String, dynamic> j) {
+    final PersonId kept = PersonId(j['keptPersonId'] as String);
+    final PersonId duplicate = PersonId(j['duplicatePersonId'] as String);
+    if (j['duplicatePerson'] == null &&
+        j['previousTree'] is Map<String, dynamic>) {
+      final FamilyTree previous = deserializeTree(
+        j['previousTree'] as Map<String, dynamic>,
+      );
+      return MergeRecord.fromPreviousTree(
+        previousTree: previous,
+        keptPersonId: kept,
+        duplicatePersonId: duplicate,
+      );
+    }
+    List<T> listOf<T>(String key, T Function(Map<String, dynamic>) map) =>
+        ((j[key] as List<dynamic>?) ?? const <dynamic>[])
+            .map((dynamic e) => map(e as Map<String, dynamic>))
+            .toList();
+    return MergeRecord(
+      keptPersonId: kept,
+      duplicatePersonId: duplicate,
+      duplicatePerson: _personFromJson(
+        j['duplicatePerson'] as Map<String, dynamic>,
+      ),
+      duplicateOnlyParentLinks: listOf(
+        'duplicateOnlyParentLinks',
+        _linkFromJson,
+      ),
+      sharedParentLinks: listOf('sharedParentLinks', _linkFromJson),
+      duplicateUnions: listOf('duplicateUnions', _unionFromJson),
+      duplicateOnlyBreastfeedingLinks: listOf(
+        'duplicateOnlyBreastfeedingLinks',
+        _breastfeedingLinkFromJson,
+      ),
+      sharedBreastfeedingLinks: listOf(
+        'sharedBreastfeedingLinks',
+        _breastfeedingLinkFromJson,
+      ),
+      duplicateClaims: listOf('duplicateClaims', _claimFromJson),
+      duplicateSuspicions: listOf('duplicateSuspicions', _suspicionFromJson),
+      duplicateWasOwner: j['duplicateWasOwner'] as bool? ?? false,
+    );
+  }
+
+  /// Public codec used by local persistence for the flat merge-record delta.
+  Map<String, dynamic> encodeMergeRecord(MergeRecord record) =>
+      _mergeRecordToJson(record);
+
+  MergeRecord decodeMergeRecord(Map<String, dynamic> json) =>
+      _mergeRecordFromJson(json);
+
+  String encodeMergeRecordPayload(MergeRecord record) =>
+      jsonEncode(_mergeRecordToJson(record));
+
+  MergeRecord decodeMergeRecordPayload(String payload) =>
+      _mergeRecordFromJson(jsonDecode(payload) as Map<String, dynamic>);
 }

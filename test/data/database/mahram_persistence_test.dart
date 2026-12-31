@@ -30,11 +30,13 @@ void main() {
     }
   });
 
-  test('MigrationRegistry targets version 3 with v2->v3 step', () {
+  test('MigrationRegistry targets version 4 with v2->v3 and v3->v4 steps', () {
     const MigrationRegistry registry = MigrationRegistry();
-    expect(MigrationRegistry.currentVersion, 3);
+    expect(MigrationRegistry.currentVersion, 4);
     expect(registry.stepsBetween(2, 3), hasLength(1));
     expect(registry.stepsBetween(1, 3), hasLength(2));
+    expect(registry.stepsBetween(3, 4), hasLength(1));
+    expect(registry.stepsBetween(1, 4), hasLength(3));
   });
 
   test(

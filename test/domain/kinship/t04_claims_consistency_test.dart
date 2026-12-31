@@ -12,9 +12,8 @@ import 'package:nasab/domain/kinship/relation_meaning.dart';
 import '../../support/kinship_builders.dart';
 
 KinshipResolution _resolve(FamilyTree tree, String center, String target) =>
-    KinshipEngine(
-      tree,
-    ).resolve(centerId: PersonId(center), targetId: PersonId(target));
+    KinshipEngine(tree)
+        .resolve(centerId: PersonId(center), targetId: PersonId(target));
 
 void main() {
   test('claim contradicting confirmed parent-child becomes underReview', () {
@@ -41,8 +40,9 @@ void main() {
     final KinshipResolution resolution = _resolve(tree, 'son', 'father');
     expect(resolution.primaryCode, RelationCode.father);
     expect(
-      resolution.meanings
-          .where((RelationMeaning m) => m.code == RelationCode.fullBrother),
+      resolution.meanings.where(
+        (RelationMeaning m) => m.code == RelationCode.fullBrother,
+      ),
       isEmpty,
     );
     expect(resolution.pendingClaims, <RelationClaim>[claim]);
@@ -80,47 +80,53 @@ void main() {
     );
   });
 
-  test('uncle claim contradicting confirmed maternal uncle side is underReview', () {
-    final FamilyTree base = testTree(
-      id: 'claim-uncle-side',
-      people: <Person>[
-        testPerson('center', sex: PersonSex.male),
-        testPerson('mother', sex: PersonSex.female),
-        testPerson('uncle', sex: PersonSex.male),
-        testPerson('gf', sex: PersonSex.male),
-        testPerson('gm', sex: PersonSex.female),
-      ],
-      parentLinks: <ParentLink>[
-        motherLink('mother', 'center'),
-        fatherLink('gf', 'mother'),
-        motherLink('gm', 'mother'),
-        fatherLink('gf', 'uncle'),
-        motherLink('gm', 'uncle'),
-      ],
-    );
-    expect(_resolve(base, 'center', 'uncle').primaryCode, RelationCode.maternalUncle);
-    final FamilyTree tree = acceptedTree(
-      base.tryAddClaim(
-        testClaim(
-          'c1',
-          subjectId: 'center',
-          relativeId: 'uncle',
-          relation: ClaimRelation.paternalUncle,
+  test(
+    'uncle claim contradicting confirmed maternal uncle side is underReview',
+    () {
+      final FamilyTree base = testTree(
+        id: 'claim-uncle-side',
+        people: <Person>[
+          testPerson('center', sex: PersonSex.male),
+          testPerson('mother', sex: PersonSex.female),
+          testPerson('uncle', sex: PersonSex.male),
+          testPerson('gf', sex: PersonSex.male),
+          testPerson('gm', sex: PersonSex.female),
+        ],
+        parentLinks: <ParentLink>[
+          motherLink('mother', 'center'),
+          fatherLink('gf', 'mother'),
+          motherLink('gm', 'mother'),
+          fatherLink('gf', 'uncle'),
+          motherLink('gm', 'uncle'),
+        ],
+      );
+      expect(
+        _resolve(base, 'center', 'uncle').primaryCode,
+        RelationCode.maternalUncle,
+      );
+      final FamilyTree tree = acceptedTree(
+        base.tryAddClaim(
+          testClaim(
+            'c1',
+            subjectId: 'center',
+            relativeId: 'uncle',
+            relation: ClaimRelation.paternalUncle,
+          ),
         ),
-      ),
-    );
-    final RelationClaim claim = tree.claims.single;
-    expect(claim.status, ClaimStatus.underReview);
-    final KinshipResolution resolution = _resolve(tree, 'center', 'uncle');
-    expect(resolution.primaryCode, RelationCode.maternalUncle);
-    expect(resolution.pendingClaims, <RelationClaim>[claim]);
-    expect(
-      resolution.meanings.any(
-        (RelationMeaning m) => m.evidence is ClaimEvidence,
-      ),
-      isFalse,
-    );
-  });
+      );
+      final RelationClaim claim = tree.claims.single;
+      expect(claim.status, ClaimStatus.underReview);
+      final KinshipResolution resolution = _resolve(tree, 'center', 'uncle');
+      expect(resolution.primaryCode, RelationCode.maternalUncle);
+      expect(resolution.pendingClaims, <RelationClaim>[claim]);
+      expect(
+        resolution.meanings.any(
+          (RelationMeaning m) => m.evidence is ClaimEvidence,
+        ),
+        isFalse,
+      );
+    },
+  );
 
   test('mutually contradictory claims do not create two meanings', () {
     final FamilyTree base = testTree(
@@ -150,7 +156,12 @@ void main() {
         ),
       ),
     );
-    expect(tree.claims.every((RelationClaim c) => c.status == ClaimStatus.underReview), isTrue);
+    expect(
+      tree.claims.every(
+        (RelationClaim c) => c.status == ClaimStatus.underReview,
+      ),
+      isTrue,
+    );
     final KinshipResolution resolution = _resolve(tree, 'a', 'b');
     expect(resolution.primaryCode, RelationCode.undetermined);
     expect(resolution.provenRelationCount, 0);

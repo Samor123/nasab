@@ -373,26 +373,23 @@ void main() {
       expect(aunt.supportingCode, RelationCode.maternalAunt);
     });
 
-    test(
-      'unsupported side stays a declaration; conflicting sex needs review',
-      () {
-        final ClaimAssessment unsupported = _assess(
-          tree,
-          _claim('c1', 's', 'mu', ClaimRelation.paternalUncle),
-        );
-        expect(unsupported.claim.status, ClaimStatus.declared);
-        expect(unsupported.hasConflict, isFalse);
-        expect(unsupported.supportingCode, isNull);
+    test('opposite uncle side and conflicting sex both need review', () {
+      final ClaimAssessment unsupported = _assess(
+        tree,
+        _claim('c1', 's', 'mu', ClaimRelation.paternalUncle),
+      );
+      expect(unsupported.claim.status, ClaimStatus.underReview);
+      expect(unsupported.hasConflict, isTrue);
+      expect(unsupported.supportingCode, isNull);
 
-        final ClaimAssessment sexConflict = _assess(
-          tree,
-          _claim('c2', 's', 'mu', ClaimRelation.maternalAunt),
-        );
-        expect(sexConflict.claim.status, ClaimStatus.underReview);
-        expect(sexConflict.hasConflict, isTrue);
-        expect(sexConflict.supportingCode, isNull);
-      },
-    );
+      final ClaimAssessment sexConflict = _assess(
+        tree,
+        _claim('c2', 's', 'mu', ClaimRelation.maternalAunt),
+      );
+      expect(sexConflict.claim.status, ClaimStatus.underReview);
+      expect(sexConflict.hasConflict, isTrue);
+      expect(sexConflict.supportingCode, isNull);
+    });
 
     test('claim without registered mother never invents proof', () {
       final ClaimAssessment assessment = _assess(

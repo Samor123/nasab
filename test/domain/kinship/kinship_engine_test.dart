@@ -511,12 +511,12 @@ void main() {
       expect(withFoster.parentLinks, contains(foster));
       expect(foster.establishesBiologicalLineage, isFalse);
       expect(
-        _resolve(KinshipEngine(withFoster), 'child', 'father').isUndetermined,
-        isTrue,
+        _resolve(KinshipEngine(withFoster), 'child', 'father').primaryCode,
+        RelationCode.fosterFather,
       );
       expect(
-        _resolve(KinshipEngine(withFoster), 'father', 'child').isUndetermined,
-        isTrue,
+        _resolve(KinshipEngine(withFoster), 'father', 'child').primaryCode,
+        RelationCode.fosterChildMale,
       );
       expect(
         _resolve(
@@ -570,16 +570,16 @@ void main() {
           KinshipEngine(fosterOnly),
           'child',
           'fosterFather',
-        ).isUndetermined,
-        isTrue,
+        ).primaryCode,
+        RelationCode.fosterFather,
       );
       expect(
         _resolve(
           KinshipEngine(fosterOnly),
           'fosterFather',
           'child',
-        ).isUndetermined,
-        isTrue,
+        ).primaryCode,
+        RelationCode.fosterChildMale,
       );
     });
   });

@@ -158,7 +158,7 @@ abstract class AppLocalizations {
   /// No description provided for @relationPaternalSiblingUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'My paternal half-brother or sister'**
+  /// **'My paternal half-brother or half-sister'**
   String get relationPaternalSiblingUnspecified;
 
   /// No description provided for @relationMaternalBrother.
@@ -176,7 +176,7 @@ abstract class AppLocalizations {
   /// No description provided for @relationMaternalSiblingUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'My maternal half-brother or sister'**
+  /// **'My maternal half-brother or half-sister'**
   String get relationMaternalSiblingUnspecified;
 
   /// No description provided for @relationBrotherUnspecified.
@@ -572,37 +572,37 @@ abstract class AppLocalizations {
   /// No description provided for @relationPaternalDistantCousinMale.
   ///
   /// In en, this message translates to:
-  /// **'Distant paternal male cousin'**
+  /// **'Son of the son of one of my father\'s siblings'**
   String get relationPaternalDistantCousinMale;
 
   /// No description provided for @relationPaternalDistantCousinFemale.
   ///
   /// In en, this message translates to:
-  /// **'Distant paternal female cousin'**
+  /// **'Daughter of the son of one of my father\'s siblings'**
   String get relationPaternalDistantCousinFemale;
 
   /// No description provided for @relationPaternalDistantCousinUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'Distant paternal cousin'**
+  /// **'Son or daughter of the son of one of my father\'s siblings'**
   String get relationPaternalDistantCousinUnspecified;
 
   /// No description provided for @relationMaternalDistantCousinMale.
   ///
   /// In en, this message translates to:
-  /// **'Distant maternal male cousin'**
+  /// **'Son of the son of one of my mother\'s siblings'**
   String get relationMaternalDistantCousinMale;
 
   /// No description provided for @relationMaternalDistantCousinFemale.
   ///
   /// In en, this message translates to:
-  /// **'Distant maternal female cousin'**
+  /// **'Daughter of the son of one of my mother\'s siblings'**
   String get relationMaternalDistantCousinFemale;
 
   /// No description provided for @relationMaternalDistantCousinUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'Distant maternal cousin'**
+  /// **'Son or daughter of the son of one of my mother\'s siblings'**
   String get relationMaternalDistantCousinUnspecified;
 
   /// No description provided for @relationWife.
@@ -778,6 +778,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My grandson\'s wife'**
   String get relationGrandsonsWife;
+
+  /// No description provided for @relationMotherOfMyChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother of my children'**
+  String get relationMotherOfMyChildren;
+
+  /// No description provided for @relationFatherOfMyChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Father of my children'**
+  String get relationFatherOfMyChildren;
+
+  /// No description provided for @relationGranddaughtersHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Husband of my granddaughter'**
+  String get relationGranddaughtersHusband;
+
+  /// No description provided for @relationHusbandsGrandfather.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s grandfather'**
+  String get relationHusbandsGrandfather;
+
+  /// No description provided for @relationHusbandsGrandmother.
+  ///
+  /// In en, this message translates to:
+  /// **'My husband\'s grandmother'**
+  String get relationHusbandsGrandmother;
+
+  /// No description provided for @relationWifesGrandfather.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s grandfather'**
+  String get relationWifesGrandfather;
+
+  /// No description provided for @relationWifesGrandmother.
+  ///
+  /// In en, this message translates to:
+  /// **'My wife\'s grandmother'**
+  String get relationWifesGrandmother;
+
+  /// No description provided for @relationFosterFather.
+  ///
+  /// In en, this message translates to:
+  /// **'My foster father'**
+  String get relationFosterFather;
+
+  /// No description provided for @relationFosterMother.
+  ///
+  /// In en, this message translates to:
+  /// **'My foster mother'**
+  String get relationFosterMother;
+
+  /// No description provided for @relationFosterChildMale.
+  ///
+  /// In en, this message translates to:
+  /// **'My foster son'**
+  String get relationFosterChildMale;
+
+  /// No description provided for @relationFosterChildFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'My foster daughter'**
+  String get relationFosterChildFemale;
+
+  /// No description provided for @relationFosterChildUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'My foster son or daughter'**
+  String get relationFosterChildUnspecified;
 
   /// No description provided for @relationSearchIncomplete.
   ///
@@ -4591,6 +4663,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save settings. The previous value was restored.'**
   String get settingsSaveError;
+
+  /// No description provided for @personMergeSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge records'**
+  String get personMergeSectionTitle;
+
+  /// No description provided for @personMergeSplitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get personMergeSplitButton;
+
+  /// No description provided for @personMergeConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split merged person?'**
+  String get personMergeConfirmTitle;
+
+  /// No description provided for @personMergeConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The duplicate person is restored with original data and links; later edits are kept.'**
+  String get personMergeConfirmBody;
+
+  /// No description provided for @personMergeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm split'**
+  String get personMergeConfirm;
+
+  /// No description provided for @personMergeCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get personMergeCancel;
+
+  /// No description provided for @personMergeSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged person split.'**
+  String get personMergeSuccess;
+
+  /// No description provided for @personMergeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not split the merged person.'**
+  String get personMergeError;
 }
 
 class _AppLocalizationsDelegate

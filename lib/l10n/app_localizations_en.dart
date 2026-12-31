@@ -41,7 +41,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationPaternalSiblingUnspecified =>
-      'My paternal half-brother or sister';
+      'My paternal half-brother or half-sister';
 
   @override
   String get relationMaternalBrother => 'My maternal half-brother';
@@ -51,7 +51,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationMaternalSiblingUnspecified =>
-      'My maternal half-brother or sister';
+      'My maternal half-brother or half-sister';
 
   @override
   String get relationBrotherUnspecified => 'My brother';
@@ -269,27 +269,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationPaternalDistantCousinMale =>
-      'Distant paternal male cousin';
+      'Son of the son of one of my father\'s siblings';
 
   @override
   String get relationPaternalDistantCousinFemale =>
-      'Distant paternal female cousin';
+      'Daughter of the son of one of my father\'s siblings';
 
   @override
   String get relationPaternalDistantCousinUnspecified =>
-      'Distant paternal cousin';
+      'Son or daughter of the son of one of my father\'s siblings';
 
   @override
   String get relationMaternalDistantCousinMale =>
-      'Distant maternal male cousin';
+      'Son of the son of one of my mother\'s siblings';
 
   @override
   String get relationMaternalDistantCousinFemale =>
-      'Distant maternal female cousin';
+      'Daughter of the son of one of my mother\'s siblings';
 
   @override
   String get relationMaternalDistantCousinUnspecified =>
-      'Distant maternal cousin';
+      'Son or daughter of the son of one of my mother\'s siblings';
 
   @override
   String get relationWife => 'My wife';
@@ -378,6 +378,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationGrandsonsWife => 'My grandson\'s wife';
+
+  @override
+  String get relationMotherOfMyChildren => 'Mother of my children';
+
+  @override
+  String get relationFatherOfMyChildren => 'Father of my children';
+
+  @override
+  String get relationGranddaughtersHusband => 'Husband of my granddaughter';
+
+  @override
+  String get relationHusbandsGrandfather => 'My husband\'s grandfather';
+
+  @override
+  String get relationHusbandsGrandmother => 'My husband\'s grandmother';
+
+  @override
+  String get relationWifesGrandfather => 'My wife\'s grandfather';
+
+  @override
+  String get relationWifesGrandmother => 'My wife\'s grandmother';
+
+  @override
+  String get relationFosterFather => 'My foster father';
+
+  @override
+  String get relationFosterMother => 'My foster mother';
+
+  @override
+  String get relationFosterChildMale => 'My foster son';
+
+  @override
+  String get relationFosterChildFemale => 'My foster daughter';
+
+  @override
+  String get relationFosterChildUnspecified => 'My foster son or daughter';
 
   @override
   String get relationSearchIncomplete => 'Kinship search did not complete';
@@ -2654,4 +2690,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSaveError =>
       'Could not save settings. The previous value was restored.';
+
+  @override
+  String get personMergeSectionTitle => 'Merge records';
+
+  @override
+  String get personMergeSplitButton => 'Split';
+
+  @override
+  String get personMergeConfirmTitle => 'Split merged person?';
+
+  @override
+  String get personMergeConfirmBody =>
+      'The duplicate person is restored with original data and links; later edits are kept.';
+
+  @override
+  String get personMergeConfirm => 'Confirm split';
+
+  @override
+  String get personMergeCancel => 'Cancel';
+
+  @override
+  String get personMergeSuccess => 'Merged person split.';
+
+  @override
+  String get personMergeError => 'Could not split the merged person.';
 }

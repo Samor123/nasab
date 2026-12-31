@@ -14,7 +14,7 @@ void _expectLosslessSyntheticData(
   Map<String, Object?> summary, {
   required int expectedPeople,
   required bool expectV2,
-  int expectedUserVersion = 3,
+  int expectedUserVersion = 4,
 }) {
   expect(summary['treeNames'], <String>[syntheticTreeName]);
   expect(summary['userVersion'], expectedUserVersion);

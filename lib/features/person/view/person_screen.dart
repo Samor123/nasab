@@ -10,6 +10,7 @@ import '../../../shared/formatters/partial_date_label.dart';
 import '../../../shared/widgets/person_avatar.dart';
 import '../state/person_controller.dart';
 import '../widgets/person_breastfeeding_section.dart';
+import '../widgets/person_merge_section.dart';
 import '../widgets/person_union_section.dart';
 
 /// Person profile and partial-date editor for one pinned person identity.
@@ -907,6 +908,16 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
                     },
                   ),
                   const SizedBox(height: 8),
+                  PersonMergeSection(
+                    tree: widget.readLatestTree() ?? widget.initialTree,
+                    personId: widget.personId,
+                    onTreeChanged: (FamilyTree tree) {
+                      widget.onTreeChanged(tree);
+                      if (mounted) {
+                        setState(() {});
+                      }
+                    },
+                  ),
                   photoSection,
                   _summaryCard(context: context, l10n: l10n),
                   problemsCard,

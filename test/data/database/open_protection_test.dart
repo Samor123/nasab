@@ -134,7 +134,7 @@ void main() {
               .having(
                 (DatabaseSchemaVersionException e) => e.supported,
                 'supported',
-                3,
+                4,
               ),
         ),
       );

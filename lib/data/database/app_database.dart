@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'migrations/migration_registry.dart';
 import 'tables/breastfeeding_links_table.dart';
 import 'tables/claims_table.dart';
+import 'tables/merge_records_table.dart';
 import 'tables/parent_links_table.dart';
 import 'tables/people_table.dart';
 import 'tables/suspicions_table.dart';
@@ -63,6 +64,7 @@ class DatabaseSchemaVersionException implements Exception {
     Claims,
     DuplicateSuspicions,
     BreastfeedingLinks,
+    MergeRecords,
   ],
 )
 class AppDatabase extends _$AppDatabase {

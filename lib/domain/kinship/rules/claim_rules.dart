@@ -2,6 +2,7 @@ import '../../family/claim.dart';
 import '../../family/family_tree.dart';
 import '../../family/parent_link.dart';
 import '../../family/person.dart';
+import '../../family/union_period.dart';
 import '../relation_code.dart';
 import '../relation_meaning.dart';
 import 'lineage_path_rules.dart';
@@ -161,6 +162,8 @@ class ClaimRules {
     final _RelationProfile profile = _profileForRelation(claim.relation);
     final Person? relative = tree.personById(claim.relativeId);
     bool conflict = _contradictsRecordedSex(profile, relative?.sex);
+    conflict = conflict || _contradictsConfirmedFacts(tree, claim, profile);
+    conflict = conflict || _contradictsOtherClaims(tree, claim, profile);
     RelationCode? supportingCode;
 
     if (profile.group == _ProfileGroup.sibling) {
@@ -425,6 +428,142 @@ bool _isSatisfiedBy(_RelationProfile claim, _RelationProfile derived) {
     return false;
   }
   return true;
+}
+
+bool _contradictsConfirmedFacts(
+  FamilyTree tree,
+  RelationClaim claim,
+  _RelationProfile profile,
+) {
+  // A claim between a person and themselves is rejected earlier by the graph
+  // validator; guard here as well.
+  if (claim.subjectId == claim.relativeId) {
+    return true;
+  }
+  final bool directLineage =
+      tree
+          .parentLinksOfChild(claim.subjectId)
+          .any(
+            (ParentLink link) =>
+                link.establishesBiologicalLineage &&
+                link.parentId == claim.relativeId,
+          ) ||
+      tree
+          .parentLinksOfChild(claim.relativeId)
+          .any(
+            (ParentLink link) =>
+                link.establishesBiologicalLineage &&
+                link.parentId == claim.subjectId,
+          );
+  if (directLineage) {
+    return true;
+  }
+  if (_isBiologicalAncestor(tree, claim.subjectId, claim.relativeId) ||
+      _isBiologicalAncestor(tree, claim.relativeId, claim.subjectId)) {
+    return true;
+  }
+  final bool hasRecordedUnion = tree.unions.any(
+    (UnionPeriod union) =>
+        union.involves(claim.subjectId) &&
+        union.involves(claim.relativeId) &&
+        union.state != UnionState.unknown,
+  );
+  if (hasRecordedUnion) {
+    return true;
+  }
+  // A confirmed sibling cannot also be claimed as an uncle/aunt of the same
+  // person, and a confirmed uncle/aunt with the opposite side or sex cannot
+  // stand as the claimed relation.
+  final RelationMeaning? sibling = const SiblingRules().evaluate(
+    tree: tree,
+    centerId: claim.subjectId,
+    targetId: claim.relativeId,
+  );
+  if (sibling != null && profile.group == _ProfileGroup.uncleAunt) {
+    return true;
+  }
+  if (profile.group == _ProfileGroup.uncleAunt) {
+    final List<RelationMeaning> derived = const LineagePathRules().evaluateAll(
+      tree: tree,
+      centerId: claim.subjectId,
+      targetId: claim.relativeId,
+    );
+    for (final RelationMeaning meaning in derived) {
+      final _RelationProfile? derivedProfile = _profileForCode(meaning.code);
+      if (derivedProfile != null &&
+          derivedProfile.group == _ProfileGroup.uncleAunt &&
+          !_isSatisfiedBy(profile, derivedProfile)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool _isBiologicalAncestor(
+  FamilyTree tree,
+  PersonId possibleAncestor,
+  PersonId personId,
+) {
+  final Set<PersonId> visited = <PersonId>{personId};
+  final List<PersonId> stack = <PersonId>[personId];
+  while (stack.isNotEmpty) {
+    final PersonId current = stack.removeLast();
+    for (final ParentLink link in tree.parentLinksOfChild(current)) {
+      if (!link.establishesBiologicalLineage) continue;
+      final PersonId parentId = link.parentId;
+      if (parentId == possibleAncestor) {
+        return true;
+      }
+      if (visited.add(parentId)) {
+        stack.add(parentId);
+      }
+    }
+  }
+  return false;
+}
+
+bool _contradictsOtherClaims(
+  FamilyTree tree,
+  RelationClaim claim,
+  _RelationProfile profile,
+) {
+  for (final RelationClaim other in tree.claimsBetween(
+    claim.subjectId,
+    claim.relativeId,
+  )) {
+    if (other.id == claim.id) {
+      continue;
+    }
+    final _RelationProfile otherProfile = _profileForRelation(other.relation);
+    if (otherProfile.group != profile.group) {
+      continue;
+    }
+    if (profile.group == _ProfileGroup.sibling) {
+      final bool kindsConflict =
+          profile.siblingKind != _SiblingKind.unspecified &&
+          otherProfile.siblingKind != _SiblingKind.unspecified &&
+          profile.siblingKind != otherProfile.siblingKind;
+      final bool sexConflict =
+          profile.targetSex != _TargetSex.unspecified &&
+          otherProfile.targetSex != _TargetSex.unspecified &&
+          profile.targetSex != otherProfile.targetSex;
+      if (kindsConflict || sexConflict) {
+        return true;
+      }
+    } else {
+      final bool sideConflict =
+          profile.paternalSide != otherProfile.paternalSide;
+      final bool sexConflict =
+          profile.targetSex != _TargetSex.unspecified &&
+          otherProfile.targetSex != _TargetSex.unspecified &&
+          profile.targetSex != otherProfile.targetSex;
+      if (sideConflict || sexConflict) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool _contradictsRecordedSex(_RelationProfile profile, PersonSex? sex) {

@@ -143,6 +143,20 @@ enum RelationCode {
   wifesBrothersWife('wifes_brothers_wife'),
   grandsonsWife('grandsons_wife'),
 
+  // T04 shared-children, symmetric in-law, and foster relations.
+  motherOfMyChildren('mother_of_my_children'),
+  fatherOfMyChildren('father_of_my_children'),
+  granddaughtersHusband('granddaughters_husband'),
+  husbandsGrandfather('husbands_grandfather'),
+  husbandsGrandmother('husbands_grandmother'),
+  wifesGrandfather('wifes_grandfather'),
+  wifesGrandmother('wifes_grandmother'),
+  fosterFather('foster_father'),
+  fosterMother('foster_mother'),
+  fosterChildMale('foster_child_male'),
+  fosterChildFemale('foster_child_female'),
+  fosterChildUnspecified('foster_child_unspecified'),
+
   // Confirmed fallback path when no named relation is available (F7).
   composedPath('composed_path'),
 

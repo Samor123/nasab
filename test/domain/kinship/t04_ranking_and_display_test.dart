@@ -56,14 +56,17 @@ void main() {
     expect(ranker.priorityOf(wifeFather).tier, isNot(RelationTier.declared));
     expect(ranker.priorityOf(wifeFather).distance, 2);
 
-    final List<RelationExplanation> explanations =
-        const RelationExplainer().explain(
+    final List<RelationExplanation> explanations = const RelationExplainer()
+        .explain(
           meaning: wifeFather,
           centerId: PersonId('center'),
           targetId: PersonId('fatherInLaw'),
         );
     expect(explanations.single.steps, hasLength(2));
-    expect(explanations.single.steps.first.kind, RelationExplanationStepKind.spouse);
+    expect(
+      explanations.single.steps.first.kind,
+      RelationExplanationStepKind.spouse,
+    );
 
     final SpouseSiblingEvidence spouseSibling = SpouseSiblingEvidence(
       spouseId: PersonId('spouse'),
@@ -125,51 +128,54 @@ void main() {
     expect(ranked[2], distantBlood);
   });
 
-  test('historical labels are hidden from current card and counter stays truthful', () {
-    final UnionPeriod historicalUnion = testUnion(
-      'u1',
-      'h',
-      'target',
-      state: UnionState.irrevocablyDivorced,
-    );
-    final RelationMeaning historical = RelationMeaning.proven(
-      code: RelationCode.coWife,
-      evidence: CoWifeEvidence(
-        sharedSpouseId: PersonId('h'),
-        centerUnion: testUnion(
-          'u2',
-          'h',
-          'center',
-          state: UnionState.irrevocablyDivorced,
+  test(
+    'historical labels are hidden from current card and counter stays truthful',
+    () {
+      final UnionPeriod historicalUnion = testUnion(
+        'u1',
+        'h',
+        'target',
+        state: UnionState.irrevocablyDivorced,
+      );
+      final RelationMeaning historical = RelationMeaning.proven(
+        code: RelationCode.coWife,
+        evidence: CoWifeEvidence(
+          sharedSpouseId: PersonId('h'),
+          centerUnion: testUnion(
+            'u2',
+            'h',
+            'center',
+            state: UnionState.irrevocablyDivorced,
+          ),
+          targetUnion: historicalUnion,
         ),
-        targetUnion: historicalUnion,
-      ),
-    );
-    final RelationMeaning currentWife = RelationMeaning.proven(
-      code: RelationCode.wife,
-      evidence: SpouseEvidence(union: testUnion('u3', 'center', 'target')),
-    );
-    final KinshipResolution resolution = KinshipResolution(
-      centerId: PersonId('center'),
-      targetId: PersonId('target'),
-      meanings: <RelationMeaning>[historical, currentWife],
-      pendingClaims: <RelationClaim>[
-        testClaim(
-          'c1',
-          subjectId: 'center',
-          relativeId: 'target',
-          relation: ClaimRelation.fullSister,
-          status: ClaimStatus.underReview,
-        ),
-      ],
-    );
-    final KinshipDisplayLabel label = arabic.formatResolution(resolution);
-    expect(label.primary, 'زوجتي');
-    expect(label.allLabels, <String>['زوجتي']);
-    expect(label.historicalLabels, <String>['ضرّتي (زوجة أخرى لزوجي)']);
-    expect(label.additionalBadge, isNull);
-    expect(label.pendingClaims, hasLength(1));
-  });
+      );
+      final RelationMeaning currentWife = RelationMeaning.proven(
+        code: RelationCode.wife,
+        evidence: SpouseEvidence(union: testUnion('u3', 'center', 'target')),
+      );
+      final KinshipResolution resolution = KinshipResolution(
+        centerId: PersonId('center'),
+        targetId: PersonId('target'),
+        meanings: <RelationMeaning>[historical, currentWife],
+        pendingClaims: <RelationClaim>[
+          testClaim(
+            'c1',
+            subjectId: 'center',
+            relativeId: 'target',
+            relation: ClaimRelation.fullSister,
+            status: ClaimStatus.underReview,
+          ),
+        ],
+      );
+      final KinshipDisplayLabel label = arabic.formatResolution(resolution);
+      expect(label.primary, 'زوجتي');
+      expect(label.allLabels, <String>['زوجتي']);
+      expect(label.historicalLabels, <String>['ضرّتي (زوجة أخرى لزوجي)']);
+      expect(label.additionalBadge, isNull);
+      expect(label.pendingClaims, hasLength(1));
+    },
+  );
 
   test('historical-only relation is not shown as a current card label', () {
     final RelationMeaning historical = RelationMeaning.proven(

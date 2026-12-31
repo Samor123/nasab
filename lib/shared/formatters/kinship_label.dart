@@ -1,3 +1,4 @@
+import '../../domain/family/claim.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
@@ -35,6 +36,7 @@ class KinshipDisplayLabel {
     required this.primary,
     required Iterable<String> allLabels,
     Iterable<String> historicalLabels = const <String>[],
+    Iterable<RelationClaim> pendingClaims = const <RelationClaim>[],
     required this.additionalBadge,
     required this.isUndetermined,
     required this.isIncomplete,
@@ -42,7 +44,8 @@ class KinshipDisplayLabel {
     required this.notice,
     this.usesComposedLayout = false,
   }) : allLabels = List<String>.unmodifiable(allLabels),
-       historicalLabels = List<String>.unmodifiable(historicalLabels);
+       historicalLabels = List<String>.unmodifiable(historicalLabels),
+       pendingClaims = List<RelationClaim>.unmodifiable(pendingClaims);
 
   final RelationCode primaryCode;
   final String primary;
@@ -51,6 +54,7 @@ class KinshipDisplayLabel {
   /// Labels of relations that are proven only through historical/ended unions.
   /// They stay out of the current card but remain available in details.
   final List<String> historicalLabels;
+  final List<RelationClaim> pendingClaims;
 
   /// Arabic `+٢`-style badge when the count is exact, "other relations" when
   /// the search is incomplete, or `null` when no additional indicator applies.
@@ -202,6 +206,18 @@ class KinshipLabelFormatter {
     RelationCode.husbandsSistersHusband: KinshipDictionaryGroup.inLaws,
     RelationCode.wifesBrothersWife: KinshipDictionaryGroup.inLaws,
     RelationCode.grandsonsWife: KinshipDictionaryGroup.inLaws,
+    RelationCode.motherOfMyChildren: KinshipDictionaryGroup.otherRelations,
+    RelationCode.fatherOfMyChildren: KinshipDictionaryGroup.otherRelations,
+    RelationCode.granddaughtersHusband: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsGrandfather: KinshipDictionaryGroup.inLaws,
+    RelationCode.husbandsGrandmother: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesGrandfather: KinshipDictionaryGroup.inLaws,
+    RelationCode.wifesGrandmother: KinshipDictionaryGroup.inLaws,
+    RelationCode.fosterFather: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.fosterMother: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.fosterChildMale: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.fosterChildFemale: KinshipDictionaryGroup.extendedFamily,
+    RelationCode.fosterChildUnspecified: KinshipDictionaryGroup.extendedFamily,
     RelationCode.composedPath: KinshipDictionaryGroup.otherRelations,
   };
 
@@ -382,6 +398,22 @@ class KinshipLabelFormatter {
       localizations.relationHusbandsSistersHusband,
     RelationCode.wifesBrothersWife => localizations.relationWifesBrothersWife,
     RelationCode.grandsonsWife => localizations.relationGrandsonsWife,
+    RelationCode.motherOfMyChildren => localizations.relationMotherOfMyChildren,
+    RelationCode.fatherOfMyChildren => localizations.relationFatherOfMyChildren,
+    RelationCode.granddaughtersHusband =>
+      localizations.relationGranddaughtersHusband,
+    RelationCode.husbandsGrandfather =>
+      localizations.relationHusbandsGrandfather,
+    RelationCode.husbandsGrandmother =>
+      localizations.relationHusbandsGrandmother,
+    RelationCode.wifesGrandfather => localizations.relationWifesGrandfather,
+    RelationCode.wifesGrandmother => localizations.relationWifesGrandmother,
+    RelationCode.fosterFather => localizations.relationFosterFather,
+    RelationCode.fosterMother => localizations.relationFosterMother,
+    RelationCode.fosterChildMale => localizations.relationFosterChildMale,
+    RelationCode.fosterChildFemale => localizations.relationFosterChildFemale,
+    RelationCode.fosterChildUnspecified =>
+      localizations.relationFosterChildUnspecified,
     RelationCode.composedPath => localizations.relationComposedPath,
     RelationCode.searchIncomplete => localizations.relationSearchIncomplete,
     RelationCode.undetermined => localizations.relationUndetermined,
@@ -465,17 +497,8 @@ class KinshipLabelFormatter {
     KinshipResolution resolution, {
     FamilyTree? tree,
   }) {
-    final RelationMeaning primary = resolution.primary;
-    final bool isDeclaredOnly =
-        primary.isProven && primary.evidence is ClaimEvidence;
-    final String? additionalBadge;
-    if (!resolution.isComplete) {
-      additionalBadge = localizations.relationMoreRelations;
-    } else {
-      final int count = resolution.additionalRelationCount ?? 0;
-      additionalBadge = count > 0 ? formatAdditionalCount(count) : null;
-    }
     final RelationRanker ranker = const RelationRanker();
+    final List<RelationMeaning> visibleProven = <RelationMeaning>[];
     final List<String> currentLabels = <String>[];
     final List<String> historicalLabels = <String>[];
     for (final RelationMeaning meaning in resolution.meanings) {
@@ -493,20 +516,42 @@ class KinshipLabelFormatter {
       if (isHistorical) {
         historicalLabels.add(labelForMeaning(meaning, tree: tree));
       } else {
+        visibleProven.add(meaning);
         currentLabels.add(labelForMeaning(meaning, tree: tree));
       }
     }
+    final RelationMeaning? primaryMeaning = visibleProven.isNotEmpty
+        ? visibleProven.first
+        : (!resolution.primary.isProven ||
+                  ranker.priorityOf(resolution.primary).tier !=
+                      RelationTier.historical
+              ? resolution.primary
+              : null);
+    final RelationMeaning primaryToShow =
+        primaryMeaning ?? const RelationMeaning.undetermined();
+    final bool isDeclaredOnly = resolution.meanings.any(
+      (RelationMeaning meaning) =>
+          meaning.isProven && meaning.evidence is ClaimEvidence,
+    );
+    final String? additionalBadge;
+    if (!resolution.isComplete) {
+      additionalBadge = localizations.relationMoreRelations;
+    } else {
+      final int count = visibleProven.length > 1 ? visibleProven.length - 1 : 0;
+      additionalBadge = count > 0 ? formatAdditionalCount(count) : null;
+    }
     return KinshipDisplayLabel(
-      primaryCode: primary.code,
-      primary: labelForMeaning(primary, tree: tree),
+      primaryCode: primaryToShow.code,
+      primary: labelForMeaning(primaryToShow, tree: tree),
       allLabels: currentLabels,
       historicalLabels: historicalLabels,
+      pendingClaims: resolution.pendingClaims,
       additionalBadge: additionalBadge,
       isUndetermined: resolution.isUndetermined,
       isIncomplete: resolution.isSearchIncomplete,
       isDeclaredOnly: isDeclaredOnly,
       notice: isDeclaredOnly ? localizations.relationDeclaredOnlyNotice : null,
-      usesComposedLayout: _usesComposedLayout(primary, tree),
+      usesComposedLayout: _usesComposedLayout(primaryToShow, tree),
     );
   }
 

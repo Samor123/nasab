@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import '../../domain/backup/backup_limits.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/ports/backup_store.dart';
 import 'backup_checksum.dart';
@@ -70,15 +71,27 @@ class LocalBackupArchiveStore implements BackupStore {
       breastfeedingLinkCount: breastfeedingLinkCount,
     );
 
+    const BackupLimits limits = BackupLimits.defaults;
+    int totalPayloadBytes = 0;
     final Map<String, List<int>> payloadEntries = <String, List<int>>{};
     for (final FamilyTree tree in trees) {
       final List<int> bytes = utf8.encode(
         jsonEncode(_serializer.serializeTree(tree)),
       );
+      if (bytes.length > limits.maxTreeJsonBytes) {
+        throw StateError(
+          'Serialized tree "${tree.id.value}" exceeds the maximum tree JSON size',
+        );
+      }
+      totalPayloadBytes += bytes.length;
       payloadEntries['trees/${tree.id.value}.json'] = bytes;
     }
     for (final MapEntry<String, Uint8List> entry in media.entries) {
+      totalPayloadBytes += entry.value.length;
       payloadEntries['media/${entry.key}.bin'] = entry.value;
+    }
+    if (totalPayloadBytes > limits.maxTotalUncompressedBytes) {
+      throw StateError('Backup payload exceeds the maximum uncompressed size');
     }
 
     final String checksum = computeBackupChecksum(

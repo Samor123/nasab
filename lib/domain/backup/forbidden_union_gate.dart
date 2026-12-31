@@ -6,8 +6,10 @@ import 'backup_errors.dart';
 /// Pre-write forbidden-union gate for restored trees.
 ///
 /// It runs the single full [MahramGate] (all 23 categories, no >100 or
-/// deceased bypass) on every recorded union and recursively on every nested
-/// merge-record history tree. The stored tree is never mutated.
+/// deceased bypass) on every recorded union of the active tree. Merge records
+/// are flat deltas without nested trees; any split revalidates the resulting
+/// candidate strictly through [FamilyTree.trySplitPerson] before accepting it.
+/// The stored tree is never mutated.
 class ForbiddenUnionGate {
   const ForbiddenUnionGate();
 
@@ -18,14 +20,6 @@ class ForbiddenUnionGate {
   }
 
   void validateTree(FamilyTree tree) {
-    _validateRecursive(tree, <FamilyTree>{}); // identity set via id+hash
-  }
-
-  void _validateRecursive(FamilyTree tree, Set<FamilyTree> visited) {
-    final bool added = visited.add(tree);
-    if (!added) {
-      return;
-    }
     final List<GraphIssue> issues = const MahramGate().audit(
       people: tree.people,
       parentLinks: tree.parentLinks,
@@ -38,9 +32,6 @@ class ForbiddenUnionGate {
         BackupValidationKind.forbiddenUnion,
         treeId: tree.id.value,
       );
-    }
-    for (final record in tree.mergeRecords) {
-      _validateRecursive(record.previousTree, visited);
     }
   }
 }

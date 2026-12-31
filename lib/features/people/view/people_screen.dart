@@ -113,9 +113,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
       }
       final resolution = snapshot.resolutionFor(person.id);
       if (resolution != null && resolution.provenRelationCount > 0) {
-        labels[person.id] = formatter
-            .formatResolution(resolution, tree: _controller.tree)
-            .primary;
+        final label = formatter.formatResolution(
+          resolution,
+          tree: _controller.tree,
+        );
+        final String? badge = label.additionalBadge;
+        labels[person.id] = badge == null
+            ? label.primary
+            : '${label.primary} $badge';
       }
     }
     return labels;

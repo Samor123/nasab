@@ -34,22 +34,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationFullSiblingUnspecified => 'شقيقي أو شقيقتي';
 
   @override
-  String get relationPaternalBrother => 'أخي لأبي';
+  String get relationPaternalBrother => 'أخي لأب';
 
   @override
-  String get relationPaternalSister => 'أختي لأبي';
+  String get relationPaternalSister => 'أختي لأب';
 
   @override
-  String get relationPaternalSiblingUnspecified => 'أخي أو أختي لأبي';
+  String get relationPaternalSiblingUnspecified => 'أخي لأب أو أختي لأب';
 
   @override
-  String get relationMaternalBrother => 'أخي لأمي';
+  String get relationMaternalBrother => 'أخي لأم';
 
   @override
-  String get relationMaternalSister => 'أختي لأمي';
+  String get relationMaternalSister => 'أختي لأم';
 
   @override
-  String get relationMaternalSiblingUnspecified => 'أخي أو أختي لأمي';
+  String get relationMaternalSiblingUnspecified => 'أخي لأم أو أختي لأم';
 
   @override
   String get relationBrotherUnspecified => 'أخي';
@@ -61,28 +61,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationSiblingUnspecified => 'أخي أو أختي';
 
   @override
-  String get relationPaternalGrandfather => 'جدي لأبي';
+  String get relationPaternalGrandfather => 'جدي لأب';
 
   @override
-  String get relationPaternalGrandmother => 'جدتي لأبي';
+  String get relationPaternalGrandmother => 'جدتي لأب';
 
   @override
-  String get relationMaternalGrandfather => 'جدي لأمي';
+  String get relationMaternalGrandfather => 'جدي لأم';
 
   @override
-  String get relationMaternalGrandmother => 'جدتي لأمي';
+  String get relationMaternalGrandmother => 'جدتي لأم';
 
   @override
-  String get relationPaternalGreatGrandfather => 'جدي الأكبر لأبي';
+  String get relationPaternalGreatGrandfather => 'جدي الأكبر لأب';
 
   @override
-  String get relationPaternalGreatGrandmother => 'جدتي الكبرى لأبي';
+  String get relationPaternalGreatGrandmother => 'جدتي الكبرى لأب';
 
   @override
-  String get relationMaternalGreatGrandfather => 'جدي الأكبر لأمي';
+  String get relationMaternalGreatGrandfather => 'جدي الأكبر لأم';
 
   @override
-  String get relationMaternalGreatGrandmother => 'جدتي الكبرى لأمي';
+  String get relationMaternalGreatGrandmother => 'جدتي الكبرى لأم';
 
   @override
   String get relationSonsSon => 'حفيدي من ابني';
@@ -127,7 +127,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationBrothersDaughter => 'ابنة أخي';
 
   @override
-  String get relationBrothersChildUnspecified => 'ابن أخي أو ابنته';
+  String get relationBrothersChildUnspecified => 'ابن أخي أو ابنة أخي';
 
   @override
   String get relationSistersSon => 'ابن أختي';
@@ -136,7 +136,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationSistersDaughter => 'ابنة أختي';
 
   @override
-  String get relationSistersChildUnspecified => 'ابن أختي أو ابنتها';
+  String get relationSistersChildUnspecified => 'ابن أختي أو ابنة أختي';
 
   @override
   String get relationSiblingsSon => 'ابن أحد إخوتي';
@@ -145,7 +145,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationSiblingsDaughter => 'ابنة أحد إخوتي';
 
   @override
-  String get relationSiblingsChildUnspecified => 'ابن أحد إخوتي أو ابنته';
+  String get relationSiblingsChildUnspecified =>
+      'ابن أحد إخوتي أو ابنة أحد إخوتي';
 
   @override
   String get relationSiblingsDescendantMale => 'حفيد أحد إخوتي';
@@ -155,7 +156,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get relationSiblingsDescendantUnspecified =>
-      'حفيد أحد إخوتي أو حفيدته';
+      'حفيد أحد إخوتي أو حفيدة أحد إخوتي';
 
   @override
   String get relationPaternalUncle => 'عمي';
@@ -176,24 +177,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationMotherSiblingUnspecified => 'خالي أو خالتي';
 
   @override
-  String get relationPaternalGreatUncle => 'عم أحد أسلافي لأبي';
+  String get relationPaternalGreatUncle => 'عم أبي';
 
   @override
-  String get relationPaternalGreatAunt => 'عمة أحد أسلافي لأبي';
+  String get relationPaternalGreatAunt => 'عمة أبي';
 
   @override
-  String get relationPaternalGreatSiblingUnspecified =>
-      'عم أو عمة أحد أسلافي لأبي';
+  String get relationPaternalGreatSiblingUnspecified => 'عم أبي أو عمة أبي';
 
   @override
-  String get relationMaternalGreatUncle => 'خال أحد أسلافي لأمي';
+  String get relationMaternalGreatUncle => 'خال أمي';
 
   @override
-  String get relationMaternalGreatAunt => 'خالة أحد أسلافي لأمي';
+  String get relationMaternalGreatAunt => 'خالة أمي';
 
   @override
-  String get relationMaternalGreatSiblingUnspecified =>
-      'خال أو خالة أحد أسلافي لأمي';
+  String get relationMaternalGreatSiblingUnspecified => 'خال أمي أو خالة أمي';
 
   @override
   String get relationPaternalUncleSon => 'ابن عمي';
@@ -202,7 +201,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationPaternalUncleDaughter => 'ابنة عمي';
 
   @override
-  String get relationPaternalUncleChildUnspecified => 'ابن عمي أو ابنته';
+  String get relationPaternalUncleChildUnspecified => 'ابن عمي أو ابنة عمي';
 
   @override
   String get relationPaternalAuntSon => 'ابن عمتي';
@@ -211,7 +210,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationPaternalAuntDaughter => 'ابنة عمتي';
 
   @override
-  String get relationPaternalAuntChildUnspecified => 'ابن عمتي أو ابنتها';
+  String get relationPaternalAuntChildUnspecified => 'ابن عمتي أو ابنة عمتي';
 
   @override
   String get relationMaternalUncleSon => 'ابن خالي';
@@ -220,7 +219,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationMaternalUncleDaughter => 'ابنة خالي';
 
   @override
-  String get relationMaternalUncleChildUnspecified => 'ابن خالي أو ابنته';
+  String get relationMaternalUncleChildUnspecified => 'ابن خالي أو ابنة خالي';
 
   @override
   String get relationMaternalAuntSon => 'ابن خالتي';
@@ -229,7 +228,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationMaternalAuntDaughter => 'ابنة خالتي';
 
   @override
-  String get relationMaternalAuntChildUnspecified => 'ابن خالتي أو ابنتها';
+  String get relationMaternalAuntChildUnspecified => 'ابن خالتي أو ابنة خالتي';
 
   @override
   String get relationPaternalCousinMale => 'ابن أحد إخوة أبي';
@@ -238,7 +237,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationPaternalCousinFemale => 'ابنة أحد إخوة أبي';
 
   @override
-  String get relationPaternalCousinUnspecified => 'ابن أحد إخوة أبي أو ابنته';
+  String get relationPaternalCousinUnspecified =>
+      'ابن أحد إخوة أبي أو ابنة أحد إخوة أبي';
 
   @override
   String get relationMaternalCousinMale => 'ابن أحد إخوة أمي';
@@ -247,27 +247,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationMaternalCousinFemale => 'ابنة أحد إخوة أمي';
 
   @override
-  String get relationMaternalCousinUnspecified => 'ابن أحد إخوة أمي أو ابنته';
+  String get relationMaternalCousinUnspecified =>
+      'ابن أحد إخوة أمي أو ابنة أحد إخوة أمي';
 
   @override
-  String get relationPaternalDistantCousinMale => 'قريب بعيد من جهة أبي';
+  String get relationPaternalDistantCousinMale => 'ابن ابن أحد إخوة أبي';
 
   @override
-  String get relationPaternalDistantCousinFemale => 'قريبة بعيدة من جهة أبي';
+  String get relationPaternalDistantCousinFemale => 'ابنة ابن أحد إخوة أبي';
 
   @override
   String get relationPaternalDistantCousinUnspecified =>
-      'قريب أو قريبة من جهة أبي';
+      'ابن ابن أحد إخوة أبي أو ابنة ابن أحد إخوة أبي';
 
   @override
-  String get relationMaternalDistantCousinMale => 'قريب بعيد من جهة أمي';
+  String get relationMaternalDistantCousinMale => 'ابن ابن أحد إخوة أمي';
 
   @override
-  String get relationMaternalDistantCousinFemale => 'قريبة بعيدة من جهة أمي';
+  String get relationMaternalDistantCousinFemale => 'ابنة ابن أحد إخوة أمي';
 
   @override
   String get relationMaternalDistantCousinUnspecified =>
-      'قريب أو قريبة من جهة أمي';
+      'ابن ابن أحد إخوة أمي أو ابنة ابن أحد إخوة أمي';
 
   @override
   String get relationWife => 'زوجتي';
@@ -355,6 +356,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get relationGrandsonsWife => 'كنّتي (زوجة حفيدي)';
+
+  @override
+  String get relationMotherOfMyChildren => 'أم أبنائي';
+
+  @override
+  String get relationFatherOfMyChildren => 'أبو أبنائي';
+
+  @override
+  String get relationGranddaughtersHusband => 'زوج حفيدتي';
+
+  @override
+  String get relationHusbandsGrandfather => 'جدّ زوجي';
+
+  @override
+  String get relationHusbandsGrandmother => 'جدّة زوجي';
+
+  @override
+  String get relationWifesGrandfather => 'جدّ زوجتي';
+
+  @override
+  String get relationWifesGrandmother => 'جدّة زوجتي';
+
+  @override
+  String get relationFosterFather => 'كافلي';
+
+  @override
+  String get relationFosterMother => 'كافلتي';
+
+  @override
+  String get relationFosterChildMale => 'مكفولي';
+
+  @override
+  String get relationFosterChildFemale => 'مكفولتي';
+
+  @override
+  String get relationFosterChildUnspecified => 'مكفولي أو مكفولتي';
 
   @override
   String get relationSearchIncomplete => 'لم يكتمل تحديد القرابة';
@@ -2601,4 +2638,29 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsSaveError =>
       'تعذّر حفظ الإعدادات. تمت استعادة القيمة السابقة.';
+
+  @override
+  String get personMergeSectionTitle => 'سجلات الدمج';
+
+  @override
+  String get personMergeSplitButton => 'فصل';
+
+  @override
+  String get personMergeConfirmTitle => 'فصل الشخص المدموج؟';
+
+  @override
+  String get personMergeConfirmBody =>
+      'سيُستعاد الشخص المكرر مع بياناته وروابطه الأصلية، وتبقى التعديلات اللاحقة.';
+
+  @override
+  String get personMergeConfirm => 'تأكيد الفصل';
+
+  @override
+  String get personMergeCancel => 'إلغاء';
+
+  @override
+  String get personMergeSuccess => 'تم فصل الشخص المدموج.';
+
+  @override
+  String get personMergeError => 'تعذّر فصل الشخص المدموج.';
 }

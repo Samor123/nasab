@@ -528,7 +528,12 @@ class _TreeScreenState extends State<TreeScreen> {
       itemBuilder: (BuildContext context, int index) {
         final Person person = people[index];
         final KinshipDisplayLabel? label = labelOf?.call(person.id);
-        final String relation = label?.primary ?? '';
+        final String? badge = label?.additionalBadge;
+        final String relation = label == null
+            ? ''
+            : badge == null || badge.isEmpty
+            ? label.primary
+            : '${label.primary} $badge';
         final bool isCenter = person.id == centerId;
         return Semantics(
           button: true,

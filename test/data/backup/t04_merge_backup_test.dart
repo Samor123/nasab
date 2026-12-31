@@ -28,11 +28,9 @@ FamilyTree _mergedTree() {
     unions: <UnionPeriod>[testUnion('u1', 'sarah2', 'husband')],
   );
   return (tree.tryMergePeople(
-            keepId: PersonId('sarah1'),
-            duplicateId: PersonId('sarah2'),
-          )
-          as FamilyTreeChanged)
-      .tree;
+    keepId: PersonId('sarah1'),
+    duplicateId: PersonId('sarah2'),
+  ) as FamilyTreeChanged).tree;
 }
 
 FamilyTree _treeWithLegacyMergeRecord() {
@@ -44,8 +42,13 @@ FamilyTree _treeWithLegacyMergeRecord() {
       testPerson('p2', sex: PersonSex.female, name: 'سارة'),
     ],
   );
+  final FamilyTree current = FamilyTree.fromParts(
+    id: FamilyTreeId('legacy-merge'),
+    name: 'قديمة',
+    people: <Person>[testPerson('p1', sex: PersonSex.female, name: 'سارة')],
+  );
   final Map<String, dynamic> json = const BackupSerializer().serializeTree(
-    previous,
+    current,
   );
   json['mergeRecords'] = <Map<String, dynamic>>[
     <String, dynamic>{
@@ -62,10 +65,8 @@ void main() {
     const BackupSerializer serializer = BackupSerializer();
     final FamilyTree merged = _mergedTree();
     final FamilyTree edited = (merged.tryUpdatePerson(
-              testPerson('sarah1', sex: PersonSex.female, name: 'سارة المعدلة'),
-            )
-            as FamilyTreeChanged)
-        .tree;
+      testPerson('sarah1', sex: PersonSex.female, name: 'سارة المعدلة'),
+    ) as FamilyTreeChanged).tree;
     final Map<String, dynamic> json = serializer.serializeTree(edited);
     final Map<String, dynamic> record =
         (json['mergeRecords'] as List<dynamic>).single as Map<String, dynamic>;
@@ -74,12 +75,10 @@ void main() {
     expect(decoded.mergeRecords, hasLength(1));
     expect(decoded.mergeRecords.single.duplicatePerson.displayName, 'سارة');
     expect(decoded.personById(PersonId('sarah1'))!.displayName, 'سارة المعدلة');
-    final split =
-        decoded.trySplitPerson(
-              keepId: PersonId('sarah1'),
-              duplicateId: PersonId('sarah2'),
-            )
-            as FamilyTreeChanged;
+    final split = decoded.trySplitPerson(
+      keepId: PersonId('sarah1'),
+      duplicateId: PersonId('sarah2'),
+    ) as FamilyTreeChanged;
     expect(split.tree.hasPerson(PersonId('sarah2')), isTrue);
   });
 
@@ -87,12 +86,10 @@ void main() {
     final FamilyTree decoded = _treeWithLegacyMergeRecord();
     expect(decoded.mergeRecords, hasLength(1));
     expect(decoded.mergeRecords.single.duplicatePerson.id, PersonId('p2'));
-    final split =
-        decoded.trySplitPerson(
-              keepId: PersonId('p1'),
-              duplicateId: PersonId('p2'),
-            )
-            as FamilyTreeChanged;
+    final split = decoded.trySplitPerson(
+      keepId: PersonId('p1'),
+      duplicateId: PersonId('p2'),
+    ) as FamilyTreeChanged;
     expect(split.tree.people, hasLength(2));
     expect(split.tree.hasPerson(PersonId('p2')), isTrue);
   });

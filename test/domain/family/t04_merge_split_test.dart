@@ -56,7 +56,9 @@ void main() {
     ).tree;
     expect(edited.mergeRecords, hasLength(1));
     edited = _changed(
-      edited.tryAddPerson(testPerson('extra', sex: PersonSex.male, name: 'شخص جديد')),
+      edited.tryAddPerson(
+        testPerson('extra', sex: PersonSex.male, name: 'شخص جديد'),
+      ),
     ).tree;
     expect(edited.mergeRecords, hasLength(1));
     edited = _changed(
@@ -87,11 +89,15 @@ void main() {
       hasLength(1),
     );
     expect(
-      split.parentLinks.where((ParentLink l) => l.childId == PersonId('sarah2')),
+      split.parentLinks.where(
+        (ParentLink l) => l.childId == PersonId('sarah2'),
+      ),
       hasLength(2),
     );
     expect(
-      split.parentLinks.where((ParentLink l) => l.childId == PersonId('sarah1')),
+      split.parentLinks.where(
+        (ParentLink l) => l.childId == PersonId('sarah1'),
+      ),
       hasLength(2),
     );
     expect(split.mergeRecords, isEmpty);
@@ -111,10 +117,10 @@ void main() {
       edited.tryAddParentLink(fatherLink('father', 'extraChild')),
     ).tree;
     edited = _changed(
-      edited.tryAddPerson(testPerson('newHusband', sex: PersonSex.male)),
+      edited.tryAddPerson(testPerson('extraSpouse', sex: PersonSex.female)),
     ).tree;
     edited = _changed(
-      edited.tryAddUnion(testUnion('u2', 'sarah1', 'newHusband')),
+      edited.tryAddUnion(testUnion('u2', 'extraChild', 'extraSpouse')),
     ).tree;
     final FamilyTree split = _changed(
       edited.trySplitPerson(
@@ -140,15 +146,15 @@ void main() {
       hasLength(1),
     );
     expect(
-      split.unions.singleWhere((UnionPeriod u) => u.id == UnionId('u1')).involves(
-        PersonId('sarah2'),
-      ),
+      split.unions
+          .singleWhere((UnionPeriod u) => u.id == UnionId('u1'))
+          .involves(PersonId('sarah2')),
       isTrue,
     );
     expect(
-      split.unions.singleWhere((UnionPeriod u) => u.id == UnionId('u1')).involves(
-        PersonId('sarah1'),
-      ),
+      split.unions
+          .singleWhere((UnionPeriod u) => u.id == UnionId('u1'))
+          .involves(PersonId('sarah1')),
       isFalse,
     );
   });
@@ -161,7 +167,9 @@ void main() {
       ),
     ).tree;
     final FamilyTree withDuplicate = _changed(
-      merged.tryAddPerson(testPerson('sarah2', sex: PersonSex.female, name: 'جديدة')),
+      merged.tryAddPerson(
+        testPerson('sarah2', sex: PersonSex.female, name: 'جديدة'),
+      ),
     ).tree;
     final FamilyTreeRejected rejected = _rejected(
       withDuplicate.trySplitPerson(
@@ -190,17 +198,26 @@ void main() {
       base.tryMergePeople(keepId: PersonId('a1'), duplicateId: PersonId('a2')),
     ).tree;
     merged = _changed(
-      merged.tryMergePeople(keepId: PersonId('b1'), duplicateId: PersonId('b2')),
+      merged.tryMergePeople(
+        keepId: PersonId('b1'),
+        duplicateId: PersonId('b2'),
+      ),
     ).tree;
     expect(merged.mergeRecords, hasLength(2));
     final FamilyTree splitA = _changed(
-      merged.trySplitPerson(keepId: PersonId('a1'), duplicateId: PersonId('a2')),
+      merged.trySplitPerson(
+        keepId: PersonId('a1'),
+        duplicateId: PersonId('a2'),
+      ),
     ).tree;
     expect(splitA.hasPerson(PersonId('a2')), isTrue);
     expect(splitA.hasPerson(PersonId('b2')), isFalse);
     expect(splitA.mergeRecords, hasLength(1));
     final FamilyTree splitB = _changed(
-      splitA.trySplitPerson(keepId: PersonId('b1'), duplicateId: PersonId('b2')),
+      splitA.trySplitPerson(
+        keepId: PersonId('b1'),
+        duplicateId: PersonId('b2'),
+      ),
     ).tree;
     expect(splitB.hasPerson(PersonId('b2')), isTrue);
     expect(splitB.mergeRecords, isEmpty);

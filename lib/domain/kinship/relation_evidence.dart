@@ -731,6 +731,112 @@ final class GrandchildSpouseEvidence extends RelationEvidence {
       'GrandchildSpouseEvidence(${grandchildId.value}, ${union.id.value})';
 }
 
+/// Evidence that the target is a grandparent of the center's spouse: the
+/// center's union with the spouse, the spouse's parent link, and the parent
+/// link from that parent to the target.
+final class SpouseGrandparentEvidence extends RelationEvidence {
+  SpouseGrandparentEvidence({
+    required this.spouseId,
+    required this.union,
+    required this.parentLink,
+    required this.grandparentLink,
+  });
+
+  final PersonId spouseId;
+  final UnionPeriod union;
+  final ParentLink parentLink;
+  final ParentLink grandparentLink;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SpouseGrandparentEvidence &&
+      other.spouseId == spouseId &&
+      other.union == union &&
+      other.parentLink == parentLink &&
+      other.grandparentLink == grandparentLink;
+
+  @override
+  int get hashCode => Object.hash(spouseId, union, parentLink, grandparentLink);
+
+  @override
+  String toString() =>
+      'SpouseGrandparentEvidence(${spouseId.value}, ${union.id.value})';
+}
+
+/// Evidence that two people share at least one confirmed biological child and
+/// had an irrevocably ended marriage (T04 mother/father of my children).
+final class SharedChildrenEvidence extends RelationEvidence {
+  SharedChildrenEvidence({
+    required this.union,
+    required Iterable<ParentLink> centerChildLinks,
+    required Iterable<ParentLink> targetChildLinks,
+  }) : centerChildLinks = List<ParentLink>.unmodifiable(
+         centerChildLinks.toList()..sort(_compareParentLinks),
+       ),
+       targetChildLinks = List<ParentLink>.unmodifiable(
+         targetChildLinks.toList()..sort(_compareParentLinks),
+       );
+
+  final UnionPeriod union;
+  final List<ParentLink> centerChildLinks;
+  final List<ParentLink> targetChildLinks;
+
+  List<PersonId> get childIds {
+    final Set<PersonId> ids = <PersonId>{
+      for (final ParentLink link in centerChildLinks) link.childId,
+    };
+    final List<PersonId> sorted = ids.toList()
+      ..sort((PersonId a, PersonId b) => a.value.compareTo(b.value));
+    return List<PersonId>.unmodifiable(sorted);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedChildrenEvidence &&
+      other.union == union &&
+      _listEquals(other.centerChildLinks, centerChildLinks) &&
+      _listEquals(other.targetChildLinks, targetChildLinks);
+
+  @override
+  int get hashCode => Object.hash(
+    union,
+    Object.hashAll(centerChildLinks),
+    Object.hashAll(targetChildLinks),
+  );
+
+  @override
+  String toString() =>
+      'SharedChildrenEvidence(${union.id.value}, ${childIds.length} children)';
+}
+
+/// Direction of a confirmed foster parent link.
+enum FosterLinkDirection {
+  targetIsFosterParentOfCenter,
+  centerIsFosterParentOfTarget,
+}
+
+/// Evidence of a confirmed foster parent link. It never establishes lineage,
+/// siblinghood, mahram status or a composed lineage path.
+final class FosterLinkEvidence extends RelationEvidence {
+  const FosterLinkEvidence({required this.link, required this.direction});
+
+  final ParentLink link;
+  final FosterLinkDirection direction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FosterLinkEvidence &&
+      other.link == link &&
+      other.direction == direction;
+
+  @override
+  int get hashCode => Object.hash(link, direction);
+
+  @override
+  String toString() =>
+      'FosterLinkEvidence(${link.parentId.value} -> ${link.childId.value})';
+}
+
 /// Kind of one logical step in a composed confirmed path.
 enum ComposedPathStepKind {
   /// Moves from a child up to one of their parents.
@@ -1062,6 +1168,34 @@ int compareRelationEvidence(RelationEvidence first, RelationEvidence second) {
     if (order != 0) return order;
     return _compareStepLists(first.lineage.steps, second.lineage.steps);
   }
+  if (first is SpouseGrandparentEvidence &&
+      second is SpouseGrandparentEvidence) {
+    int order = _comparePersonIds(first.spouseId, second.spouseId);
+    if (order != 0) return order;
+    order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    order = _compareParentLinks(first.parentLink, second.parentLink);
+    if (order != 0) return order;
+    return _compareParentLinks(first.grandparentLink, second.grandparentLink);
+  }
+  if (first is SharedChildrenEvidence && second is SharedChildrenEvidence) {
+    int order = _compareUnions(first.union, second.union);
+    if (order != 0) return order;
+    order = _compareParentLinkLists(
+      first.centerChildLinks,
+      second.centerChildLinks,
+    );
+    if (order != 0) return order;
+    return _compareParentLinkLists(
+      first.targetChildLinks,
+      second.targetChildLinks,
+    );
+  }
+  if (first is FosterLinkEvidence && second is FosterLinkEvidence) {
+    int order = first.direction.index.compareTo(second.direction.index);
+    if (order != 0) return order;
+    return _compareParentLinks(first.link, second.link);
+  }
   if (first is ClaimEvidence && second is ClaimEvidence) {
     return _compareClaims(first.claim, second.claim);
   }
@@ -1086,8 +1220,11 @@ int _evidenceTypeOrder(RelationEvidence evidence) => switch (evidence) {
   ParentSpouseEvidence() => 11,
   StepChildEvidence() => 12,
   GrandchildSpouseEvidence() => 13,
-  ClaimEvidence() => 14,
-  ComposedPathEvidence() => 15,
+  SpouseGrandparentEvidence() => 14,
+  SharedChildrenEvidence() => 15,
+  FosterLinkEvidence() => 16,
+  ClaimEvidence() => 17,
+  ComposedPathEvidence() => 18,
 };
 
 int _comparePersonIds(PersonId first, PersonId second) =>

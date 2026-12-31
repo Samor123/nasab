@@ -254,6 +254,150 @@ List<RelationExplanationStep> _stepsFor(
       _spouseStep(evidence.childId, targetId, evidence.union),
     ];
   }
+  if (evidence is SpouseParentEvidence) {
+    final PersonId parentId = evidence.parentLink.parentId;
+    return <RelationExplanationStep>[
+      _spouseStep(centerId, evidence.spouseId, evidence.union),
+      RelationExplanationStep(
+        fromPersonId: evidence.spouseId,
+        toPersonId: parentId,
+        kind: RelationExplanationStepKind.toParent,
+        parentLink: evidence.parentLink,
+      ),
+    ];
+  }
+  if (evidence is SpouseGrandparentEvidence) {
+    final PersonId parentId = evidence.parentLink.parentId;
+    final PersonId grandparentId = evidence.grandparentLink.parentId;
+    return <RelationExplanationStep>[
+      _spouseStep(centerId, evidence.spouseId, evidence.union),
+      RelationExplanationStep(
+        fromPersonId: evidence.spouseId,
+        toPersonId: parentId,
+        kind: RelationExplanationStepKind.toParent,
+        parentLink: evidence.parentLink,
+      ),
+      RelationExplanationStep(
+        fromPersonId: parentId,
+        toPersonId: grandparentId,
+        kind: RelationExplanationStepKind.toParent,
+        parentLink: evidence.grandparentLink,
+      ),
+    ];
+  }
+  if (evidence is SpouseSiblingEvidence) {
+    return <RelationExplanationStep>[
+      _spouseStep(centerId, evidence.spouseId, evidence.union),
+      ..._siblingSteps(
+        evidence.spouseId,
+        evidence.siblingId,
+        evidence.siblingEvidence,
+      ),
+    ];
+  }
+  if (evidence is ParentSpouseEvidence) {
+    return <RelationExplanationStep>[
+      RelationExplanationStep(
+        fromPersonId: centerId,
+        toPersonId: evidence.parentId,
+        kind: RelationExplanationStepKind.toParent,
+        parentLink: evidence.parentLink,
+      ),
+      _spouseStep(evidence.parentId, targetId, evidence.union),
+    ];
+  }
+  if (evidence is StepChildEvidence) {
+    final PersonId childId = evidence.childLink.childId;
+    return <RelationExplanationStep>[
+      _spouseStep(centerId, evidence.spouseId, evidence.union),
+      RelationExplanationStep(
+        fromPersonId: evidence.spouseId,
+        toPersonId: childId,
+        kind: RelationExplanationStepKind.toChild,
+        parentLink: evidence.childLink,
+      ),
+    ];
+  }
+  if (evidence is GrandchildSpouseEvidence) {
+    final List<RelationExplanationStep> steps = <RelationExplanationStep>[];
+    PersonId current = centerId;
+    for (final LineageStep step in evidence.lineage.steps) {
+      final ParentLink link = step.link;
+      if (step.direction == LineageStepDirection.toParent) {
+        steps.add(
+          RelationExplanationStep(
+            fromPersonId: current,
+            toPersonId: link.parentId,
+            kind: RelationExplanationStepKind.toParent,
+            parentLink: link,
+          ),
+        );
+        current = link.parentId;
+      } else {
+        steps.add(
+          RelationExplanationStep(
+            fromPersonId: current,
+            toPersonId: link.childId,
+            kind: RelationExplanationStepKind.toChild,
+            parentLink: link,
+          ),
+        );
+        current = link.childId;
+      }
+    }
+    steps.add(_spouseStep(evidence.grandchildId, targetId, evidence.union));
+    return steps;
+  }
+  if (evidence is SharedChildrenEvidence) {
+    final List<RelationExplanationStep> steps = <RelationExplanationStep>[];
+    final Map<PersonId, ParentLink> targetByChild = <PersonId, ParentLink>{
+      for (final ParentLink link in evidence.targetChildLinks)
+        link.childId: link,
+    };
+    for (final ParentLink centerLink in evidence.centerChildLinks) {
+      final ParentLink? targetLink = targetByChild[centerLink.childId];
+      if (targetLink == null) continue;
+      steps.add(
+        RelationExplanationStep(
+          fromPersonId: centerId,
+          toPersonId: centerLink.childId,
+          kind: RelationExplanationStepKind.toChild,
+          parentLink: centerLink,
+        ),
+      );
+      steps.add(
+        RelationExplanationStep(
+          fromPersonId: centerLink.childId,
+          toPersonId: targetId,
+          kind: RelationExplanationStepKind.toParent,
+          parentLink: targetLink,
+        ),
+      );
+    }
+    return steps;
+  }
+  if (evidence is FosterLinkEvidence) {
+    final ParentLink link = evidence.link;
+    if (evidence.direction ==
+        FosterLinkDirection.targetIsFosterParentOfCenter) {
+      return <RelationExplanationStep>[
+        RelationExplanationStep(
+          fromPersonId: centerId,
+          toPersonId: link.parentId,
+          kind: RelationExplanationStepKind.toParent,
+          parentLink: link,
+        ),
+      ];
+    }
+    return <RelationExplanationStep>[
+      RelationExplanationStep(
+        fromPersonId: centerId,
+        toPersonId: link.childId,
+        kind: RelationExplanationStepKind.toChild,
+        parentLink: link,
+      ),
+    ];
+  }
   if (evidence is SpousesSiblingSpouseEvidence) {
     return <RelationExplanationStep>[
       _spouseStep(centerId, evidence.spouseId, evidence.centerUnion),

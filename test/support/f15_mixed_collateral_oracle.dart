@@ -613,7 +613,7 @@ const List<F15MixedCollateralOracleCase> f15TreeNullOracle =
         descentSexes: <PersonSex?>[_male, _male],
         code: RelationCode.paternalDistantCousinMale,
         arabic: 'ابن ابن أحد إخوة أبي',
-        english: 'Distant paternal male cousin',
+        english: "Son of the son of one of my father's siblings",
       ),
     ];
 

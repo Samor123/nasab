@@ -85,6 +85,9 @@ class CreateBackup {
           refs.add(ref);
         }
       }
+      for (final record in tree.mergeRecords) {
+        refs.addAll(record.referencedPhotoRefs);
+      }
     }
     for (final String ref in refs) {
       final Uint8List? bytes = await _mediaStore.load(ref);

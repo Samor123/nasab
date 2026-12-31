@@ -205,30 +205,41 @@ void main() {
       },
     );
 
-    test('a declaration-only claim wins over a confirmed composed route', () {
-      final FamilyTree base = trees['base']!;
-      final FamilyTree claimed = acceptedTree(
-        base.tryAddClaim(
-          testClaim(
-            'claim1',
-            subjectId: 'p1',
-            relativeId: 'p2',
-            relation: ClaimRelation.maternalAunt,
+    test(
+      'a declaration-only claim does not hide a confirmed composed route',
+      () {
+        final FamilyTree base = trees['base']!;
+        final FamilyTree claimed = acceptedTree(
+          base.tryAddClaim(
+            testClaim(
+              'claim1',
+              subjectId: 'p1',
+              relativeId: 'p2',
+              relation: ClaimRelation.maternalAunt,
+            ),
           ),
-        ),
-      );
-      final KinshipResolution resolution = _resolve(claimed, 'p1', 'p2');
-      expect(resolution.meanings, hasLength(1));
-      expect(resolution.primaryCode, RelationCode.maternalAunt);
-      expect(resolution.primary.evidence, isA<ClaimEvidence>());
-      expect(
-        resolution.meanings.where(
-          (RelationMeaning meaning) =>
-              meaning.code == RelationCode.composedPath,
-        ),
-        isEmpty,
-      );
-    });
+        );
+        final KinshipResolution resolution = _resolve(claimed, 'p1', 'p2');
+        expect(resolution.meanings, hasLength(2));
+        expect(resolution.primaryCode, RelationCode.composedPath);
+        expect(resolution.primary.evidence, isA<ComposedPathEvidence>());
+        expect(
+          resolution.meanings.any(
+            (RelationMeaning meaning) =>
+                meaning.code == RelationCode.composedPath,
+          ),
+          isTrue,
+        );
+        expect(
+          resolution.meanings.any(
+            (RelationMeaning meaning) =>
+                meaning.code == RelationCode.maternalAunt &&
+                meaning.evidence is ClaimEvidence,
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('a pending claim stays pending alongside a composed route', () {
       final FamilyTree base = trees['base']!;
@@ -284,34 +295,65 @@ void main() {
       );
     });
 
-    test('non-current unions are never composed route edges', () {
-      final FamilyTree reference = f7ReferenceFamily();
-      for (final UnionState state in <UnionState>[
-        UnionState.contracted,
-        UnionState.revocablyDivorced,
-        UnionState.irrevocablyDivorced,
-        UnionState.waitingPeriod,
-        UnionState.widowed,
-        UnionState.unknown,
-      ]) {
-        final FamilyTree stateTree = _replaceUnions(reference, <UnionPeriod>[
-          for (final UnionPeriod union in reference.unions)
-            union.id.value == 'u_ahmad_maryam'
-                ? UnionPeriod(
-                    id: union.id,
-                    personAId: union.personAId,
-                    personBId: union.personBId,
-                    state: state,
-                  )
-                : union,
-        ]);
-        expect(
-          _resolve(stateTree, 'salem', 'mohamed').isUndetermined,
-          isTrue,
-          reason: state.name,
-        );
-      }
-    });
+    test(
+      'only unions that preserve affinity titles are composed route edges',
+      () {
+        final FamilyTree reference = f7ReferenceFamily();
+        for (final UnionState state in <UnionState>[
+          UnionState.contracted,
+          UnionState.revocablyDivorced,
+          UnionState.waitingPeriod,
+          UnionState.widowed,
+        ]) {
+          final FamilyTree stateTree = _replaceUnions(reference, <UnionPeriod>[
+            for (final UnionPeriod union in reference.unions)
+              union.id.value == 'u_ahmad_maryam'
+                  ? UnionPeriod(
+                      id: union.id,
+                      personAId: union.personAId,
+                      personBId: union.personBId,
+                      state: state,
+                    )
+                  : union,
+          ]);
+          final KinshipResolution resolution = _resolve(
+            stateTree,
+            'salem',
+            'mohamed',
+          );
+          expect(resolution.isUndetermined, isFalse, reason: state.name);
+          expect(
+            resolution.meanings.any(
+              (RelationMeaning meaning) =>
+                  meaning.code == RelationCode.composedPath,
+            ),
+            isTrue,
+            reason: state.name,
+          );
+        }
+        for (final UnionState state in <UnionState>[
+          UnionState.irrevocablyDivorced,
+          UnionState.unknown,
+        ]) {
+          final FamilyTree stateTree = _replaceUnions(reference, <UnionPeriod>[
+            for (final UnionPeriod union in reference.unions)
+              union.id.value == 'u_ahmad_maryam'
+                  ? UnionPeriod(
+                      id: union.id,
+                      personAId: union.personAId,
+                      personBId: union.personBId,
+                      state: state,
+                    )
+                  : union,
+          ]);
+          expect(
+            _resolve(stateTree, 'salem', 'mohamed').isUndetermined,
+            isTrue,
+            reason: state.name,
+          );
+        }
+      },
+    );
 
     test(
       'adoptive, foster, provisional and under-review links are ignored',

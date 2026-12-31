@@ -56,9 +56,12 @@ Future<void> createSyntheticEncryptedDatabase({
     final Database raw = sqlite3.open(sourcePath);
     try {
       raw.execute("PRAGMA key = '${passphrase.replaceAll("'", "''")}';");
+      if (schemaVersion < 4) {
+        raw.execute('DROP TABLE IF EXISTS merge_records;');
+      }
       if (schemaVersion < 3) {
-        // The fixture database was opened with the current v3 schema; strip
-        // the v3-only columns so migration from v1/v2 is exercised for real.
+        // The fixture database was opened with the current v4 schema; strip
+        // the v3/v4-only pieces so migration from v1/v2 is exercised for real.
         raw.execute('ALTER TABLE unions DROP COLUMN consummation;');
         raw.execute('ALTER TABLE unions DROP COLUMN acknowledged_claim_ids;');
         if (schemaVersion == 1) {
@@ -70,8 +73,10 @@ Future<void> createSyntheticEncryptedDatabase({
           );
           raw.execute('PRAGMA user_version = 2;');
         }
-      } else {
+      } else if (schemaVersion == 3) {
         raw.execute('PRAGMA user_version = 3;');
+      } else {
+        raw.execute('PRAGMA user_version = 4;');
       }
 
       raw.execute(

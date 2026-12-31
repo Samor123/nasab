@@ -10,9 +10,11 @@ import 'sibling_rules.dart';
 /// Builds the confirmed relation graph allowed for F7 fallback paths.
 ///
 /// Graph edges are bidirectional confirmed biological parent links
-/// (`establishesBiologicalLineage`) and explicit current unions only. Claims,
-/// adoptive/foster/provisional/under-review links, ended or unknown unions and
-/// marriages inferred from shared children are never edges. Siblinghood is not
+/// (`establishesBiologicalLineage`) and explicit unions that preserve affinity
+/// titles under T04 (contracted, current, revocably divorced, waiting period,
+/// widowed). Claims, adoptive/foster/provisional/under-review links,
+/// irrevocably ended or unknown unions and marriages inferred from shared
+/// children are never edges. Siblinghood is not
 /// a material edge: it is derived when a path contains two consecutive parent
 /// steps through the same shared parent and verified by [SiblingRules].
 ///
@@ -157,7 +159,7 @@ _ComposedAdjacency _adjacencyFor(FamilyTree tree) {
     );
   }
   for (final UnionPeriod union in tree.unions) {
-    if (union.state != UnionState.current) {
+    if (!union.preservesAffinityTitle) {
       continue;
     }
     if (union.personAId == union.personBId) {

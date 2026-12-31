@@ -140,10 +140,7 @@ void main() {
       expect(arabic.labelForCode(RelationCode.maternalBrother), 'أخي لأم');
       expect(arabic.labelForCode(RelationCode.maternalSister), 'أختي لأم');
       expect(arabic.labelForCode(RelationCode.paternalGrandfather), 'جدي لأب');
-      expect(
-        arabic.labelForCode(RelationCode.maternalGrandmother),
-        'جدتي لأم',
-      );
+      expect(arabic.labelForCode(RelationCode.maternalGrandmother), 'جدتي لأم');
       expect(
         arabic.labelForCode(RelationCode.paternalGreatGrandfather),
         'جدي الأكبر لأب',
@@ -456,20 +453,20 @@ void main() {
 
     test('a declaration-only meaning is marked without inventing a path', () {
       final FamilyTree tree = acceptedTree(
-        base.tryAddClaim(
+        unknown.tryAddClaim(
           testClaim(
             'claim1',
             subjectId: 'p1',
-            relativeId: 'p2',
-            relation: ClaimRelation.maternalAunt,
+            relativeId: 'p4',
+            relation: ClaimRelation.maternalUncle,
           ),
         ),
       );
-      final KinshipResolution resolution = _resolve(tree, 'p1', 'p2');
-      expect(resolution.primaryCode, RelationCode.maternalAunt);
+      final KinshipResolution resolution = _resolve(tree, 'p1', 'p4');
+      expect(resolution.primaryCode, RelationCode.maternalUncle);
       expect(resolution.primary.evidence, isA<ClaimEvidence>());
       final KinshipDisplayLabel label = arabic.formatResolution(resolution);
-      expect(label.primary, 'خالتي');
+      expect(label.primary, 'خالي');
       expect(label.isDeclaredOnly, isTrue);
       expect(label.notice, 'إفادة مسجلة من المستخدم دون مسار مثبت');
       expect(resolution.explanations.single.isClaimOnly, isTrue);
