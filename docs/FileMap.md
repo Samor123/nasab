@@ -9,8 +9,8 @@
 | `lib/app/theme/` | بناء ThemeData من رموز Vocas المشتركة وتلوين لوحة البطاقات | `app_theme.dart`، `app_colors.dart` (ثوابت قديمة للتوافق) |
 | `lib/l10n/` | نصوص الواجهة والترجمة | `app_ar.arb`، `app_en.arb` |
 | `lib/core/` | أنواع مشتركة صغيرة دون اعتماد على الميزات | `result.dart`، `app_failure.dart` |
-| `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والإفادات | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `claim.dart`، `partial_date.dart` |
-| `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ | `graph_validator.dart`، `date_validator.dart` |
+| `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والدخول والإفادات وروابط الرضاعة المحرّمة | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `breastfeeding_link.dart`، `claim.dart`، `partial_date.dart` |
+| `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ وبوابة المحارم الكاملة (23 فئة) وأسبابها المنظمة | `graph_validator.dart`، `date_validator.dart`، `mahram_gate.dart` |
 | `lib/domain/kinship/` | عقد المحرك والمعنى والدليل | `kinship_engine.dart`، `relation_code.dart`، `relation_evidence.dart` |
 | `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart`، `claim_sibling_bridge_index.dart`، `claim_lineage_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
@@ -24,10 +24,10 @@
 | `lib/data/database/` | فتح القاعدة والمعاملات ومفتاح الجهاز والترحيل الذرّي | `app_database.dart`، `device_database.dart` |
 | `lib/data/preferences/` | تخزين الإعدادات الذرّي | `preferences_store.dart` |
 | `lib/data/database/tables/` | تعريف الجداول والفهارس | `people_table.dart`، `links_table.dart` |
-| `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار | `migration_registry.dart` |
+| `lib/data/database/migrations/` | ترقيات المخطط حسب الإصدار (الحالي v3: دخول الاتحاد وتجاوز الإفادة وأبو الرضاعة) | `migration_registry.dart` |
 | `lib/data/repositories/` | تنفيذ عقود التخزين وتحويل السجلات | `local_family_repository.dart` |
 | `lib/data/media/` | الصور والمصغرات ودورة حياتها | `local_media_store.dart` |
-| `lib/data/backup/` | الملف المحمول v2 والقراءة المتوافقة مع v1 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `backup_checksum.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
+| `lib/data/backup/` | الملف المحمول v3 (يشمل دخول الاتحاد وتجاوز الإفادة وروابط الرضاعة) والقراءة المتوافقة مع v1/v2 وفحص السلامة والمؤقت والسجل | `backup_manifest.dart`، `backup_serializer.dart`، `backup_checksum.dart`، `archive_store.dart`، `archive_reader.dart`، `zip_directory_inspector.dart`، `local_backup_temp_storage.dart`، `local_restore_journal.dart` |
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
 | `lib/shared/design/` | رموز التصميم المشتركة المأخوذة من Vocas وفق 0036: الألوان والأسطح والخلفية ولوحات البطاقات وأغلفة الصفحات والأوراق والحوارات والبطاقات | `app_design_tokens.dart`، `card_palette.dart`، `app_design_colors.dart`، `app_background.dart`، `app_surfaces.dart`، `app_design.dart` |
@@ -46,7 +46,7 @@
 | `lib/features/people/widgets/` | مكونات البحث والأفراد | `people_panel.dart` |
 | `lib/features/person/view/` | شاشة ملف الفرد | `person_screen.dart` |
 | `lib/features/person/state/` | حالة ملف الفرد | `person_controller.dart` |
-| `lib/features/person/widgets/` | مكونات ملف الفرد | `person_panel.dart` |
+| `lib/features/person/widgets/` | مكونات ملف الفرد وقسم الدخول/الرضاعة المحرّمة | `person_panel.dart`، `person_union_section.dart`، `person_breastfeeding_section.dart` |
 | `lib/features/relationships/view/` | شاشة الإضافة وتفسير القرابات | `relationships_screen.dart` |
 | `lib/features/relationships/state/` | حالة الإضافة وتفسير القرابات | `relationships_controller.dart` |
 | `lib/features/relationships/widgets/` | مكونات الإضافة وتفسير القرابات | `relationships_panel.dart`، `existing_person_picker.dart`، `other_parent_section.dart`، `same_other_parent_suggestion_card.dart`، `spouse_shortcut_buttons.dart`، `shared_parent_section.dart`، `relationship_explanation_panel.dart` |
