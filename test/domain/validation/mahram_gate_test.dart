@@ -152,6 +152,61 @@ void main() {
       );
     });
 
+    test('female perspective uncles, aunts, nephews and nieces', () {
+      final List<Person> people = <Person>[
+        _p('gf', sex: PersonSex.male),
+        _p('gm', sex: PersonSex.female),
+        _p('f', sex: PersonSex.male),
+        _p('m', sex: PersonSex.female),
+        _p('fBrother', sex: PersonSex.male),
+        _p('mSister', sex: PersonSex.female),
+        _p('woman', sex: PersonSex.female),
+        _p('brother', sex: PersonSex.male),
+        _p('sister', sex: PersonSex.female),
+        _p('brotherSon', sex: PersonSex.male),
+        _p('sisterDaughter', sex: PersonSex.female),
+        _p('brotherWife', sex: PersonSex.female),
+        _p('sisterHusband', sex: PersonSex.male),
+      ];
+      final List<ParentLink> links = <ParentLink>[
+        _father('gf', 'f'),
+        _mother('gm', 'f'),
+        _father('gf', 'fBrother'),
+        _mother('gm', 'fBrother'),
+        _father('gf', 'm'),
+        _mother('gm', 'm'),
+        _father('gf', 'mSister'),
+        _mother('gm', 'mSister'),
+        _father('f', 'woman'),
+        _mother('m', 'woman'),
+        _father('f', 'brother'),
+        _mother('m', 'brother'),
+        _father('f', 'sister'),
+        _mother('m', 'sister'),
+        _father('brother', 'brotherSon'),
+        _mother('brotherWife', 'brotherSon'),
+        _mother('sister', 'sisterDaughter'),
+        _father('sisterHusband', 'sisterDaughter'),
+      ];
+      final GraphValidationResult r = _validate(
+        people: people,
+        links: links,
+        unions: <UnionPeriod>[
+          _u('u1', 'woman', 'fBrother'),
+          _u('u2', 'woman', 'mSister'),
+          _u('u3', 'woman', 'brotherSon'),
+          _u('u4', 'woman', 'sisterDaughter'),
+        ],
+      );
+      expect(
+        _reasons(r),
+        containsAll(<UnionForbiddenReason>[
+          UnionForbiddenReason.lineageUncleAunt,
+          UnionForbiddenReason.lineageNephewNiece,
+        ]),
+      );
+    });
+
     test('siblings and uncles/aunts and nephews/nieces', () {
       final List<Person> people = <Person>[
         _p('gf', sex: PersonSex.male),
