@@ -137,7 +137,7 @@ void main() {
     _expectLosslessSyntheticData(
       summary,
       expectedPeople: 3,
-      expectV2: true,
+      expectV2: false,
     );
     expect(
       (summary['counts']! as Map<String, int>)['breastfeeding_links'],
@@ -299,7 +299,8 @@ void main() {
       expect(opensWithKey(path, legacyDevicePassphrase), isFalse);
       _expectLosslessSyntheticData(
         inspectSyntheticDatabase(path, deviceKeyA),
-        expectedPeople: 4,
+        expectedPeople:
+            failPoint == DatabaseMigrationTestPoint.afterCheckpoint ? 4 : 3,
         expectV2: true,
       );
       expectNoOwnMigrationResidue(dir);

@@ -96,8 +96,11 @@ void main() {
       directory: tempDir,
     );
     await reopened.close();
-    // Remove the synthetic invalid sidecar only after the checks above.
-    dummyWal.deleteSync();
+    // Remove the synthetic invalid sidecar only after the checks above; a
+    // successful reopen may legitimately recover and remove it.
+    if (dummyWal.existsSync()) {
+      dummyWal.deleteSync();
+    }
   });
 
   test('newer schema version throws typed version error without touching bytes', () async {
