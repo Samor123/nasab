@@ -2203,6 +2203,30 @@ class $UnionsTable extends Unions with TableInfo<$UnionsTable, Union> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _consummationMeta = const VerificationMeta(
+    'consummation',
+  );
+  @override
+  late final GeneratedColumn<String> consummation = GeneratedColumn<String>(
+    'consummation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unknown'),
+  );
+  static const VerificationMeta _acknowledgedClaimIdsMeta =
+      const VerificationMeta('acknowledgedClaimIds');
+  @override
+  late final GeneratedColumn<String> acknowledgedClaimIds =
+      GeneratedColumn<String>(
+        'acknowledged_claim_ids',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
   static const VerificationMeta _startYearMeta = const VerificationMeta(
     'startYear',
   );
@@ -2316,6 +2340,8 @@ class $UnionsTable extends Unions with TableInfo<$UnionsTable, Union> {
     personAId,
     personBId,
     state,
+    consummation,
+    acknowledgedClaimIds,
     startYear,
     startMonth,
     startDay,
@@ -2375,6 +2401,24 @@ class $UnionsTable extends Unions with TableInfo<$UnionsTable, Union> {
       );
     } else if (isInserting) {
       context.missing(_stateMeta);
+    }
+    if (data.containsKey('consummation')) {
+      context.handle(
+        _consummationMeta,
+        consummation.isAcceptableOrUnknown(
+          data['consummation']!,
+          _consummationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('acknowledged_claim_ids')) {
+      context.handle(
+        _acknowledgedClaimIdsMeta,
+        acknowledgedClaimIds.isAcceptableOrUnknown(
+          data['acknowledged_claim_ids']!,
+          _acknowledgedClaimIdsMeta,
+        ),
+      );
     }
     if (data.containsKey('start_year')) {
       context.handle(
@@ -2471,6 +2515,14 @@ class $UnionsTable extends Unions with TableInfo<$UnionsTable, Union> {
         DriftSqlType.string,
         data['${effectivePrefix}state'],
       )!,
+      consummation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}consummation'],
+      )!,
+      acknowledgedClaimIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}acknowledged_claim_ids'],
+      )!,
       startYear: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}start_year'],
@@ -2526,6 +2578,8 @@ class Union extends DataClass implements Insertable<Union> {
   final String personAId;
   final String personBId;
   final String state;
+  final String consummation;
+  final String acknowledgedClaimIds;
   final int? startYear;
   final int? startMonth;
   final int? startDay;
@@ -2542,6 +2596,8 @@ class Union extends DataClass implements Insertable<Union> {
     required this.personAId,
     required this.personBId,
     required this.state,
+    required this.consummation,
+    required this.acknowledgedClaimIds,
     this.startYear,
     this.startMonth,
     this.startDay,
@@ -2561,6 +2617,8 @@ class Union extends DataClass implements Insertable<Union> {
     map['person_a_id'] = Variable<String>(personAId);
     map['person_b_id'] = Variable<String>(personBId);
     map['state'] = Variable<String>(state);
+    map['consummation'] = Variable<String>(consummation);
+    map['acknowledged_claim_ids'] = Variable<String>(acknowledgedClaimIds);
     if (!nullToAbsent || startYear != null) {
       map['start_year'] = Variable<int>(startYear);
     }
@@ -2601,6 +2659,8 @@ class Union extends DataClass implements Insertable<Union> {
       personAId: Value(personAId),
       personBId: Value(personBId),
       state: Value(state),
+      consummation: Value(consummation),
+      acknowledgedClaimIds: Value(acknowledgedClaimIds),
       startYear: startYear == null && nullToAbsent
           ? const Value.absent()
           : Value(startYear),
@@ -2645,6 +2705,10 @@ class Union extends DataClass implements Insertable<Union> {
       personAId: serializer.fromJson<String>(json['personAId']),
       personBId: serializer.fromJson<String>(json['personBId']),
       state: serializer.fromJson<String>(json['state']),
+      consummation: serializer.fromJson<String>(json['consummation']),
+      acknowledgedClaimIds: serializer.fromJson<String>(
+        json['acknowledgedClaimIds'],
+      ),
       startYear: serializer.fromJson<int?>(json['startYear']),
       startMonth: serializer.fromJson<int?>(json['startMonth']),
       startDay: serializer.fromJson<int?>(json['startDay']),
@@ -2666,6 +2730,8 @@ class Union extends DataClass implements Insertable<Union> {
       'personAId': serializer.toJson<String>(personAId),
       'personBId': serializer.toJson<String>(personBId),
       'state': serializer.toJson<String>(state),
+      'consummation': serializer.toJson<String>(consummation),
+      'acknowledgedClaimIds': serializer.toJson<String>(acknowledgedClaimIds),
       'startYear': serializer.toJson<int?>(startYear),
       'startMonth': serializer.toJson<int?>(startMonth),
       'startDay': serializer.toJson<int?>(startDay),
@@ -2685,6 +2751,8 @@ class Union extends DataClass implements Insertable<Union> {
     String? personAId,
     String? personBId,
     String? state,
+    String? consummation,
+    String? acknowledgedClaimIds,
     Value<int?> startYear = const Value.absent(),
     Value<int?> startMonth = const Value.absent(),
     Value<int?> startDay = const Value.absent(),
@@ -2701,6 +2769,8 @@ class Union extends DataClass implements Insertable<Union> {
     personAId: personAId ?? this.personAId,
     personBId: personBId ?? this.personBId,
     state: state ?? this.state,
+    consummation: consummation ?? this.consummation,
+    acknowledgedClaimIds: acknowledgedClaimIds ?? this.acknowledgedClaimIds,
     startYear: startYear.present ? startYear.value : this.startYear,
     startMonth: startMonth.present ? startMonth.value : this.startMonth,
     startDay: startDay.present ? startDay.value : this.startDay,
@@ -2721,6 +2791,12 @@ class Union extends DataClass implements Insertable<Union> {
       personAId: data.personAId.present ? data.personAId.value : this.personAId,
       personBId: data.personBId.present ? data.personBId.value : this.personBId,
       state: data.state.present ? data.state.value : this.state,
+      consummation: data.consummation.present
+          ? data.consummation.value
+          : this.consummation,
+      acknowledgedClaimIds: data.acknowledgedClaimIds.present
+          ? data.acknowledgedClaimIds.value
+          : this.acknowledgedClaimIds,
       startYear: data.startYear.present ? data.startYear.value : this.startYear,
       startMonth: data.startMonth.present
           ? data.startMonth.value
@@ -2748,6 +2824,8 @@ class Union extends DataClass implements Insertable<Union> {
           ..write('personAId: $personAId, ')
           ..write('personBId: $personBId, ')
           ..write('state: $state, ')
+          ..write('consummation: $consummation, ')
+          ..write('acknowledgedClaimIds: $acknowledgedClaimIds, ')
           ..write('startYear: $startYear, ')
           ..write('startMonth: $startMonth, ')
           ..write('startDay: $startDay, ')
@@ -2769,6 +2847,8 @@ class Union extends DataClass implements Insertable<Union> {
     personAId,
     personBId,
     state,
+    consummation,
+    acknowledgedClaimIds,
     startYear,
     startMonth,
     startDay,
@@ -2789,6 +2869,8 @@ class Union extends DataClass implements Insertable<Union> {
           other.personAId == this.personAId &&
           other.personBId == this.personBId &&
           other.state == this.state &&
+          other.consummation == this.consummation &&
+          other.acknowledgedClaimIds == this.acknowledgedClaimIds &&
           other.startYear == this.startYear &&
           other.startMonth == this.startMonth &&
           other.startDay == this.startDay &&
@@ -2807,6 +2889,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
   final Value<String> personAId;
   final Value<String> personBId;
   final Value<String> state;
+  final Value<String> consummation;
+  final Value<String> acknowledgedClaimIds;
   final Value<int?> startYear;
   final Value<int?> startMonth;
   final Value<int?> startDay;
@@ -2824,6 +2908,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
     this.personAId = const Value.absent(),
     this.personBId = const Value.absent(),
     this.state = const Value.absent(),
+    this.consummation = const Value.absent(),
+    this.acknowledgedClaimIds = const Value.absent(),
     this.startYear = const Value.absent(),
     this.startMonth = const Value.absent(),
     this.startDay = const Value.absent(),
@@ -2842,6 +2928,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
     required String personAId,
     required String personBId,
     required String state,
+    this.consummation = const Value.absent(),
+    this.acknowledgedClaimIds = const Value.absent(),
     this.startYear = const Value.absent(),
     this.startMonth = const Value.absent(),
     this.startDay = const Value.absent(),
@@ -2864,6 +2952,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
     Expression<String>? personAId,
     Expression<String>? personBId,
     Expression<String>? state,
+    Expression<String>? consummation,
+    Expression<String>? acknowledgedClaimIds,
     Expression<int>? startYear,
     Expression<int>? startMonth,
     Expression<int>? startDay,
@@ -2882,6 +2972,9 @@ class UnionsCompanion extends UpdateCompanion<Union> {
       if (personAId != null) 'person_a_id': personAId,
       if (personBId != null) 'person_b_id': personBId,
       if (state != null) 'state': state,
+      if (consummation != null) 'consummation': consummation,
+      if (acknowledgedClaimIds != null)
+        'acknowledged_claim_ids': acknowledgedClaimIds,
       if (startYear != null) 'start_year': startYear,
       if (startMonth != null) 'start_month': startMonth,
       if (startDay != null) 'start_day': startDay,
@@ -2902,6 +2995,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
     Value<String>? personAId,
     Value<String>? personBId,
     Value<String>? state,
+    Value<String>? consummation,
+    Value<String>? acknowledgedClaimIds,
     Value<int?>? startYear,
     Value<int?>? startMonth,
     Value<int?>? startDay,
@@ -2920,6 +3015,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
       personAId: personAId ?? this.personAId,
       personBId: personBId ?? this.personBId,
       state: state ?? this.state,
+      consummation: consummation ?? this.consummation,
+      acknowledgedClaimIds: acknowledgedClaimIds ?? this.acknowledgedClaimIds,
       startYear: startYear ?? this.startYear,
       startMonth: startMonth ?? this.startMonth,
       startDay: startDay ?? this.startDay,
@@ -2951,6 +3048,14 @@ class UnionsCompanion extends UpdateCompanion<Union> {
     }
     if (state.present) {
       map['state'] = Variable<String>(state.value);
+    }
+    if (consummation.present) {
+      map['consummation'] = Variable<String>(consummation.value);
+    }
+    if (acknowledgedClaimIds.present) {
+      map['acknowledged_claim_ids'] = Variable<String>(
+        acknowledgedClaimIds.value,
+      );
     }
     if (startYear.present) {
       map['start_year'] = Variable<int>(startYear.value);
@@ -2996,6 +3101,8 @@ class UnionsCompanion extends UpdateCompanion<Union> {
           ..write('personAId: $personAId, ')
           ..write('personBId: $personBId, ')
           ..write('state: $state, ')
+          ..write('consummation: $consummation, ')
+          ..write('acknowledgedClaimIds: $acknowledgedClaimIds, ')
           ..write('startYear: $startYear, ')
           ..write('startMonth: $startMonth, ')
           ..write('startDay: $startDay, ')
@@ -3871,8 +3978,25 @@ class $BreastfeedingLinksTable extends BreastfeedingLinks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _wetNurseHusbandIdMeta = const VerificationMeta(
+    'wetNurseHusbandId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [treeId, childId, wetNurseId];
+  late final GeneratedColumn<String> wetNurseHusbandId =
+      GeneratedColumn<String>(
+        'wet_nurse_husband_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    treeId,
+    childId,
+    wetNurseId,
+    wetNurseHusbandId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3912,6 +4036,15 @@ class $BreastfeedingLinksTable extends BreastfeedingLinks
     } else if (isInserting) {
       context.missing(_wetNurseIdMeta);
     }
+    if (data.containsKey('wet_nurse_husband_id')) {
+      context.handle(
+        _wetNurseHusbandIdMeta,
+        wetNurseHusbandId.isAcceptableOrUnknown(
+          data['wet_nurse_husband_id']!,
+          _wetNurseHusbandIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3933,6 +4066,10 @@ class $BreastfeedingLinksTable extends BreastfeedingLinks
         DriftSqlType.string,
         data['${effectivePrefix}wet_nurse_id'],
       )!,
+      wetNurseHusbandId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wet_nurse_husband_id'],
+      ),
     );
   }
 
@@ -3947,10 +4084,12 @@ class BreastfeedingLink extends DataClass
   final String treeId;
   final String childId;
   final String wetNurseId;
+  final String? wetNurseHusbandId;
   const BreastfeedingLink({
     required this.treeId,
     required this.childId,
     required this.wetNurseId,
+    this.wetNurseHusbandId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3958,6 +4097,9 @@ class BreastfeedingLink extends DataClass
     map['tree_id'] = Variable<String>(treeId);
     map['child_id'] = Variable<String>(childId);
     map['wet_nurse_id'] = Variable<String>(wetNurseId);
+    if (!nullToAbsent || wetNurseHusbandId != null) {
+      map['wet_nurse_husband_id'] = Variable<String>(wetNurseHusbandId);
+    }
     return map;
   }
 
@@ -3966,6 +4108,9 @@ class BreastfeedingLink extends DataClass
       treeId: Value(treeId),
       childId: Value(childId),
       wetNurseId: Value(wetNurseId),
+      wetNurseHusbandId: wetNurseHusbandId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wetNurseHusbandId),
     );
   }
 
@@ -3978,6 +4123,9 @@ class BreastfeedingLink extends DataClass
       treeId: serializer.fromJson<String>(json['treeId']),
       childId: serializer.fromJson<String>(json['childId']),
       wetNurseId: serializer.fromJson<String>(json['wetNurseId']),
+      wetNurseHusbandId: serializer.fromJson<String?>(
+        json['wetNurseHusbandId'],
+      ),
     );
   }
   @override
@@ -3987,6 +4135,7 @@ class BreastfeedingLink extends DataClass
       'treeId': serializer.toJson<String>(treeId),
       'childId': serializer.toJson<String>(childId),
       'wetNurseId': serializer.toJson<String>(wetNurseId),
+      'wetNurseHusbandId': serializer.toJson<String?>(wetNurseHusbandId),
     };
   }
 
@@ -3994,10 +4143,14 @@ class BreastfeedingLink extends DataClass
     String? treeId,
     String? childId,
     String? wetNurseId,
+    Value<String?> wetNurseHusbandId = const Value.absent(),
   }) => BreastfeedingLink(
     treeId: treeId ?? this.treeId,
     childId: childId ?? this.childId,
     wetNurseId: wetNurseId ?? this.wetNurseId,
+    wetNurseHusbandId: wetNurseHusbandId.present
+        ? wetNurseHusbandId.value
+        : this.wetNurseHusbandId,
   );
   BreastfeedingLink copyWithCompanion(BreastfeedingLinksCompanion data) {
     return BreastfeedingLink(
@@ -4006,6 +4159,9 @@ class BreastfeedingLink extends DataClass
       wetNurseId: data.wetNurseId.present
           ? data.wetNurseId.value
           : this.wetNurseId,
+      wetNurseHusbandId: data.wetNurseHusbandId.present
+          ? data.wetNurseHusbandId.value
+          : this.wetNurseHusbandId,
     );
   }
 
@@ -4014,37 +4170,43 @@ class BreastfeedingLink extends DataClass
     return (StringBuffer('BreastfeedingLink(')
           ..write('treeId: $treeId, ')
           ..write('childId: $childId, ')
-          ..write('wetNurseId: $wetNurseId')
+          ..write('wetNurseId: $wetNurseId, ')
+          ..write('wetNurseHusbandId: $wetNurseHusbandId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(treeId, childId, wetNurseId);
+  int get hashCode =>
+      Object.hash(treeId, childId, wetNurseId, wetNurseHusbandId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BreastfeedingLink &&
           other.treeId == this.treeId &&
           other.childId == this.childId &&
-          other.wetNurseId == this.wetNurseId);
+          other.wetNurseId == this.wetNurseId &&
+          other.wetNurseHusbandId == this.wetNurseHusbandId);
 }
 
 class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
   final Value<String> treeId;
   final Value<String> childId;
   final Value<String> wetNurseId;
+  final Value<String?> wetNurseHusbandId;
   final Value<int> rowid;
   const BreastfeedingLinksCompanion({
     this.treeId = const Value.absent(),
     this.childId = const Value.absent(),
     this.wetNurseId = const Value.absent(),
+    this.wetNurseHusbandId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BreastfeedingLinksCompanion.insert({
     required String treeId,
     required String childId,
     required String wetNurseId,
+    this.wetNurseHusbandId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : treeId = Value(treeId),
        childId = Value(childId),
@@ -4053,12 +4215,14 @@ class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
     Expression<String>? treeId,
     Expression<String>? childId,
     Expression<String>? wetNurseId,
+    Expression<String>? wetNurseHusbandId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (treeId != null) 'tree_id': treeId,
       if (childId != null) 'child_id': childId,
       if (wetNurseId != null) 'wet_nurse_id': wetNurseId,
+      if (wetNurseHusbandId != null) 'wet_nurse_husband_id': wetNurseHusbandId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4067,12 +4231,14 @@ class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
     Value<String>? treeId,
     Value<String>? childId,
     Value<String>? wetNurseId,
+    Value<String?>? wetNurseHusbandId,
     Value<int>? rowid,
   }) {
     return BreastfeedingLinksCompanion(
       treeId: treeId ?? this.treeId,
       childId: childId ?? this.childId,
       wetNurseId: wetNurseId ?? this.wetNurseId,
+      wetNurseHusbandId: wetNurseHusbandId ?? this.wetNurseHusbandId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4089,6 +4255,9 @@ class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
     if (wetNurseId.present) {
       map['wet_nurse_id'] = Variable<String>(wetNurseId.value);
     }
+    if (wetNurseHusbandId.present) {
+      map['wet_nurse_husband_id'] = Variable<String>(wetNurseHusbandId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4101,6 +4270,7 @@ class BreastfeedingLinksCompanion extends UpdateCompanion<BreastfeedingLink> {
           ..write('treeId: $treeId, ')
           ..write('childId: $childId, ')
           ..write('wetNurseId: $wetNurseId, ')
+          ..write('wetNurseHusbandId: $wetNurseHusbandId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5171,6 +5341,8 @@ typedef $$UnionsTableCreateCompanionBuilder = UnionsCompanion Function({
   required String personAId,
   required String personBId,
   required String state,
+  Value<String> consummation,
+  Value<String> acknowledgedClaimIds,
   Value<int?> startYear,
   Value<int?> startMonth,
   Value<int?> startDay,
@@ -5189,6 +5361,8 @@ typedef $$UnionsTableUpdateCompanionBuilder = UnionsCompanion Function({
   Value<String> personAId,
   Value<String> personBId,
   Value<String> state,
+  Value<String> consummation,
+  Value<String> acknowledgedClaimIds,
   Value<int?> startYear,
   Value<int?> startMonth,
   Value<int?> startDay,
@@ -5233,6 +5407,16 @@ class $$UnionsTableFilterComposer
 
   ColumnFilters<String> get state => $composableBuilder(
     column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get consummation => $composableBuilder(
+    column: $table.consummation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get acknowledgedClaimIds => $composableBuilder(
+    column: $table.acknowledgedClaimIds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5321,6 +5505,16 @@ class $$UnionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get consummation => $composableBuilder(
+    column: $table.consummation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get acknowledgedClaimIds => $composableBuilder(
+    column: $table.acknowledgedClaimIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get startYear => $composableBuilder(
     column: $table.startYear,
     builder: (column) => ColumnOrderings(column),
@@ -5396,6 +5590,16 @@ class $$UnionsTableAnnotationComposer
   GeneratedColumn<String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
 
+  GeneratedColumn<String> get consummation => $composableBuilder(
+    column: $table.consummation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get acknowledgedClaimIds => $composableBuilder(
+    column: $table.acknowledgedClaimIds,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get startYear =>
       $composableBuilder(column: $table.startYear, builder: (column) => column);
 
@@ -5466,6 +5670,8 @@ class $$UnionsTableTableManager
                 Value<String> personAId = const Value.absent(),
                 Value<String> personBId = const Value.absent(),
                 Value<String> state = const Value.absent(),
+                Value<String> consummation = const Value.absent(),
+                Value<String> acknowledgedClaimIds = const Value.absent(),
                 Value<int?> startYear = const Value.absent(),
                 Value<int?> startMonth = const Value.absent(),
                 Value<int?> startDay = const Value.absent(),
@@ -5483,6 +5689,8 @@ class $$UnionsTableTableManager
                 personAId: personAId,
                 personBId: personBId,
                 state: state,
+                consummation: consummation,
+                acknowledgedClaimIds: acknowledgedClaimIds,
                 startYear: startYear,
                 startMonth: startMonth,
                 startDay: startDay,
@@ -5502,6 +5710,8 @@ class $$UnionsTableTableManager
                 required String personAId,
                 required String personBId,
                 required String state,
+                Value<String> consummation = const Value.absent(),
+                Value<String> acknowledgedClaimIds = const Value.absent(),
                 Value<int?> startYear = const Value.absent(),
                 Value<int?> startMonth = const Value.absent(),
                 Value<int?> startDay = const Value.absent(),
@@ -5519,6 +5729,8 @@ class $$UnionsTableTableManager
                 personAId: personAId,
                 personBId: personBId,
                 state: state,
+                consummation: consummation,
+                acknowledgedClaimIds: acknowledgedClaimIds,
                 startYear: startYear,
                 startMonth: startMonth,
                 startDay: startDay,
@@ -6039,6 +6251,7 @@ typedef $$BreastfeedingLinksTableCreateCompanionBuilder =
       required String treeId,
       required String childId,
       required String wetNurseId,
+      Value<String?> wetNurseHusbandId,
       Value<int> rowid,
     });
 typedef $$BreastfeedingLinksTableUpdateCompanionBuilder =
@@ -6046,6 +6259,7 @@ typedef $$BreastfeedingLinksTableUpdateCompanionBuilder =
       Value<String> treeId,
       Value<String> childId,
       Value<String> wetNurseId,
+      Value<String?> wetNurseHusbandId,
       Value<int> rowid,
     });
 
@@ -6070,6 +6284,11 @@ class $$BreastfeedingLinksTableFilterComposer
 
   ColumnFilters<String> get wetNurseId => $composableBuilder(
     column: $table.wetNurseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wetNurseHusbandId => $composableBuilder(
+    column: $table.wetNurseHusbandId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6097,6 +6316,11 @@ class $$BreastfeedingLinksTableOrderingComposer
     column: $table.wetNurseId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get wetNurseHusbandId => $composableBuilder(
+    column: $table.wetNurseHusbandId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BreastfeedingLinksTableAnnotationComposer
@@ -6116,6 +6340,11 @@ class $$BreastfeedingLinksTableAnnotationComposer
 
   GeneratedColumn<String> get wetNurseId => $composableBuilder(
     column: $table.wetNurseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get wetNurseHusbandId => $composableBuilder(
+    column: $table.wetNurseHusbandId,
     builder: (column) => column,
   );
 }
@@ -6163,11 +6392,13 @@ class $$BreastfeedingLinksTableTableManager
                 Value<String> treeId = const Value.absent(),
                 Value<String> childId = const Value.absent(),
                 Value<String> wetNurseId = const Value.absent(),
+                Value<String?> wetNurseHusbandId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BreastfeedingLinksCompanion(
                 treeId: treeId,
                 childId: childId,
                 wetNurseId: wetNurseId,
+                wetNurseHusbandId: wetNurseHusbandId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6175,11 +6406,13 @@ class $$BreastfeedingLinksTableTableManager
                 required String treeId,
                 required String childId,
                 required String wetNurseId,
+                Value<String?> wetNurseHusbandId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BreastfeedingLinksCompanion.insert(
                 treeId: treeId,
                 childId: childId,
                 wetNurseId: wetNurseId,
+                wetNurseHusbandId: wetNurseHusbandId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

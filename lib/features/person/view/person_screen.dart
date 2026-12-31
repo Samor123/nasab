@@ -9,6 +9,8 @@ import '../../../shared/design/app_design.dart';
 import '../../../shared/formatters/partial_date_label.dart';
 import '../../../shared/widgets/person_avatar.dart';
 import '../state/person_controller.dart';
+import '../widgets/person_breastfeeding_section.dart';
+import '../widgets/person_union_section.dart';
 
 /// Person profile and partial-date editor for one pinned person identity.
 ///
@@ -209,6 +211,9 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
         l10n.personErrorDeathDayInvalid,
       PersonProfileProblemCode.deathBeforeBirth =>
         l10n.personErrorDeathBeforeBirth,
+      PersonProfileProblemCode.parentSexMismatch =>
+        l10n.addErrorParentSexMismatch,
+      PersonProfileProblemCode.forbiddenUnion => l10n.addErrorForbiddenUnion,
       PersonProfileProblemCode.rejected => l10n.personErrorRejected,
     };
   }
@@ -879,7 +884,29 @@ class _PersonProfileScreenState extends State<PersonProfileScreen> {
                     onChanged: _controller.setNotes,
                     maxLines: 3,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 8),
+                  PersonUnionSection(
+                    tree: widget.readLatestTree() ?? widget.initialTree,
+                    personId: widget.personId,
+                    onTreeChanged: (FamilyTree tree) {
+                      widget.onTreeChanged(tree);
+                      if (mounted) {
+                        setState(() {});
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  PersonBreastfeedingSection(
+                    tree: widget.readLatestTree() ?? widget.initialTree,
+                    personId: widget.personId,
+                    onTreeChanged: (FamilyTree tree) {
+                      widget.onTreeChanged(tree);
+                      if (mounted) {
+                        setState(() {});
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
                   photoSection,
                   _summaryCard(context: context, l10n: l10n),
                   problemsCard,

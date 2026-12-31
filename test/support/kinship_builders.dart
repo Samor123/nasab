@@ -59,6 +59,8 @@ UnionPeriod testUnion(
   String personAId,
   String personBId, {
   UnionState state = UnionState.current,
+  ConsummationStatus consummation = ConsummationStatus.unknown,
+  List<ClaimId> acknowledgedClaimIds = const <ClaimId>[],
   PartialDate? start,
   PartialDate? end,
 }) => UnionPeriod(
@@ -66,6 +68,8 @@ UnionPeriod testUnion(
   personAId: PersonId(personAId),
   personBId: PersonId(personBId),
   state: state,
+  consummation: consummation,
+  acknowledgedClaimIds: acknowledgedClaimIds,
   start: start,
   end: end,
 );
@@ -108,7 +112,7 @@ FamilyTree testTree({
   List<UnionPeriod> unions = const <UnionPeriod>[],
   List<RelationClaim> claims = const <RelationClaim>[],
   List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
-}) => FamilyTree.fromParts(
+}) => FamilyTree.fromIllustrativeParts(
   id: FamilyTreeId(id),
   name: id,
   ownerId: ownerId,

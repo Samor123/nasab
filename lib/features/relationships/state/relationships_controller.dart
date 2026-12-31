@@ -79,6 +79,14 @@ class RelationshipsController extends ChangeNotifier {
     _afterChange(_session.setTargetSex(sex));
   }
 
+  void setSpouseConsummated(bool value) {
+    _afterChange(_session.setSpouseConsummated(value));
+  }
+
+  void setAcknowledgeClaimWarnings(bool value) {
+    _afterChange(_session.setAcknowledgeClaimWarnings(value));
+  }
+
   void setOtherParent(PersonId? personId) {
     _afterChange(_session.setOtherParent(personId));
   }

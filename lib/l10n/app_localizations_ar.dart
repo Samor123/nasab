@@ -2044,6 +2044,171 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addErrorForbiddenUnion => 'هذه الزيجة محرمة أو غير ممكنة.';
 
   @override
+  String get addErrorForbiddenNasabAncestry =>
+      'هذه الزيجة محرمة بالنسب: أحدهما من أصول الآخر أو فروعه.';
+
+  @override
+  String get addErrorForbiddenNasabSiblings =>
+      'هذه الزيجة محرمة بالنسب: بين الطرفين أخوّة شقيقة أو لأب أو لأم.';
+
+  @override
+  String get addErrorForbiddenNasabUnclesAunts =>
+      'هذه الزيجة محرمة بالنسب: أحدهما عم أو عمة أو خال أو خالة للآخر.';
+
+  @override
+  String get addErrorForbiddenNasabNephewsNieces =>
+      'هذه الزيجة محرمة بالنسب: أحدهما ابن أو ابنة أخ أو أخت للآخر.';
+
+  @override
+  String get addErrorForbiddenBreastfeeding =>
+      'هذه الزيجة محرمة بالرضاعة: الرضاع يحرّم ما يحرّمه النسب والمصاهرة.';
+
+  @override
+  String get addErrorForbiddenAffinitySpouseAscendant =>
+      'هذه الزيجة محرمة بالمصاهرة: أحدهما من أصول زوج الآخر.';
+
+  @override
+  String get addErrorForbiddenAffinityStepdaughter =>
+      'هذه الزيجة محرمة بالمصاهرة: الربيبة تحرم بالدخول بأمها.';
+
+  @override
+  String get addErrorForbiddenAffinityMothersHusband =>
+      'هذه الزيجة محرمة بالمصاهرة: زوج الأم يحرم بالدخول بالأم.';
+
+  @override
+  String get addErrorForbiddenAffinitySonsWife =>
+      'هذه الزيجة محرمة بالمصاهرة: هي زوجة الابن أو أحد فروعه.';
+
+  @override
+  String get addErrorForbiddenAffinityStepson =>
+      'هذه الزيجة محرمة بالمصاهرة: هو ابن الزوج أو أحد فروعه.';
+
+  @override
+  String get addErrorForbiddenAffinityFathersWife =>
+      'هذه الزيجة محرمة بالمصاهرة: هي زوجة الأب أو الجد.';
+
+  @override
+  String get addErrorForbiddenAffinityDaughtersHusband =>
+      'هذه الزيجة محرمة بالمصاهرة: هو زوج الابنة أو إحدى الحفيدات.';
+
+  @override
+  String get addErrorForbiddenTwoSisters =>
+      'لا يجوز الجمع بين أختين في وقت واحد ولا أثناء عدة إحداهما.';
+
+  @override
+  String get addErrorForbiddenAuntNiece =>
+      'لا يجوز الجمع بين امرأة وعمتها أو خالتها في وقت واحد ولا أثناء عدة إحداهما.';
+
+  @override
+  String get addErrorForbiddenFifthWife =>
+      'لا يجوز للرجل أن يجمع أكثر من أربع زوجات في وقت واحد.';
+
+  @override
+  String get addErrorForbiddenWomanSecondUnion =>
+      'لا يجوز للمرأة أن يكون لها أكثر من زوج واحد في وقت واحد.';
+
+  @override
+  String get addErrorForbiddenIddah =>
+      'لا يجوز عقد الزواج على امرأة في عدة حتى تنقضي عدتها.';
+
+  @override
+  String get addErrorForbiddenUnionBeforeBirth =>
+      'هذه الزيجة مستحيلة زمنيًا: تاريخ بدئها سابق لميلاد أحد الطرفين.';
+
+  @override
+  String get addErrorForbiddenUnionAfterDeath =>
+      'هذه الزيجة مستحيلة زمنيًا: تاريخها لاحق لوفاة أحد الطرفين.';
+
+  @override
+  String get addErrorForbiddenUnionEndBeforeBirth =>
+      'هذه الزيجة مستحيلة زمنيًا: تاريخ انتهائها سابق لميلاد أحد الطرفين.';
+
+  @override
+  String get addErrorForbiddenUnionEndAfterDeath =>
+      'هذه الزيجة مستحيلة زمنيًا: تاريخ انتهائها لاحق لوفاة أحد الطرفين.';
+
+  @override
+  String get addErrorForbiddenConsummationState =>
+      'حالة الاتحاد غير متسقة: لا يكون العقد قبل الدخول مع دخول.';
+
+  @override
+  String get addErrorForbiddenUnknownTemporal =>
+      'تعذر التحقق من جواز هذه الزيجة: تاريخ إحدى الزيجتين مجهول أو غير قابل للمقارنة؛ أكمل التواريخ أو صحح الحالة أولًا.';
+
+  @override
+  String get addWarningClaimContradictsUnion =>
+      'هذه الزيجة تناقض إفادة مسجلة بين الطرفين، وستبقى الإفادة قيد المراجعة إن أكملت.';
+
+  @override
+  String get addErrorParentSexMismatch =>
+      'تعارض الجنس والدور: لا يكون الأب إلا ذكرًا ولا تكون الأم إلا أنثى.';
+
+  @override
+  String get addErrorBreastfeedingSelf =>
+      'لا يمكن أن تكون المرضعة هي الرضيع نفسه، ولا أن يكون أبو الرضاعة هو الرضيع أو المرضعة.';
+
+  @override
+  String get addErrorBreastfeedingSex =>
+      'المرضعة يجب أن تكون أنثى وأبو الرضاعة يجب أن يكون ذكرًا.';
+
+  @override
+  String get addErrorBreastfeedingDuplicate => 'رابط الرضاعة مسجل مسبقًا.';
+
+  @override
+  String get addErrorBreastfeedingUnknown =>
+      'أحد طرفي رابط الرضاعة غير موجود في الشجرة.';
+
+  @override
+  String get addSpouseConsummatedLabel => 'تم الدخول بالزوجة';
+
+  @override
+  String get addSpouseConsummatedHint => 'أزل التحديد لتسجيل عقد قبل الدخول.';
+
+  @override
+  String get addClaimWarningAcknowledge => 'أقر بتعارض الإفادة وأريد المتابعة.';
+
+  @override
+  String get personUnionsSection => 'الزيجات';
+
+  @override
+  String get personUnionConsummated => 'تم الدخول';
+
+  @override
+  String get personUnionError => 'تعذر تحديث حالة الاتحاد.';
+
+  @override
+  String get addBreastfeedingTitle => 'الرضاعة المحرمة';
+
+  @override
+  String addBreastfeedingStatement(String nurse, String child) {
+    return '$nurse أرضعت $child.';
+  }
+
+  @override
+  String get addBreastfeedingAdd => 'إضافة رضاعة محرمة';
+
+  @override
+  String get addBreastfeedingRemove => 'حذف رضاعة محرمة';
+
+  @override
+  String get personBreastfeedingChild => 'الرضيع';
+
+  @override
+  String get personBreastfeedingNurse => 'المرضعة';
+
+  @override
+  String get personBreastfeedingHusband => 'أبو الرضاعة (زوج المرضعة)';
+
+  @override
+  String get personBreastfeedingHusbandNone => 'غير محدد';
+
+  @override
+  String get personBreastfeedingConfirm => 'حفظ';
+
+  @override
+  String get personBreastfeedingCancel => 'إلغاء';
+
+  @override
   String get addErrorOtherParentIsTarget =>
       'لا يمكن أن يكون الوالد الآخر هو الطفل نفسه.';
 

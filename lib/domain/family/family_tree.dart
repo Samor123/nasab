@@ -1,5 +1,7 @@
 import '../kinship/rules/claim_rules.dart';
 import '../validation/graph_validator.dart';
+import '../validation/mahram_gate.dart';
+import 'breastfeeding_link.dart';
 import 'claim.dart';
 import 'duplicate_suspicion.dart';
 import 'merge_record.dart';
@@ -65,16 +67,22 @@ class FamilyTree {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    required List<BreastfeedingLink> breastfeedingLinks,
     required List<RelationClaim> claims,
     required List<DuplicateSuspicion> duplicateSuspicions,
+    required List<GraphIssue> mahramReviewIssues,
     List<MergeRecord> mergeRecords = const <MergeRecord>[],
   }) : people = List<Person>.unmodifiable(people),
        parentLinks = List<ParentLink>.unmodifiable(parentLinks),
        unions = List<UnionPeriod>.unmodifiable(unions),
+       breastfeedingLinks = List<BreastfeedingLink>.unmodifiable(
+         breastfeedingLinks,
+       ),
        claims = List<RelationClaim>.unmodifiable(claims),
        duplicateSuspicions = List<DuplicateSuspicion>.unmodifiable(
          duplicateSuspicions,
        ),
+       mahramReviewIssues = List<GraphIssue>.unmodifiable(mahramReviewIssues),
        mergeRecords = List<MergeRecord>.unmodifiable(mergeRecords),
        _peopleById = Map<PersonId, Person>.unmodifiable(<PersonId, Person>{
          for (final Person person in people) person.id: person,
@@ -91,9 +99,10 @@ class FamilyTree {
        _claimsByPair = _groupClaimsByPair(claims),
        _suspicionsByPerson = _groupSuspicionsByPerson(duplicateSuspicions);
 
-  /// Builds a validated tree from stored parts.
+  /// Builds a strictly validated tree from parts.
   ///
-  /// Throws [FamilyGraphException] when the parts violate any graph invariant.
+  /// Throws [FamilyGraphException] when the parts violate any graph invariant,
+  /// including the complete mahram gate. Used by every edit and new tree.
   /// Claim statuses are reconciled against the supplied confirmed facts.
   factory FamilyTree.fromParts({
     required FamilyTreeId id,
@@ -102,6 +111,7 @@ class FamilyTree {
     List<Person> people = const <Person>[],
     List<ParentLink> parentLinks = const <ParentLink>[],
     List<UnionPeriod> unions = const <UnionPeriod>[],
+    List<BreastfeedingLink> breastfeedingLinks = const <BreastfeedingLink>[],
     List<RelationClaim> claims = const <RelationClaim>[],
     List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
     List<MergeRecord> mergeRecords = const <MergeRecord>[],
@@ -112,21 +122,154 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: duplicateSuspicions,
     );
     if (!result.isValid) {
       throw FamilyGraphException(result.issues);
     }
-    final FamilyTree candidate = FamilyTree._(
+    return _finalized(
       id: id,
       name: checkedName,
       ownerId: ownerId,
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
+      mahramReviewIssues: const <GraphIssue>[],
+    );
+  }
+
+  /// Loads persisted legacy data structurally and records union mahram
+  /// violations for review instead of making the old tree unreadable.
+  ///
+  /// Any mutation on a tree with [hasMahramIssues] is rejected by the strict
+  /// gate until the offending records are corrected. [KinshipEngine] refuses
+  /// to derive labels from such a tree.
+  factory FamilyTree.fromLegacyParts({
+    required FamilyTreeId id,
+    required String name,
+    PersonId? ownerId,
+    List<Person> people = const <Person>[],
+    List<ParentLink> parentLinks = const <ParentLink>[],
+    List<UnionPeriod> unions = const <UnionPeriod>[],
+    List<BreastfeedingLink> breastfeedingLinks = const <BreastfeedingLink>[],
+    List<RelationClaim> claims = const <RelationClaim>[],
+    List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
+    List<MergeRecord> mergeRecords = const <MergeRecord>[],
+  }) {
+    final String checkedName = _validateTreeName(name);
+    final GraphValidationResult result = const GraphValidator().validate(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+      enforceMahramGate: false,
+    );
+    if (!result.isValid) {
+      throw FamilyGraphException(result.issues);
+    }
+    final List<GraphIssue> audit = const MahramGate().audit(
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+    );
+    return _finalized(
+      id: id,
+      name: checkedName,
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
+      mahramReviewIssues: audit,
+    );
+  }
+
+  /// Builds an illustrative/fixture tree structurally without running the
+  /// mahram gate or producing review flags.
+  ///
+  /// This intentionally exists for synthetic test fixtures and pre-gate backup
+  /// deserialization only; production edits and restores use [fromParts] or
+  /// [fromLegacyParts]. It never mutates any file or external fixture.
+  factory FamilyTree.fromIllustrativeParts({
+    required FamilyTreeId id,
+    required String name,
+    PersonId? ownerId,
+    List<Person> people = const <Person>[],
+    List<ParentLink> parentLinks = const <ParentLink>[],
+    List<UnionPeriod> unions = const <UnionPeriod>[],
+    List<BreastfeedingLink> breastfeedingLinks = const <BreastfeedingLink>[],
+    List<RelationClaim> claims = const <RelationClaim>[],
+    List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
+    List<MergeRecord> mergeRecords = const <MergeRecord>[],
+  }) {
+    final String checkedName = _validateTreeName(name);
+    final GraphValidationResult result = const GraphValidator().validate(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+      enforceMahramGate: false,
+      enforceParentSexRoles: false,
+    );
+    if (!result.isValid) {
+      throw FamilyGraphException(result.issues);
+    }
+    return _finalized(
+      id: id,
+      name: checkedName,
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+      mergeRecords: mergeRecords,
+      mahramReviewIssues: const <GraphIssue>[],
+    );
+  }
+
+  static FamilyTree _finalized({
+    required FamilyTreeId id,
+    required String name,
+    required PersonId? ownerId,
+    required List<Person> people,
+    required List<ParentLink> parentLinks,
+    required List<UnionPeriod> unions,
+    required List<BreastfeedingLink> breastfeedingLinks,
+    required List<RelationClaim> claims,
+    required List<DuplicateSuspicion> duplicateSuspicions,
+    required List<MergeRecord> mergeRecords,
+    required List<GraphIssue> mahramReviewIssues,
+  }) {
+    final FamilyTree candidate = FamilyTree._(
+      id: id,
+      name: name,
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+      mahramReviewIssues: mahramReviewIssues,
       mergeRecords: mergeRecords,
     );
     final List<RelationClaim> reconciled = const ClaimRules().reconcile(
@@ -134,13 +277,15 @@ class FamilyTree {
     );
     return FamilyTree._(
       id: id,
-      name: checkedName,
+      name: name,
       ownerId: ownerId,
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: reconciled,
       duplicateSuspicions: duplicateSuspicions,
+      mahramReviewIssues: mahramReviewIssues,
       mergeRecords: mergeRecords,
     );
   }
@@ -165,9 +310,16 @@ class FamilyTree {
   final List<Person> people;
   final List<ParentLink> parentLinks;
   final List<UnionPeriod> unions;
+  final List<BreastfeedingLink> breastfeedingLinks;
   final List<RelationClaim> claims;
   final List<DuplicateSuspicion> duplicateSuspicions;
   final List<MergeRecord> mergeRecords;
+
+  /// Union mahram violations recorded by [FamilyTree.fromLegacyParts].
+  final List<GraphIssue> mahramReviewIssues;
+
+  /// Whether this tree was loaded with pre-existing mahram violations.
+  bool get hasMahramIssues => mahramReviewIssues.isNotEmpty;
   final Map<PersonId, Person> _peopleById;
   final Map<PersonId, List<ParentLink>> _parentLinksByChild;
   final Map<PersonId, List<ParentLink>> _parentLinksByParent;
@@ -211,6 +363,81 @@ class FamilyTree {
   List<UnionPeriod> unionsOf(PersonId personId) =>
       _unionsByPerson[personId] ?? const <UnionPeriod>[];
 
+  List<BreastfeedingLink> breastfeedingLinksOf(PersonId personId) =>
+      List<BreastfeedingLink>.unmodifiable(
+        breastfeedingLinks.where(
+          (BreastfeedingLink link) =>
+              link.childId == personId || link.wetNurseId == personId,
+        ),
+      );
+
+  /// Adds a breastfeeding link if it keeps the graph valid.
+  FamilyTreeChange tryAddBreastfeedingLink(BreastfeedingLink link) {
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: <BreastfeedingLink>[...breastfeedingLinks, link],
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Removes an exact breastfeeding link record.
+  FamilyTreeChange tryRemoveBreastfeedingLink(BreastfeedingLink link) {
+    final int index = breastfeedingLinks.indexWhere(
+      (BreastfeedingLink existing) => existing == link,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownBreastfeedingPerson,
+          message: 'No matching breastfeeding link exists in this tree',
+          personIds: <PersonId>[link.childId, link.wetNurseId],
+        ),
+      ]);
+    }
+    final List<BreastfeedingLink> remaining = <BreastfeedingLink>[
+      ...breastfeedingLinks,
+    ]..removeAt(index);
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: unions,
+      breastfeedingLinks: remaining,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
+  /// Replaces one stored union record (matched by id), revalidating strictly.
+  FamilyTreeChange tryUpdateUnion(UnionPeriod updated) {
+    final int index = unions.indexWhere(
+      (UnionPeriod existing) => existing.id == updated.id,
+    );
+    if (index < 0) {
+      return FamilyTreeRejected(<GraphIssue>[
+        GraphIssue(
+          code: GraphIssueCode.unknownUnion,
+          message: 'No union "${updated.id.value}" exists in this tree',
+        ),
+      ]);
+    }
+    final List<UnionPeriod> next = <UnionPeriod>[...unions];
+    next[index] = updated;
+    return _apply(
+      ownerId: ownerId,
+      people: people,
+      parentLinks: parentLinks,
+      unions: next,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
+      duplicateSuspicions: duplicateSuspicions,
+    );
+  }
+
   /// Adds a person if their id is not already used in this tree.
   FamilyTreeChange tryAddPerson(Person person) {
     return _apply(
@@ -219,6 +446,7 @@ class FamilyTree {
       parentLinks: parentLinks,
       unions: unions,
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -251,6 +479,7 @@ class FamilyTree {
       parentLinks: parentLinks,
       unions: unions,
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -267,6 +496,7 @@ class FamilyTree {
       parentLinks: <ParentLink>[...parentLinks, link],
       unions: unions,
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -300,6 +530,7 @@ class FamilyTree {
       parentLinks: remaining,
       unions: unions,
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -334,6 +565,13 @@ class FamilyTree {
       for (final UnionPeriod union in unions)
         if (!union.involves(personId)) union,
     ];
+    final List<BreastfeedingLink> remainingBreastfeeding = <BreastfeedingLink>[
+      for (final BreastfeedingLink link in breastfeedingLinks)
+        if (link.childId != personId &&
+            link.wetNurseId != personId &&
+            link.wetNurseHusbandId != personId)
+          link,
+    ];
     final List<RelationClaim> remainingClaims = <RelationClaim>[
       for (final RelationClaim claim in claims)
         if (claim.subjectId != personId && claim.relativeId != personId) claim,
@@ -347,6 +585,7 @@ class FamilyTree {
       people: remainingPeople,
       parentLinks: remainingLinks,
       unions: remainingUnions,
+      breastfeedingLinks: remainingBreastfeeding,
       claims: remainingClaims,
       duplicateSuspicions: remainingSuspicions,
     );
@@ -360,6 +599,7 @@ class FamilyTree {
       parentLinks: parentLinks,
       unions: <UnionPeriod>[...unions, union],
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -385,6 +625,7 @@ class FamilyTree {
       parentLinks: parentLinks,
       unions: remaining,
       claims: claims,
+      breastfeedingLinks: breastfeedingLinks,
       duplicateSuspicions: duplicateSuspicions,
     );
   }
@@ -400,6 +641,7 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: <RelationClaim>[...claims, claim],
       duplicateSuspicions: duplicateSuspicions,
     );
@@ -425,6 +667,7 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: remaining,
       duplicateSuspicions: duplicateSuspicions,
     );
@@ -459,6 +702,7 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: confirmed,
       duplicateSuspicions: duplicateSuspicions,
     );
@@ -474,6 +718,7 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: <DuplicateSuspicion>[
         ...duplicateSuspicions,
@@ -575,6 +820,13 @@ class FamilyTree {
         _rewriteUnion(union, keepId, duplicateId),
     ];
 
+    final List<BreastfeedingLink> rewrittenBreastfeeding =
+        _rewriteBreastfeedingLinks(
+          breastfeedingLinks,
+          keepId: keepId,
+          duplicateId: duplicateId,
+        );
+
     final List<RelationClaim> rewrittenClaims = _rewriteClaims(
       claims,
       keepId: keepId,
@@ -602,6 +854,7 @@ class FamilyTree {
       people: mergedPeople,
       parentLinks: rewrittenLinks,
       unions: rewrittenUnions,
+      breastfeedingLinks: rewrittenBreastfeeding,
       claims: rewrittenClaims,
       duplicateSuspicions: rewrittenSuspicions,
       mergeRecords: rewrittenRecords,
@@ -638,8 +891,21 @@ class FamilyTree {
         ),
       ]);
     }
-    // Restore the pre-merge tree, dropping this merge record.
+    // Restore the pre-merge tree, dropping this merge record, and revalidate
+    // strictly so a crafted or stale history cannot reintroduce violations.
     final FamilyTree restored = record.previousTree;
+    final GraphValidationResult validation = const GraphValidator().validate(
+      ownerId: restored.ownerId,
+      people: restored.people,
+      parentLinks: restored.parentLinks,
+      unions: restored.unions,
+      breastfeedingLinks: restored.breastfeedingLinks,
+      claims: restored.claims,
+      duplicateSuspicions: restored.duplicateSuspicions,
+    );
+    if (!validation.isValid) {
+      return FamilyTreeRejected(validation.issues);
+    }
     return FamilyTreeChanged(restored);
   }
 
@@ -696,6 +962,7 @@ class FamilyTree {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    required List<BreastfeedingLink> breastfeedingLinks,
     required List<RelationClaim> claims,
     required List<DuplicateSuspicion> duplicateSuspicions,
     List<MergeRecord> mergeRecords = const <MergeRecord>[],
@@ -705,37 +972,26 @@ class FamilyTree {
       people: people,
       parentLinks: parentLinks,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: duplicateSuspicions,
     );
     if (!result.isValid) {
       return FamilyTreeRejected(result.issues);
     }
-    final FamilyTree candidate = FamilyTree._(
-      id: id,
-      name: name,
-      ownerId: ownerId,
-      people: people,
-      parentLinks: parentLinks,
-      unions: unions,
-      claims: claims,
-      duplicateSuspicions: duplicateSuspicions,
-      mergeRecords: mergeRecords,
-    );
-    final List<RelationClaim> reconciled = const ClaimRules().reconcile(
-      candidate,
-    );
     return FamilyTreeChanged(
-      FamilyTree._(
+      _finalized(
         id: id,
         name: name,
         ownerId: ownerId,
         people: people,
         parentLinks: parentLinks,
         unions: unions,
-        claims: reconciled,
+        breastfeedingLinks: breastfeedingLinks,
+        claims: claims,
         duplicateSuspicions: duplicateSuspicions,
         mergeRecords: mergeRecords,
+        mahramReviewIssues: const <GraphIssue>[],
       ),
     );
   }
@@ -762,7 +1018,53 @@ UnionPeriod _rewriteUnion(
     state: union.state,
     start: union.start,
     end: union.end,
+    consummation: union.consummation,
+    acknowledgedClaimIds: union.acknowledgedClaimIds,
   );
+}
+
+List<BreastfeedingLink> _rewriteBreastfeedingLinks(
+  List<BreastfeedingLink> source, {
+  required PersonId keepId,
+  required PersonId duplicateId,
+}) {
+  final Map<(PersonId, PersonId), BreastfeedingLink> byPair =
+      <(PersonId, PersonId), BreastfeedingLink>{};
+  for (final BreastfeedingLink link in source) {
+    final PersonId childId = link.childId == duplicateId
+        ? keepId
+        : link.childId;
+    final PersonId nurseId = link.wetNurseId == duplicateId
+        ? keepId
+        : link.wetNurseId;
+    final PersonId? fatherId = link.wetNurseHusbandId == duplicateId
+        ? keepId
+        : link.wetNurseHusbandId;
+    if (childId == nurseId ||
+        (fatherId != null && (fatherId == childId || fatherId == nurseId))) {
+      continue;
+    }
+    final BreastfeedingLink rewritten = BreastfeedingLink(
+      childId: childId,
+      wetNurseId: nurseId,
+      wetNurseHusbandId: fatherId,
+    );
+    final (PersonId, PersonId) key = (childId, nurseId);
+    final BreastfeedingLink? existing = byPair[key];
+    if (existing == null ||
+        (existing.wetNurseHusbandId == null &&
+            rewritten.wetNurseHusbandId != null)) {
+      byPair[key] = rewritten;
+    }
+  }
+  final List<BreastfeedingLink> result = byPair.values.toList()
+    ..sort(
+      (BreastfeedingLink a, BreastfeedingLink b) =>
+          a.childId.value != b.childId.value
+          ? a.childId.value.compareTo(b.childId.value)
+          : a.wetNurseId.value.compareTo(b.wetNurseId.value),
+    );
+  return result;
 }
 
 List<RelationClaim> _rewriteClaims(

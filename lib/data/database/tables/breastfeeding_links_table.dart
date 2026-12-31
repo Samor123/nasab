@@ -8,6 +8,8 @@ class BreastfeedingLinks extends Table {
 
   TextColumn get wetNurseId => text()();
 
+  TextColumn get wetNurseHusbandId => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {treeId, childId, wetNurseId};
 }

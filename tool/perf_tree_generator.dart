@@ -369,7 +369,10 @@ class PerfTreeFixture {
       couples.addAll(nextCouples);
     }
 
-    final FamilyTree tree = FamilyTree.fromParts(
+    // Synthetic performance fixture: its fixed-seed statistics intentionally
+    // remain unchanged; the strict mahram gate is tested on dedicated valid
+    // large trees instead.
+    final FamilyTree tree = FamilyTree.fromIllustrativeParts(
       id: FamilyTreeId(treeId),
       name: treeName,
       ownerId: people.isEmpty ? null : PersonId('p000001'),

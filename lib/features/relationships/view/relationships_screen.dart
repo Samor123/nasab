@@ -6,6 +6,7 @@ import '../../../application/family/people_directory.dart';
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/parent_link.dart';
 import '../../../domain/family/person.dart';
+import '../../../domain/validation/mahram_gate.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/design/app_design.dart';
 import '../state/relationships_controller.dart';
@@ -585,7 +586,59 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
     };
   }
 
+  String? _reasonLabel(AppLocalizations l10n, UnionForbiddenReason? reason) {
+    return switch (reason) {
+      UnionForbiddenReason.lineageAscendant =>
+        l10n.addErrorForbiddenNasabAncestry,
+      UnionForbiddenReason.lineageSiblings =>
+        l10n.addErrorForbiddenNasabSiblings,
+      UnionForbiddenReason.lineageUncleAunt =>
+        l10n.addErrorForbiddenNasabUnclesAunts,
+      UnionForbiddenReason.lineageNephewNiece =>
+        l10n.addErrorForbiddenNasabNephewsNieces,
+      UnionForbiddenReason.breastfeedingKinship =>
+        l10n.addErrorForbiddenBreastfeeding,
+      UnionForbiddenReason.spouseAscendant =>
+        l10n.addErrorForbiddenAffinitySpouseAscendant,
+      UnionForbiddenReason.stepdaughter =>
+        l10n.addErrorForbiddenAffinityStepdaughter,
+      UnionForbiddenReason.mothersHusband =>
+        l10n.addErrorForbiddenAffinityMothersHusband,
+      UnionForbiddenReason.sonsWife => l10n.addErrorForbiddenAffinitySonsWife,
+      UnionForbiddenReason.stepson => l10n.addErrorForbiddenAffinityStepson,
+      UnionForbiddenReason.fathersWife =>
+        l10n.addErrorForbiddenAffinityFathersWife,
+      UnionForbiddenReason.daughtersHusband =>
+        l10n.addErrorForbiddenAffinityDaughtersHusband,
+      UnionForbiddenReason.twoSisters => l10n.addErrorForbiddenTwoSisters,
+      UnionForbiddenReason.womanAndAunt => l10n.addErrorForbiddenAuntNiece,
+      UnionForbiddenReason.fifthWife => l10n.addErrorForbiddenFifthWife,
+      UnionForbiddenReason.womanSecondUnion =>
+        l10n.addErrorForbiddenWomanSecondUnion,
+      UnionForbiddenReason.iddah => l10n.addErrorForbiddenIddah,
+      UnionForbiddenReason.unionBeforeBirth =>
+        l10n.addErrorForbiddenUnionBeforeBirth,
+      UnionForbiddenReason.unionAfterDeath =>
+        l10n.addErrorForbiddenUnionAfterDeath,
+      UnionForbiddenReason.unionEndBeforeBirth =>
+        l10n.addErrorForbiddenUnionEndBeforeBirth,
+      UnionForbiddenReason.unionEndAfterDeath =>
+        l10n.addErrorForbiddenUnionEndAfterDeath,
+      UnionForbiddenReason.consummationStateConflict =>
+        l10n.addErrorForbiddenConsummationState,
+      UnionForbiddenReason.temporalUnknown =>
+        l10n.addErrorForbiddenUnknownTemporal,
+      UnionForbiddenReason.claimContradiction =>
+        l10n.addWarningClaimContradictsUnion,
+      null => null,
+    };
+  }
+
   String _problemLabel(AppLocalizations l10n, AddPersonProblem problem) {
+    final String? reasonLabel = _reasonLabel(l10n, problem.reason);
+    if (reasonLabel != null) {
+      return reasonLabel;
+    }
     return switch (problem.code) {
       AddPersonProblemCode.treeMismatch => l10n.addErrorTreeMismatch,
       AddPersonProblemCode.subjectMissing => l10n.addErrorSubjectMissing,
@@ -632,6 +685,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
       AddPersonProblemCode.duplicateCurrentUnion => l10n.addErrorDuplicateUnion,
       AddPersonProblemCode.unionLimitExceeded => l10n.addErrorUnionLimit,
       AddPersonProblemCode.forbiddenUnion => l10n.addErrorForbiddenUnion,
+      AddPersonProblemCode.claimWarningPending =>
+        l10n.addWarningClaimContradictsUnion,
       AddPersonProblemCode.ancestryCycle => l10n.addErrorCycle,
       AddPersonProblemCode.parentRoleAmbiguous =>
         l10n.addErrorParentRoleConflict,
@@ -657,7 +712,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                 problem.code != AddPersonProblemCode.blankName &&
                 problem.code != AddPersonProblemCode.sexRequired &&
                 problem.code != AddPersonProblemCode.targetMissing &&
-                problem.code != AddPersonProblemCode.sharedParentRequired,
+                problem.code != AddPersonProblemCode.sharedParentRequired &&
+                problem.code != AddPersonProblemCode.claimWarningPending,
           );
     final Set<String> lines = <String>{};
     for (final AddPersonProblem problem in source) {
@@ -2019,6 +2075,64 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
         ? _buildRelativesSection(context, l10n, plan, draft)
         : const SizedBox.shrink();
 
+    final bool isSpouseRelation =
+        !isFirstPerson && relation != null && relation.isSpouse;
+    final Widget spouseConsummationCard = !isSpouseRelation
+        ? const SizedBox.shrink()
+        : AppCard(
+            key: const ValueKey<String>('add-person-spouse-consummation-card'),
+            index: 1,
+            margin: const EdgeInsets.only(bottom: 12),
+            radius: 20,
+            showDeco: false,
+            padding: EdgeInsets.zero,
+            child: CheckboxListTile(
+              key: const ValueKey<String>('add-person-spouse-consummated'),
+              value: draft.spouseConsummated,
+              onChanged: (bool? value) =>
+                  _controller.setSpouseConsummated(value ?? false),
+              title: Text(l10n.addSpouseConsummatedLabel),
+              subtitle: Text(l10n.addSpouseConsummatedHint),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          );
+
+    final Widget claimWarningCard = plan.claimWarnings.isEmpty
+        ? const SizedBox.shrink()
+        : AppCard(
+            key: const ValueKey<String>('add-relative-claim-warning'),
+            tint: design.semanticRedFill,
+            side: BorderSide(color: design.semanticRedBorder),
+            shadows: const <BoxShadow>[],
+            margin: const EdgeInsets.only(bottom: 12),
+            radius: 20,
+            showDeco: false,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: Text(
+                    l10n.addWarningClaimContradictsUnion,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: design.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                CheckboxListTile(
+                  key: const ValueKey<String>('add-claim-warning-ack'),
+                  value: draft.acknowledgeClaimWarnings,
+                  onChanged: (bool? value) =>
+                      _controller.setAcknowledgeClaimWarnings(value ?? false),
+                  title: Text(l10n.addClaimWarningAcknowledge),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ],
+            ),
+          );
+
     final Widget parentsUnionOption =
         targetIsNew &&
             (isFirstPerson || relation != null) &&
@@ -2468,6 +2582,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                                 similarNewSection,
                                 relativesSection,
                                 parentsUnionOption,
+                                spouseConsummationCard,
+                                claimWarningCard,
                                 summaryCard,
                                 problemsCard,
                                 siblingSuggestions,
@@ -2484,6 +2600,8 @@ class _RelationshipsScreenState extends State<RelationshipsScreen> {
                                 sharedParentSection,
                                 relativesSection,
                                 parentsUnionOption,
+                                spouseConsummationCard,
+                                claimWarningCard,
                                 summaryCard,
                                 problemsCard,
                                 siblingSuggestions,

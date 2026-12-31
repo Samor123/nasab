@@ -24,6 +24,8 @@ enum PersonProfileProblemCode {
   deathDayRequired,
   deathDayInvalid,
   deathBeforeBirth,
+  parentSexMismatch,
+  forbiddenUnion,
   rejected,
 }
 
@@ -555,6 +557,10 @@ class PersonProfileSession {
               PersonProfileProblemCode.deathBeforeBirth,
             GraphIssueCode.unknownPerson =>
               PersonProfileProblemCode.personMissing,
+            GraphIssueCode.parentSexMismatch =>
+              PersonProfileProblemCode.parentSexMismatch,
+            GraphIssueCode.forbiddenUnion =>
+              PersonProfileProblemCode.forbiddenUnion,
             _ => PersonProfileProblemCode.rejected,
           };
           final PersonProfileProblem problem = PersonProfileProblem(code);

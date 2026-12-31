@@ -1,3 +1,4 @@
+import 'claim.dart';
 import 'partial_date.dart';
 import 'person.dart';
 
@@ -30,6 +31,11 @@ enum UnionState {
   unknown,
 }
 
+/// Explicit consummation fact of a union, independent from its lifecycle
+/// state. [unknown] keeps legacy rows compatible; [contracted] is always
+/// treated as not consummated for mahram purposes.
+enum ConsummationStatus { unknown, consummated, notConsummated }
+
 /// One marriage or union record for a specific period.
 ///
 /// A record is independent from parenthood and never inferred from shared
@@ -44,6 +50,8 @@ class UnionPeriod {
     required this.state,
     this.start,
     this.end,
+    this.consummation = ConsummationStatus.unknown,
+    this.acknowledgedClaimIds = const <ClaimId>[],
   });
 
   final UnionId id;
@@ -53,7 +61,27 @@ class UnionPeriod {
   final PartialDate? start;
   final PartialDate? end;
 
+  /// Explicit consummation fact (see [ConsummationStatus]).
+  final ConsummationStatus consummation;
+
+  /// Declared claims whose contradiction warning the user explicitly
+  /// acknowledged when this union was recorded.
+  final List<ClaimId> acknowledgedClaimIds;
+
   bool get isCurrent => state == UnionState.current;
+
+  /// Effective consummation for mahram rules.
+  ///
+  /// [UnionState.contracted] is never consummated. A legacy union with
+  /// [ConsummationStatus.unknown] keeps the old assumption that a non-contract
+  /// marriage was consummated until the user records otherwise.
+  bool get isConsummatedForMahram {
+    if (state == UnionState.contracted ||
+        consummation == ConsummationStatus.notConsummated) {
+      return false;
+    }
+    return true;
+  }
 
   bool involves(PersonId personId) =>
       personAId == personId || personBId == personId;
@@ -69,6 +97,27 @@ class UnionPeriod {
     return null;
   }
 
+  UnionPeriod copyWith({
+    UnionState? state,
+    ConsummationStatus? consummation,
+    List<ClaimId>? acknowledgedClaimIds,
+    PartialDate? start,
+    bool clearStart = false,
+    PartialDate? end,
+    bool clearEnd = false,
+  }) {
+    return UnionPeriod(
+      id: id,
+      personAId: personAId,
+      personBId: personBId,
+      state: state ?? this.state,
+      start: clearStart ? null : start ?? this.start,
+      end: clearEnd ? null : end ?? this.end,
+      consummation: consummation ?? this.consummation,
+      acknowledgedClaimIds: acknowledgedClaimIds ?? this.acknowledgedClaimIds,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is UnionPeriod &&
@@ -77,15 +126,41 @@ class UnionPeriod {
       other.personBId == personBId &&
       other.state == state &&
       other.start == start &&
-      other.end == end;
+      other.end == end &&
+      other.consummation == consummation &&
+      _sameClaims(other.acknowledgedClaimIds, acknowledgedClaimIds);
 
   @override
-  int get hashCode => Object.hash(id, personAId, personBId, state, start, end);
+  int get hashCode => Object.hash(
+    id,
+    personAId,
+    personBId,
+    state,
+    start,
+    end,
+    consummation,
+    Object.hashAll(acknowledgedClaimIds),
+  );
 
   @override
   String toString() =>
       'UnionPeriod(${id.value}, ${personAId.value} - ${personBId.value}, '
-      '${state.name})';
+      '${state.name}, ${consummation.name})';
+}
+
+bool _sameClaims(List<ClaimId> first, List<ClaimId> second) {
+  if (identical(first, second)) {
+    return true;
+  }
+  if (first.length != second.length) {
+    return false;
+  }
+  for (int i = 0; i < first.length; i++) {
+    if (first[i] != second[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 String _validateIdentifier(String value) {

@@ -43,11 +43,13 @@ class LocalBackupArchiveStore implements BackupStore {
     int linkCount = 0;
     int unionCount = 0;
     int claimCount = 0;
+    int breastfeedingLinkCount = 0;
     for (final FamilyTree t in trees) {
       personCount += t.people.length;
       linkCount += t.parentLinks.length;
       unionCount += t.unions.length;
       claimCount += t.claims.length;
+      breastfeedingLinkCount += t.breastfeedingLinks.length;
     }
 
     final BackupManifest unsigned = BackupManifest(
@@ -65,6 +67,7 @@ class LocalBackupArchiveStore implements BackupStore {
       linkCount: linkCount,
       unionCount: unionCount,
       claimCount: claimCount,
+      breastfeedingLinkCount: breastfeedingLinkCount,
     );
 
     final Map<String, List<int>> payloadEntries = <String, List<int>>{};
@@ -94,6 +97,7 @@ class LocalBackupArchiveStore implements BackupStore {
       linkCount: unsigned.linkCount,
       unionCount: unsigned.unionCount,
       claimCount: unsigned.claimCount,
+      breastfeedingLinkCount: unsigned.breastfeedingLinkCount,
       checksum: checksum,
     );
 

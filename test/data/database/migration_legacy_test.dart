@@ -14,9 +14,10 @@ void _expectLosslessSyntheticData(
   Map<String, Object?> summary, {
   required int expectedPeople,
   required bool expectV2,
+  int expectedUserVersion = 3,
 }) {
   expect(summary['treeNames'], <String>[syntheticTreeName]);
-  expect(summary['userVersion'], 2);
+  expect(summary['userVersion'], expectedUserVersion);
   final Map<String, int> counts = summary['counts']! as Map<String, int>;
   expect(counts['trees'], 1);
   expect(counts['people'], expectedPeople);
@@ -177,6 +178,7 @@ void main() {
         inspectSyntheticDatabase(leaked.path, legacyDevicePassphrase),
         expectedPeople: 3,
         expectV2: true,
+        expectedUserVersion: 2,
       );
     },
   );

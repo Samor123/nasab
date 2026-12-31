@@ -1,9 +1,11 @@
+import '../../domain/family/breastfeeding_link.dart';
 import '../../domain/family/claim.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/family/union_period.dart';
 import '../../domain/validation/graph_validator.dart';
+import '../../domain/validation/mahram_gate.dart';
 import 'add_relative.dart';
 import 'people_directory.dart';
 import 'shared_parent_sibling.dart';
@@ -259,6 +261,8 @@ class AddPersonDraft {
     this.sharedMotherChoice = AddPersonSharedParentChoice.unset,
     this.sharedMotherId,
     this.sharedMotherNewName = '',
+    this.spouseConsummated = true,
+    this.acknowledgeClaimWarnings = false,
   });
 
   final AddRelativeKind? relation;
@@ -278,6 +282,13 @@ class AddPersonDraft {
   final PersonId? sharedMotherId;
   final String sharedMotherNewName;
 
+  /// Whether a newly recorded spouse union is consummated (true) or a
+  /// pre-consummation contract (false).
+  final bool spouseConsummated;
+
+  /// Explicit acknowledgement of claim-contradiction warnings.
+  final bool acknowledgeClaimWarnings;
+
   AddPersonDraft copyWith({
     Object? relation = _unset,
     AddTargetMode? targetMode,
@@ -295,6 +306,8 @@ class AddPersonDraft {
     AddPersonSharedParentChoice? sharedMotherChoice,
     Object? sharedMotherId = _unset,
     String? sharedMotherNewName,
+    bool? spouseConsummated,
+    bool? acknowledgeClaimWarnings,
   }) {
     return AddPersonDraft(
       relation: identical(relation, _unset)
@@ -324,6 +337,9 @@ class AddPersonDraft {
           ? this.sharedMotherId
           : sharedMotherId as PersonId?,
       sharedMotherNewName: sharedMotherNewName ?? this.sharedMotherNewName,
+      spouseConsummated: spouseConsummated ?? this.spouseConsummated,
+      acknowledgeClaimWarnings:
+          acknowledgeClaimWarnings ?? this.acknowledgeClaimWarnings,
     );
   }
 
@@ -345,7 +361,9 @@ class AddPersonDraft {
       other.sharedFatherNewName == sharedFatherNewName &&
       other.sharedMotherChoice == sharedMotherChoice &&
       other.sharedMotherId == sharedMotherId &&
-      other.sharedMotherNewName == sharedMotherNewName;
+      other.sharedMotherNewName == sharedMotherNewName &&
+      other.spouseConsummated == spouseConsummated &&
+      other.acknowledgeClaimWarnings == acknowledgeClaimWarnings;
 
   @override
   int get hashCode => Object.hash(
@@ -365,6 +383,8 @@ class AddPersonDraft {
     sharedMotherChoice,
     sharedMotherId,
     sharedMotherNewName,
+    spouseConsummated,
+    acknowledgeClaimWarnings,
   );
 }
 
@@ -421,6 +441,7 @@ enum AddPersonProblemCode {
   duplicateCurrentUnion,
   unionLimitExceeded,
   forbiddenUnion,
+  claimWarningPending,
   ancestryCycle,
   parentRoleAmbiguous,
   selfParentLink,
@@ -438,6 +459,7 @@ class AddPersonProblem {
     this.field,
     this.personIds = const <PersonId>[],
     this.graphIssueCode,
+    this.reason,
     this.message,
   });
 
@@ -450,6 +472,7 @@ class AddPersonProblem {
   final AddPersonProblemField? field;
   final List<PersonId> personIds;
   final GraphIssueCode? graphIssueCode;
+  final UnionForbiddenReason? reason;
   final String? message;
 
   @override
@@ -500,6 +523,7 @@ class AddPersonPlan {
     this.sharedParentSlots = const <AddPersonSharedParentSlot>[],
     this.missingSharedParentRoles = const <ParentRole>[],
     this.pendingSharedParentNewNames = const <ParentRole, String>{},
+    this.claimWarnings = const <MahramClaimWarning>[],
   });
 
   final FamilyTreeId treeId;
@@ -567,6 +591,7 @@ class AddPersonPlan {
   final List<AddPersonSharedParentSlot> sharedParentSlots;
   final List<ParentRole> missingSharedParentRoles;
   final Map<ParentRole, String> pendingSharedParentNewNames;
+  final List<MahramClaimWarning> claimWarnings;
 
   AddPersonSharedParentSlot? sharedParentSlotFor(ParentRole role) {
     for (final AddPersonSharedParentSlot slot in sharedParentSlots) {
@@ -719,11 +744,19 @@ class _PendingClaim {
 }
 
 class _PendingUnion {
-  const _PendingUnion(this.personAId, this.personBId, {this.rowKey});
+  const _PendingUnion(
+    this.personAId,
+    this.personBId, {
+    this.rowKey,
+    this.state = UnionState.current,
+    this.consummation = ConsummationStatus.consummated,
+  });
 
   final PersonId personAId;
   final PersonId personBId;
   final int? rowKey;
+  final UnionState state;
+  final ConsummationStatus consummation;
 }
 
 /// Validates and plans unified add-person edits against one immutable tree.
@@ -1413,6 +1446,7 @@ class AddPersonPlanner {
     PersonId? createdPersonId;
     PersonId? linkedPersonId;
     PersonId? savedOtherParentId;
+    List<MahramClaimWarning> claimWarnings = const <MahramClaimWarning>[];
     if (problems.isEmpty) {
       final _BuildResult build = _buildCandidate(
         tree: tree,
@@ -1434,6 +1468,7 @@ class AddPersonPlanner {
         siblingKind: siblingKind,
         sharedParents: sharedParents,
       );
+      claimWarnings = build.claimWarnings;
       if (build.problems.isNotEmpty) {
         problems.addAll(build.problems);
       } else {
@@ -1523,6 +1558,7 @@ class AddPersonPlanner {
       pendingSharedParentNewNames: Map<ParentRole, String>.unmodifiable(
         sharedParents.newPersonNames,
       ),
+      claimWarnings: List<MahramClaimWarning>.unmodifiable(claimWarnings),
     );
     return _AddPersonEvaluation(
       plan,
@@ -2298,6 +2334,8 @@ class AddPersonPlanner {
     final List<Person> people = List<Person>.of(tree.people);
     final List<ParentLink> parentLinks = List<ParentLink>.of(tree.parentLinks);
     final List<UnionPeriod> unions = List<UnionPeriod>.of(tree.unions);
+    final List<BreastfeedingLink> breastfeedingLinks =
+        List<BreastfeedingLink>.of(tree.breastfeedingLinks);
     final List<RelationClaim> claims = List<RelationClaim>.of(tree.claims);
     final Map<PersonId, Person> peopleById = <PersonId, Person>{
       for (final Person person in people) person.id: person,
@@ -2855,7 +2893,18 @@ class AddPersonPlanner {
       }
     }
 
-    void addCurrentUnion(PersonId a, PersonId b, {int? rowKey}) {
+    bool isActiveUnionState(UnionState state) =>
+        state == UnionState.contracted ||
+        state == UnionState.current ||
+        state == UnionState.revocablyDivorced;
+
+    void addCurrentUnion(
+      PersonId a,
+      PersonId b, {
+      int? rowKey,
+      UnionState state = UnionState.current,
+      ConsummationStatus consummation = ConsummationStatus.consummated,
+    }) {
       if (a == b) {
         problems.add(
           AddPersonProblem(
@@ -2873,7 +2922,7 @@ class AddPersonPlanner {
       }
 
       for (final UnionPeriod union in unions) {
-        if (union.isCurrent &&
+        if (isActiveUnionState(union.state) &&
             duplicatesPair(union.personAId, union.personBId)) {
           problems.add(
             AddPersonProblem(
@@ -2897,7 +2946,15 @@ class AddPersonPlanner {
           return;
         }
       }
-      pendingUnions.add(_PendingUnion(a, b, rowKey: rowKey));
+      pendingUnions.add(
+        _PendingUnion(
+          a,
+          b,
+          rowKey: rowKey,
+          state: state,
+          consummation: consummation,
+        ),
+      );
     }
 
     // 0. Shared parent links for a typed sibling of the center.
@@ -2958,7 +3015,16 @@ class AddPersonPlanner {
           }
         }
       } else if (relation.isSpouse) {
-        addCurrentUnion(centerId, targetId);
+        addCurrentUnion(
+          centerId,
+          targetId,
+          state: draft.spouseConsummated
+              ? UnionState.current
+              : UnionState.contracted,
+          consummation: draft.spouseConsummated
+              ? ConsummationStatus.consummated
+              : ConsummationStatus.notConsummated,
+        );
       } else if (relation.isSibling) {
         final bool needsClaim = needsSiblingClaim(
           siblingKind,
@@ -3097,77 +3163,70 @@ class AddPersonPlanner {
       return UnionId(value);
     }
 
-    final List<UnionPeriod> pendingBuilt = <UnionPeriod>[
+    List<UnionPeriod> pendingBuilt = <UnionPeriod>[
       for (final _PendingUnion pending in pendingUnions)
         UnionPeriod(
           id: nextUnionId(),
           personAId: pending.personAId,
           personBId: pending.personBId,
-          state: UnionState.current,
+          state: pending.state,
+          consummation: pending.consummation,
         ),
     ];
-    final Map<PersonId, int> currentCounts = <PersonId, int>{};
-    for (final UnionPeriod union in unions) {
-      if (!union.isCurrent) {
-        continue;
-      }
-      currentCounts[union.personAId] =
-          (currentCounts[union.personAId] ?? 0) + 1;
-      currentCounts[union.personBId] =
-          (currentCounts[union.personBId] ?? 0) + 1;
-    }
-    for (final UnionPeriod union in pendingBuilt) {
-      currentCounts[union.personAId] =
-          (currentCounts[union.personAId] ?? 0) + 1;
-      currentCounts[union.personBId] =
-          (currentCounts[union.personBId] ?? 0) + 1;
-    }
-    final Set<PersonId> limitReported = <PersonId>{};
-    for (final UnionPeriod union in pendingBuilt) {
-      for (final PersonId personId in <PersonId>[
-        union.personAId,
-        union.personBId,
-      ]) {
-        if (!limitReported.add(personId)) {
-          continue;
+    final List<MahramClaimWarning> claimWarnings = <MahramClaimWarning>[];
+    if (pendingBuilt.isNotEmpty) {
+      final MahramGate gate = const MahramGate();
+      final List<UnionPeriod> withAcks = <UnionPeriod>[];
+      for (final UnionPeriod pending in pendingBuilt) {
+        final MahramCheckResult check = gate.checkCandidate(
+          people: people,
+          parentLinks: parentLinks,
+          unions: unions,
+          breastfeedingLinks: breastfeedingLinks,
+          claims: claims,
+          candidateUnion: pending,
+        );
+        final List<MahramClaimWarning> warnings = check.claimWarnings;
+        for (final MahramClaimWarning warning in warnings) {
+          if (!claimWarnings.any(
+            (MahramClaimWarning w) => w.claimId == warning.claimId,
+          )) {
+            claimWarnings.add(warning);
+          }
         }
-        final Person? person = peopleById[personId];
-        final int maxCurrent = switch (person?.sex) {
-          PersonSex.male => 4,
-          PersonSex.female => 1,
-          null => 1,
-        };
-        if ((currentCounts[personId] ?? 0) > maxCurrent) {
-          problems.add(
-            AddPersonProblem(
-              AddPersonProblemCode.unionLimitExceeded,
-              personIds: <PersonId>[personId],
-            ),
-          );
-        }
-      }
-    }
-    final List<UnionPeriod> allUnions = <UnionPeriod>[
-      ...unions,
-      ...pendingBuilt,
-    ];
-    final GraphValidator validator = const GraphValidator();
-    for (final UnionPeriod union in pendingBuilt) {
-      for (final GraphIssue issue in validator.forbiddenUnionIssues(
-        people: people,
-        parentLinks: parentLinks,
-        unions: allUnions,
-        candidateUnion: union,
-      )) {
-        problems.add(
-          AddPersonProblem(
-            AddPersonProblemCode.forbiddenUnion,
-            graphIssueCode: issue.code,
-            personIds: issue.personIds,
-            message: issue.message,
-          ),
+        withAcks.add(
+          draft.acknowledgeClaimWarnings && warnings.isNotEmpty
+              ? pending.copyWith(
+                  acknowledgedClaimIds: warnings
+                      .map((MahramClaimWarning w) => w.claimId)
+                      .toList(growable: false),
+                )
+              : pending,
         );
       }
+      pendingBuilt = withAcks;
+    }
+    if (claimWarnings.isNotEmpty && !draft.acknowledgeClaimWarnings) {
+      problems.add(
+        AddPersonProblem(
+          AddPersonProblemCode.claimWarningPending,
+          personIds: <PersonId>[
+            for (final MahramClaimWarning warning
+                in claimWarnings) ...<PersonId>[
+              warning.subjectId,
+              warning.relativeId,
+            ],
+          ],
+        ),
+      );
+      return _BuildResult(
+        null,
+        problems,
+        createdPersonId: createdPersonId,
+        linkedPersonId: linkedPersonId,
+        savedOtherParentId: savedOtherParentId,
+        claimWarnings: claimWarnings,
+      );
     }
     unions.addAll(pendingBuilt);
 
@@ -3178,6 +3237,7 @@ class AddPersonPlanner {
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
         savedOtherParentId: savedOtherParentId,
+        claimWarnings: claimWarnings,
       );
     }
 
@@ -3189,6 +3249,7 @@ class AddPersonPlanner {
         people: people,
         parentLinks: parentLinks,
         unions: unions,
+        breastfeedingLinks: breastfeedingLinks,
         claims: claims,
         duplicateSuspicions: tree.duplicateSuspicions,
         mergeRecords: tree.mergeRecords,
@@ -3199,6 +3260,7 @@ class AddPersonPlanner {
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
         savedOtherParentId: savedOtherParentId,
+        claimWarnings: claimWarnings,
       );
     } on FamilyGraphException catch (error) {
       problems.addAll(
@@ -3216,6 +3278,7 @@ class AddPersonPlanner {
         createdPersonId: createdPersonId,
         linkedPersonId: linkedPersonId,
         savedOtherParentId: savedOtherParentId,
+        claimWarnings: claimWarnings,
       );
     }
   }
@@ -3327,6 +3390,7 @@ class _BuildResult {
     this.createdPersonId,
     this.linkedPersonId,
     this.savedOtherParentId,
+    this.claimWarnings = const <MahramClaimWarning>[],
   });
 
   final FamilyTree? tree;
@@ -3334,6 +3398,7 @@ class _BuildResult {
   final PersonId? createdPersonId;
   final PersonId? linkedPersonId;
   final PersonId? savedOtherParentId;
+  final List<MahramClaimWarning> claimWarnings;
 }
 
 AddPersonRelativeRow? _firstRowOfKind(
@@ -3418,9 +3483,14 @@ List<AddPersonProblem> _problemsFromGraphIssues(
   return <AddPersonProblem>[
     for (final GraphIssue issue in issues)
       AddPersonProblem(
-        _problemCodeForGraphIssue(issue.code),
+        issue.code == GraphIssueCode.forbiddenUnion &&
+                (issue.reason == UnionForbiddenReason.fifthWife ||
+                    issue.reason == UnionForbiddenReason.womanSecondUnion)
+            ? AddPersonProblemCode.unionLimitExceeded
+            : _problemCodeForGraphIssue(issue.code),
         field: fieldFor(issue),
         graphIssueCode: issue.code,
+        reason: issue.reason,
         personIds: issue.personIds,
         message: issue.message,
       ),
@@ -3446,6 +3516,7 @@ AddPersonProblemCode _problemCodeForGraphIssue(GraphIssueCode code) {
       AddPersonProblemCode.unionEndBeforeStart,
     GraphIssueCode.currentUnionHasEndDate =>
       AddPersonProblemCode.currentUnionHasEndDate,
+    GraphIssueCode.parentSexMismatch => AddPersonProblemCode.sexRoleConflict,
     GraphIssueCode.unknownPerson => AddPersonProblemCode.targetMissing,
     _ => AddPersonProblemCode.graphRejected,
   };
@@ -3603,9 +3674,32 @@ class AddPersonSession {
       sharedMotherChoice: AddPersonSharedParentChoice.unset,
       sharedMotherId: null,
       sharedMotherNewName: '',
+      spouseConsummated: true,
+      acknowledgeClaimWarnings: false,
     );
     _dirty = true;
     _siblingConfirmedNotice = false;
+    _invalidate();
+    return true;
+  }
+
+  bool setSpouseConsummated(bool value) {
+    if (_draft.spouseConsummated == value) {
+      return false;
+    }
+    _shortcutSpouseId = null;
+    _draft = _draft.copyWith(spouseConsummated: value);
+    _dirty = true;
+    _invalidate();
+    return true;
+  }
+
+  bool setAcknowledgeClaimWarnings(bool value) {
+    if (_draft.acknowledgeClaimWarnings == value) {
+      return false;
+    }
+    _draft = _draft.copyWith(acknowledgeClaimWarnings: value);
+    _dirty = true;
     _invalidate();
     return true;
   }
@@ -3624,6 +3718,7 @@ class AddPersonSession {
       sharedMotherChoice: AddPersonSharedParentChoice.unset,
       sharedMotherId: null,
       sharedMotherNewName: '',
+      acknowledgeClaimWarnings: false,
     );
     _dirty = true;
     _invalidate();
@@ -3643,6 +3738,7 @@ class AddPersonSession {
       sharedMotherChoice: AddPersonSharedParentChoice.unset,
       sharedMotherId: null,
       sharedMotherNewName: '',
+      acknowledgeClaimWarnings: false,
     );
     _dirty = true;
     _invalidate();
@@ -3796,6 +3892,8 @@ class AddPersonSession {
       sharedMotherChoice: AddPersonSharedParentChoice.unset,
       sharedMotherId: null,
       sharedMotherNewName: '',
+      spouseConsummated: true,
+      acknowledgeClaimWarnings: false,
     );
     _dirty = true;
     _siblingConfirmedNotice = false;

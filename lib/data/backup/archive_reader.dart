@@ -195,8 +195,8 @@ class LocalBackupArchiveReader implements BackupReader {
       );
     }
 
-    // 2. Checksum for format v2.
-    if (manifest.formatVersion == 2) {
+    // 2. Checksum for format v2 and newer.
+    if (manifest.formatVersion >= 2) {
       final String? checksum = manifest.checksum;
       if (checksum == null || !_checksumPattern.hasMatch(checksum)) {
         throw const BackupValidationException(
@@ -225,6 +225,7 @@ class LocalBackupArchiveReader implements BackupReader {
     int linkCount = 0;
     int unionCount = 0;
     int claimCount = 0;
+    int breastfeedingLinkCount = 0;
     int totalPeople = 0;
     final JsonDepthChecker depthChecker = JsonDepthChecker(limits.maxJsonDepth);
     for (final String treeId in manifest.treeIds) {
@@ -274,12 +275,15 @@ class LocalBackupArchiveReader implements BackupReader {
       linkCount += tree.parentLinks.length;
       unionCount += tree.unions.length;
       claimCount += tree.claims.length;
+      breastfeedingLinkCount += tree.breastfeedingLinks.length;
       trees.add(tree);
     }
     if (personCount != manifest.personCount ||
         linkCount != manifest.linkCount ||
         unionCount != manifest.unionCount ||
-        claimCount != manifest.claimCount) {
+        claimCount != manifest.claimCount ||
+        (manifest.formatVersion >= 3 &&
+            breastfeedingLinkCount != manifest.breastfeedingLinkCount)) {
       throw const BackupValidationException(
         BackupValidationKind.manifest,
         treeId: 'counts',
@@ -310,7 +314,7 @@ class LocalBackupArchiveReader implements BackupReader {
       trees: List<FamilyTree>.unmodifiable(trees),
       media: media,
       mediaSizes: Map<String, int>.from(manifest.mediaSizes),
-      checksum: manifest.formatVersion == 2 ? manifest.checksum : null,
+      checksum: manifest.formatVersion >= 2 ? manifest.checksum : null,
     );
   }
 
@@ -355,7 +359,8 @@ class LocalBackupArchiveReader implements BackupReader {
     if (manifest.personCount < 0 ||
         manifest.linkCount < 0 ||
         manifest.unionCount < 0 ||
-        manifest.claimCount < 0) {
+        manifest.claimCount < 0 ||
+        manifest.breastfeedingLinkCount < 0) {
       throw invalid('counts');
     }
   }

@@ -4,6 +4,7 @@ import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/family/union_period.dart';
 import '../../domain/validation/graph_validator.dart';
+import '../../domain/validation/mahram_gate.dart';
 import 'people_directory.dart';
 
 /// Relationship offered by the quick-add flow.
@@ -159,6 +160,9 @@ enum AddRelativeProblemCode {
   duplicateUnionId,
   duplicateSiblingClaim,
   staleSiblingSuggestion,
+  forbiddenUnion,
+  claimWarningPending,
+  unionLimitExceeded,
   graphRejected,
 }
 
@@ -167,11 +171,13 @@ class AddRelativeProblem {
   const AddRelativeProblem(
     this.code, {
     this.graphIssueCode,
+    this.reason,
     this.personIds = const <PersonId>[],
   });
 
   final AddRelativeProblemCode code;
   final GraphIssueCode? graphIssueCode;
+  final UnionForbiddenReason? reason;
   final List<PersonId> personIds;
 
   @override
@@ -189,6 +195,8 @@ class AddRelativeDraft {
     this.otherParentId,
     this.subjectParentRole,
     this.otherParentRole,
+    this.spouseConsummated = true,
+    this.acknowledgeClaimWarnings = false,
   });
 
   final AddRelativeKind? relation;
@@ -204,6 +212,8 @@ class AddRelativeDraft {
 
   /// Explicit role used only when the other parent's sex is unknown.
   final ParentRole? otherParentRole;
+  final bool spouseConsummated;
+  final bool acknowledgeClaimWarnings;
 
   AddRelativeDraft copyWith({
     Object? relation = _unset,
@@ -213,6 +223,8 @@ class AddRelativeDraft {
     Object? otherParentId = _unset,
     Object? subjectParentRole = _unset,
     Object? otherParentRole = _unset,
+    bool? spouseConsummated,
+    bool? acknowledgeClaimWarnings,
   }) {
     return AddRelativeDraft(
       relation: identical(relation, _unset)
@@ -232,6 +244,9 @@ class AddRelativeDraft {
       otherParentRole: identical(otherParentRole, _unset)
           ? this.otherParentRole
           : otherParentRole as ParentRole?,
+      spouseConsummated: spouseConsummated ?? this.spouseConsummated,
+      acknowledgeClaimWarnings:
+          acknowledgeClaimWarnings ?? this.acknowledgeClaimWarnings,
     );
   }
 }
@@ -765,12 +780,45 @@ class AddRelativePlanner {
         candidate = nextWithOther;
       }
     } else if (relation.isSpouse) {
-      final UnionPeriod union = UnionPeriod(
+      UnionPeriod union = UnionPeriod(
         id: _nextUnionId(candidate),
         personAId: subjectId,
         personBId: targetId,
-        state: UnionState.current,
+        state: draft.spouseConsummated
+            ? UnionState.current
+            : UnionState.contracted,
+        consummation: draft.spouseConsummated
+            ? ConsummationStatus.consummated
+            : ConsummationStatus.notConsummated,
       );
+      final MahramCheckResult check = const MahramGate().checkCandidate(
+        people: candidate.people,
+        parentLinks: candidate.parentLinks,
+        unions: candidate.unions,
+        breastfeedingLinks: candidate.breastfeedingLinks,
+        claims: candidate.claims,
+        candidateUnion: union,
+      );
+      if (check.claimWarnings.isNotEmpty) {
+        if (!draft.acknowledgeClaimWarnings) {
+          return _CandidateResult(null, <AddRelativeProblem>[
+            AddRelativeProblem(
+              AddRelativeProblemCode.claimWarningPending,
+              personIds: <PersonId>[
+                for (final MahramClaimWarning warning in check.claimWarnings)
+                  warning.subjectId,
+                for (final MahramClaimWarning warning in check.claimWarnings)
+                  warning.relativeId,
+              ],
+            ),
+          ]);
+        }
+        union = union.copyWith(
+          acknowledgedClaimIds: check.claimWarnings
+              .map((MahramClaimWarning warning) => warning.claimId)
+              .toList(growable: false),
+        );
+      }
       lastChange = candidate.tryAddUnion(union);
       final FamilyTree? next = _acceptChange(lastChange);
       if (next == null) {
@@ -1005,8 +1053,13 @@ List<AddRelativeProblem> _problemsFromGraph(List<GraphIssue> issues) {
   return <AddRelativeProblem>[
     for (final GraphIssue issue in issues)
       AddRelativeProblem(
-        _problemForGraphIssue(issue.code),
+        issue.code == GraphIssueCode.forbiddenUnion &&
+                (issue.reason == UnionForbiddenReason.fifthWife ||
+                    issue.reason == UnionForbiddenReason.womanSecondUnion)
+            ? AddRelativeProblemCode.unionLimitExceeded
+            : _problemForGraphIssue(issue.code),
         graphIssueCode: issue.code,
+        reason: issue.reason,
         personIds: issue.personIds,
       ),
   ];
@@ -1022,6 +1075,7 @@ AddRelativeProblemCode _problemForGraphIssue(GraphIssueCode code) {
     GraphIssueCode.duplicateClaim => AddRelativeProblemCode.duplicateClaim,
     GraphIssueCode.duplicateClaimId => AddRelativeProblemCode.duplicateClaimId,
     GraphIssueCode.duplicateUnionId => AddRelativeProblemCode.duplicateUnionId,
+    GraphIssueCode.forbiddenUnion => AddRelativeProblemCode.forbiddenUnion,
     _ => AddRelativeProblemCode.graphRejected,
   };
 }

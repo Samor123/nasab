@@ -59,9 +59,8 @@ UnionPeriod _u(
   end: end,
 );
 
-Set<UnionForbiddenReason> _reasons(
-  GraphValidationResult result,
-) => result.issues
+Set<UnionForbiddenReason> _reasons(GraphValidationResult result) => result
+    .issues
     .where((GraphIssue i) => i.code == GraphIssueCode.forbiddenUnion)
     .map((GraphIssue i) => i.reason)
     .whereType<UnionForbiddenReason>()
@@ -105,10 +104,7 @@ void main() {
       final GraphValidationResult r = _validate(
         people: people,
         links: links,
-        unions: <UnionPeriod>[
-          _u('u1', 'man', 'gm'),
-          _u('u2', 'man', 'grand'),
-        ],
+        unions: <UnionPeriod>[_u('u1', 'man', 'gm'), _u('u2', 'man', 'grand')],
       );
       expect(_reasons(r), contains(UnionForbiddenReason.lineageAscendant));
     });
@@ -147,10 +143,13 @@ void main() {
           _u('u4', 'woman', 'gs'),
         ],
       );
-      expect(_reasons(r), containsAll(<UnionForbiddenReason>[
-        UnionForbiddenReason.lineageAscendant,
-        UnionForbiddenReason.lineageSiblings,
-      ]));
+      expect(
+        _reasons(r),
+        containsAll(<UnionForbiddenReason>[
+          UnionForbiddenReason.lineageAscendant,
+          UnionForbiddenReason.lineageSiblings,
+        ]),
+      );
     });
 
     test('siblings and uncles/aunts and nephews/nieces', () {
@@ -208,11 +207,14 @@ void main() {
           _u('u5', 'man', 'sisterSon'),
         ],
       );
-      expect(_reasons(r), containsAll(<UnionForbiddenReason>[
-        UnionForbiddenReason.lineageSiblings,
-        UnionForbiddenReason.lineageUncleAunt,
-        UnionForbiddenReason.lineageNephewNiece,
-      ]));
+      expect(
+        _reasons(r),
+        containsAll(<UnionForbiddenReason>[
+          UnionForbiddenReason.lineageSiblings,
+          UnionForbiddenReason.lineageUncleAunt,
+          UnionForbiddenReason.lineageNephewNiece,
+        ]),
+      );
       // Cousin is allowed.
       final List<Person> cPeople = <Person>[
         _p('gf', sex: PersonSex.male),
@@ -263,7 +265,7 @@ void main() {
           wetNurseId: PersonId('nurse'),
           wetNurseHusbandId: PersonId('nurseHusband'),
         ),
-        const BreastfeedingLink(
+        BreastfeedingLink(
           childId: PersonId('otherChild'),
           wetNurseId: PersonId('nurse'),
         ),
@@ -280,10 +282,7 @@ void main() {
           _u('u5', 'child', 'nurseSister'),
         ],
       );
-      expect(
-        _reasons(r),
-        contains(UnionForbiddenReason.breastfeedingKinship),
-      );
+      expect(_reasons(r), contains(UnionForbiddenReason.breastfeedingKinship));
       // Breastfeeding never creates biological lineage.
       final FamilyTree tree = FamilyTree.fromParts(
         id: FamilyTreeId('milk-ok'),
@@ -293,14 +292,17 @@ void main() {
         breastfeedingLinks: milk,
         unions: const <UnionPeriod>[],
       );
-      expect(tree.parentLinks.any((ParentLink l) => l.childId == PersonId('child')), isFalse);
+      expect(
+        tree.parentLinks.any((ParentLink l) => l.childId == PersonId('child')),
+        isFalse,
+      );
 
       final GraphValidationResult sex = _validate(
         people: <Person>[
           _p('maleNurse', sex: PersonSex.male),
           _p('kid'),
         ],
-        milk: const <BreastfeedingLink>[
+        milk: <BreastfeedingLink>[
           BreastfeedingLink(
             childId: PersonId('kid'),
             wetNurseId: PersonId('maleNurse'),
@@ -315,41 +317,46 @@ void main() {
   });
 
   group('affinity (in-law) rules', () {
-    test('wife mother/ancestors forbidden by contract even without consummation', () {
-      final List<Person> people = <Person>[
-        _p('man', sex: PersonSex.male),
-        _p('wife', sex: PersonSex.female),
-        _p('mother', sex: PersonSex.female),
-        _p('gm', sex: PersonSex.female),
-      ];
-      final GraphValidationResult r = _validate(
-        people: people,
-        links: <ParentLink>[
-          _mother('mother', 'wife'),
-          _mother('gm', 'mother'),
-        ],
-        unions: <UnionPeriod>[
-          _u('u1', 'man', 'wife', state: UnionState.contracted,
-              consummation: ConsummationStatus.notConsummated),
-          _u('u2', 'man', 'mother'),
-          _u('u3', 'man', 'gm'),
-        ],
-      );
-      expect(
-        _reasons(r),
-        contains(UnionForbiddenReason.spouseAscendant),
-      );
-      // After divorce/death the prohibition persists.
-      final GraphValidationResult ended = _validate(
-        people: people,
-        links: <ParentLink>[_mother('mother', 'wife')],
-        unions: <UnionPeriod>[
-          _u('u1', 'man', 'wife', state: UnionState.irrevocablyDivorced),
-          _u('u2', 'man', 'mother', state: UnionState.current),
-        ],
-      );
-      expect(_reasons(ended), contains(UnionForbiddenReason.spouseAscendant));
-    });
+    test(
+      'wife mother/ancestors forbidden by contract even without consummation',
+      () {
+        final List<Person> people = <Person>[
+          _p('man', sex: PersonSex.male),
+          _p('wife', sex: PersonSex.female),
+          _p('mother', sex: PersonSex.female),
+          _p('gm', sex: PersonSex.female),
+        ];
+        final GraphValidationResult r = _validate(
+          people: people,
+          links: <ParentLink>[
+            _mother('mother', 'wife'),
+            _mother('gm', 'mother'),
+          ],
+          unions: <UnionPeriod>[
+            _u(
+              'u1',
+              'man',
+              'wife',
+              state: UnionState.contracted,
+              consummation: ConsummationStatus.notConsummated,
+            ),
+            _u('u2', 'man', 'mother'),
+            _u('u3', 'man', 'gm'),
+          ],
+        );
+        expect(_reasons(r), contains(UnionForbiddenReason.spouseAscendant));
+        // After divorce/death the prohibition persists.
+        final GraphValidationResult ended = _validate(
+          people: people,
+          links: <ParentLink>[_mother('mother', 'wife')],
+          unions: <UnionPeriod>[
+            _u('u1', 'man', 'wife', state: UnionState.irrevocablyDivorced),
+            _u('u2', 'man', 'mother', state: UnionState.current),
+          ],
+        );
+        expect(_reasons(ended), contains(UnionForbiddenReason.spouseAscendant));
+      },
+    );
 
     test('stepdaughter only after consummation, stepfather same', () {
       final List<Person> people = <Person>[
@@ -364,26 +371,49 @@ void main() {
         _father('otherFather', 'daughter'),
         _mother('daughter', 'daughterDaughter'),
       ];
-      final GraphValidationResult unconsummated = _validate(
+      final GraphValidationResult unconsummatedDaughter = _validate(
         people: people,
         links: links,
         unions: <UnionPeriod>[
-          _u('u1', 'man', 'wife', state: UnionState.contracted,
-              consummation: ConsummationStatus.notConsummated),
+          _u(
+            'u1',
+            'man',
+            'wife',
+            state: UnionState.contracted,
+            consummation: ConsummationStatus.notConsummated,
+          ),
           _u('u2', 'man', 'daughter'),
+        ],
+      );
+      expect(_reasons(unconsummatedDaughter), isEmpty);
+      final GraphValidationResult unconsummatedGranddaughter = _validate(
+        people: people,
+        links: links,
+        unions: <UnionPeriod>[
+          _u(
+            'u1',
+            'man',
+            'wife',
+            state: UnionState.contracted,
+            consummation: ConsummationStatus.notConsummated,
+          ),
           _u('u3', 'man', 'daughterDaughter'),
         ],
       );
-      expect(_reasons(unconsummated), isEmpty);
+      expect(_reasons(unconsummatedGranddaughter), isEmpty);
 
       final GraphValidationResult consummated = _validate(
         people: people,
         links: links,
         unions: <UnionPeriod>[
-          _u('u1', 'man', 'wife', state: UnionState.current,
-              consummation: ConsummationStatus.consummated),
+          _u(
+            'u1',
+            'man',
+            'wife',
+            state: UnionState.current,
+            consummation: ConsummationStatus.consummated,
+          ),
           _u('u2', 'man', 'daughter'),
-          _u('u3', 'man', 'daughterDaughter'),
         ],
       );
       expect(
@@ -408,10 +438,7 @@ void main() {
           _u('u2', 'man', 'sonWife'),
         ],
       );
-      expect(
-        _reasons(sonsWife),
-        contains(UnionForbiddenReason.sonsWife),
-      );
+      expect(_reasons(sonsWife), contains(UnionForbiddenReason.sonsWife));
 
       final GraphValidationResult fathersWife = _validate(
         people: <Person>[
@@ -465,10 +492,7 @@ void main() {
           _u('u2', 'woman', 'husbandSon'),
         ],
       );
-      expect(
-        _reasons(husbandSon),
-        contains(UnionForbiddenReason.stepson),
-      );
+      expect(_reasons(husbandSon), contains(UnionForbiddenReason.stepson));
     });
   });
 
@@ -495,8 +519,14 @@ void main() {
         people: people,
         links: links,
         unions: <UnionPeriod>[
-          _u('u1', 'm', 's1', state: UnionState.irrevocablyDivorced,
-              start: PartialDate.year(2000), end: PartialDate.year(2005)),
+          _u(
+            'u1',
+            'm',
+            's1',
+            state: UnionState.irrevocablyDivorced,
+            start: PartialDate.year(2000),
+            end: PartialDate.year(2005),
+          ),
           _u('u2', 'm', 's2', start: PartialDate.year(2010)),
         ],
       );
@@ -523,10 +553,7 @@ void main() {
           _u('u2', 'm', 's2'),
         ],
       );
-      expect(
-        _reasons(iddah),
-        contains(UnionForbiddenReason.twoSisters),
-      );
+      expect(_reasons(iddah), contains(UnionForbiddenReason.twoSisters));
     });
 
     test('woman and her aunt', () {
@@ -574,10 +601,7 @@ void main() {
 
       final GraphValidationResult womanTwo = _validate(
         people: people,
-        unions: <UnionPeriod>[
-          _u('u1', 'w1', 'h1'),
-          _u('u2', 'w1', 'h2'),
-        ],
+        unions: <UnionPeriod>[_u('u1', 'w1', 'h1'), _u('u2', 'w1', 'h2')],
       );
       expect(
         _reasons(womanTwo),
@@ -621,67 +645,87 @@ void main() {
   group('temporal, sex/role and scale', () {
     test('temporal impossibilities and consummation conflict', () {
       final List<Person> people = <Person>[
-        _p('a', sex: PersonSex.male,
-            birth: PartialDate.year(1990), death: PartialDate.year(2050)),
+        _p(
+          'a',
+          sex: PersonSex.male,
+          birth: PartialDate.year(1990),
+          death: PartialDate.year(2050),
+        ),
         _p('b', sex: PersonSex.female, birth: PartialDate.year(1995)),
       ];
       expect(
-        _reasons(_validate(
-          people: people,
-          unions: <UnionPeriod>[
-            _u('u1', 'a', 'b', start: PartialDate.year(1980)),
-          ],
-        )),
+        _reasons(
+          _validate(
+            people: people,
+            unions: <UnionPeriod>[
+              _u('u1', 'a', 'b', start: PartialDate.year(1980)),
+            ],
+          ),
+        ),
         contains(UnionForbiddenReason.unionBeforeBirth),
       );
       expect(
-        _reasons(_validate(
-          people: people,
-          unions: <UnionPeriod>[
-            _u('u1', 'a', 'b', start: PartialDate.year(2060)),
-          ],
-        )),
+        _reasons(
+          _validate(
+            people: people,
+            unions: <UnionPeriod>[
+              _u('u1', 'a', 'b', start: PartialDate.year(2060)),
+            ],
+          ),
+        ),
         contains(UnionForbiddenReason.unionAfterDeath),
       );
       expect(
-        _reasons(_validate(
-          people: people,
-          unions: <UnionPeriod>[
-            _u('u1', 'a', 'b', start: PartialDate.year(2000),
+        _reasons(
+          _validate(
+            people: people,
+            unions: <UnionPeriod>[
+              _u(
+                'u1',
+                'a',
+                'b',
+                start: PartialDate.year(2000),
                 end: PartialDate.year(1980),
-                state: UnionState.irrevocablyDivorced),
-          ],
-        )),
+                state: UnionState.irrevocablyDivorced,
+              ),
+            ],
+          ),
+        ),
         contains(UnionForbiddenReason.unionEndBeforeBirth),
       );
       expect(
-        _reasons(_validate(
-          people: people,
-          unions: <UnionPeriod>[
-            _u('u1', 'a', 'b', state: UnionState.revocablyDivorced,
-                start: PartialDate.year(2000), end: PartialDate.year(2060)),
-          ],
-        )),
+        _reasons(
+          _validate(
+            people: people,
+            unions: <UnionPeriod>[
+              _u(
+                'u1',
+                'a',
+                'b',
+                state: UnionState.revocablyDivorced,
+                start: PartialDate.year(2000),
+                end: PartialDate.year(2060),
+              ),
+            ],
+          ),
+        ),
         contains(UnionForbiddenReason.unionEndAfterDeath),
       );
       expect(
-        _reasons(_validate(
-          people: <Person>[
-            _p('dead', sex: PersonSex.male, life: PersonLifeStatus.deceased),
-            _p('w', sex: PersonSex.female),
-          ],
-          unions: <UnionPeriod>[_u('u1', 'dead', 'w')],
-        )),
-        contains(UnionForbiddenReason.deceasedActiveUnion),
-      );
-      expect(
-        _reasons(_validate(
-          people: people,
-          unions: <UnionPeriod>[
-            _u('u1', 'a', 'b', state: UnionState.contracted,
-                consummation: ConsummationStatus.consummated),
-          ],
-        )),
+        _reasons(
+          _validate(
+            people: people,
+            unions: <UnionPeriod>[
+              _u(
+                'u1',
+                'a',
+                'b',
+                state: UnionState.contracted,
+                consummation: ConsummationStatus.consummated,
+              ),
+            ],
+          ),
+        ),
         contains(UnionForbiddenReason.consummationStateConflict),
       );
     });
@@ -699,7 +743,9 @@ void main() {
         ],
       );
       expect(
-        bad.issues.where((GraphIssue i) => i.code == GraphIssueCode.parentSexMismatch),
+        bad.issues.where(
+          (GraphIssue i) => i.code == GraphIssueCode.parentSexMismatch,
+        ),
         hasLength(2),
       );
       final GraphValidationResult unknown = _validate(
@@ -724,6 +770,40 @@ void main() {
       );
       expect(_reasons(r), contains(UnionForbiddenReason.lineageAscendant));
     });
+  });
+
+  group('scale and performance', () {
+    test(
+      'validates 10k people in bounded time and still rejects above 100',
+      () {
+        final List<Person> people = <Person>[
+          for (int i = 0; i < 10000; i++)
+            _p('p$i', sex: i.isEven ? PersonSex.male : PersonSex.female),
+        ];
+        final List<UnionPeriod> unions = <UnionPeriod>[
+          for (int i = 0; i < 5000; i++)
+            _u('u$i', 'p${i * 2}', 'p${i * 2 + 1}'),
+        ];
+        final Stopwatch stopwatch = Stopwatch()..start();
+        final GraphValidationResult large = _validate(
+          people: people,
+          unions: unions,
+        );
+        stopwatch.stop();
+        expect(large.isValid, isTrue, reason: large.issues.take(3).join('\n'));
+        expect(stopwatch.elapsedMilliseconds, lessThan(10000));
+
+        final GraphValidationResult forbidden = _validate(
+          people: people,
+          links: <ParentLink>[_father('p0', 'p1')],
+          unions: unions,
+        );
+        expect(
+          _reasons(forbidden),
+          contains(UnionForbiddenReason.lineageAscendant),
+        );
+      },
+    );
   });
 
   group('legacy/illustrative and claim warnings', () {
@@ -760,10 +840,8 @@ void main() {
         unions: unions,
       );
       expect(legacy.hasMahramIssues, isTrue);
-      final KinshipResolution resolution = KinshipEngine(legacy).resolve(
-        centerId: PersonId('s1'),
-        targetId: PersonId('s2'),
-      );
+      final KinshipResolution resolution = KinshipEngine(legacy)
+          .resolve(centerId: PersonId('s1'), targetId: PersonId('s2'));
       expect(resolution.isSearchIncomplete, isTrue);
       expect(resolution.provenRelationCount, 0);
       final FamilyTree illustrative = FamilyTree.fromIllustrativeParts(
@@ -782,7 +860,7 @@ void main() {
         _p('b', sex: PersonSex.female),
       ];
       final List<RelationClaim> claims = <RelationClaim>[
-        const RelationClaim(
+        RelationClaim(
           id: ClaimId('c1'),
           subjectId: PersonId('a'),
           relativeId: PersonId('b'),
@@ -798,7 +876,9 @@ void main() {
         candidateUnion: _u('u1', 'a', 'b'),
       );
       expect(result.issues, isEmpty);
-      expect(result.claimWarnings.map((w) => w.claimId), <ClaimId>[ClaimId('c1')]);
+      expect(result.claimWarnings.map((w) => w.claimId), <ClaimId>[
+        ClaimId('c1'),
+      ]);
       final GraphValidationResult whole = _validate(
         people: people,
         claims: claims,

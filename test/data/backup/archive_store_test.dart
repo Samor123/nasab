@@ -62,7 +62,7 @@ void main() {
         utf8.decode(manifestFile.content as List<int>),
       );
       expect(manifest.formatVersion, BackupManifest.currentFormatVersion);
-      expect(manifest.formatVersion, 2);
+      expect(manifest.formatVersion, 3);
       expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
       expect(manifest.treeIds, ['t1']);
       expect(manifest.treeNames['t1'], 'Tree One');

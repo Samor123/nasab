@@ -1,3 +1,4 @@
+import '../../domain/family/breastfeeding_link.dart';
 import '../../domain/family/claim.dart';
 import '../../domain/family/duplicate_suspicion.dart';
 import '../../domain/family/family_tree.dart';
@@ -22,6 +23,9 @@ class BackupSerializer {
       'people': tree.people.map(_personToJson).toList(),
       'parentLinks': tree.parentLinks.map(_linkToJson).toList(),
       'unions': tree.unions.map(_unionToJson).toList(),
+      'breastfeedingLinks': tree.breastfeedingLinks
+          .map(_breastfeedingLinkToJson)
+          .toList(),
       'claims': tree.claims.map(_claimToJson).toList(),
       'duplicateSuspicions': tree.duplicateSuspicions
           .map(_suspicionToJson)
@@ -40,6 +44,13 @@ class BackupSerializer {
     final List<UnionPeriod> unions = (json['unions'] as List<dynamic>)
         .map((dynamic e) => _unionFromJson(e as Map<String, dynamic>))
         .toList();
+    final List<BreastfeedingLink> breastfeedingLinks =
+        ((json['breastfeedingLinks'] as List<dynamic>?) ?? const <dynamic>[])
+            .map(
+              (dynamic e) =>
+                  _breastfeedingLinkFromJson(e as Map<String, dynamic>),
+            )
+            .toList();
     final List<RelationClaim> claims = (json['claims'] as List<dynamic>)
         .map((dynamic e) => _claimFromJson(e as Map<String, dynamic>))
         .toList();
@@ -51,7 +62,10 @@ class BackupSerializer {
         (json['mergeRecords'] as List<dynamic>? ?? const <dynamic>[])
             .map((dynamic e) => _mergeRecordFromJson(e as Map<String, dynamic>))
             .toList();
-    return FamilyTree.fromParts(
+    // Structural/illustrative reconstruction only; the archive reader runs the
+    // full ForbiddenUnionGate afterwards so forbidden unions keep their
+    // dedicated classification instead of being reported as structural.
+    return FamilyTree.fromIllustrativeParts(
       id: FamilyTreeId(json['id'] as String),
       name: json['name'] as String? ?? '',
       ownerId: json['ownerId'] == null
@@ -60,6 +74,7 @@ class BackupSerializer {
       people: people,
       parentLinks: links,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: suspicions,
       mergeRecords: mergeRecords,
@@ -177,6 +192,10 @@ class BackupSerializer {
     'personAId': u.personAId.value,
     'personBId': u.personBId.value,
     'state': u.state.name,
+    'consummation': u.consummation.name,
+    'acknowledgedClaimIds': u.acknowledgedClaimIds
+        .map((ClaimId id) => id.value)
+        .toList(),
     'start': _partialDateToJson(u.start),
     'end': _partialDateToJson(u.end),
   };
@@ -189,9 +208,34 @@ class BackupSerializer {
       (e) => e.name == j['state'],
       orElse: () => UnionState.unknown,
     ),
+    consummation: ConsummationStatus.values.firstWhere(
+      (e) => e.name == (j['consummation'] as String? ?? 'unknown'),
+      orElse: () => ConsummationStatus.unknown,
+    ),
+    acknowledgedClaimIds:
+        ((j['acknowledgedClaimIds'] as List<dynamic>?) ?? const <dynamic>[])
+            .whereType<String>()
+            .map(ClaimId.new)
+            .toList(growable: false),
     start: _partialDateFromJson(j['start'] as Map<String, dynamic>?),
     end: _partialDateFromJson(j['end'] as Map<String, dynamic>?),
   );
+
+  Map<String, dynamic> _breastfeedingLinkToJson(BreastfeedingLink l) =>
+      <String, dynamic>{
+        'childId': l.childId.value,
+        'wetNurseId': l.wetNurseId.value,
+        'wetNurseHusbandId': l.wetNurseHusbandId?.value,
+      };
+
+  BreastfeedingLink _breastfeedingLinkFromJson(Map<String, dynamic> j) =>
+      BreastfeedingLink(
+        childId: PersonId(j['childId'] as String),
+        wetNurseId: PersonId(j['wetNurseId'] as String),
+        wetNurseHusbandId: j['wetNurseHusbandId'] == null
+            ? null
+            : PersonId(j['wetNurseHusbandId'] as String),
+      );
 
   Map<String, dynamic> _claimToJson(RelationClaim c) => <String, dynamic>{
     'id': c.id.value,

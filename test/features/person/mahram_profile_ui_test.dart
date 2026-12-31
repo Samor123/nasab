@@ -109,7 +109,12 @@ void main() {
         testPerson('nurseHusband', sex: PersonSex.male, name: 'عبدالله'),
       ],
       unions: <UnionPeriod>[
-        testUnion('u1', 'nurse', 'nurseHusband', consummation: ConsummationStatus.consummated),
+        testUnion(
+          'u1',
+          'nurse',
+          'nurseHusband',
+          consummation: ConsummationStatus.consummated,
+        ),
       ],
     );
     FamilyTree latest = initial;

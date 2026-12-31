@@ -3686,6 +3686,276 @@ abstract class AppLocalizations {
   /// **'This union is forbidden or impossible.'**
   String get addErrorForbiddenUnion;
 
+  /// No description provided for @addErrorForbiddenNasabAncestry.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by lineage: one party is an ancestor or descendant of the other.'**
+  String get addErrorForbiddenNasabAncestry;
+
+  /// No description provided for @addErrorForbiddenNasabSiblings.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by lineage: the parties are siblings (full, paternal, or maternal).'**
+  String get addErrorForbiddenNasabSiblings;
+
+  /// No description provided for @addErrorForbiddenNasabUnclesAunts.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by lineage: one party is an uncle or aunt of the other.'**
+  String get addErrorForbiddenNasabUnclesAunts;
+
+  /// No description provided for @addErrorForbiddenNasabNephewsNieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by lineage: one party is a nephew or niece of the other.'**
+  String get addErrorForbiddenNasabNephewsNieces;
+
+  /// No description provided for @addErrorForbiddenBreastfeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by breastfeeding: milk kinship prohibits what lineage and affinity prohibit.'**
+  String get addErrorForbiddenBreastfeeding;
+
+  /// No description provided for @addErrorForbiddenAffinitySpouseAscendant.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: one party is an ascendant of the other\'s spouse.'**
+  String get addErrorForbiddenAffinitySpouseAscendant;
+
+  /// No description provided for @addErrorForbiddenAffinityStepdaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: a stepdaughter is prohibited after consummation with her mother.'**
+  String get addErrorForbiddenAffinityStepdaughter;
+
+  /// No description provided for @addErrorForbiddenAffinityMothersHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: a mother\'s husband is prohibited after consummation with the mother.'**
+  String get addErrorForbiddenAffinityMothersHusband;
+
+  /// No description provided for @addErrorForbiddenAffinitySonsWife.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: she is the wife of a son or descendant.'**
+  String get addErrorForbiddenAffinitySonsWife;
+
+  /// No description provided for @addErrorForbiddenAffinityStepson.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: he is the husband\'s son or descendant.'**
+  String get addErrorForbiddenAffinityStepson;
+
+  /// No description provided for @addErrorForbiddenAffinityFathersWife.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: she is the wife of the father or grandfather.'**
+  String get addErrorForbiddenAffinityFathersWife;
+
+  /// No description provided for @addErrorForbiddenAffinityDaughtersHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Forbidden by affinity: he is the husband of a daughter or granddaughter.'**
+  String get addErrorForbiddenAffinityDaughtersHusband;
+
+  /// No description provided for @addErrorForbiddenTwoSisters.
+  ///
+  /// In en, this message translates to:
+  /// **'Two sisters cannot be combined simultaneously or during either waiting period.'**
+  String get addErrorForbiddenTwoSisters;
+
+  /// No description provided for @addErrorForbiddenAuntNiece.
+  ///
+  /// In en, this message translates to:
+  /// **'A woman and her aunt cannot be combined simultaneously or during a waiting period.'**
+  String get addErrorForbiddenAuntNiece;
+
+  /// No description provided for @addErrorForbiddenFifthWife.
+  ///
+  /// In en, this message translates to:
+  /// **'A man may not have more than four wives at the same time.'**
+  String get addErrorForbiddenFifthWife;
+
+  /// No description provided for @addErrorForbiddenWomanSecondUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'A woman may not have more than one husband at the same time.'**
+  String get addErrorForbiddenWomanSecondUnion;
+
+  /// No description provided for @addErrorForbiddenIddah.
+  ///
+  /// In en, this message translates to:
+  /// **'A marriage contract may not be concluded with a woman in her waiting period.'**
+  String get addErrorForbiddenIddah;
+
+  /// No description provided for @addErrorForbiddenUnionBeforeBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporally impossible: the union starts before one party\'s birth.'**
+  String get addErrorForbiddenUnionBeforeBirth;
+
+  /// No description provided for @addErrorForbiddenUnionAfterDeath.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporally impossible: the union is later than one party\'s death.'**
+  String get addErrorForbiddenUnionAfterDeath;
+
+  /// No description provided for @addErrorForbiddenUnionEndBeforeBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporally impossible: the union ends before one party\'s birth.'**
+  String get addErrorForbiddenUnionEndBeforeBirth;
+
+  /// No description provided for @addErrorForbiddenUnionEndAfterDeath.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporally impossible: the union ends after one party\'s death.'**
+  String get addErrorForbiddenUnionEndAfterDeath;
+
+  /// No description provided for @addErrorForbiddenConsummationState.
+  ///
+  /// In en, this message translates to:
+  /// **'Inconsistent union state: a pre-consummation contract cannot be marked consummated.'**
+  String get addErrorForbiddenConsummationState;
+
+  /// No description provided for @addErrorForbiddenUnknownTemporal.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot verify this marriage: a date is unknown or incomparable; complete dates or correct the state first.'**
+  String get addErrorForbiddenUnknownTemporal;
+
+  /// No description provided for @addWarningClaimContradictsUnion.
+  ///
+  /// In en, this message translates to:
+  /// **'This marriage contradicts a recorded declaration; it will remain under review if you proceed.'**
+  String get addWarningClaimContradictsUnion;
+
+  /// No description provided for @addErrorParentSexMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Sex/role conflict: the father must be male and the mother must be female.'**
+  String get addErrorParentSexMismatch;
+
+  /// No description provided for @addErrorBreastfeedingSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'The wet nurse, milk father, and child must be distinct people.'**
+  String get addErrorBreastfeedingSelf;
+
+  /// No description provided for @addErrorBreastfeedingSex.
+  ///
+  /// In en, this message translates to:
+  /// **'The wet nurse must be female and the milk father must be male.'**
+  String get addErrorBreastfeedingSex;
+
+  /// No description provided for @addErrorBreastfeedingDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This breastfeeding link is already recorded.'**
+  String get addErrorBreastfeedingDuplicate;
+
+  /// No description provided for @addErrorBreastfeedingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'A breastfeeding link references a missing person.'**
+  String get addErrorBreastfeedingUnknown;
+
+  /// No description provided for @addSpouseConsummatedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Consummated'**
+  String get addSpouseConsummatedLabel;
+
+  /// No description provided for @addSpouseConsummatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck to record a contract before consummation.'**
+  String get addSpouseConsummatedHint;
+
+  /// No description provided for @addClaimWarningAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'I acknowledge the declaration conflict and want to proceed.'**
+  String get addClaimWarningAcknowledge;
+
+  /// No description provided for @personUnionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Marriages'**
+  String get personUnionsSection;
+
+  /// No description provided for @personUnionConsummated.
+  ///
+  /// In en, this message translates to:
+  /// **'Consummated'**
+  String get personUnionConsummated;
+
+  /// No description provided for @personUnionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the union state.'**
+  String get personUnionError;
+
+  /// No description provided for @addBreastfeedingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Breastfeeding (mahram)'**
+  String get addBreastfeedingTitle;
+
+  /// No description provided for @addBreastfeedingStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'{nurse} breastfed {child}.'**
+  String addBreastfeedingStatement(String nurse, String child);
+
+  /// No description provided for @addBreastfeedingAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add breastfeeding link'**
+  String get addBreastfeedingAdd;
+
+  /// No description provided for @addBreastfeedingRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove breastfeeding link'**
+  String get addBreastfeedingRemove;
+
+  /// No description provided for @personBreastfeedingChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Breastfed child'**
+  String get personBreastfeedingChild;
+
+  /// No description provided for @personBreastfeedingNurse.
+  ///
+  /// In en, this message translates to:
+  /// **'Wet nurse'**
+  String get personBreastfeedingNurse;
+
+  /// No description provided for @personBreastfeedingHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk father (wet nurse\'s husband)'**
+  String get personBreastfeedingHusband;
+
+  /// No description provided for @personBreastfeedingHusbandNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get personBreastfeedingHusbandNone;
+
+  /// No description provided for @personBreastfeedingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get personBreastfeedingConfirm;
+
+  /// No description provided for @personBreastfeedingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get personBreastfeedingCancel;
+
   /// No description provided for @addErrorOtherParentIsTarget.
   ///
   /// In en, this message translates to:

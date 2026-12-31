@@ -1102,63 +1102,80 @@ void main() {
       expect(saved.tree.parentLinks, hasLength(2));
     });
 
-    test('pinned parent link is copied as-is even with missing or mismatched recorded sex', () {
-      for (final PersonSex? recordedSex in <PersonSex?>[
-        null,
-        PersonSex.female,
-      ]) {
-        final FamilyTree tree = testTree(
-          id: 'pinned-unusual-sex-${recordedSex?.name ?? 'null'}',
-          people: <Person>[
-            testPerson('f', sex: recordedSex, name: 'والد مسجل'),
-            testPerson('a', sex: PersonSex.male, name: 'أحمد'),
-            testPerson('b', sex: PersonSex.male, name: 'سامر'),
-          ],
-          parentLinks: <ParentLink>[fatherLink('f', 'a')],
-        );
-        final AddPersonSession session = AddPersonSession(
-          tree: tree,
-          subjectId: PersonId('a'),
-        );
-        session.setRelation(AddRelativeKind.paternalBrother);
-        session.setTargetMode(AddTargetMode.existingPerson);
-        session.setExistingTarget(PersonId('b'));
-        expect(
-          session.plan.pinnedSharedParentIds[ParentRole.father],
-          PersonId('f'),
-        );
-        expect(
-          session.plan.canSave,
-          isTrue,
-          reason: '${session.plan.problems}',
-        );
-        final AddPersonSaved saved = _saved(session.save(latestTree: tree));
-        expect(saved.tree.personById(PersonId('f'))!.sex, recordedSex);
-        expect(
-          saved.tree
-              .parentLinksOfChild(PersonId('b'))
-              .where(
-                (ParentLink link) =>
-                    link.parentId == PersonId('f') &&
-                    link.role == ParentRole.father &&
-                    link.establishesBiologicalLineage,
-              ),
-          hasLength(1),
-        );
-        expect(saved.tree.claims, hasLength(2));
-        expect(
-          saved.tree.claims
-              .map((RelationClaim claim) => claim.relation)
-              .toSet(),
-          <ClaimRelation>{ClaimRelation.paternalBrother},
-        );
-        expect(
-          saved.tree.claims.every(
-            (RelationClaim claim) => claim.status == ClaimStatus.declared,
-          ),
-          isTrue,
-        );
-      }
+    test('pinned unknown-sex parent copies as-is while a recorded sex mismatch is rejected', () {
+      final FamilyTree original = testTree(
+        id: 'pinned-unknown-sex',
+        people: <Person>[
+          testPerson('f', sex: null, name: 'والد مسجل'),
+          testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('b', sex: PersonSex.male, name: 'سامر'),
+        ],
+        parentLinks: <ParentLink>[fatherLink('f', 'a')],
+      );
+      final AddPersonSession session = AddPersonSession(
+        tree: original,
+        subjectId: PersonId('a'),
+      );
+      session.setRelation(AddRelativeKind.paternalBrother);
+      session.setTargetMode(AddTargetMode.existingPerson);
+      session.setExistingTarget(PersonId('b'));
+      expect(
+        session.plan.pinnedSharedParentIds[ParentRole.father],
+        PersonId('f'),
+      );
+      expect(session.plan.canSave, isTrue, reason: '${session.plan.problems}');
+      final AddPersonSaved saved = _saved(session.save(latestTree: original));
+      expect(saved.tree.personById(PersonId('f'))!.sex, isNull);
+      expect(
+        saved.tree
+            .parentLinksOfChild(PersonId('b'))
+            .where(
+              (ParentLink link) =>
+                  link.parentId == PersonId('f') &&
+                  link.role == ParentRole.father &&
+                  link.establishesBiologicalLineage,
+            ),
+        hasLength(1),
+      );
+      expect(saved.tree.claims, hasLength(2));
+      expect(
+        saved.tree.claims.map((RelationClaim claim) => claim.relation).toSet(),
+        <ClaimRelation>{ClaimRelation.paternalBrother},
+      );
+      expect(
+        saved.tree.claims.every(
+          (RelationClaim claim) => claim.status == ClaimStatus.declared,
+        ),
+        isTrue,
+      );
+
+      // T03 parent-role sex conflict: copying a recorded female father into a
+      // new woman's father link is now rejected atomically (no fake correction).
+      final FamilyTree mismatched = testTree(
+        id: 'pinned-mismatched-sex',
+        people: <Person>[
+          testPerson('f', sex: PersonSex.female, name: 'والد مسجل'),
+          testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('b', sex: PersonSex.male, name: 'سامر'),
+        ],
+        parentLinks: <ParentLink>[fatherLink('f', 'a')],
+      );
+      final AddPersonSession rejectedSession = AddPersonSession(
+        tree: mismatched,
+        subjectId: PersonId('a'),
+      );
+      rejectedSession.setRelation(AddRelativeKind.paternalBrother);
+      rejectedSession.setTargetMode(AddTargetMode.existingPerson);
+      rejectedSession.setExistingTarget(PersonId('b'));
+      expect(rejectedSession.plan.canSave, isFalse);
+      expect(
+        _codes(rejectedSession.plan),
+        contains(AddPersonProblemCode.sexRoleConflict),
+      );
+      expect(
+        rejectedSession.save(latestTree: mismatched),
+        isA<AddPersonRejected>(),
+      );
     });
 
     test(

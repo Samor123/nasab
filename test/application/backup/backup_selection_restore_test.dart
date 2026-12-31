@@ -134,7 +134,7 @@ void main() {
 
     final BackupPreview preview = await restore.preview(sourcePath: path);
 
-    expect(preview.formatVersion, 2);
+    expect(preview.formatVersion, 3);
     expect(preview.checksum, isNotNull);
     expect(preview.mediaCount, 1);
     expect(preview.trees, hasLength(1));
@@ -421,7 +421,7 @@ void main() {
       displayName: 'B',
       sex: PersonSex.female,
     );
-    final FamilyTree forbidden = FamilyTree.fromParts(
+    final FamilyTree forbidden = FamilyTree.fromIllustrativeParts(
       id: FamilyTreeId('bad'),
       name: 'Bad',
       people: <Person>[father, child],

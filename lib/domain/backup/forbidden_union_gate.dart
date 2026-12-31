@@ -1,14 +1,13 @@
 import '../family/family_tree.dart';
-import '../family/person.dart';
 import '../validation/graph_validator.dart';
+import '../validation/mahram_gate.dart';
 import 'backup_errors.dart';
 
 /// Pre-write forbidden-union gate for restored trees.
 ///
-/// It calls the existing [GraphValidator.forbiddenUnionIssues] for every
-/// recorded union without the small-tree cutoff, and evaluates with alive
-/// copies so the deceased-partner skip cannot be abused by an archive. The
-/// stored tree is never mutated. Full 23-rule mahram coverage remains T03.
+/// It runs the single full [MahramGate] (all 23 categories, no >100 or
+/// deceased bypass) on every recorded union and recursively on every nested
+/// merge-record history tree. The stored tree is never mutated.
 class ForbiddenUnionGate {
   const ForbiddenUnionGate();
 
@@ -19,30 +18,29 @@ class ForbiddenUnionGate {
   }
 
   void validateTree(FamilyTree tree) {
-    if (tree.unions.isEmpty) {
+    _validateRecursive(tree, <FamilyTree>{}); // identity set via id+hash
+  }
+
+  void _validateRecursive(FamilyTree tree, Set<FamilyTree> visited) {
+    final bool added = visited.add(tree);
+    if (!added) {
       return;
     }
-    final List<Person> alivePeople = tree.people
-        .map(
-          (Person person) => person.lifeStatus == PersonLifeStatus.alive
-              ? person
-              : person.copyWith(lifeStatus: PersonLifeStatus.alive),
-        )
-        .toList(growable: false);
-    const GraphValidator validator = GraphValidator();
-    for (final union in tree.unions) {
-      final issues = validator.forbiddenUnionIssues(
-        people: alivePeople,
-        parentLinks: tree.parentLinks,
-        unions: tree.unions,
-        candidateUnion: union,
+    final List<GraphIssue> issues = const MahramGate().audit(
+      people: tree.people,
+      parentLinks: tree.parentLinks,
+      unions: tree.unions,
+      breastfeedingLinks: tree.breastfeedingLinks,
+      claims: tree.claims,
+    );
+    if (issues.isNotEmpty) {
+      throw BackupValidationException(
+        BackupValidationKind.forbiddenUnion,
+        treeId: tree.id.value,
       );
-      if (issues.isNotEmpty) {
-        throw BackupValidationException(
-          BackupValidationKind.forbiddenUnion,
-          treeId: tree.id.value,
-        );
-      }
+    }
+    for (final record in tree.mergeRecords) {
+      _validateRecursive(record.previousTree, visited);
     }
   }
 }

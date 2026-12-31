@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
+import '../../domain/family/breastfeeding_link.dart';
 import '../../domain/family/claim.dart';
 import '../../domain/family/duplicate_suspicion.dart';
 import '../../domain/family/family_tree.dart';
@@ -42,24 +45,40 @@ class LocalFamilyRepository
     final List<db.DuplicateSuspicion> suspicionRows = await (_db.select(
       _db.duplicateSuspicions,
     )..where((t) => t.treeId.equals(id.value))).get();
+    final List<db.BreastfeedingLink> breastfeedingRows = await (_db.select(
+      _db.breastfeedingLinks,
+    )..where((t) => t.treeId.equals(id.value))).get();
 
     final List<Person> people = personRows.map(_personFromRow).toList();
     final List<ParentLink> links = linkRows.map(_linkFromRow).toList();
     final List<UnionPeriod> unions = unionRows.map(_unionFromRow).toList();
+    final List<BreastfeedingLink> breastfeedingLinks = breastfeedingRows
+        .map(
+          (db.BreastfeedingLink row) => BreastfeedingLink(
+            childId: PersonId(row.childId),
+            wetNurseId: PersonId(row.wetNurseId),
+            wetNurseHusbandId: row.wetNurseHusbandId == null
+                ? null
+                : PersonId(row.wetNurseHusbandId!),
+          ),
+        )
+        .toList();
     final List<RelationClaim> claims = claimRows.map(_claimFromRow).toList();
     final List<DuplicateSuspicion> suspicions = suspicionRows
         .map(_suspicionFromRow)
         .toList();
 
-    // fromParts validates integrity (links, cycles, values) and throws on
-    // corruption, so a malformed persisted tree never becomes a usable aggregate.
-    return FamilyTree.fromParts(
+    // fromLegacyParts validates structure and audits union mahram issues
+    // without making a legacy tree unreadable; invalid legacy records stay on
+    // disk and are flagged for review instead of being silently deleted.
+    return FamilyTree.fromLegacyParts(
       id: id,
       name: treeRow.name ?? '',
       ownerId: treeRow.ownerId == null ? null : PersonId(treeRow.ownerId!),
       people: people,
       parentLinks: links,
       unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
       claims: claims,
       duplicateSuspicions: suspicions,
     );
@@ -88,6 +107,9 @@ class LocalFamilyRepository
   Future<void> _deleteTreeRows(String treeId) async {
     await (_db.delete(
       _db.duplicateSuspicions,
+    )..where((t) => t.treeId.equals(treeId))).go();
+    await (_db.delete(
+      _db.breastfeedingLinks,
     )..where((t) => t.treeId.equals(treeId))).go();
     await (_db.delete(_db.claims)..where((t) => t.treeId.equals(treeId))).go();
     await (_db.delete(_db.unions)..where((t) => t.treeId.equals(treeId))).go();
@@ -136,6 +158,18 @@ class LocalFamilyRepository
           .into(_db.unions)
           .insert(_unionToCompanion(tree.id.value, union));
     }
+    for (final BreastfeedingLink link in tree.breastfeedingLinks) {
+      await _db
+          .into(_db.breastfeedingLinks)
+          .insert(
+            db.BreastfeedingLinksCompanion.insert(
+              treeId: tree.id.value,
+              childId: link.childId.value,
+              wetNurseId: link.wetNurseId.value,
+              wetNurseHusbandId: Value(link.wetNurseHusbandId?.value),
+            ),
+          );
+    }
     for (final RelationClaim claim in tree.claims) {
       await _db
           .into(_db.claims)
@@ -177,6 +211,9 @@ class LocalFamilyRepository
     await _db.transaction(() async {
       await (_db.delete(
         _db.duplicateSuspicions,
+      )..where((t) => t.treeId.equals(id.value))).go();
+      await (_db.delete(
+        _db.breastfeedingLinks,
       )..where((t) => t.treeId.equals(id.value))).go();
       await (_db.delete(
         _db.claims,
@@ -322,6 +359,8 @@ class LocalFamilyRepository
       personAId: PersonId(row.personAId),
       personBId: PersonId(row.personBId),
       state: _unionStateFromStorage(row.state),
+      consummation: _consummationFromStorage(row.consummation),
+      acknowledgedClaimIds: _claimIdsFromStorage(row.acknowledgedClaimIds),
       start: _partialDateFromColumns(
         row.startYear,
         row.startMonth,
@@ -348,6 +387,14 @@ class LocalFamilyRepository
       personAId: union.personAId.value,
       personBId: union.personBId.value,
       state: union.state.name,
+      consummation: Value(union.consummation.name),
+      acknowledgedClaimIds: Value(
+        jsonEncode(
+          union.acknowledgedClaimIds
+              .map((ClaimId id) => id.value)
+              .toList(growable: false),
+        ),
+      ),
       startYear: Value(union.start?.year),
       startMonth: Value(union.start?.month),
       startDay: Value(union.start?.day),
@@ -379,6 +426,32 @@ class LocalFamilyRepository
       secondPersonId: PersonId(row.secondPersonId),
       source: SuspicionSource.values.firstWhere((e) => e.name == row.source),
     );
+  }
+
+  static ConsummationStatus _consummationFromStorage(String? value) {
+    return ConsummationStatus.values.firstWhere(
+      (ConsummationStatus status) => status.name == value,
+      orElse: () => ConsummationStatus.unknown,
+    );
+  }
+
+  static List<ClaimId> _claimIdsFromStorage(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return const <ClaimId>[];
+    }
+    try {
+      final Object? decoded = jsonDecode(value);
+      if (decoded is! List<dynamic>) {
+        return const <ClaimId>[];
+      }
+      return decoded
+          .whereType<String>()
+          .where((String id) => id.trim().isNotEmpty)
+          .map(ClaimId.new)
+          .toList(growable: false);
+    } catch (_) {
+      return const <ClaimId>[];
+    }
   }
 
   static UnionState _unionStateFromStorage(String value) {

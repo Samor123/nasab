@@ -205,6 +205,15 @@ class KinshipEngine {
       return _undetermined(centerId, targetId);
     }
 
+    if (tree.hasMahramIssues) {
+      return KinshipResolution(
+        centerId: centerId,
+        targetId: targetId,
+        meanings: const <RelationMeaning>[RelationMeaning.searchIncomplete()],
+        isComplete: false,
+      );
+    }
+
     // Fast path: a target with no recorded links or unions cannot carry any
     // derived relation, and a center with no parent links cannot start a
     // lineage path to it. Claims still take their normal route.

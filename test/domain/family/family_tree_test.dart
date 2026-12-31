@@ -423,9 +423,9 @@ void main() {
 
     test('allows remarriage of the same pair and multiple current unions', () {
       FamilyTree tree = _treeWith(<Person>[
-        _person('p1'),
-        _person('p2'),
-        _person('p3'),
+        _person('p1', sex: PersonSex.male),
+        _person('p2', sex: PersonSex.female),
+        _person('p3', sex: PersonSex.female),
       ]);
       tree = _accepted(
         tree.tryAddUnion(

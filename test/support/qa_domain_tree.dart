@@ -67,7 +67,7 @@ FamilyTree domainTreeFromFixture(QaFamilyTree source) {
       ),
   ];
 
-  return FamilyTree.fromParts(
+  return FamilyTree.fromIllustrativeParts(
     id: FamilyTreeId(source.id),
     name: source.id,
     people: people,

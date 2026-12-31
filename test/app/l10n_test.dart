@@ -61,6 +61,8 @@ void main() {
       expect(onlyQuestionMarks.hasMatch(arValue), isFalse, reason: 'ar $key');
       expect(enValue.contains('\uFFFD'), isFalse, reason: 'en $key');
       expect(arValue.contains('\uFFFD'), isFalse, reason: 'ar $key');
+      expect(RegExp(r'\?\?|؟؟').hasMatch(enValue), isFalse, reason: 'en $key');
+      expect(RegExp(r'\?\?|؟؟').hasMatch(arValue), isFalse, reason: 'ar $key');
     }
     for (final String key in english.keys.where(
       (String key) => key.startsWith('@') && key != '@@locale',
@@ -208,6 +210,28 @@ void main() {
       english.addSharedParentUnknownGuidance('Ahmad'),
       'No parent will be added now. A declaration will be recorded in both directions, and some relations may be inferred in memory from the declaration without creating a parent or a parent link. To show the remaining relations, add the missing parent for Ahmad and for the other party later, or re-add the same sibling relation.',
     );
+    expect(
+      arabic.addErrorForbiddenAffinityStepdaughter,
+      'هذه الزيجة محرمة بالمصاهرة: الربيبة تحرم بالدخول بأمها.',
+    );
+    expect(
+      english.addErrorForbiddenAffinityStepdaughter,
+      'Forbidden by affinity: a stepdaughter is prohibited after consummation with her mother.',
+    );
+    expect(
+      arabic.addErrorForbiddenBreastfeeding,
+      'هذه الزيجة محرمة بالرضاعة: الرضاع يحرّم ما يحرّمه النسب والمصاهرة.',
+    );
+    expect(
+      english.addErrorForbiddenBreastfeeding,
+      'Forbidden by breastfeeding: milk kinship prohibits what lineage and affinity prohibit.',
+    );
+    expect(arabic.addSpouseConsummatedLabel, 'تم الدخول بالزوجة');
+    expect(english.addSpouseConsummatedLabel, 'Consummated');
+    expect(arabic.addBreastfeedingTitle, 'الرضاعة المحرمة');
+    expect(english.addBreastfeedingTitle, 'Breastfeeding (mahram)');
+    expect(arabic.personUnionsSection, 'الزيجات');
+    expect(english.personUnionsSection, 'Marriages');
     expect(
       <String>{
         arabic.navTree,

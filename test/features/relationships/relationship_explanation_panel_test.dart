@@ -290,7 +290,7 @@ void main() {
   testWidgets(
     'A06 shows two son-in-law relations with different paths for the same person',
     (WidgetTester tester) async {
-      final FamilyTree tree = FamilyTree.fromParts(
+      final FamilyTree tree = FamilyTree.fromIllustrativeParts(
         id: FamilyTreeId('a06_panel'),
         name: 'a06_panel',
         people: <Person>[

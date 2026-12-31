@@ -168,7 +168,7 @@ void _expectCleanLayout(TreeLayout layout) {
   }
 }
 
-FamilyTree _reversedTree(FamilyTree tree) => FamilyTree.fromParts(
+FamilyTree _reversedTree(FamilyTree tree) => FamilyTree.fromIllustrativeParts(
   id: tree.id,
   name: tree.name,
   ownerId: tree.ownerId,

@@ -19,7 +19,7 @@ class MigrationRegistry {
   const MigrationRegistry();
 
   /// Current schema version supported by this build.
-  static const int currentVersion = 2;
+  static const int currentVersion = 3;
 
   List<MigrationStep> get steps => <MigrationStep>[
     MigrationStep(
@@ -33,6 +33,21 @@ class MigrationRegistry {
           'wet_nurse_id TEXT NOT NULL, '
           'PRIMARY KEY (tree_id, child_id, wet_nurse_id)'
           ')',
+        );
+      },
+    ),
+    MigrationStep(
+      from: 2,
+      to: 3,
+      run: (migrator) async {
+        await migrator.database.customStatement(
+          "ALTER TABLE unions ADD COLUMN consummation TEXT NOT NULL DEFAULT 'unknown'",
+        );
+        await migrator.database.customStatement(
+          "ALTER TABLE unions ADD COLUMN acknowledged_claim_ids TEXT NOT NULL DEFAULT '[]'",
+        );
+        await migrator.database.customStatement(
+          'ALTER TABLE breastfeeding_links ADD COLUMN wet_nurse_husband_id TEXT',
         );
       },
     ),

@@ -56,11 +56,22 @@ Future<void> createSyntheticEncryptedDatabase({
     final Database raw = sqlite3.open(sourcePath);
     try {
       raw.execute("PRAGMA key = '${passphrase.replaceAll("'", "''")}';");
-      if (schemaVersion == 1) {
-        raw.execute('DROP TABLE IF EXISTS breastfeeding_links;');
-        raw.execute('PRAGMA user_version = 1;');
+      if (schemaVersion < 3) {
+        // The fixture database was opened with the current v3 schema; strip
+        // the v3-only columns so migration from v1/v2 is exercised for real.
+        raw.execute('ALTER TABLE unions DROP COLUMN consummation;');
+        raw.execute('ALTER TABLE unions DROP COLUMN acknowledged_claim_ids;');
+        if (schemaVersion == 1) {
+          raw.execute('DROP TABLE IF EXISTS breastfeeding_links;');
+          raw.execute('PRAGMA user_version = 1;');
+        } else {
+          raw.execute(
+            'ALTER TABLE breastfeeding_links DROP COLUMN wet_nurse_husband_id;',
+          );
+          raw.execute('PRAGMA user_version = 2;');
+        }
       } else {
-        raw.execute('PRAGMA user_version = $schemaVersion;');
+        raw.execute('PRAGMA user_version = 3;');
       }
 
       raw.execute(

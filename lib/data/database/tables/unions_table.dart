@@ -10,8 +10,13 @@ class Unions extends Table {
 
   TextColumn get personBId => text()();
 
-  TextColumn get state =>
-      text()(); // current / divorced / widowed / ended / unknown
+  TextColumn get state => text()(); // contracted / current / revocablyDivorced / irrevocablyDivorced / waitingPeriod / widowed / unknown
+
+  TextColumn get consummation =>
+      text().withDefault(const Constant('unknown'))();
+
+  TextColumn get acknowledgedClaimIds =>
+      text().withDefault(const Constant('[]'))();
 
   IntColumn get startYear => integer().nullable()();
 

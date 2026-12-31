@@ -117,14 +117,14 @@ void main() {
       final BackupManifest manifest = BackupManifest.decode(
         utf8.decode(manifestFile.content as List<int>),
       );
-      expect(manifest.formatVersion, 2);
-      expect(BackupManifest.currentFormatVersion, 2);
+      expect(manifest.formatVersion, 3);
+      expect(BackupManifest.currentFormatVersion, 3);
       expect(manifest.checksum, matches(RegExp(r'^[0-9a-f]{64}$')));
       expect(manifest.personCount, 1);
 
       final LocalBackupArchiveReader reader = LocalBackupArchiveReader();
       final BackupSnapshot snapshot = await reader.readBackup(sourcePath: path);
-      expect(snapshot.formatVersion, 2);
+      expect(snapshot.formatVersion, 3);
       expect(snapshot.checksum, manifest.checksum);
       expect(snapshot.trees.single.id.value, 't1');
       expect(snapshot.media['ref1'], media['ref1']);
@@ -230,7 +230,7 @@ void main() {
       path: '$outDir${Platform.pathSeparator}future.zip',
       password: null,
       trees: <FamilyTree>[treeWithPhoto('t1', 'T', null)],
-      formatVersion: 3,
+      formatVersion: 4,
     );
     await expectLater(
       LocalBackupArchiveReader().readBackup(sourcePath: path),
@@ -238,7 +238,7 @@ void main() {
         isA<BackupUnsupportedVersionException>().having(
           (BackupUnsupportedVersionException e) => e.version,
           'version',
-          3,
+          4,
         ),
       ),
     );
@@ -357,7 +357,7 @@ void main() {
       for (int i = 2; i <= 105; i++)
         Person(id: PersonId('p$i'), displayName: 'P$i'),
     ];
-    final FamilyTree tree = FamilyTree.fromParts(
+    final FamilyTree tree = FamilyTree.fromIllustrativeParts(
       id: FamilyTreeId('big'),
       name: 'Big',
       people: people,
@@ -409,7 +409,7 @@ void main() {
       displayName: 'B',
       sex: PersonSex.female,
     );
-    final FamilyTree tree = FamilyTree.fromParts(
+    final FamilyTree tree = FamilyTree.fromIllustrativeParts(
       id: FamilyTreeId('dec'),
       name: 'Deceased',
       people: <Person>[father, child],

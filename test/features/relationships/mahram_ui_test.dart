@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/theme/app_theme.dart';
-import 'package:nasab/application/family/add_relative.dart';
 import 'package:nasab/domain/family/claim.dart';
 import 'package:nasab/domain/family/family_tree.dart';
 import 'package:nasab/domain/family/parent_link.dart';
@@ -95,10 +94,7 @@ void main() {
       const ValueKey<String>('add-person-spouse-consummated'),
     );
     expect(consummated, findsOneWidget);
-    expect(
-      tester.widget<CheckboxListTile>(consummated).value,
-      isTrue,
-    );
+    expect(tester.widget<CheckboxListTile>(consummated).value, isTrue);
   });
 
   testWidgets('stepdaughter rejection shows Arabic reason naming the cause', (
@@ -125,10 +121,7 @@ void main() {
       const ValueKey<String>('add-relative-problems'),
     );
     expect(problems, findsOneWidget);
-    expect(
-      find.textContaining('الربيبة'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('الربيبة'), findsOneWidget);
     expect(find.text('هذه الزيجة محرمة أو غير ممكنة.'), findsNothing);
   });
 

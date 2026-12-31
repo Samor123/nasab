@@ -2084,6 +2084,174 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addErrorForbiddenUnion => 'This union is forbidden or impossible.';
 
   @override
+  String get addErrorForbiddenNasabAncestry =>
+      'Forbidden by lineage: one party is an ancestor or descendant of the other.';
+
+  @override
+  String get addErrorForbiddenNasabSiblings =>
+      'Forbidden by lineage: the parties are siblings (full, paternal, or maternal).';
+
+  @override
+  String get addErrorForbiddenNasabUnclesAunts =>
+      'Forbidden by lineage: one party is an uncle or aunt of the other.';
+
+  @override
+  String get addErrorForbiddenNasabNephewsNieces =>
+      'Forbidden by lineage: one party is a nephew or niece of the other.';
+
+  @override
+  String get addErrorForbiddenBreastfeeding =>
+      'Forbidden by breastfeeding: milk kinship prohibits what lineage and affinity prohibit.';
+
+  @override
+  String get addErrorForbiddenAffinitySpouseAscendant =>
+      'Forbidden by affinity: one party is an ascendant of the other\'s spouse.';
+
+  @override
+  String get addErrorForbiddenAffinityStepdaughter =>
+      'Forbidden by affinity: a stepdaughter is prohibited after consummation with her mother.';
+
+  @override
+  String get addErrorForbiddenAffinityMothersHusband =>
+      'Forbidden by affinity: a mother\'s husband is prohibited after consummation with the mother.';
+
+  @override
+  String get addErrorForbiddenAffinitySonsWife =>
+      'Forbidden by affinity: she is the wife of a son or descendant.';
+
+  @override
+  String get addErrorForbiddenAffinityStepson =>
+      'Forbidden by affinity: he is the husband\'s son or descendant.';
+
+  @override
+  String get addErrorForbiddenAffinityFathersWife =>
+      'Forbidden by affinity: she is the wife of the father or grandfather.';
+
+  @override
+  String get addErrorForbiddenAffinityDaughtersHusband =>
+      'Forbidden by affinity: he is the husband of a daughter or granddaughter.';
+
+  @override
+  String get addErrorForbiddenTwoSisters =>
+      'Two sisters cannot be combined simultaneously or during either waiting period.';
+
+  @override
+  String get addErrorForbiddenAuntNiece =>
+      'A woman and her aunt cannot be combined simultaneously or during a waiting period.';
+
+  @override
+  String get addErrorForbiddenFifthWife =>
+      'A man may not have more than four wives at the same time.';
+
+  @override
+  String get addErrorForbiddenWomanSecondUnion =>
+      'A woman may not have more than one husband at the same time.';
+
+  @override
+  String get addErrorForbiddenIddah =>
+      'A marriage contract may not be concluded with a woman in her waiting period.';
+
+  @override
+  String get addErrorForbiddenUnionBeforeBirth =>
+      'Temporally impossible: the union starts before one party\'s birth.';
+
+  @override
+  String get addErrorForbiddenUnionAfterDeath =>
+      'Temporally impossible: the union is later than one party\'s death.';
+
+  @override
+  String get addErrorForbiddenUnionEndBeforeBirth =>
+      'Temporally impossible: the union ends before one party\'s birth.';
+
+  @override
+  String get addErrorForbiddenUnionEndAfterDeath =>
+      'Temporally impossible: the union ends after one party\'s death.';
+
+  @override
+  String get addErrorForbiddenConsummationState =>
+      'Inconsistent union state: a pre-consummation contract cannot be marked consummated.';
+
+  @override
+  String get addErrorForbiddenUnknownTemporal =>
+      'Cannot verify this marriage: a date is unknown or incomparable; complete dates or correct the state first.';
+
+  @override
+  String get addWarningClaimContradictsUnion =>
+      'This marriage contradicts a recorded declaration; it will remain under review if you proceed.';
+
+  @override
+  String get addErrorParentSexMismatch =>
+      'Sex/role conflict: the father must be male and the mother must be female.';
+
+  @override
+  String get addErrorBreastfeedingSelf =>
+      'The wet nurse, milk father, and child must be distinct people.';
+
+  @override
+  String get addErrorBreastfeedingSex =>
+      'The wet nurse must be female and the milk father must be male.';
+
+  @override
+  String get addErrorBreastfeedingDuplicate =>
+      'This breastfeeding link is already recorded.';
+
+  @override
+  String get addErrorBreastfeedingUnknown =>
+      'A breastfeeding link references a missing person.';
+
+  @override
+  String get addSpouseConsummatedLabel => 'Consummated';
+
+  @override
+  String get addSpouseConsummatedHint =>
+      'Uncheck to record a contract before consummation.';
+
+  @override
+  String get addClaimWarningAcknowledge =>
+      'I acknowledge the declaration conflict and want to proceed.';
+
+  @override
+  String get personUnionsSection => 'Marriages';
+
+  @override
+  String get personUnionConsummated => 'Consummated';
+
+  @override
+  String get personUnionError => 'Could not update the union state.';
+
+  @override
+  String get addBreastfeedingTitle => 'Breastfeeding (mahram)';
+
+  @override
+  String addBreastfeedingStatement(String nurse, String child) {
+    return '$nurse breastfed $child.';
+  }
+
+  @override
+  String get addBreastfeedingAdd => 'Add breastfeeding link';
+
+  @override
+  String get addBreastfeedingRemove => 'Remove breastfeeding link';
+
+  @override
+  String get personBreastfeedingChild => 'Breastfed child';
+
+  @override
+  String get personBreastfeedingNurse => 'Wet nurse';
+
+  @override
+  String get personBreastfeedingHusband => 'Milk father (wet nurse\'s husband)';
+
+  @override
+  String get personBreastfeedingHusbandNone => 'Not specified';
+
+  @override
+  String get personBreastfeedingConfirm => 'Save';
+
+  @override
+  String get personBreastfeedingCancel => 'Cancel';
+
+  @override
   String get addErrorOtherParentIsTarget =>
       'The other parent cannot be the child themselves.';
 

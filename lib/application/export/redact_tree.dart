@@ -95,14 +95,16 @@ FamilyTree redactTree(
         person,
   ];
 
-  return FamilyTree.fromParts(
+  return FamilyTree.fromIllustrativeParts(
     id: tree.id,
     name: tree.name,
     ownerId: tree.ownerId,
     people: redactedPeople,
     parentLinks: tree.parentLinks,
     unions: tree.unions,
+    breastfeedingLinks: tree.breastfeedingLinks,
     claims: tree.claims,
     duplicateSuspicions: tree.duplicateSuspicions,
+    mergeRecords: tree.mergeRecords,
   );
 }

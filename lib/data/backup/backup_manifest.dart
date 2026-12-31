@@ -14,11 +14,12 @@ class BackupManifest {
     required this.linkCount,
     required this.unionCount,
     required this.claimCount,
+    this.breastfeedingLinkCount = 0,
     this.checksum,
   });
 
   /// Bump whenever the archive layout or serialization changes.
-  static const int currentFormatVersion = 2;
+  static const int currentFormatVersion = 3;
 
   final int formatVersion;
   final String createdAtIso;
@@ -31,6 +32,7 @@ class BackupManifest {
   final int linkCount;
   final int unionCount;
   final int claimCount;
+  final int breastfeedingLinkCount;
   final String? checksum;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -45,6 +47,7 @@ class BackupManifest {
     'linkCount': linkCount,
     'unionCount': unionCount,
     'claimCount': claimCount,
+    'breastfeedingLinkCount': breastfeedingLinkCount,
     if (checksum != null) 'checksum': checksum,
   };
 
@@ -64,6 +67,7 @@ class BackupManifest {
     linkCount: json['linkCount'] as int,
     unionCount: json['unionCount'] as int,
     claimCount: json['claimCount'] as int,
+    breastfeedingLinkCount: json['breastfeedingLinkCount'] as int? ?? 0,
     checksum: json['checksum'] as String?,
   );
 

@@ -1,9 +1,11 @@
+import '../family/breastfeeding_link.dart';
 import '../family/claim.dart';
 import '../family/duplicate_suspicion.dart';
 import '../family/parent_link.dart';
 import '../family/person.dart';
 import '../family/union_period.dart';
 import 'date_validator.dart';
+import 'mahram_gate.dart';
 
 /// Machine-readable integrity issues for a family graph.
 enum GraphIssueCode {
@@ -32,6 +34,11 @@ enum GraphIssueCode {
   unknownClaim,
   unknownUnion,
   deathBeforeBirth,
+  unknownBreastfeedingPerson,
+  selfBreastfeedingLink,
+  duplicateBreastfeedingLink,
+  breastfeedingWetNurseSexMismatch,
+  breastfeedingFatherSexMismatch,
 }
 
 /// One integrity issue with the identifiers involved.
@@ -42,6 +49,7 @@ class GraphIssue {
     this.personIds = const <PersonId>[],
     this.role,
     this.cycle = const <PersonId>[],
+    this.reason,
   });
 
   final GraphIssueCode code;
@@ -50,6 +58,10 @@ class GraphIssue {
 
   /// Parent role involved in a role conflict, when relevant.
   final ParentRole? role;
+
+  /// Structured mahram reason when [code] is
+  /// [GraphIssueCode.forbiddenUnion].
+  final UnionForbiddenReason? reason;
 
   /// Closed ancestry cycle `[a, b, ..., a]` when [code] is
   /// [GraphIssueCode.ancestryCycle].
@@ -109,8 +121,11 @@ class GraphValidator {
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
+    List<BreastfeedingLink> breastfeedingLinks = const <BreastfeedingLink>[],
     List<RelationClaim> claims = const <RelationClaim>[],
     List<DuplicateSuspicion> duplicateSuspicions = const <DuplicateSuspicion>[],
+    bool enforceMahramGate = true,
+    bool enforceParentSexRoles = true,
   }) {
     final List<GraphIssue> issues = <GraphIssue>[];
     final Map<PersonId, Person> peopleById = <PersonId, Person>{};
@@ -200,6 +215,23 @@ class GraphValidator {
             role: link.role,
           ),
         );
+      }
+
+      if (parentKnown && enforceParentSexRoles) {
+        final PersonSex? parentSex = peopleById[link.parentId]!.sex;
+        if ((link.role == ParentRole.father && parentSex == PersonSex.female) ||
+            (link.role == ParentRole.mother && parentSex == PersonSex.male)) {
+          issues.add(
+            GraphIssue(
+              code: GraphIssueCode.parentSexMismatch,
+              message:
+                  'Person "${link.parentId.value}" cannot fill the '
+                  '${link.role.name} role with recorded sex ${parentSex!.name}',
+              personIds: <PersonId>[link.parentId, link.childId],
+              role: link.role,
+            ),
+          );
+        }
       }
 
       final (PersonId, PersonId, ParentRole, ParentLinkType) linkKey = (
@@ -345,45 +377,66 @@ class GraphValidator {
           ),
         );
       }
+    }
 
-      // Skip mahram checks when the parenthood graph already has a cycle;
-      // the cycle issue is reported separately and ancestry is unreliable.
-      final bool smallTree = peopleById.length <= 100;
-      final bool acyclic = !_hasAncestryCycle(
-        personIds: peopleById.keys.toList(),
-        parentsByChild: parentsByChild,
-      );
-      final bool aKnown = peopleById.containsKey(union.personAId);
-      final bool bKnown = peopleById.containsKey(union.personBId);
-      if (smallTree &&
-          acyclic &&
-          aKnown &&
-          bKnown &&
-          union.personAId != union.personBId &&
-          !(peopleById[union.personAId]!.lifeStatus ==
-                  PersonLifeStatus.deceased ||
-              peopleById[union.personBId]!.lifeStatus ==
-                  PersonLifeStatus.deceased)) {
-        final List<String> reasons = _unionForbiddenReasons(
-          peopleById: peopleById,
-          parentLinks: parentLinks,
-          unions: unions,
-          personAId: union.personAId,
-          personBId: union.personBId,
-          candidateUnion: union,
+    final Set<(PersonId, PersonId)> seenBreastfeedingPairs =
+        <(PersonId, PersonId)>{};
+    for (final BreastfeedingLink link in breastfeedingLinks) {
+      final bool childKnown = peopleById.containsKey(link.childId);
+      final bool nurseKnown = peopleById.containsKey(link.wetNurseId);
+      final PersonId? fatherId = link.wetNurseHusbandId;
+      final bool fatherKnown =
+          fatherId == null || peopleById.containsKey(fatherId);
+      if (!childKnown || !nurseKnown || !fatherKnown) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.unknownBreastfeedingPerson,
+            message: 'Breastfeeding link references a person outside this tree',
+            personIds: <PersonId>[link.childId, link.wetNurseId, ?fatherId],
+          ),
         );
-        for (final String reason in reasons) {
-          issues.add(
-            GraphIssue(
-              code: GraphIssueCode.forbiddenUnion,
-              message:
-                  'Union "${union.id.value}" between '
-                  '"${union.personAId.value}" and "${union.personBId.value}" '
-                  'is forbidden: $reason',
-              personIds: <PersonId>[union.personAId, union.personBId],
-            ),
-          );
-        }
+      }
+      if (link.childId == link.wetNurseId ||
+          (fatherId != null && fatherId == link.childId) ||
+          (fatherId != null && fatherId == link.wetNurseId)) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.selfBreastfeedingLink,
+            message: 'Breastfeeding link must reference distinct people',
+            personIds: <PersonId>[link.childId, link.wetNurseId, ?fatherId],
+          ),
+        );
+      }
+      if (!seenBreastfeedingPairs.add((link.childId, link.wetNurseId))) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.duplicateBreastfeedingLink,
+            message:
+                'Duplicate breastfeeding link for "${link.childId.value}" and '
+                '"${link.wetNurseId.value}"',
+            personIds: <PersonId>[link.childId, link.wetNurseId],
+          ),
+        );
+      }
+      if (nurseKnown && peopleById[link.wetNurseId]!.sex == PersonSex.male) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.breastfeedingWetNurseSexMismatch,
+            message: 'Wet nurse must not be recorded as male',
+            personIds: <PersonId>[link.wetNurseId],
+          ),
+        );
+      }
+      if (fatherId != null &&
+          fatherKnown &&
+          peopleById[fatherId]!.sex == PersonSex.female) {
+        issues.add(
+          GraphIssue(
+            code: GraphIssueCode.breastfeedingFatherSexMismatch,
+            message: 'Milk father must not be recorded as female',
+            personIds: <PersonId>[fatherId],
+          ),
+        );
       }
     }
 
@@ -523,78 +576,45 @@ class GraphValidator {
       }
     }
 
+    final bool hasAncestryCycle = issues.any(
+      (GraphIssue issue) => issue.code == GraphIssueCode.ancestryCycle,
+    );
+    if (enforceMahramGate && !hasAncestryCycle) {
+      issues.addAll(
+        const MahramGate().audit(
+          people: people,
+          parentLinks: parentLinks,
+          unions: unions,
+          breastfeedingLinks: breastfeedingLinks,
+          claims: claims,
+        ),
+      );
+    }
+
     return GraphValidationResult(issues);
   }
 
-  /// Returns forbidden-union issues for one candidate [candidateUnion] without
-  /// the small-tree cutoff used by [validate].
-  ///
-  /// This is a targeted check for flows that create a single explicit union in
-  /// a large tree. It applies the same mahram/impossible rules as [validate]
-  /// to the supplied graph (with [candidateUnion] already present in [unions]
-  /// or supplied separately) and returns only [GraphIssueCode.forbiddenUnion]
-  /// issues. Ancestry cycles, duplicate ids, self unions and date ranges remain
-  /// the caller's responsibility through [validate] or explicit checks.
+  /// Returns all forbidden-union issues for one candidate [candidateUnion]
+  /// using the single full [MahramGate] (no small-tree, life-status or
+  /// ancestry-cycle bypass). Structural issues remain the caller's
+  /// responsibility through [validate].
   List<GraphIssue> forbiddenUnionIssues({
     required List<Person> people,
     required List<ParentLink> parentLinks,
     required List<UnionPeriod> unions,
     required UnionPeriod candidateUnion,
+    List<BreastfeedingLink> breastfeedingLinks = const <BreastfeedingLink>[],
+    List<RelationClaim> claims = const <RelationClaim>[],
   }) {
-    final Map<PersonId, Person> peopleById = <PersonId, Person>{
-      for (final Person person in people) person.id: person,
-    };
-    final Person? personA = peopleById[candidateUnion.personAId];
-    final Person? personB = peopleById[candidateUnion.personBId];
-    if (personA == null ||
-        personB == null ||
-        candidateUnion.personAId == candidateUnion.personBId) {
-      return const <GraphIssue>[];
-    }
-    if (personA.lifeStatus == PersonLifeStatus.deceased ||
-        personB.lifeStatus == PersonLifeStatus.deceased) {
-      return const <GraphIssue>[];
-    }
-    final Map<PersonId, Set<PersonId>> parentsByChild =
-        <PersonId, Set<PersonId>>{};
-    for (final ParentLink link in parentLinks) {
-      parentsByChild
-          .putIfAbsent(link.childId, () => <PersonId>{})
-          .add(link.parentId);
-    }
-    final bool acyclic = !_hasAncestryCycle(
-      personIds: peopleById.keys.toList(),
-      parentsByChild: parentsByChild,
-    );
-    if (!acyclic) {
-      return const <GraphIssue>[];
-    }
-    final List<UnionPeriod> effectiveUnions =
-        unions.any((UnionPeriod union) => union.id == candidateUnion.id)
-        ? unions
-        : <UnionPeriod>[...unions, candidateUnion];
-    final List<String> reasons = _unionForbiddenReasons(
-      peopleById: peopleById,
+    final MahramCheckResult result = const MahramGate().checkCandidate(
+      people: people,
       parentLinks: parentLinks,
-      unions: effectiveUnions,
-      personAId: candidateUnion.personAId,
-      personBId: candidateUnion.personBId,
+      unions: unions,
+      breastfeedingLinks: breastfeedingLinks,
+      claims: claims,
       candidateUnion: candidateUnion,
     );
-    return <GraphIssue>[
-      for (final String reason in reasons)
-        GraphIssue(
-          code: GraphIssueCode.forbiddenUnion,
-          message:
-              'Union "${candidateUnion.id.value}" between '
-              '"${candidateUnion.personAId.value}" and '
-              '"${candidateUnion.personBId.value}" is forbidden: $reason',
-          personIds: <PersonId>[
-            candidateUnion.personAId,
-            candidateUnion.personBId,
-          ],
-        ),
-    ];
+    return result.issues;
   }
 
   void _validateAncestryCycles({
@@ -686,138 +706,4 @@ String _canonicalCycleKey(List<PersonId> cycle) {
       body[(firstIndex + offset) % body.length].value,
   ];
   return ids.join('\u0000');
-}
-
-/// Returns the reasons a union between [personAId] and [personBId] is forbidden
-/// (mahram or impossible) in [peopleById], or an empty list when allowed.
-List<String> _unionForbiddenReasons({
-  required Map<PersonId, Person> peopleById,
-  required List<ParentLink> parentLinks,
-  required List<UnionPeriod> unions,
-  required PersonId personAId,
-  required PersonId personBId,
-  required UnionPeriod candidateUnion,
-}) {
-  final List<String> reasons = <String>[];
-
-  if (_isAncestor(peopleById, parentLinks, personAId, personBId) ||
-      _isAncestor(peopleById, parentLinks, personBId, personAId)) {
-    reasons.add('direct ancestry (mahram)');
-  }
-
-  if (_shareParent(parentLinks, personAId, personBId)) {
-    reasons.add('siblings (mahram)');
-  }
-
-  // Stepchild (in-law) mahram: consummated union makes spouse's child mahram.
-  for (final UnionPeriod u in unions.where(
-    (UnionPeriod u) => u.involves(personAId),
-  )) {
-    final PersonId spouse = u.partnerOf(personAId)!;
-    if (spouse == personBId) continue;
-    final bool consummated = u.state != UnionState.contracted;
-    if (consummated &&
-        parentLinks.any(
-          (ParentLink l) => l.parentId == spouse && l.childId == personBId,
-        )) {
-      reasons.add('stepchild (mahram)');
-    }
-  }
-  for (final UnionPeriod u in unions.where(
-    (UnionPeriod u) => u.involves(personBId),
-  )) {
-    final PersonId spouse = u.partnerOf(personBId)!;
-    if (spouse == personAId) continue;
-    final bool consummated = u.state != UnionState.contracted;
-    if (consummated &&
-        parentLinks.any(
-          (ParentLink l) => l.parentId == spouse && l.childId == personAId,
-        )) {
-      reasons.add('stepchild (mahram)');
-    }
-  }
-
-  final Set<String> unique = <String>{...reasons};
-  return unique.toList();
-}
-
-bool _isAncestor(
-  Map<PersonId, Person> peopleById,
-  List<ParentLink> parentLinks,
-  PersonId ancestor,
-  PersonId descendant,
-) {
-  final Set<PersonId> visited = <PersonId>{};
-  final List<PersonId> queue = <PersonId>[descendant];
-  while (queue.isNotEmpty) {
-    final PersonId cur = queue.removeAt(0);
-    if (cur == ancestor && cur != descendant) return true;
-    if (!visited.add(cur)) continue;
-    for (final ParentLink l in parentLinks) {
-      if (l.childId == cur &&
-          l.type == ParentLinkType.biological &&
-          l.status == ParentLinkStatus.confirmed) {
-        if (!visited.contains(l.parentId)) queue.add(l.parentId);
-      }
-    }
-  }
-  return false;
-}
-
-bool _shareParent(List<ParentLink> parentLinks, PersonId a, PersonId b) {
-  final Set<PersonId> parentsA = <PersonId>{};
-  final Set<PersonId> parentsB = <PersonId>{};
-  for (final ParentLink l in parentLinks) {
-    if (l.childId == a &&
-        l.type == ParentLinkType.biological &&
-        l.status == ParentLinkStatus.confirmed) {
-      parentsA.add(l.parentId);
-    }
-    if (l.childId == b &&
-        l.type == ParentLinkType.biological &&
-        l.status == ParentLinkStatus.confirmed) {
-      parentsB.add(l.parentId);
-    }
-  }
-  return parentsA.intersection(parentsB).isNotEmpty;
-}
-
-bool _hasAncestryCycle({
-  required List<PersonId> personIds,
-  required Map<PersonId, Set<PersonId>> parentsByChild,
-}) {
-  final Map<PersonId, List<PersonId>> sortedParents =
-      <PersonId, List<PersonId>>{
-        for (final MapEntry<PersonId, Set<PersonId>> entry
-            in parentsByChild.entries)
-          entry.key: entry.value.toList()
-            ..sort((a, b) => a.value.compareTo(b.value)),
-      };
-  final Map<PersonId, int> state = <PersonId, int>{};
-  for (final PersonId root in personIds) {
-    if (state.containsKey(root)) continue;
-    final List<PersonId> path = <PersonId>[root];
-    final List<_DfsFrame> stack = <_DfsFrame>[
-      _DfsFrame(root, sortedParents[root] ?? const <PersonId>[]),
-    ];
-    state[root] = 1;
-    while (stack.isNotEmpty) {
-      final _DfsFrame frame = stack.last;
-      if (frame.nextIndex < frame.parents.length) {
-        final PersonId next = frame.parents[frame.nextIndex++];
-        final int? nextState = state[next];
-        if (nextState == 1) return true;
-        if (nextState == null) {
-          state[next] = 1;
-          path.add(next);
-          stack.add(_DfsFrame(next, sortedParents[next] ?? const <PersonId>[]));
-        }
-      } else {
-        stack.removeLast();
-        path.removeLast();
-        state[frame.node] = 2;
-      }
-    }
-  }
-  return false;
 }

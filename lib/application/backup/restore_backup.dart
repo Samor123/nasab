@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../domain/backup/backup_errors.dart';
+import '../../domain/backup/forbidden_union_gate.dart';
 import '../../domain/backup/backup_preview.dart';
 import '../../domain/backup/backup_snapshot.dart';
 import '../../domain/family/family_tree.dart';
@@ -133,6 +134,10 @@ class RestoreBackup {
       throw const BackupSelectionRequiredException();
     }
 
+    // Defense in depth: re-run the full forbidden-union gate on selected trees
+    // before any durable write, even when an injected reader is used.
+    const ForbiddenUnionGate().validateTrees(selected);
+
     // Stage 2: plan identifiers and verify replace confirmation.
     final Set<String> existingIds = (await _repository.listTreeIds())
         .map((FamilyTreeId id) => id.value)
@@ -218,6 +223,7 @@ class RestoreBackup {
             people: people,
             parentLinks: tree.parentLinks,
             unions: tree.unions,
+            breastfeedingLinks: tree.breastfeedingLinks,
             claims: tree.claims,
             duplicateSuspicions: tree.duplicateSuspicions,
             mergeRecords: tree.mergeRecords,
