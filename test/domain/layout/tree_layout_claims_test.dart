@@ -253,57 +253,54 @@ void main() {
       }
     });
 
-    test(
-      'F5 fallback path ignores all claims and keeps the parent-only exception',
-      () {
-        FamilyTree build({required bool withClaim}) => testTree(
-          id: 'fallback',
-          people: <Person>[
-            testPerson('gf', sex: PersonSex.male, name: 'الجد'),
-            testPerson('mother', sex: PersonSex.female, name: 'الأم'),
-            testPerson('uncle', sex: PersonSex.male, name: 'العم'),
-            testPerson('niece', sex: PersonSex.female, name: 'بنت'),
-            testPerson('p', sex: PersonSex.male, name: 'والد'),
-            testPerson('x', sex: PersonSex.male, name: 'س'),
-            testPerson('y', sex: PersonSex.female, name: 'ص'),
-          ],
-          parentLinks: <ParentLink>[
-            fatherLink('gf', 'uncle'),
-            fatherLink('gf', 'mother'),
-            motherLink('mother', 'niece'),
-            fatherLink('p', 'x'),
-          ],
-          unions: <UnionPeriod>[testUnion('u1', 'uncle', 'niece')],
-          claims: withClaim
-              ? <RelationClaim>[
-                  testClaim(
-                    'claim-1',
-                    subjectId: 'x',
-                    relativeId: 'y',
-                    relation: ClaimRelation.sisterUnspecified,
-                  ),
-                ]
-              : const <RelationClaim>[],
-        );
-        final TreeLayout baseline = _layoutOf(build(withClaim: false));
-        final TreeLayout claimed = _layoutOf(build(withClaim: true));
-        // The cross-generational uncle-niece union makes exact generations
-        // conflict, so the fallback path runs and ignores the sibling claim.
-        expect(_gen(baseline, 'y'), 0);
-        expect(_gen(claimed, 'y'), 0);
-        for (final String id in <String>[
-          'gf',
-          'mother',
-          'uncle',
-          'niece',
-          'p',
-          'x',
-          'y',
-        ]) {
-          expect(_gen(claimed, id), _gen(baseline, id), reason: id);
-        }
-      },
-    );
+    test('fallback component stays isolated while claims still shift other components', () {
+      FamilyTree build({required bool withClaim}) => testTree(
+        id: 'fallback',
+        people: <Person>[
+          testPerson('gf', sex: PersonSex.male, name: 'الجد'),
+          testPerson('mother', sex: PersonSex.female, name: 'الأم'),
+          testPerson('uncle', sex: PersonSex.male, name: 'العم'),
+          testPerson('niece', sex: PersonSex.female, name: 'بنت'),
+          testPerson('p', sex: PersonSex.male, name: 'والد'),
+          testPerson('x', sex: PersonSex.male, name: 'س'),
+          testPerson('y', sex: PersonSex.female, name: 'ص'),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('gf', 'uncle'),
+          fatherLink('gf', 'mother'),
+          motherLink('mother', 'niece'),
+          fatherLink('p', 'x'),
+        ],
+        unions: <UnionPeriod>[testUnion('u1', 'uncle', 'niece')],
+        claims: withClaim
+            ? <RelationClaim>[
+                testClaim(
+                  'claim-1',
+                  subjectId: 'x',
+                  relativeId: 'y',
+                  relation: ClaimRelation.sisterUnspecified,
+                ),
+              ]
+            : const <RelationClaim>[],
+      );
+      final TreeLayout baseline = _layoutOf(build(withClaim: false));
+      final TreeLayout claimed = _layoutOf(build(withClaim: true));
+      // The cross-generational component falls back on its own; the sibling
+      // claim in the separate ordinary component still applies (0042).
+      expect(_gen(baseline, 'y'), 0);
+      expect(_gen(claimed, 'y'), 1);
+      expect(_gen(claimed, 'x'), 1);
+      for (final String id in <String>[
+        'gf',
+        'mother',
+        'uncle',
+        'niece',
+        'p',
+        'x',
+      ]) {
+        expect(_gen(claimed, id), _gen(baseline, id), reason: id);
+      }
+    });
 
     test(
       'each final component is normalized to min 0 and spouse rows stay intact',

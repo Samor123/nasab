@@ -75,11 +75,11 @@ sealed class LayoutEdgeRoute {
   }
 }
 
-/// A parenthood route for one parent link and one child card occurrence.
+/// A parenthood route for one parent link and the child's home occurrence.
 ///
-/// Non-biological, provisional and under-review links are still routed so the
-/// renderer can style them distinctly; they are never treated as lineage by
-/// this layout layer.
+/// The route starts at the union/co-parent midpoint (or the single parent's
+/// bottom centre for secondary parents), travels through the sibling bus lane
+/// when needed, and ends at the child's top centre.
 final class ParentChildEdgeRoute extends LayoutEdgeRoute {
   ParentChildEdgeRoute({
     required super.id,
@@ -87,11 +87,20 @@ final class ParentChildEdgeRoute extends LayoutEdgeRoute {
     required this.parentLink,
     required this.parentOccurrenceId,
     required this.childOccurrenceId,
+    this.isCoupleAnchor = false,
+    this.laneY,
   });
 
   final ParentLink parentLink;
   final OccurrenceId parentOccurrenceId;
   final OccurrenceId childOccurrenceId;
+
+  /// Whether this route starts at the two-parent midpoint anchor.
+  final bool isCoupleAnchor;
+
+  /// The sibling-bus lane Y used by this route, or `null` for a straight drop
+  /// or a cross-generation side-channel route.
+  final double? laneY;
 
   PersonId get parentId => parentLink.parentId;
   PersonId get childId => parentLink.childId;
@@ -106,6 +115,8 @@ final class ParentChildEdgeRoute extends LayoutEdgeRoute {
       other.parentLink == parentLink &&
       other.parentOccurrenceId == parentOccurrenceId &&
       other.childOccurrenceId == childOccurrenceId &&
+      other.isCoupleAnchor == isCoupleAnchor &&
+      other.laneY == laneY &&
       _pointsEqual(other.points, points);
 
   @override
@@ -114,6 +125,8 @@ final class ParentChildEdgeRoute extends LayoutEdgeRoute {
     parentLink,
     parentOccurrenceId,
     childOccurrenceId,
+    isCoupleAnchor,
+    laneY,
     Object.hashAll(points),
   );
 
@@ -136,6 +149,14 @@ final class UnionEdgeRoute extends LayoutEdgeRoute {
   final UnionPeriod union;
   final OccurrenceId personAOccurrenceId;
   final OccurrenceId personBOccurrenceId;
+
+  /// Midpoint of the marriage line where the union node and sibling-bus
+  /// descents originate.
+  LayoutPoint get midpoint =>
+      LayoutPoint((start.x + end.x) / 2, (start.y + end.y) / 2);
+
+  /// Whether the union line is drawn dashed: irrevocably dissolved or unknown.
+  bool get isEnded => !union.preservesAffinityTitle;
 
   @override
   LayoutEdgeKind get kind => LayoutEdgeKind.union;

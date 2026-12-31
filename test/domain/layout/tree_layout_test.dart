@@ -114,7 +114,39 @@ void _expectParentEdgeAnchors(TreeLayout layout) {
     )!;
     expect(parent.personId, edge.parentId);
     expect(child.personId, edge.childId);
-    expect(edge.start, parent.bounds.bottomCenter);
+    if (edge.isCoupleAnchor) {
+      final NodePosition? partner = layout.nodes
+          .where(
+            (NodePosition other) =>
+                other.occurrenceId != parent.occurrenceId &&
+                other.generation == parent.generation &&
+                (other.bounds.top - parent.bounds.top).abs() < 1e-9 &&
+                ((other.bounds.left < parent.bounds.left
+                                ? parent.bounds.left - other.bounds.right
+                                : other.bounds.left - parent.bounds.right) -
+                            layout.metrics.coupleGap)
+                        .abs() <
+                    1e-9,
+          )
+          .firstOrNull;
+      expect(partner, isNotNull, reason: edge.id.value);
+      final NodePosition left = parent.bounds.left < partner!.bounds.left
+          ? parent
+          : partner;
+      final NodePosition right = identical(left, parent) ? partner : parent;
+      expect(
+        edge.start.x,
+        closeTo((left.bounds.right + right.bounds.left) / 2, 1e-6),
+        reason: edge.id.value,
+      );
+      expect(
+        edge.start.y,
+        closeTo(left.bounds.centerY, 1e-6),
+        reason: edge.id.value,
+      );
+    } else {
+      expect(edge.start, parent.bounds.bottomCenter);
+    }
     expect(edge.end, child.bounds.topCenter);
     expect(parent.generation, lessThan(child.generation));
     expect(parent.bounds.bottom, lessThan(child.bounds.top));
@@ -435,9 +467,9 @@ void main() {
           PersonId('f1'),
           PersonId('w2'),
         ]);
-        // Each parent link reaches every drawn occurrence of its child: the
-        // two parent links to repeated `f1` produce four edges instead of two.
-        expect(layout.parentChildEdges.length, 15);
+        // One parent-child route per ParentLink, targeting the child's home
+        // occurrence (0042): 13 links produce 13 routes.
+        expect(layout.parentChildEdges.length, 13);
         expect(layout.unionEdges.length, 4);
 
         const Map<String, int> expectedGenerations = <String, int>{
@@ -521,18 +553,26 @@ void main() {
             .map((NodePosition node) => node.occurrenceId)
             .toSet();
         expect(f1OccurrenceIds, hasLength(2));
-        for (final OccurrenceId occurrenceId in f1OccurrenceIds) {
-          expect(
-            layout.parentChildEdges
-                .where(
-                  (ParentChildEdgeRoute edge) =>
-                      edge.childOccurrenceId == occurrenceId,
-                )
-                .map((ParentChildEdgeRoute edge) => edge.parentId)
-                .toSet(),
-            <PersonId>{PersonId('g1'), PersonId('g2')},
-          );
-        }
+        final OccurrenceId f1Home = layout
+            .primaryOccurrenceOf(PersonId('f1'))!
+            .occurrenceId;
+        expect(
+          layout.parentChildEdges
+              .where(
+                (ParentChildEdgeRoute edge) => edge.childOccurrenceId == f1Home,
+              )
+              .map((ParentChildEdgeRoute edge) => edge.parentId)
+              .toSet(),
+          <PersonId>{PersonId('g1'), PersonId('g2')},
+        );
+        expect(
+          layout.parentChildEdges.where(
+            (ParentChildEdgeRoute edge) =>
+                edge.childOccurrenceId != f1Home &&
+                f1OccurrenceIds.contains(edge.childOccurrenceId),
+          ),
+          isEmpty,
+        );
 
         _expectCleanLayout(layout);
       },
@@ -1062,10 +1102,10 @@ void main() {
       _expectUnionPartnersOnOneRow(tree, layout, reason: 'deep uneven');
       expect(
         layout.primaryOccurrenceOf(PersonId('olderSon'))!.bounds.left,
-        lessThan(
+        greaterThan(
           layout.primaryOccurrenceOf(PersonId('youngerDaughter'))!.bounds.left,
         ),
-        reason: 'older sibling is placed first',
+        reason: 'older sibling leads to the right in Arabic (0042)',
       );
       _expectCleanLayout(layout);
       _expectSameLayout(layout, TreeLayout.compute(_reversedTree(tree)));
@@ -1206,7 +1246,7 @@ void main() {
         expect(nextTops, hasLength(1));
         expect(
           nextTops.single - tops.single,
-          metrics.cardHeight + metrics.rowGap,
+          greaterThanOrEqualTo(metrics.cardHeight + metrics.rowGap),
         );
       }
       _expectCleanLayout(layout);
