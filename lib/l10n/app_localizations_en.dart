@@ -54,16 +54,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'My maternal half-brother or sister';
 
   @override
-  String get relationBrotherUnspecified =>
-      'My brother (sibling type unspecified)';
+  String get relationBrotherUnspecified => 'My brother';
 
   @override
-  String get relationSisterUnspecified =>
-      'My sister (sibling type unspecified)';
+  String get relationSisterUnspecified => 'My sister';
 
   @override
-  String get relationSiblingUnspecified =>
-      'My brother or sister (sibling type unspecified)';
+  String get relationSiblingUnspecified => 'My brother or sister';
 
   @override
   String get relationPaternalGrandfather => 'My paternal grandfather';
@@ -397,6 +394,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationSiblingPlainUnspecified => 'my brother or sister';
+
+  @override
+  String get kinshipAlternativesSeparator => ' or ';
+
+  @override
+  String get siblingTypeUnspecifiedMissingMother =>
+      'Sibling type is unspecified: the mother of one or both sides is not recorded.';
+
+  @override
+  String get siblingTypeUnspecifiedMissingFather =>
+      'Sibling type is unspecified: the father of one or both sides is not recorded.';
+
+  @override
+  String get siblingTypeUnspecifiedGeneralClaim =>
+      'Sibling type is unspecified: the recorded declaration does not name it.';
+
+  @override
+  String get siblingTypeUnspecifiedInsufficientData =>
+      'Sibling type is unspecified: the confirmed data is not enough to determine it.';
 
   @override
   String get relationMoreRelations => 'Other relations';

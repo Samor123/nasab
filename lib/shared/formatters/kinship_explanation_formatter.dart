@@ -1,8 +1,10 @@
+import '../../domain/family/claim.dart';
 import '../../domain/family/family_tree.dart';
 import '../../domain/family/parent_link.dart';
 import '../../domain/family/person.dart';
 import '../../domain/kinship/relation_code.dart';
 import '../../domain/kinship/relation_evidence.dart';
+import '../../domain/kinship/relation_meaning.dart';
 import '../../domain/kinship/resolution/relation_explainer.dart';
 import '../../l10n/app_localizations.dart';
 import 'kinship_label.dart';
@@ -67,11 +69,75 @@ class KinshipExplanationFormatter {
     final String stepsText = segments.join(
       '${localizations.relationExplanationListSeparator} ',
     );
-    return localizations.relationExplanationSentence(
+    final String sentence = localizations.relationExplanationSentence(
       stepsText,
       target.displayName,
       isComposed ? relationLabel : _embedRelationLabel(relationLabel),
     );
+    final String? reason = _unspecifiedSiblingTypeReason(
+      code: explanation.code,
+      evidence: explanation.evidence,
+    );
+    return reason == null ? sentence : '$sentence $reason';
+  }
+
+  /// Explains why a generic brother/sister meaning has no named type.
+  ///
+  /// Returns `null` for every named or specific relation, so fixed full,
+  /// paternal and maternal sibling labels never receive this note. The panel
+  /// also uses this helper for declaration-only general sibling claims, which
+  /// bypass [describe].
+  String? unspecifiedSiblingTypeReason(RelationMeaning meaning) =>
+      _unspecifiedSiblingTypeReason(
+        code: meaning.code,
+        evidence: meaning.evidence,
+      );
+
+  String? _unspecifiedSiblingTypeReason({
+    required RelationCode code,
+    required RelationEvidence? evidence,
+  }) {
+    final bool isGenericSibling =
+        code == RelationCode.brotherUnspecified ||
+        code == RelationCode.sisterUnspecified ||
+        code == RelationCode.siblingUnspecified;
+    if (!isGenericSibling) {
+      return null;
+    }
+    if (evidence is SiblingEvidence) {
+      final Set<PersonId> shared = evidence.sharedParentIds.toSet();
+      bool sharesRole(ParentRole role) {
+        final bool centerHas = evidence.centerParentLinks.any(
+          (ParentLink link) =>
+              link.role == role && shared.contains(link.parentId),
+        );
+        final bool targetHas = evidence.targetParentLinks.any(
+          (ParentLink link) =>
+              link.role == role && shared.contains(link.parentId),
+        );
+        return centerHas && targetHas;
+      }
+
+      final bool sharedFather = sharesRole(ParentRole.father);
+      final bool sharedMother = sharesRole(ParentRole.mother);
+      if (sharedFather && !sharedMother) {
+        return localizations.siblingTypeUnspecifiedMissingMother;
+      }
+      if (sharedMother && !sharedFather) {
+        return localizations.siblingTypeUnspecifiedMissingFather;
+      }
+      return localizations.siblingTypeUnspecifiedInsufficientData;
+    }
+    if (evidence is ClaimEvidence) {
+      final ClaimRelation relation = evidence.claim.relation;
+      if (relation == ClaimRelation.brotherUnspecified ||
+          relation == ClaimRelation.sisterUnspecified ||
+          relation == ClaimRelation.siblingUnspecified) {
+        return localizations.siblingTypeUnspecifiedGeneralClaim;
+      }
+      return localizations.siblingTypeUnspecifiedInsufficientData;
+    }
+    return localizations.siblingTypeUnspecifiedInsufficientData;
   }
 
   String _embedRelationLabel(String label) {

@@ -125,9 +125,39 @@ void main() {
       expect(resolution.primaryCode, RelationCode.siblingUnspecified);
       expect(
         arabic.describe(resolution.explanations.single, unknown),
-        'أبي أحمد، ابنه أو ابنته نور. '
-        'إذن نور أخي أو أختي (نوع الأخوّة غير محدد).',
+        'أبي أحمد، ابنه أو ابنته نور. إذن نور أخي أو أختي. '
+        'نوع الأخوّة غير محدد: لم تُسجَّل والدة أحد الطرفين أو كلاهما.',
       );
+      expect(
+        english.describe(resolution.explanations.single, unknown),
+        'My father أحمد, his son or daughter نور. '
+        'So نور is my brother or sister. '
+        'Sibling type is unspecified: the mother of one or both sides is not recorded.',
+      );
+      expect(
+        arabic.describe(resolution.explanations.single, unknown),
+        isNot(contains('(نوع الأخوّة غير محدد)')),
+      );
+      final RelationMeaning unknownMeaning = resolution.primary;
+      expect(
+        arabic.unspecifiedSiblingTypeReason(unknownMeaning),
+        'نوع الأخوّة غير محدد: لم تُسجَّل والدة أحد الطرفين أو كلاهما.',
+      );
+      expect(
+        english.unspecifiedSiblingTypeReason(unknownMeaning),
+        'Sibling type is unspecified: the mother of one or both sides is not recorded.',
+      );
+      for (final (String center, String target) in <(String, String)>[
+        ('p3', 'p4'),
+        ('p3', 'p1'),
+      ]) {
+        final KinshipResolution specific = _resolve(base, center, target);
+        expect(
+          arabic.unspecifiedSiblingTypeReason(specific.primary),
+          isNull,
+          reason: '$center -> $target',
+        );
+      }
 
       final FamilyTree unknownChildTree = testTree(
         id: 'unknown_child',
@@ -179,6 +209,90 @@ void main() {
     expect(
       english.describe(resolution.explanations.single, tree),
       en.relationDeclaredOnlyNotice,
+    );
+  });
+
+  test('F15 specifies the missing parent or declaration reason for generic siblings only', () {
+    final FamilyTree sharedMotherOnly = testTree(
+      id: 'shared_mother_only',
+      people: <Person>[
+        testPerson('m', sex: PersonSex.female, name: 'الأم'),
+        testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+        testPerson('b', sex: PersonSex.female, name: 'نورة'),
+      ],
+      parentLinks: <ParentLink>[motherLink('m', 'a'), motherLink('m', 'b')],
+    );
+    final KinshipResolution motherOnly = _resolve(sharedMotherOnly, 'a', 'b');
+    expect(motherOnly.primaryCode, RelationCode.sisterUnspecified);
+    expect(
+      arabic.unspecifiedSiblingTypeReason(motherOnly.primary),
+      'نوع الأخوّة غير محدد: لم يُسجَّل والد أحد الطرفين أو كلاهما.',
+    );
+    expect(
+      english.unspecifiedSiblingTypeReason(motherOnly.primary),
+      'Sibling type is unspecified: the father of one or both sides is not recorded.',
+    );
+    expect(
+      arabic.describe(motherOnly.explanations.single, sharedMotherOnly),
+      'أمي الأم، ابنتها نورة. إذن نورة أختي. '
+      'نوع الأخوّة غير محدد: لم يُسجَّل والد أحد الطرفين أو كلاهما.',
+    );
+
+    FamilyTree generalClaimTree = testTree(
+      id: 'general_claim_reason',
+      people: <Person>[
+        testPerson('me', sex: PersonSex.male, name: 'أحمد'),
+        testPerson('other', sex: PersonSex.female, name: 'نورة'),
+      ],
+    );
+    generalClaimTree = acceptedTree(
+      generalClaimTree.tryAddClaim(
+        testClaim(
+          'c1',
+          subjectId: 'me',
+          relativeId: 'other',
+          relation: ClaimRelation.siblingUnspecified,
+        ),
+      ),
+    );
+    final KinshipResolution declared = _resolve(
+      generalClaimTree,
+      'me',
+      'other',
+    );
+    expect(declared.primaryCode, RelationCode.siblingUnspecified);
+    expect(declared.primary.evidence, isA<ClaimEvidence>());
+    expect(
+      arabic.unspecifiedSiblingTypeReason(declared.primary),
+      'نوع الأخوّة غير محدد: الإفادة المسجلة لم تحدد النوع.',
+    );
+    expect(
+      english.unspecifiedSiblingTypeReason(declared.primary),
+      'Sibling type is unspecified: the recorded declaration does not name it.',
+    );
+    expect(
+      arabic.describe(declared.explanations.single, generalClaimTree),
+      ar.relationDeclaredOnlyNotice,
+    );
+
+    final RelationMeaning abnormal = RelationMeaning.proven(
+      code: RelationCode.sisterUnspecified,
+      evidence: ClaimEvidence(
+        claim: testClaim(
+          'c2',
+          subjectId: 'me',
+          relativeId: 'other',
+          relation: ClaimRelation.maternalSister,
+        ),
+      ),
+    );
+    expect(
+      arabic.unspecifiedSiblingTypeReason(abnormal),
+      'نوع الأخوّة غير محدد: البيانات المؤكدة لا تكفي لتحديده.',
+    );
+    expect(
+      english.unspecifiedSiblingTypeReason(abnormal),
+      'Sibling type is unspecified: the confirmed data is not enough to determine it.',
     );
   });
 

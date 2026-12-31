@@ -182,19 +182,19 @@ abstract class AppLocalizations {
   /// No description provided for @relationBrotherUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'My brother (sibling type unspecified)'**
+  /// **'My brother'**
   String get relationBrotherUnspecified;
 
   /// No description provided for @relationSisterUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'My sister (sibling type unspecified)'**
+  /// **'My sister'**
   String get relationSisterUnspecified;
 
   /// No description provided for @relationSiblingUnspecified.
   ///
   /// In en, this message translates to:
-  /// **'My brother or sister (sibling type unspecified)'**
+  /// **'My brother or sister'**
   String get relationSiblingUnspecified;
 
   /// No description provided for @relationPaternalGrandfather.
@@ -808,6 +808,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'my brother or sister'**
   String get relationSiblingPlainUnspecified;
+
+  /// No description provided for @kinshipAlternativesSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **' or '**
+  String get kinshipAlternativesSeparator;
+
+  /// No description provided for @siblingTypeUnspecifiedMissingMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling type is unspecified: the mother of one or both sides is not recorded.'**
+  String get siblingTypeUnspecifiedMissingMother;
+
+  /// No description provided for @siblingTypeUnspecifiedMissingFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling type is unspecified: the father of one or both sides is not recorded.'**
+  String get siblingTypeUnspecifiedMissingFather;
+
+  /// No description provided for @siblingTypeUnspecifiedGeneralClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling type is unspecified: the recorded declaration does not name it.'**
+  String get siblingTypeUnspecifiedGeneralClaim;
+
+  /// No description provided for @siblingTypeUnspecifiedInsufficientData.
+  ///
+  /// In en, this message translates to:
+  /// **'Sibling type is unspecified: the confirmed data is not enough to determine it.'**
+  String get siblingTypeUnspecifiedInsufficientData;
 
   /// No description provided for @relationMoreRelations.
   ///

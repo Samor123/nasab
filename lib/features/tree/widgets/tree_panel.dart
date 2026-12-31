@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
-import '../../../domain/kinship/relation_code.dart';
 import '../../../domain/layout/edge_route.dart';
 import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
@@ -147,8 +146,7 @@ class TreePanel extends StatelessWidget {
                       : _formatLabel(labels?[node.personId]),
                   isComposedRelation:
                       node.personId != centerId &&
-                      labels?[node.personId]?.primaryCode ==
-                          RelationCode.composedPath,
+                      (labels?[node.personId]?.usesComposedLayout ?? false),
                   onTap: () => onNodeTap(node),
                   onToggleBranch:
                       onToggleBranch != null &&
@@ -235,9 +233,10 @@ class TreePersonCard extends StatelessWidget {
   final bool isHighlighted;
   final String? relationText;
 
-  /// Whether [relationText] is a composed F7 path label. Such labels keep a
-  /// readable fixed font size, wrap to at most two lines with ellipsis, and
-  /// expose the full wording through Semantics, Tooltip and the explanation.
+  /// Whether [relationText] is a path-composed label (F7 fallback paths and
+  /// F15 mixed collateral paths). Such labels keep a readable fixed font size,
+  /// wrap to at most two lines with ellipsis, and expose the full wording
+  /// through Semantics, Tooltip and the explanation.
   final bool isComposedRelation;
   final VoidCallback onTap;
 

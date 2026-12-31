@@ -4,6 +4,7 @@ import '../../../application/perspective/relation_explanation.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/kinship/relation_code.dart';
 import '../../../domain/kinship/relation_meaning.dart';
+import '../../../domain/kinship/resolution/relation_explainer.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/formatters/kinship_explanation_formatter.dart';
 import '../../../shared/formatters/kinship_label.dart';
@@ -36,6 +37,7 @@ class RelationshipExplanationPanel extends StatelessWidget {
     final String centerName = center?.displayName ?? data.centerId.value;
     final List<Widget> relationRows = <Widget>[];
     int explanationIndex = 0;
+    bool usedSiblingReasonKey = false;
     for (final RelationMeaning meaning in data.resolution.meanings) {
       if (!meaning.isProven) {
         final String fallback = meaning.code == RelationCode.searchIncomplete
@@ -82,12 +84,22 @@ class RelationshipExplanationPanel extends StatelessWidget {
           break;
         }
         final bool selected = index == data.selectedExplanationIndex;
-        final String sentence = data.resolution.explanations[index].isClaimOnly
+        final RelationExplanation explanation =
+            data.resolution.explanations[index];
+        final String sentence = explanation.isClaimOnly
             ? localizations.relationDeclaredOnlyNotice
-            : explanations.describe(
-                data.resolution.explanations[index],
-                data.tree,
-              );
+            : explanations.describe(explanation, data.tree);
+        final String? siblingReason = explanation.isClaimOnly
+            ? explanations.unspecifiedSiblingTypeReason(meaning)
+            : null;
+        final Key? siblingReasonKey = siblingReason == null
+            ? null
+            : usedSiblingReasonKey
+            ? ValueKey<String>('relation-explanation-sibling-reason-$index')
+            : const ValueKey<String>('relation-explanation-sibling-reason');
+        if (siblingReason != null) {
+          usedSiblingReasonKey = true;
+        }
         relationRows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -132,19 +144,37 @@ class RelationshipExplanationPanel extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            sentence,
-                            key: ValueKey<String>(
-                              'relation-explanation-sentence-$index',
-                            ),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: selected
-                                  ? colors.onPrimaryContainer
-                                  : colors.onSurface,
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                sentence,
+                                key: ValueKey<String>(
+                                  'relation-explanation-sentence-$index',
+                                ),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: selected
+                                      ? colors.onPrimaryContainer
+                                      : colors.onSurface,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                              if (siblingReason != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    siblingReason,
+                                    key: siblingReasonKey,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: selected
+                                          ? colors.onPrimaryContainer
+                                          : colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],

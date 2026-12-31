@@ -19,6 +19,7 @@ class RelationMeaning {
     required this.code,
     required this.evidences,
     required this.claims,
+    required this.supportingClaimIds,
   });
 
   /// Creates a proven meaning whose primary proof is [evidence].
@@ -30,6 +31,7 @@ class RelationMeaning {
     required RelationEvidence evidence,
     Iterable<RelationEvidence> additionalEvidences = const <RelationEvidence>[],
     Iterable<RelationClaim> claims = const <RelationClaim>[],
+    Iterable<ClaimId> supportingClaimIds = const <ClaimId>[],
   }) {
     _checkProvenCode(code);
     if (code == RelationCode.composedPath &&
@@ -56,6 +58,7 @@ class RelationMeaning {
       code: code,
       evidences: List<RelationEvidence>.unmodifiable(all),
       claims: _sortedClaims(claims),
+      supportingClaimIds: _sortedClaimIds(supportingClaimIds),
     );
   }
 
@@ -68,6 +71,7 @@ class RelationMeaning {
     required RelationCode code,
     required Iterable<RelationEvidence> evidences,
     Iterable<RelationClaim> claims = const <RelationClaim>[],
+    Iterable<ClaimId> supportingClaimIds = const <ClaimId>[],
   }) {
     _checkProvenCode(code);
     final List<RelationEvidence> all = _uniqueEvidences(evidences);
@@ -90,6 +94,7 @@ class RelationMeaning {
       code: code,
       evidences: List<RelationEvidence>.unmodifiable(all),
       claims: _sortedClaims(claims),
+      supportingClaimIds: _sortedClaimIds(supportingClaimIds),
     );
   }
 
@@ -97,13 +102,15 @@ class RelationMeaning {
   const RelationMeaning.undetermined()
     : code = RelationCode.undetermined,
       evidences = const <RelationEvidence>[],
-      claims = const <RelationClaim>[];
+      claims = const <RelationClaim>[],
+      supportingClaimIds = const <ClaimId>[];
 
   /// Creates the explicit incomplete-search meaning.
   const RelationMeaning.searchIncomplete()
     : code = RelationCode.searchIncomplete,
       evidences = const <RelationEvidence>[],
-      claims = const <RelationClaim>[];
+      claims = const <RelationClaim>[],
+      supportingClaimIds = const <ClaimId>[];
 
   final RelationCode code;
 
@@ -112,6 +119,11 @@ class RelationMeaning {
 
   /// Relation claims attached to this meaning as retained sources.
   final List<RelationClaim> claims;
+
+  /// Sorted unique declarations (direct or third-party) that proved a refined
+  /// sibling type. Unlike [claims], these are provenance identifiers only and
+  /// do not add a relation or a claim evidence.
+  final List<ClaimId> supportingClaimIds;
 
   /// Primary proof (first in [evidences]), or `null` when unproven.
   RelationEvidence? get evidence => evidences.isEmpty ? null : evidences.first;
@@ -124,6 +136,8 @@ class RelationMeaning {
 
   bool get hasClaimSources => claims.isNotEmpty;
 
+  bool get hasSupportingClaimIds => supportingClaimIds.isNotEmpty;
+
   /// Returns a copy that also retains [claim] as a source.
   RelationMeaning withClaim(RelationClaim claim) {
     if (!isProven) {
@@ -133,6 +147,7 @@ class RelationMeaning {
       code: code,
       evidences: evidences,
       claims: <RelationClaim>[...claims, claim],
+      supportingClaimIds: supportingClaimIds,
     );
   }
 
@@ -141,11 +156,16 @@ class RelationMeaning {
       other is RelationMeaning &&
       other.code == code &&
       _listEquals(other.evidences, evidences) &&
-      _listEquals(other.claims, claims);
+      _listEquals(other.claims, claims) &&
+      _listEquals(other.supportingClaimIds, supportingClaimIds);
 
   @override
-  int get hashCode =>
-      Object.hash(code, Object.hashAll(evidences), Object.hashAll(claims));
+  int get hashCode => Object.hash(
+    code,
+    Object.hashAll(evidences),
+    Object.hashAll(claims),
+    Object.hashAll(supportingClaimIds),
+  );
 
   @override
   String toString() => 'RelationMeaning(${code.code}, $evidences)';
@@ -184,6 +204,14 @@ List<RelationClaim> _sortedClaims(Iterable<RelationClaim> claims) {
           first.id.value.compareTo(second.id.value),
     );
   return List<RelationClaim>.unmodifiable(sorted);
+}
+
+List<ClaimId> _sortedClaimIds(Iterable<ClaimId> claimIds) {
+  final List<ClaimId> sorted = claimIds.toSet().toList()
+    ..sort(
+      (ClaimId first, ClaimId second) => first.value.compareTo(second.value),
+    );
+  return List<ClaimId>.unmodifiable(sorted);
 }
 
 bool _listEquals<T>(List<T> first, List<T> second) {

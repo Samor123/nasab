@@ -218,18 +218,28 @@ void main() {
     });
 
     test('never guesses sex or sibling type when evidence is missing', () {
-      expect(
-        arabic.labelForCode(RelationCode.brotherUnspecified),
-        contains('غير محدد'),
-      );
-      expect(
-        arabic.labelForCode(RelationCode.sisterUnspecified),
-        contains('غير محدد'),
-      );
+      expect(arabic.labelForCode(RelationCode.brotherUnspecified), 'أخي');
+      expect(arabic.labelForCode(RelationCode.sisterUnspecified), 'أختي');
       expect(
         arabic.labelForCode(RelationCode.siblingUnspecified),
-        contains('أخي أو أختي'),
+        'أخي أو أختي',
       );
+      for (final RelationCode code in <RelationCode>[
+        RelationCode.brotherUnspecified,
+        RelationCode.sisterUnspecified,
+        RelationCode.siblingUnspecified,
+      ]) {
+        expect(
+          arabic.labelForCode(code),
+          isNot(contains('غير محدد')),
+          reason: code.code,
+        );
+        expect(
+          arabic.labelForCode(code),
+          isNot(contains('نوع الأخوّة')),
+          reason: code.code,
+        );
+      }
       expect(
         arabic.labelForCode(RelationCode.brotherUnspecified),
         isNot(contains('شقيق')),
@@ -421,14 +431,16 @@ void main() {
       final KinshipDisplayLabel unknownBrother = arabic.formatResolution(
         _resolve(unknown, 'p1', 'p2'),
       );
-      expect(unknownBrother.primary, 'أخي (نوع الأخوّة غير محدد)');
+      expect(unknownBrother.primary, 'أخي');
+      expect(unknownBrother.primary, isNot(contains('غير محدد')));
       expect(unknownBrother.primary, isNot(contains('شقيق')));
       expect(unknownBrother.additionalBadge, isNull);
 
       final KinshipDisplayLabel unknownSibling = arabic.formatResolution(
         _resolve(unknown, 'p2', 'p1'),
       );
-      expect(unknownSibling.primary, 'أخي أو أختي (نوع الأخوّة غير محدد)');
+      expect(unknownSibling.primary, 'أخي أو أختي');
+      expect(unknownSibling.primary, isNot(contains('غير محدد')));
 
       final KinshipDisplayLabel undetermined = arabic.formatResolution(
         _resolve(unknown, 'p1', 'p4'),

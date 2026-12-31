@@ -52,13 +52,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get relationMaternalSiblingUnspecified => 'أخي أو أختي لأمي';
 
   @override
-  String get relationBrotherUnspecified => 'أخي (نوع الأخوّة غير محدد)';
+  String get relationBrotherUnspecified => 'أخي';
 
   @override
-  String get relationSisterUnspecified => 'أختي (نوع الأخوّة غير محدد)';
+  String get relationSisterUnspecified => 'أختي';
 
   @override
-  String get relationSiblingUnspecified => 'أخي أو أختي (نوع الأخوّة غير محدد)';
+  String get relationSiblingUnspecified => 'أخي أو أختي';
 
   @override
   String get relationPaternalGrandfather => 'جدي لأبي';
@@ -370,6 +370,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get relationSiblingPlainUnspecified => 'أخي أو أختي';
+
+  @override
+  String get kinshipAlternativesSeparator => ' أو ';
+
+  @override
+  String get siblingTypeUnspecifiedMissingMother =>
+      'نوع الأخوّة غير محدد: لم تُسجَّل والدة أحد الطرفين أو كلاهما.';
+
+  @override
+  String get siblingTypeUnspecifiedMissingFather =>
+      'نوع الأخوّة غير محدد: لم يُسجَّل والد أحد الطرفين أو كلاهما.';
+
+  @override
+  String get siblingTypeUnspecifiedGeneralClaim =>
+      'نوع الأخوّة غير محدد: الإفادة المسجلة لم تحدد النوع.';
+
+  @override
+  String get siblingTypeUnspecifiedInsufficientData =>
+      'نوع الأخوّة غير محدد: البيانات المؤكدة لا تكفي لتحديده.';
 
   @override
   String get relationMoreRelations => 'صلات أخرى';

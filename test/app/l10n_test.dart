@@ -93,6 +93,34 @@ void main() {
     expect(english.settingsThemeDark, 'Dark');
     expect(arabic.treeExplainTargetsTitle, 'اختر شخصًا لشرح القرابة');
     expect(english.treeExplainTargetsTitle, 'Choose a person to explain');
+    expect(arabic.relationBrotherUnspecified, 'أخي');
+    expect(arabic.relationSisterUnspecified, 'أختي');
+    expect(arabic.relationSiblingUnspecified, 'أخي أو أختي');
+    expect(english.relationBrotherUnspecified, 'My brother');
+    expect(english.relationSisterUnspecified, 'My sister');
+    expect(english.relationSiblingUnspecified, 'My brother or sister');
+    expect(arabic.kinshipAlternativesSeparator, ' أو ');
+    expect(english.kinshipAlternativesSeparator, ' or ');
+    expect(
+      arabic.siblingTypeUnspecifiedMissingMother,
+      'نوع الأخوّة غير محدد: لم تُسجَّل والدة أحد الطرفين أو كلاهما.',
+    );
+    expect(
+      english.siblingTypeUnspecifiedMissingMother,
+      'Sibling type is unspecified: the mother of one or both sides is not recorded.',
+    );
+    expect(
+      arabic.siblingTypeUnspecifiedMissingFather,
+      'نوع الأخوّة غير محدد: لم يُسجَّل والد أحد الطرفين أو كلاهما.',
+    );
+    expect(
+      arabic.siblingTypeUnspecifiedGeneralClaim,
+      'نوع الأخوّة غير محدد: الإفادة المسجلة لم تحدد النوع.',
+    );
+    expect(
+      arabic.siblingTypeUnspecifiedInsufficientData,
+      'نوع الأخوّة غير محدد: البيانات المؤكدة لا تكفي لتحديده.',
+    );
     expect(
       <String>{
         arabic.navTree,

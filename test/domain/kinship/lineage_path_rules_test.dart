@@ -764,5 +764,30 @@ void main() {
         );
       }
     });
+
+    test(
+      'F15 keeps the stable great-aunt code on the mixed paternal branch',
+      () {
+        final FamilyTree tree = testTree(
+          id: 'f15-mixed-code',
+          people: <Person>[
+            testPerson('c', sex: PersonSex.male, name: 'أنا'),
+            testPerson('f', sex: PersonSex.male, name: 'أبي'),
+            testPerson('pgm', sex: PersonSex.female, name: 'جدتي'),
+            testPerson('pgf2', sex: PersonSex.male, name: 'أبو الجدة'),
+            testPerson('aunt', sex: PersonSex.female, name: 'سعاد'),
+          ],
+          parentLinks: <ParentLink>[
+            fatherLink('f', 'c'),
+            motherLink('pgm', 'f'),
+            fatherLink('pgf2', 'pgm'),
+            fatherLink('pgf2', 'aunt'),
+          ],
+        );
+        expect(_codes(tree, 'c', 'aunt'), <RelationCode>[
+          RelationCode.paternalGreatAunt,
+        ]);
+      },
+    );
   });
 }

@@ -6,6 +6,7 @@ import '../../domain/kinship/relation_evidence.dart';
 import '../../domain/kinship/resolution/relation_explainer.dart';
 import '../../l10n/app_localizations.dart';
 import 'kinship_label.dart';
+import 'kinship_lineage_phrase.dart';
 
 /// A composed phrase kept in nominative and genitive forms.
 ///
@@ -64,24 +65,67 @@ class KinshipPathLabelFormatter {
       return localizations.relationUndetermined;
     }
     int index = 0;
-    _Phrase? phrase;
+    List<_Phrase> phrases = <_Phrase>[];
     if (_isLineageStep(steps.first)) {
       final int prefixEnd = _lineagePrefixEnd(steps);
       if (prefixEnd > 0) {
-        phrase = _composeLineage(steps.sublist(0, prefixEnd), tree);
+        final KinshipLineagePhrase lineage = _composeLineagePhrase(
+          steps.sublist(0, prefixEnd),
+          tree,
+        );
+        phrases = <_Phrase>[
+          for (final KinshipLineagePhraseForm form in lineage.forms)
+            _Phrase(form.nominative, form.genitive),
+        ];
         index = prefixEnd;
       }
     }
     while (index < steps.length) {
       final RelationExplanationStep step = steps[index];
-      if (phrase == null) {
-        phrase = _firstStepLabel(step, tree);
+      if (phrases.isEmpty) {
+        phrases = <_Phrase>[_firstStepLabel(step, tree)];
       } else {
-        phrase = _appendStep(phrase, step, tree);
+        phrases = <_Phrase>[
+          for (final _Phrase phrase in phrases) _appendStep(phrase, step, tree),
+        ];
       }
       index++;
     }
-    return phrase?.nominative ?? localizations.relationUndetermined;
+    if (phrases.isEmpty) {
+      return localizations.relationUndetermined;
+    }
+    return phrases
+        .map((_Phrase phrase) => phrase.nominative)
+        .join(localizations.kinshipAlternativesSeparator);
+  }
+
+  KinshipLineagePhrase _composeLineagePhrase(
+    List<RelationExplanationStep> steps,
+    FamilyTree tree,
+  ) {
+    final List<LineageStep> lineageSteps = <LineageStep>[];
+    for (final RelationExplanationStep step in steps) {
+      final ParentLink? link = step.parentLink;
+      if (link == null) {
+        return KinshipLineagePhrase(<KinshipLineagePhraseForm>[
+          KinshipLineagePhraseForm.same(localizations.relationUndetermined),
+        ], localizations.kinshipAlternativesSeparator);
+      }
+      lineageSteps.add(
+        LineageStep(
+          link: link,
+          direction: step.kind == RelationExplanationStepKind.toParent
+              ? LineageStepDirection.toParent
+              : LineageStepDirection.toChild,
+        ),
+      );
+    }
+    return composeKinshipLineagePhrase(
+      steps: lineageSteps,
+      tree: tree,
+      localizations: localizations,
+      labelForCode: _labels.labelForCode,
+    );
   }
 
   bool _isLineageStep(RelationExplanationStep step) =>
@@ -170,207 +214,6 @@ class KinshipPathLabelFormatter {
           localizations.pathSiblingOfUnspecified(_of(phrase)),
         );
     }
-  }
-
-  _Phrase _composeLineage(
-    List<RelationExplanationStep> steps,
-    FamilyTree tree,
-  ) {
-    int ascent = 0;
-    while (ascent < steps.length &&
-        steps[ascent].kind == RelationExplanationStepKind.toParent) {
-      ascent++;
-    }
-    final int descent = steps.length - ascent;
-    if (ascent == 0) {
-      return _composeDescendant(steps, tree);
-    }
-    if (descent == 0) {
-      return _composeAncestor(steps, tree);
-    }
-    if (ascent == 1 && descent == 1) {
-      return _phraseOf(_plainSibling(_sexOfStepChild(steps[1], tree)));
-    }
-    if (ascent == 1) {
-      _Phrase phrase = _phraseOf(
-        _plainSibling(_sexOfStepChild(steps[1], tree)),
-      );
-      for (int index = 2; index < steps.length; index++) {
-        phrase = _childOf(_of(phrase), _sexOfStepChild(steps[index], tree));
-      }
-      return phrase;
-    }
-    if (ascent == 2) {
-      final ParentRole? parentRole = steps[0].parentLink?.role;
-      _Phrase phrase = _phraseOf(
-        _uncleOrAuntLabel(parentRole, _sexOfStepChild(steps[2], tree)),
-      );
-      for (int index = 3; index < steps.length; index++) {
-        phrase = _childOf(_of(phrase), _sexOfStepChild(steps[index], tree));
-      }
-      return phrase;
-    }
-    final _Phrase parentPhrase = _composeAncestor(
-      steps.sublist(0, ascent - 2),
-      tree,
-    );
-    final ParentRole? branchParentRole = steps[ascent - 2].parentLink?.role;
-    final PersonSex? branchSex = _sexOfStepChild(steps[ascent], tree);
-    _Phrase phrase = _phraseOf(
-      _greatUncleOrAuntLabel(branchParentRole, branchSex, _of(parentPhrase)),
-    );
-    for (int index = ascent + 1; index < steps.length; index++) {
-      phrase = _childOf(_of(phrase), _sexOfStepChild(steps[index], tree));
-    }
-    return phrase;
-  }
-
-  _Phrase _composeDescendant(
-    List<RelationExplanationStep> steps,
-    FamilyTree tree,
-  ) {
-    if (steps.length == 1) {
-      return _firstChildLabel(_sexOfStepChild(steps.first, tree));
-    }
-    final PersonSex? firstChildSex = _sexOfStepChild(steps[0], tree);
-    final PersonSex? targetSex = _sexOfStepChild(steps[1], tree);
-    _Phrase phrase = _phraseOf(
-      _labels.labelForCode(_descendantCode(firstChildSex, targetSex)),
-    );
-    for (int index = 2; index < steps.length; index++) {
-      phrase = _childOf(_of(phrase), _sexOfStepChild(steps[index], tree));
-    }
-    return phrase;
-  }
-
-  _Phrase _composeAncestor(
-    List<RelationExplanationStep> steps,
-    FamilyTree tree,
-  ) {
-    final int length = steps.length;
-    if (length == 1) {
-      final ParentRole? role = steps[0].parentLink?.role;
-      if (role == ParentRole.father) {
-        return _phraseOf(_labels.labelForCode(RelationCode.father));
-      }
-      if (role == ParentRole.mother) {
-        return _phraseOf(_labels.labelForCode(RelationCode.mother));
-      }
-      return _phraseOf(localizations.relationUndetermined);
-    }
-    if (length == 2) {
-      final ParentRole? side = steps[0].parentLink?.role;
-      final ParentRole? targetRole = steps[1].parentLink?.role;
-      if (side == null || targetRole == null) {
-        return _phraseOf(localizations.relationUndetermined);
-      }
-      return _phraseOf(
-        _labels.labelForCode(_grandparentCode(side, targetRole)),
-      );
-    }
-    if (length == 3) {
-      final ParentRole? side = steps[0].parentLink?.role;
-      final ParentRole? targetRole = steps[2].parentLink?.role;
-      if (side == null || targetRole == null) {
-        return _phraseOf(localizations.relationUndetermined);
-      }
-      return _phraseOf(
-        _labels.labelForCode(_greatGrandparentCode(side, targetRole)),
-      );
-    }
-    final _Phrase prefix = _composeAncestor(steps.sublist(0, length - 1), tree);
-    final ParentRole? lastRole = steps.last.parentLink?.role;
-    if (lastRole == ParentRole.father) {
-      return _fatherOf(_of(prefix));
-    }
-    if (lastRole == ParentRole.mother) {
-      return _Phrase.same(localizations.pathMotherOf(_of(prefix)));
-    }
-    return _Phrase.same(localizations.pathParentOfUnspecified(_of(prefix)));
-  }
-
-  RelationCode _descendantCode(PersonSex? firstChildSex, PersonSex? targetSex) {
-    if (firstChildSex == PersonSex.male) {
-      return switch (targetSex) {
-        PersonSex.male => RelationCode.sonsSon,
-        PersonSex.female => RelationCode.sonsDaughter,
-        null => RelationCode.sonsChildUnspecified,
-      };
-    }
-    if (firstChildSex == PersonSex.female) {
-      return switch (targetSex) {
-        PersonSex.male => RelationCode.daughtersSon,
-        PersonSex.female => RelationCode.daughtersDaughter,
-        null => RelationCode.daughtersChildUnspecified,
-      };
-    }
-    return switch (targetSex) {
-      PersonSex.male => RelationCode.grandson,
-      PersonSex.female => RelationCode.granddaughter,
-      null => RelationCode.grandchildUnspecified,
-    };
-  }
-
-  RelationCode _grandparentCode(ParentRole side, ParentRole targetRole) {
-    if (side == ParentRole.father) {
-      return targetRole == ParentRole.father
-          ? RelationCode.paternalGrandfather
-          : RelationCode.paternalGrandmother;
-    }
-    return targetRole == ParentRole.father
-        ? RelationCode.maternalGrandfather
-        : RelationCode.maternalGrandmother;
-  }
-
-  RelationCode _greatGrandparentCode(ParentRole side, ParentRole targetRole) {
-    if (side == ParentRole.father) {
-      return targetRole == ParentRole.father
-          ? RelationCode.paternalGreatGrandfather
-          : RelationCode.paternalGreatGrandmother;
-    }
-    return targetRole == ParentRole.father
-        ? RelationCode.maternalGreatGrandfather
-        : RelationCode.maternalGreatGrandmother;
-  }
-
-  String _uncleOrAuntLabel(ParentRole? parentRole, PersonSex? branchSex) {
-    if (parentRole == ParentRole.father) {
-      return _labels.labelForCode(switch (branchSex) {
-        PersonSex.male => RelationCode.paternalUncle,
-        PersonSex.female => RelationCode.paternalAunt,
-        null => RelationCode.fatherSiblingUnspecified,
-      });
-    }
-    if (parentRole == ParentRole.mother) {
-      return _labels.labelForCode(switch (branchSex) {
-        PersonSex.male => RelationCode.maternalUncle,
-        PersonSex.female => RelationCode.maternalAunt,
-        null => RelationCode.motherSiblingUnspecified,
-      });
-    }
-    return localizations.relationUndetermined;
-  }
-
-  String _greatUncleOrAuntLabel(
-    ParentRole? branchParentRole,
-    PersonSex? branchSex,
-    String parentPhrase,
-  ) {
-    if (branchParentRole == ParentRole.father) {
-      return switch (branchSex) {
-        PersonSex.male => localizations.pathPaternalUncleOf(parentPhrase),
-        PersonSex.female => localizations.pathPaternalAuntOf(parentPhrase),
-        null => localizations.pathPaternalSiblingOfUnspecified(parentPhrase),
-      };
-    }
-    if (branchParentRole == ParentRole.mother) {
-      return switch (branchSex) {
-        PersonSex.male => localizations.pathMaternalUncleOf(parentPhrase),
-        PersonSex.female => localizations.pathMaternalAuntOf(parentPhrase),
-        null => localizations.pathMaternalSiblingOfUnspecified(parentPhrase),
-      };
-    }
-    return localizations.relationUndetermined;
   }
 
   _Phrase _phraseOf(String text) => _Phrase.same(text);

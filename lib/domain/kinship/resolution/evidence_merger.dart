@@ -71,9 +71,11 @@ class _MeaningAccumulator {
   final List<RelationEvidence> _confirmed = <RelationEvidence>[];
   final List<RelationEvidence> _claimOnly = <RelationEvidence>[];
   final List<RelationClaim> _claims = <RelationClaim>[];
+  final List<ClaimId> _supportingClaimIds = <ClaimId>[];
 
   void add(RelationMeaning meaning) {
     _claims.addAll(meaning.claims);
+    _supportingClaimIds.addAll(meaning.supportingClaimIds);
     for (final RelationEvidence evidence in meaning.evidences) {
       if (evidence is ClaimEvidence) {
         _claims.add(evidence.claim);
@@ -92,6 +94,7 @@ class _MeaningAccumulator {
       code: code,
       evidences: EvidenceMerger.sortedUniqueEvidences(chosen),
       claims: _sortedUniqueClaims(_claims),
+      supportingClaimIds: _sortedUniqueClaimIds(_supportingClaimIds),
     );
   }
 }
@@ -107,4 +110,12 @@ List<RelationClaim> _sortedUniqueClaims(Iterable<RelationClaim> claims) {
           first.id.value.compareTo(second.id.value),
     );
   return List<RelationClaim>.unmodifiable(sorted);
+}
+
+List<ClaimId> _sortedUniqueClaimIds(Iterable<ClaimId> claimIds) {
+  final List<ClaimId> sorted = claimIds.toSet().toList()
+    ..sort(
+      (ClaimId first, ClaimId second) => first.value.compareTo(second.value),
+    );
+  return List<ClaimId>.unmodifiable(sorted);
 }

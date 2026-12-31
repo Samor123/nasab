@@ -7,6 +7,7 @@ import '../../domain/kinship/relation_evidence.dart';
 import '../../domain/kinship/relation_meaning.dart';
 import '../../domain/kinship/resolution/relation_ranker.dart';
 import '../../l10n/app_localizations.dart';
+import 'kinship_lineage_phrase.dart';
 import 'localized_digits.dart';
 
 /// Groups of the Arabic kinship display dictionary in docs/Nasab.md.
@@ -39,6 +40,7 @@ class KinshipDisplayLabel {
     required this.isIncomplete,
     required this.isDeclaredOnly,
     required this.notice,
+    this.usesComposedLayout = false,
   }) : allLabels = List<String>.unmodifiable(allLabels),
        historicalLabels = List<String>.unmodifiable(historicalLabels);
 
@@ -57,6 +59,10 @@ class KinshipDisplayLabel {
   final bool isIncomplete;
   final bool isDeclaredOnly;
   final String? notice;
+
+  /// Whether the primary wording is composed from a confirmed path and needs
+  /// the readable two-line card treatment with a full tooltip/semantics.
+  final bool usesComposedLayout;
 }
 
 /// Formats kinship meanings and counters from the center's perspective.
@@ -421,6 +427,17 @@ class KinshipLabelFormatter {
       if (ancestor != null) {
         return ancestor;
       }
+      final bool isGreatCollateral = _isGreatCollateralCode(code);
+      final bool isDistantCousin = _isDistantCousinCode(code);
+      if (isGreatCollateral || (isDistantCousin && tree != null)) {
+        return composeKinshipLineagePhrase(
+          steps: evidence.steps,
+          tree: tree,
+          localizations: localizations,
+          labelForCode: labelForCode,
+          targetSexOverride: isDistantCousin ? null : _targetSexForCode(code),
+        ).nominative;
+      }
     }
     return labelForCode(code);
   }
@@ -472,7 +489,25 @@ class KinshipLabelFormatter {
       isIncomplete: resolution.isSearchIncomplete,
       isDeclaredOnly: isDeclaredOnly,
       notice: isDeclaredOnly ? localizations.relationDeclaredOnlyNotice : null,
+      usesComposedLayout: _usesComposedLayout(primary, tree),
     );
+  }
+
+  bool _usesComposedLayout(RelationMeaning meaning, FamilyTree? tree) {
+    if (!meaning.isProven) {
+      return false;
+    }
+    if (meaning.code == RelationCode.composedPath) {
+      return true;
+    }
+    final RelationEvidence? evidence = meaning.evidence;
+    if (evidence is! LineagePathEvidence) {
+      return false;
+    }
+    if (_isGreatCollateralCode(meaning.code)) {
+      return true;
+    }
+    return _isDistantCousinCode(meaning.code) && tree != null;
   }
 
   /// Formats an exact positive count as `+٢` in Arabic or `+2` in English, and
@@ -755,6 +790,30 @@ class KinshipLabelFormatter {
     _ => null,
   };
 }
+
+bool _isGreatCollateralCode(RelationCode code) =>
+    code == RelationCode.paternalGreatUncle ||
+    code == RelationCode.paternalGreatAunt ||
+    code == RelationCode.paternalGreatSiblingUnspecified ||
+    code == RelationCode.maternalGreatUncle ||
+    code == RelationCode.maternalGreatAunt ||
+    code == RelationCode.maternalGreatSiblingUnspecified;
+
+bool _isDistantCousinCode(RelationCode code) =>
+    code == RelationCode.paternalDistantCousinMale ||
+    code == RelationCode.paternalDistantCousinFemale ||
+    code == RelationCode.paternalDistantCousinUnspecified ||
+    code == RelationCode.maternalDistantCousinMale ||
+    code == RelationCode.maternalDistantCousinFemale ||
+    code == RelationCode.maternalDistantCousinUnspecified;
+
+PersonSex? _targetSexForCode(RelationCode code) => switch (code) {
+  RelationCode.paternalGreatUncle ||
+  RelationCode.maternalGreatUncle => PersonSex.male,
+  RelationCode.paternalGreatAunt ||
+  RelationCode.maternalGreatAunt => PersonSex.female,
+  _ => null,
+};
 
 class _DepthPhrase {
   const _DepthPhrase(this.nominative, this.genitive);

@@ -12,7 +12,7 @@
 | `lib/domain/family/` | الهوية والأشخاص والوالدية وفترات الزواج والإفادات | `person.dart`، `family_tree.dart`، `parent_link.dart`، `union_period.dart`، `claim.dart`، `partial_date.dart` |
 | `lib/domain/validation/` | سلامة الرسم ومنع الدورات وتعارض التواريخ | `graph_validator.dart`، `date_validator.dart` |
 | `lib/domain/kinship/` | عقد المحرك والمعنى والدليل | `kinship_engine.dart`، `relation_code.dart`، `relation_evidence.dart` |
-| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart` |
+| `lib/domain/kinship/rules/` | قواعد القرابة الصريحة والمستنتجة | `lineage_rules.dart`، `sibling_rules.dart`، `sibling_constraint_index.dart`، `affinity_rules.dart`، `claim_rules.dart`، `composed_path_rules.dart` |
 | `lib/domain/kinship/resolution/` | معالجة المعاني المتكررة وترتيب الصلات | `relation_ranker.dart`، `evidence_merger.dart` |
 | `lib/domain/layout/` | حساب المواقع ومسارات الوصلات دون Flutter | `tree_layout.dart`، `node_position.dart`، `edge_route.dart` |
 | `lib/domain/ports/` | عقود قراءة البيانات وحفظها دون تفاصيل التخزين | `family_repository.dart`، `media_store.dart`، `backup_store.dart` |
@@ -29,7 +29,7 @@
 | `lib/platform/security/` | تغليف خدمات حماية الجهاز | `device_key_store.dart`، `local_auth.dart` |
 | `lib/platform/sharing/` | تسليم الملف المنقح إلى نظام أندرويد | `image_share.dart` |
 | `lib/shared/widgets/` | مكونات عرض تستخدمها أكثر من ميزة | `person_avatar.dart`، `empty_state.dart` |
-| `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `partial_date_label.dart`، `person_lifespan_formatter.dart` |
+| `lib/shared/formatters/` | تحويل رموز المحرك والتاريخ إلى عبارات محلية | `kinship_label.dart`، `kinship_lineage_phrase.dart`، `kinship_path_label.dart`، `kinship_explanation_formatter.dart`، `partial_date_label.dart`، `person_lifespan_formatter.dart` |
 | `lib/features/tree/rendering/` | رسم الخطوط وانتقاء العناصر الظاهرة | `edge_painter.dart`، `viewport_culler.dart` |
 | `lib/features/tree/navigation/` | الكاميرا والطي وسجل المشاهد | `camera_controller.dart`، `branch_visibility.dart`، `scene_history.dart` |
 | `lib/features/tree/view/` | شاشة الشجرة | `tree_screen.dart` |

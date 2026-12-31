@@ -4,6 +4,7 @@ import 'package:nasab/app/theme/app_theme.dart';
 import 'package:nasab/application/perspective/relation_explanation.dart';
 import 'package:nasab/domain/family/claim.dart';
 import 'package:nasab/domain/family/family_tree.dart';
+import 'package:nasab/domain/family/parent_link.dart';
 import 'package:nasab/domain/family/person.dart';
 import 'package:nasab/domain/family/union_period.dart';
 import 'package:nasab/domain/kinship/kinship_engine.dart';
@@ -492,6 +493,150 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('لم يكتمل تحديد القرابة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'F15 shows the unspecified sibling reason for structural and declaration-only meanings in both languages',
+    (WidgetTester tester) async {
+      final FamilyTree sharedMotherOnly = testTree(
+        id: 'panel_shared_mother',
+        people: <Person>[
+          testPerson('m', sex: PersonSex.female, name: 'الأم'),
+          testPerson('a', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('b', sex: PersonSex.female, name: 'نورة'),
+        ],
+        parentLinks: <ParentLink>[motherLink('m', 'a'), motherLink('m', 'b')],
+      );
+      await tester.pumpWidget(
+        _wrap(
+          _constrained(
+            RelationshipExplanationPanel(
+              data: _data(sharedMotherOnly, 'a', 'b'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>(
+                  'relation-explanation-meaning-sister_unspecified',
+                ),
+              ),
+            )
+            .data,
+        'أختي',
+      );
+      final String arabicStructural = tester
+          .widget<Text>(
+            find.byKey(
+              const ValueKey<String>('relation-explanation-sentence-0'),
+            ),
+          )
+          .data!;
+      expect(
+        arabicStructural,
+        endsWith(
+          'إذن نورة أختي. نوع الأخوّة غير محدد: لم يُسجَّل والد أحد الطرفين أو كلاهما.',
+        ),
+      );
+      expect(arabicStructural, isNot(contains('(نوع الأخوّة غير محدد)')));
+
+      await tester.pumpWidget(
+        _wrap(
+          _constrained(
+            RelationshipExplanationPanel(
+              data: _data(sharedMotherOnly, 'a', 'b'),
+            ),
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final String englishStructural = tester
+          .widget<Text>(
+            find.byKey(
+              const ValueKey<String>('relation-explanation-sentence-0'),
+            ),
+          )
+          .data!;
+      expect(
+        englishStructural,
+        endsWith(
+          'So نورة is my sister. '
+          'Sibling type is unspecified: the father of one or both sides is not recorded.',
+        ),
+      );
+
+      FamilyTree claimTree = testTree(
+        id: 'panel_general_sibling_claim',
+        people: <Person>[
+          testPerson('me', sex: PersonSex.male, name: 'أحمد'),
+          testPerson('other', sex: PersonSex.female, name: 'نورة'),
+        ],
+      );
+      claimTree = acceptedTree(
+        claimTree.tryAddClaim(
+          testClaim(
+            'c1',
+            subjectId: 'me',
+            relativeId: 'other',
+            relation: ClaimRelation.siblingUnspecified,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _wrap(
+          _constrained(
+            RelationshipExplanationPanel(data: _data(claimTree, 'me', 'other')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sentence-0'),
+              ),
+            )
+            .data,
+        'إفادة مسجلة من المستخدم دون مسار مثبت',
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sibling-reason'),
+              ),
+            )
+            .data,
+        'نوع الأخوّة غير محدد: الإفادة المسجلة لم تحدد النوع.',
+      );
+
+      await tester.pumpWidget(
+        _wrap(
+          _constrained(
+            RelationshipExplanationPanel(data: _data(claimTree, 'me', 'other')),
+          ),
+          locale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(
+                const ValueKey<String>('relation-explanation-sibling-reason'),
+              ),
+            )
+            .data,
+        'Sibling type is unspecified: the recorded declaration does not name it.',
+      );
       expect(tester.takeException(), isNull);
     },
   );

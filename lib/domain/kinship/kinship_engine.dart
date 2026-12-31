@@ -12,6 +12,7 @@ import 'rules/claim_rules.dart';
 import 'rules/composed_path_rules.dart';
 import 'rules/lineage_path_rules.dart';
 import 'rules/lineage_rules.dart';
+import 'rules/sibling_constraint_index.dart';
 import 'rules/sibling_rules.dart';
 import 'search_limits.dart';
 
@@ -257,14 +258,17 @@ class KinshipEngine {
         };
     // A single compatible specific sibling declaration refines a generic
     // derived sibling proof (for example a shared mother while both fathers
-    // are still unknown) into one meaning with the chosen type. The actual
-    // SiblingEvidence stays the proof, the declaration stays a source, and
-    // ClaimRules.assess keeps its declared/needsConfirmation status unchanged.
-    // Two different specific declarations are never guessed between.
+    // are still unknown) into one meaning with the chosen type. Third-party
+    // declarations may refine the same generic proof through the parent-slot
+    // constraint index. The actual SiblingEvidence stays the proof, direct
+    // declarations stay sources, third-party declarations stay provenance ids,
+    // and ClaimRules.assess keeps every stored claim status unchanged. Two
+    // different specific types are never guessed between.
     final RelationCode? genericSiblingCode = _genericDerivedSiblingCode(
       derivedMeanings,
     );
-    final Set<RelationCode> compatibleRefinements = <RelationCode>{};
+    final Map<RelationCode, Set<ClaimId>> directRefinements =
+        <RelationCode, Set<ClaimId>>{};
     if (genericSiblingCode != null) {
       for (final RelationClaim claim in relevantClaims) {
         if (claim.status == ClaimStatus.underReview) {
@@ -275,15 +279,68 @@ class KinshipEngine {
           derivedCode: genericSiblingCode,
         );
         if (refined != null) {
-          compatibleRefinements.add(refined);
+          directRefinements
+              .putIfAbsent(refined, () => <ClaimId>{})
+              .add(claim.id);
+        }
+      }
+      final RelationMeaning? genericMeaning =
+          meaningsByCode[genericSiblingCode];
+      final RelationEvidence? genericEvidence = genericMeaning?.evidence;
+      if (genericMeaning != null && genericEvidence is SiblingEvidence) {
+        SiblingConstraintRefinement? thirdParty =
+            SiblingConstraintIndex.forTree(tree).refinementFor(
+              centerId: centerId,
+              targetId: targetId,
+              evidence: genericEvidence,
+            );
+        if (thirdParty != null) {
+          final RelationCode? thirdPartyCode = _siblingCodeForKind(
+            thirdParty.kind,
+            tree.personById(targetId)?.sex,
+          );
+          if (directRefinements.length == 1 &&
+              thirdPartyCode != null &&
+              _siblingKindForCode(directRefinements.keys.single) ==
+                  thirdParty.kind) {
+            // Same sibling type: keep F13's direct code (including its sex
+            // handling) and merge the third-party provenance ids.
+            directRefinements.values.single.addAll(
+              thirdParty.supportingClaimIds,
+            );
+          } else if (directRefinements.isEmpty && thirdPartyCode != null) {
+            directRefinements[thirdPartyCode] = <ClaimId>{
+              ...thirdParty.supportingClaimIds,
+            };
+          } else if (directRefinements.isNotEmpty) {
+            // A different type from the third party (or conflicting direct
+            // types): cancel refinement and leave the direct declarations to
+            // the ordinary claim loop below.
+            directRefinements.clear();
+            thirdParty = null;
+          }
         }
       }
     }
-    final RelationCode? siblingRefinementCode =
-        compatibleRefinements.length == 1 ? compatibleRefinements.single : null;
+    final RelationCode? siblingRefinementCode = directRefinements.length == 1
+        ? directRefinements.keys.single
+        : null;
+    if (genericSiblingCode != null && siblingRefinementCode != null) {
+      final RelationMeaning? generic = meaningsByCode.remove(
+        genericSiblingCode,
+      );
+      if (generic != null) {
+        meaningsByCode[siblingRefinementCode] = RelationMeaning.merged(
+          code: siblingRefinementCode,
+          evidences: generic.evidences,
+          claims: generic.claims,
+          supportingClaimIds: directRefinements[siblingRefinementCode]!,
+        );
+      }
+    }
     // Supporting codes are re-evaluated against the meanings accumulated so far
-    // (derived ones first, then claim-created ones), so a more specific claim
-    // can merge into a compatible generic meaning instead of producing a
+    // (derived and refined ones first, then claim-created ones), so a more
+    // specific claim can merge into a compatible meaning instead of producing a
     // second connection for the same pair.
     final List<RelationClaim> pendingClaims = <RelationClaim>[];
     for (final RelationClaim claim in relevantClaims) {
@@ -300,24 +357,6 @@ class KinshipEngine {
         final RelationMeaning? supporting = meaningsByCode[supportingCode];
         if (supporting != null) {
           meaningsByCode[supportingCode] = supporting.withClaim(claim);
-          continue;
-        }
-      }
-      if (genericSiblingCode != null &&
-          siblingRefinementCode != null &&
-          ClaimRules.specificSiblingRefinementFor(
-                claim: claim,
-                derivedCode: genericSiblingCode,
-              ) ==
-              siblingRefinementCode) {
-        final RelationMeaning? generic = meaningsByCode[genericSiblingCode];
-        if (generic != null) {
-          meaningsByCode.remove(genericSiblingCode);
-          meaningsByCode[siblingRefinementCode] = RelationMeaning.merged(
-            code: siblingRefinementCode,
-            evidences: generic.evidences,
-            claims: <RelationClaim>[...generic.claims, claim],
-          );
           continue;
         }
       }
@@ -426,6 +465,42 @@ class KinshipEngine {
       pendingClaims: pendingClaims,
     );
   }
+}
+
+SiblingKind? _siblingKindForCode(RelationCode code) {
+  return switch (code) {
+    RelationCode.fullBrother ||
+    RelationCode.fullSister ||
+    RelationCode.fullSiblingUnspecified => SiblingKind.full,
+    RelationCode.paternalBrother ||
+    RelationCode.paternalSister ||
+    RelationCode.paternalSiblingUnspecified => SiblingKind.paternal,
+    RelationCode.maternalBrother ||
+    RelationCode.maternalSister ||
+    RelationCode.maternalSiblingUnspecified => SiblingKind.maternal,
+    _ => null,
+  };
+}
+
+RelationCode? _siblingCodeForKind(SiblingKind kind, PersonSex? targetSex) {
+  return switch (kind) {
+    SiblingKind.full => switch (targetSex) {
+      PersonSex.male => RelationCode.fullBrother,
+      PersonSex.female => RelationCode.fullSister,
+      null => RelationCode.fullSiblingUnspecified,
+    },
+    SiblingKind.paternal => switch (targetSex) {
+      PersonSex.male => RelationCode.paternalBrother,
+      PersonSex.female => RelationCode.paternalSister,
+      null => RelationCode.paternalSiblingUnspecified,
+    },
+    SiblingKind.maternal => switch (targetSex) {
+      PersonSex.male => RelationCode.maternalBrother,
+      PersonSex.female => RelationCode.maternalSister,
+      null => RelationCode.maternalSiblingUnspecified,
+    },
+    SiblingKind.unspecified => null,
+  };
 }
 
 RelationCode? _genericDerivedSiblingCode(

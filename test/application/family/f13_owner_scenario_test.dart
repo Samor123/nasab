@@ -410,6 +410,45 @@ void main() {
     // No double label after both shared parents are structurally complete.
     expect(secondSaved.sharedParentGuidance, isFalse);
     expect(secondSaved.sharedParentUnderReview, isFalse);
+
+    // F15: centering on the full sister must still refine the maternal sister
+    // through the third-party claims between mom and the maternal sister.
+    final AppLocalizations ar = lookupAppLocalizations(const Locale('ar'));
+    final KinshipLabelFormatter arabic = KinshipLabelFormatter(ar);
+    final KinshipEngine finalEngine = KinshipEngine(afterSecond);
+    for (final (PersonId center, PersonId target, String expectedLabel)
+        in <(PersonId, PersonId, String)>[
+          (fullSisterId, maternalSisterId, 'أختي لأمي'),
+          (maternalSisterId, fullSisterId, 'أختي لأمي'),
+          (PersonId('mom'), maternalSisterId, 'أختي لأمي'),
+          (maternalSisterId, PersonId('mom'), 'أختي لأمي'),
+        ]) {
+      final KinshipResolution resolution = finalEngine.resolve(
+        centerId: center,
+        targetId: target,
+      );
+      expect(
+        resolution.primaryCode,
+        RelationCode.maternalSister,
+        reason: '${center.value} -> ${target.value}',
+      );
+      expect(
+        resolution.meanings,
+        hasLength(1),
+        reason: '${center.value} -> ${target.value}',
+      );
+      expect(resolution.additionalRelationCount, 0);
+      final RelationMeaning meaning = resolution.primary;
+      expect(meaning.evidence, isA<SiblingEvidence>());
+      final SiblingEvidence evidence = meaning.evidence! as SiblingEvidence;
+      expect(evidence.kind, SiblingKind.unspecified);
+      expect(evidence.sharedParentIds, <PersonId>[grandmother.id]);
+      expect(
+        arabic.formatResolution(resolution, tree: afterSecond).primary,
+        expectedLabel,
+      );
+    }
+    expect(afterSecond.unions, isEmpty);
   });
 
   test('new shared parent: all four half-sibling choices show the selected type on the card', () {
