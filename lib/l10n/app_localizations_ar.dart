@@ -2273,42 +2273,42 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get settingsCardPaletteSection => '????? ????????';
+  String get settingsCardPaletteSection => 'ألوان البطاقات';
 
   @override
   String get settingsCardPaletteDescription =>
-      '???? ????? ?????? ???????? ??????? ?? ????? ???????? ????????.';
+      'اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.';
 
   @override
-  String get settingsCardPaletteAuto => '??????';
+  String get settingsCardPaletteAuto => 'تلقائي';
 
   @override
-  String get settingsCardPaletteGreen => '????';
+  String get settingsCardPaletteGreen => 'أخضر';
 
   @override
-  String get settingsCardPalettePurple => '??????';
+  String get settingsCardPalettePurple => 'بنفسجي';
 
   @override
-  String get settingsCardPaletteOrange => '???????';
+  String get settingsCardPaletteOrange => 'برتقالي';
 
   @override
-  String get settingsCardPalettePink => '????';
+  String get settingsCardPalettePink => 'وردي';
 
   @override
-  String get settingsCardPaletteCyan => '?????';
+  String get settingsCardPaletteCyan => 'سماوي';
 
   @override
-  String get settingsCardPaletteBlue => '????';
+  String get settingsCardPaletteBlue => 'أزرق';
 
   @override
-  String get settingsCardPaletteIndigo => '????';
+  String get settingsCardPaletteIndigo => 'نيلي';
 
   @override
-  String get settingsCardPaletteAmber => '???????';
+  String get settingsCardPaletteAmber => 'كهرماني';
 
   @override
-  String get settingsCardPaletteTeal => '??????';
+  String get settingsCardPaletteTeal => 'فيروزي';
 
   @override
-  String get settingsCardPaletteLime => '??????';
+  String get settingsCardPaletteLime => 'ليموني';
 }

@@ -10,13 +10,13 @@ import 'package:nasab/shared/design/app_design.dart';
 
 void main() {
   group('AppPreferences', () {
-    test('defaults to device language, system theme and auto palette', () {
+    test('defaults to Arabic, system theme and auto palette', () {
       const AppPreferences preferences = AppPreferences();
 
-      expect(preferences.language, AppLanguage.system);
+      expect(preferences.language, AppLanguage.arabic);
       expect(preferences.themeMode, ThemeMode.system);
       expect(preferences.cardPalette, CardColorPalette.auto);
-      expect(preferences.locale, isNull);
+      expect(preferences.locale, const Locale('ar'));
     });
 
     test('maps every language choice to its explicit or system locale', () {
@@ -92,7 +92,7 @@ void main() {
           'themeMode': <String, dynamic>{'x': 1},
           'cardPalette': null,
         }),
-        const AppPreferences(),
+        const AppPreferences(language: AppLanguage.arabic),
       );
       expect(
         AppPreferences.fromJson(<String, dynamic>{
@@ -130,13 +130,14 @@ void main() {
           'cardPalette': 'green',
         }),
         const AppPreferences(
+          language: AppLanguage.arabic,
           themeMode: ThemeMode.dark,
           cardPalette: CardColorPalette.green,
         ),
       );
       expect(
         AppPreferences.fromJson(<String, dynamic>{}),
-        const AppPreferences(),
+        const AppPreferences(language: AppLanguage.arabic),
       );
     });
   });
@@ -166,12 +167,12 @@ void main() {
       int notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.setLanguage(AppLanguage.arabic);
-      controller.setLanguage(AppLanguage.arabic);
+      controller.setLanguage(AppLanguage.english);
+      controller.setLanguage(AppLanguage.english);
 
       expect(notifications, 1);
-      expect(controller.language, AppLanguage.arabic);
-      expect(controller.locale, const Locale('ar'));
+      expect(controller.language, AppLanguage.english);
+      expect(controller.locale, const Locale('en'));
     });
 
     test('notifies once when theme changes and ignores the same value', () {
@@ -201,7 +202,7 @@ void main() {
 
       expect(notifications, 2);
       expect(controller.cardPalette, CardColorPalette.pink);
-      expect(controller.language, AppLanguage.system);
+      expect(controller.language, AppLanguage.arabic);
       expect(controller.themeMode, ThemeMode.system);
     });
 

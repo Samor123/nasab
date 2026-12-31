@@ -93,6 +93,38 @@ void main() {
     expect(english.settingsThemeDark, 'Dark');
     expect(arabic.treeExplainTargetsTitle, 'اختر شخصًا لشرح القرابة');
     expect(english.treeExplainTargetsTitle, 'Choose a person to explain');
+    expect(arabic.settingsCardPaletteSection, 'ألوان البطاقات');
+    expect(english.settingsCardPaletteSection, 'Card colors');
+    expect(
+      arabic.settingsCardPaletteDescription,
+      'اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.',
+    );
+    expect(
+      english.settingsCardPaletteDescription,
+      'Pick one color for normal cards or keep Auto to vary them.',
+    );
+    expect(arabic.settingsCardPaletteAuto, 'تلقائي');
+    expect(english.settingsCardPaletteAuto, 'Auto');
+    expect(arabic.settingsCardPaletteGreen, 'أخضر');
+    expect(english.settingsCardPaletteGreen, 'Green');
+    expect(arabic.settingsCardPalettePurple, 'بنفسجي');
+    expect(english.settingsCardPalettePurple, 'Purple');
+    expect(arabic.settingsCardPaletteOrange, 'برتقالي');
+    expect(english.settingsCardPaletteOrange, 'Orange');
+    expect(arabic.settingsCardPalettePink, 'وردي');
+    expect(english.settingsCardPalettePink, 'Pink');
+    expect(arabic.settingsCardPaletteCyan, 'سماوي');
+    expect(english.settingsCardPaletteCyan, 'Cyan');
+    expect(arabic.settingsCardPaletteBlue, 'أزرق');
+    expect(english.settingsCardPaletteBlue, 'Blue');
+    expect(arabic.settingsCardPaletteIndigo, 'نيلي');
+    expect(english.settingsCardPaletteIndigo, 'Indigo');
+    expect(arabic.settingsCardPaletteAmber, 'كهرماني');
+    expect(english.settingsCardPaletteAmber, 'Amber');
+    expect(arabic.settingsCardPaletteTeal, 'فيروزي');
+    expect(english.settingsCardPaletteTeal, 'Teal');
+    expect(arabic.settingsCardPaletteLime, 'ليموني');
+    expect(english.settingsCardPaletteLime, 'Lime');
     expect(arabic.relationBrotherUnspecified, 'أخي');
     expect(arabic.relationSisterUnspecified, 'أختي');
     expect(arabic.relationSiblingUnspecified, 'أخي أو أختي');

@@ -157,6 +157,46 @@ void main() {
     );
   });
 
+  testWidgets('Arabic settings palette section renders real Arabic labels', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final AppPreferencesController controller = AppPreferencesController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _settingsApp(controller, locale: const Locale('ar')),
+    );
+    await tester.pumpAndSettle();
+
+    for (final String label in <String>[
+      'ألوان البطاقات',
+      'اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.',
+      'تلقائي',
+      'أخضر',
+      'بنفسجي',
+      'برتقالي',
+      'وردي',
+      'سماوي',
+      'أزرق',
+      'نيلي',
+      'كهرماني',
+      'فيروزي',
+      'ليموني',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    for (final Text text in tester.widgetList<Text>(find.byType(Text))) {
+      expect(text.data ?? '', isNot(contains('???')));
+    }
+    final Semantics green = _optionSemantics(tester, 'card-palette-0');
+    expect(green.properties.label, 'أخضر');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('one tap selects a palette, updates semantics and persists it', (
     WidgetTester tester,
   ) async {
@@ -233,7 +273,7 @@ void main() {
     ))!;
     addTearDown(reloaded.dispose);
     expect(reloaded.cardPalette, CardColorPalette.green);
-    expect(reloaded.language, AppLanguage.system);
+    expect(reloaded.language, AppLanguage.arabic);
     expect(reloaded.themeMode, ThemeMode.system);
   });
 

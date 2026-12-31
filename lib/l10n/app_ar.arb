@@ -1052,19 +1052,19 @@
       }
     }
   },
-  "settingsCardPaletteSection": "????? ????????",
-  "settingsCardPaletteDescription": "???? ????? ?????? ???????? ??????? ?? ????? ???????? ????????.",
-  "settingsCardPaletteAuto": "??????",
-  "settingsCardPaletteGreen": "????",
-  "settingsCardPalettePurple": "??????",
-  "settingsCardPaletteOrange": "???????",
-  "settingsCardPalettePink": "????",
-  "settingsCardPaletteCyan": "?????",
-  "settingsCardPaletteBlue": "????",
-  "settingsCardPaletteIndigo": "????",
-  "settingsCardPaletteAmber": "???????",
-  "settingsCardPaletteTeal": "??????",
-  "settingsCardPaletteLime": "??????",
+  "settingsCardPaletteSection": "ألوان البطاقات",
+  "settingsCardPaletteDescription": "اختر لونًا موحدًا للبطاقات العادية أو اتركه تلقائيًا لتنويعها.",
+  "settingsCardPaletteAuto": "تلقائي",
+  "settingsCardPaletteGreen": "أخضر",
+  "settingsCardPalettePurple": "بنفسجي",
+  "settingsCardPaletteOrange": "برتقالي",
+  "settingsCardPalettePink": "وردي",
+  "settingsCardPaletteCyan": "سماوي",
+  "settingsCardPaletteBlue": "أزرق",
+  "settingsCardPaletteIndigo": "نيلي",
+  "settingsCardPaletteAmber": "كهرماني",
+  "settingsCardPaletteTeal": "فيروزي",
+  "settingsCardPaletteLime": "ليموني",
   "@settingsCardPaletteSection": {
     "description": "Title of the card color palette section in settings."
   }

@@ -167,6 +167,34 @@ void main() {
     _expectNoOverflow(tester, 'Arabic tree shell');
   });
 
+  testWidgets('defaults to Arabic even on an English device locale', (
+    WidgetTester tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = <Locale>[
+      const Locale('en', 'US'),
+    ];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final AppPreferencesController controller = AppPreferencesController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      NasabApp(preferences: controller, trees: _seededTrees()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.language, AppLanguage.arabic);
+    expect(controller.locale, const Locale('ar'));
+    expect(find.text('شجرة العائلة'), findsOneWidget);
+    expect(find.text('Family tree'), findsNothing);
+    expect(_pageDirection(tester, 'tree'), TextDirection.rtl);
+    expect(_navLabel('الشجرة'), findsOneWidget);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+      const Locale('ar'),
+    );
+    _expectNoOverflow(tester, 'Arabic default');
+  });
+
   testWidgets('follows an English device locale when language is system', (
     WidgetTester tester,
   ) async {

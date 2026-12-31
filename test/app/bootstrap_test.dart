@@ -88,6 +88,6 @@ void main() {
     expect(app.theme, AppTheme.light);
     expect(app.darkTheme, AppTheme.dark);
     expect(app.themeMode, ThemeMode.system);
-    expect(app.locale, isNull);
+    expect(app.locale, const Locale('ar'));
   });
 }

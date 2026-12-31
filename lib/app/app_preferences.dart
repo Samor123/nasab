@@ -16,7 +16,7 @@ enum AppLanguage { system, arabic, english }
 @immutable
 class AppPreferences {
   const AppPreferences({
-    this.language = AppLanguage.system,
+    this.language = AppLanguage.arabic,
     this.themeMode = ThemeMode.system,
     this.cardPalette = CardColorPalette.auto,
   });
@@ -53,7 +53,7 @@ class AppPreferences {
       language: _enumValue<AppLanguage>(
         AppLanguage.values,
         json['language'],
-        AppLanguage.system,
+        AppLanguage.arabic,
       ),
       themeMode: _enumValue<ThemeMode>(
         ThemeMode.values,
