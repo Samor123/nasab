@@ -676,7 +676,13 @@ class _TreeScreenState extends State<TreeScreen> {
     final Offset delta = details.delta;
     if (_horizontalScroll.hasClients) {
       final ScrollPosition horizontal = _horizontalScroll.position;
-      final double target = (horizontal.pixels - delta.dx).clamp(
+      // RTL horizontal viewports have AxisDirection.left, so the same finger
+      // delta must increase scroll pixels instead of decreasing them.
+      final bool reversed =
+          horizontal.axisDirection == AxisDirection.left ||
+          horizontal.axisDirection == AxisDirection.up;
+      final double signedDelta = reversed ? delta.dx : -delta.dx;
+      final double target = (horizontal.pixels + signedDelta).clamp(
         0.0,
         horizontal.maxScrollExtent,
       );
@@ -686,7 +692,11 @@ class _TreeScreenState extends State<TreeScreen> {
     }
     if (_verticalScroll.hasClients) {
       final ScrollPosition vertical = _verticalScroll.position;
-      final double target = (vertical.pixels - delta.dy).clamp(
+      final bool reversed =
+          vertical.axisDirection == AxisDirection.up ||
+          vertical.axisDirection == AxisDirection.left;
+      final double signedDelta = reversed ? delta.dy : -delta.dy;
+      final double target = (vertical.pixels + signedDelta).clamp(
         0.0,
         vertical.maxScrollExtent,
       );

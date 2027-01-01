@@ -360,6 +360,85 @@ void main() {
     },
   );
 
+  testWidgets('one-finger horizontal drag follows the finger in RTL and LTR', (
+    WidgetTester tester,
+  ) async {
+    for (final Locale locale in const <Locale>[Locale('ar'), Locale('en')]) {
+      tester.view.physicalSize = const Size(420, 520);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final FamilyTree tree = ownerCoreScenarioTree();
+      final TreeController controller = TreeController(
+        tree: tree,
+        initialCenterId: PersonId('me'),
+        initialZoom: 1.6,
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _wrap(
+          TreeScreen(
+            tree: tree,
+            initialCenterId: PersonId('me'),
+            controller: controller,
+            showDemoNotice: false,
+            showTreeName: true,
+          ),
+          locale: locale,
+          physicalSize: const Size(420, 520),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final Finder viewport = find.byKey(
+        const ValueKey<String>('tree-horizontal-scroll'),
+      );
+      final ScrollableState horizontal = tester.state<ScrollableState>(
+        find.descendant(of: viewport, matching: find.byType(Scrollable)).first,
+      );
+      final Finder card = _card(controller.layout, 'me');
+      final double pixelsBefore = horizontal.position.pixels;
+      final double leftBefore = tester.getRect(card).left;
+
+      await tester.dragFrom(
+        tester.getRect(viewport).center,
+        const Offset(60, 0),
+      );
+      await tester.pumpAndSettle();
+
+      final double pixelsAfter = horizontal.position.pixels;
+      final double leftAfter = tester.getRect(card).left;
+      expect(
+        leftAfter,
+        greaterThan(leftBefore + 10),
+        reason: '${locale.languageCode} content follows finger right',
+      );
+      if (locale.languageCode == 'ar') {
+        expect(pixelsAfter, greaterThan(pixelsBefore));
+      } else {
+        expect(pixelsAfter, lessThan(pixelsBefore));
+      }
+
+      // Dragging left moves the content back left in both directions.
+      final double pixelsBeforeLeft = horizontal.position.pixels;
+      await tester.dragFrom(
+        tester.getRect(viewport).center,
+        const Offset(-60, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(card).left,
+        lessThan(leftAfter - 10),
+        reason: '${locale.languageCode} content follows finger left',
+      );
+      if (locale.languageCode == 'ar') {
+        expect(horizontal.position.pixels, lessThan(pixelsBeforeLeft));
+      } else {
+        expect(horizontal.position.pixels, greaterThan(pixelsBeforeLeft));
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets(
     'search normalizes Arabic names, jumps, highlights, keeps center and clears',
     (WidgetTester tester) async {
