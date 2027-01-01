@@ -262,6 +262,22 @@
   "treeCanvasView": "عرض شجرة",
   "treeCollapseBranch": "طي الفرع",
   "treeExpandBranch": "فتح الفرع",
+  "treeCollapseBranchFor": "طيّ فرع {name}",
+  "@treeCollapseBranchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeExpandBranchFor": "فتح فرع {name}",
+  "@treeExpandBranchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "treeCollapsedBranch": "فرع مطوي",
   "treeFitAll": "ملاءمة الكل",
   "treeFitCore": "ملاءمة المركز وجيلين",

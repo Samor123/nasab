@@ -99,7 +99,6 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const SizedBox(height: 16),
             _SettingsSection(
               index: 1,
               icon: Icons.translate_rounded,

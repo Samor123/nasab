@@ -17,16 +17,17 @@ import '../navigation/scene_history.dart';
 
 /// Holds the tree layout and current perspective of one displayed tree.
 ///
-/// The controller derives the layout once per tree or metric change; center
-/// changes never move cards or edges, so branch positions stay stable. Every
-/// center change, tree edit and restore invalidates the old snapshot in the
-/// same state transition before a new lookup is dispatched. A late result is
-/// accepted only when its request matches the current tree identity, restore
-/// generation, data revision, center and request sequence; stale results are
-/// ignored and never emit a notification. Navigation state (bounded zoom,
-/// collapsed branches and per-tree scene history) lives beside the layout and
-/// never repositions cards; expanding a collapsed branch or restoring a scene
-/// recomputes labels from the current snapshot.
+/// The controller derives the layout once per tree or metric change; center,
+/// zoom, explanation and search changes never move cards or edges, so branch
+/// positions stay stable. Every center change, tree edit and restore
+/// invalidates the old snapshot in the same state transition before a new
+/// lookup is dispatched. A late result is accepted only when its request
+/// matches the current tree identity, restore generation, data revision,
+/// center and request sequence; stale results are ignored and never emit a
+/// notification. Navigation state (bounded zoom, collapsed branches and
+/// per-tree scene history) lives beside the layout; collapsing or expanding a
+/// branch reflows the displayed layout with the previous layout as a soft
+/// guide, while restoring a scene recomputes labels from the current snapshot.
 class TreeController extends ChangeNotifier {
   TreeController({
     required FamilyTree tree,
@@ -338,11 +339,12 @@ class TreeController extends ChangeNotifier {
     _resolveRequest(request, notifyPending: true);
   }
 
-  /// Collapses or expands the branch rooted at [personId] without moving any
-  /// card. Collapsing hides descendants and closes an explanation whose target
-  /// becomes hidden; if the current center would be hidden the center moves to
-  /// the collapsed root in the same transition. Expanding reveals descendants
-  /// with labels formatted from the current center's snapshot.
+  /// Collapses or expands the branch rooted at [personId], reflowing the
+  /// displayed layout with the previous layout as a soft guide. Collapsing
+  /// hides descendants and closes an explanation whose target becomes hidden;
+  /// if the current center would be hidden the center moves to the collapsed
+  /// root in the same transition. Expanding reveals descendants with labels
+  /// formatted from the current center's snapshot.
   bool toggleBranch(PersonId personId) {
     if (!tree.hasPerson(personId)) {
       throw ArgumentError.value(
@@ -658,7 +660,12 @@ class TreeController extends ChangeNotifier {
   }
 
   /// Recomputes the layout for a new reading direction (rtl/ltr).
-  void updateDirection(LayoutDirection direction) {
+  ///
+  /// Pass `notify: false` only for the synchronous first dependency
+  /// resolution inside [TreeScreen], before the first frame is built, so the
+  /// initial frame already carries the correct direction without marking
+  /// listeners dirty mid-build.
+  void updateDirection(LayoutDirection direction, {bool notify = true}) {
     if (direction == _direction) {
       return;
     }
@@ -672,7 +679,9 @@ class TreeController extends ChangeNotifier {
     );
     _reconcileCollapsedAfterBaseChange(tree);
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
-    _notify();
+    if (notify) {
+      _notify();
+    }
   }
 
   /// Applies a new tree from the parent widget: edits keep the tree identity

@@ -532,6 +532,22 @@
   "treeCanvasView": "Tree canvas view",
   "treeCollapseBranch": "Collapse branch",
   "treeExpandBranch": "Expand branch",
+  "treeCollapseBranchFor": "Collapse {name}'s branch",
+  "@treeCollapseBranchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeExpandBranchFor": "Expand {name}'s branch",
+  "@treeExpandBranchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "treeCollapsedBranch": "Collapsed branch",
   "treeFitAll": "Fit all",
   "treeFitCore": "Fit center and two generations",

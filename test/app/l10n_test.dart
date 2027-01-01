@@ -126,6 +126,10 @@ void main() {
     expect(english.treeRepeatBadgeSemantics('2'), 'Appears in 2 other places');
     expect(arabic.treeCollapsedBranchWithCount('٣'), 'فرع مطوي — ٣');
     expect(english.treeCollapsedBranchWithCount('3'), 'Collapsed branch — 3');
+    expect(arabic.treeCollapseBranchFor('أحمد'), 'طيّ فرع أحمد');
+    expect(english.treeCollapseBranchFor('Ahmad'), "Collapse Ahmad's branch");
+    expect(arabic.treeExpandBranchFor('أحمد'), 'فتح فرع أحمد');
+    expect(english.treeExpandBranchFor('Ahmad'), "Expand Ahmad's branch");
     final Map<String, dynamic> arabicArb = _readArb('lib/l10n/app_ar.arb');
     expect(
       arabicArb.keys.where((String key) => key.contains('settingsCardPalette')),

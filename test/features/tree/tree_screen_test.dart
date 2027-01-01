@@ -343,7 +343,13 @@ void main() {
     );
     for (final Element element
         in find.byKey(const ValueKey<String>('same-person-f1')).evaluate()) {
-      expect((element.widget as Text).data, '+1');
+      final Finder text = find.descendant(
+        of: find.byElementPredicate(
+          (Element candidate) => candidate == element,
+        ),
+        matching: find.byType(Text),
+      );
+      expect(tester.widget<Text>(text).data, '+1');
     }
     expect(
       Directionality.of(

@@ -1583,6 +1583,18 @@ abstract class AppLocalizations {
   /// **'Expand branch'**
   String get treeExpandBranch;
 
+  /// No description provided for @treeCollapseBranchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse {name}\'s branch'**
+  String treeCollapseBranchFor(String name);
+
+  /// No description provided for @treeExpandBranchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand {name}\'s branch'**
+  String treeExpandBranchFor(String name);
+
   /// No description provided for @treeCollapsedBranch.
   ///
   /// In en, this message translates to:

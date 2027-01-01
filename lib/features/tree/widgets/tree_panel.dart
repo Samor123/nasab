@@ -43,9 +43,6 @@ class TreePanel extends StatelessWidget {
     this.highlightedEdgeIds = const <LayoutEdgeId>{},
     this.visibility,
     this.collapsedPersonIds = const <PersonId>{},
-    this.onToggleBranch,
-    this.collapseBranchLabel = '',
-    this.expandBranchLabel = '',
     this.collapsedBranchLabel = '',
     this.detailOpacity = 1.0,
     this.visibleBounds,
@@ -78,12 +75,7 @@ class TreePanel extends StatelessWidget {
   /// Collapsed branch roots, used to show the collapsed indicator.
   final Set<PersonId> collapsedPersonIds;
 
-  /// Called with the tapped card occurrence to toggle its person's branch.
-  final ValueChanged<NodePosition>? onToggleBranch;
-
-  /// Localized labels for the collapse and expand controls and indicator.
-  final String collapseBranchLabel;
-  final String expandBranchLabel;
+  /// Localized label for the collapsed branch indicator.
   final String collapsedBranchLabel;
 
   /// Title opacity (clamped to >= 0.9 by the card).
@@ -98,11 +90,11 @@ class TreePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppDesignColors design = AppDesignColors.of(context);
-    final TextDirection textDirection = Directionality.of(context);
-    final bool disableAnimations =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final Duration animationDuration =
-        disableAnimations || layout.nodes.length > 160
+    final MediaQueryData? media = MediaQuery.maybeOf(context);
+    final bool reduceMotion =
+        (media?.disableAnimations ?? false) ||
+        (media?.accessibleNavigation ?? false);
+    final Duration animationDuration = reduceMotion || layout.nodes.length > 160
         ? Duration.zero
         : const Duration(milliseconds: 220);
     final BranchVisibility? branch = visibility;
@@ -190,75 +182,10 @@ class TreePanel extends StatelessWidget {
                 detailOpacity: detailOpacity,
               ),
             ),
-          // Collapse/expand hit targets are siblings of the cards so the
-          // 48x48 target can sit on the card's bottom-end edge without adding
-          // a second card-level tap target (0042).
-          if (onToggleBranch != null && branch != null)
-            for (final NodePosition node in visibleNodes)
-              if (branch.hasChildren(node.personId))
-                _collapseOverlay(
-                  context,
-                  node: node,
-                  textDirection: textDirection,
-                  duration: animationDuration,
-                  isCollapsed: collapsedPersonIds.contains(node.personId),
-                  design: design,
-                  onTap: () => onToggleBranch!(node),
-                ),
+          // Collapse/expand hit targets are rendered in screen space by
+          // TreeScreen as siblings of the scaled panel so the 48dp target is
+          // never shrunk by zoom (0043 D7/U4/P5).
         ],
-      ),
-    );
-  }
-
-  Widget _collapseOverlay(
-    BuildContext context, {
-    required NodePosition node,
-    required TextDirection textDirection,
-    required Duration duration,
-    required bool isCollapsed,
-    required AppDesignColors design,
-    required VoidCallback onTap,
-  }) {
-    final bool rtl = textDirection == TextDirection.rtl;
-    final double cornerX = rtl ? node.bounds.left + 14 : node.bounds.right - 14;
-    final double left = (cornerX - 24).clamp(0.0, layout.canvasWidth - 48);
-    final double top = (node.bounds.bottom - 48).clamp(
-      0.0,
-      layout.canvasHeight - 48,
-    );
-    final bool isCenter = node.personId == centerId;
-    final Color iconColor = isCollapsed
-        ? design.treeBranchExpand(isCenter: isCenter)
-        : design.treeBranchCollapse(isCenter: isCenter);
-    return AnimatedPositioned(
-      key: ValueKey<String>('tree-collapse-slot-${node.occurrenceId.value}'),
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      left: left,
-      top: top,
-      width: 48,
-      height: 48,
-      child: Semantics(
-        button: true,
-        toggled: isCollapsed,
-        label: isCollapsed ? expandBranchLabel : collapseBranchLabel,
-        child: InkResponse(
-          key: ValueKey<String>(
-            'tree-card-collapse-${node.occurrenceId.value}',
-          ),
-          onTap: onTap,
-          radius: 24,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Icon(
-              isCollapsed
-                  ? Icons.keyboard_arrow_down_rounded
-                  : Icons.keyboard_arrow_up_rounded,
-              size: 14,
-              color: iconColor,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -308,11 +235,8 @@ class TreePersonCard extends StatelessWidget {
     this.isSearchResult = false,
     this.occurrenceCount = 1,
     this.semanticZoomLevel = TreeSemanticZoomLevel.standard,
-    this.onToggleBranch,
     this.isBranchCollapsed = false,
     this.collapsedCount,
-    this.collapseBranchLabel = '',
-    this.expandBranchLabel = '',
     this.collapsedBranchLabel = '',
     this.detailOpacity = 1.0,
   });
@@ -331,13 +255,8 @@ class TreePersonCard extends StatelessWidget {
   final bool isComposedRelation;
   final VoidCallback onTap;
 
-  /// Visual hook kept for tests/compatibility; the interactive control is the
-  /// sibling overlay rendered by [TreePanel].
-  final VoidCallback? onToggleBranch;
   final bool isBranchCollapsed;
   final int? collapsedCount;
-  final String collapseBranchLabel;
-  final String expandBranchLabel;
   final String collapsedBranchLabel;
   final double detailOpacity;
 
@@ -375,10 +294,6 @@ class TreePersonCard extends StatelessWidget {
       if (isRepeatedPerson) samePersonLabel,
       if (isRepeatedPerson && extraOccurrences > 0)
         localizations.treeRepeatBadgeSemantics(repeatCountText),
-      if (isBranchCollapsed)
-        collapsedCountText == null
-            ? collapsedBranchLabel
-            : localizations.treeCollapsedBranchWithCount(collapsedCountText),
     ].join(' — ');
 
     final Color fillColor;
@@ -492,222 +407,227 @@ class TreePersonCard extends StatelessWidget {
             ),
           );
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: decoration,
-            child: Material(
-              color: Colors.transparent,
-              clipBehavior: Clip.none,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide.none,
-              ),
-              child: Stack(
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: decoration,
+              child: Material(
+                color: Colors.transparent,
                 clipBehavior: Clip.none,
-                children: <Widget>[
-                  Positioned.fill(
-                    child: Semantics(
-                      button: true,
-                      selected: isCenter,
-                      label: semanticLabel,
-                      onTap: onTap,
-                      child: ExcludeSemantics(
-                        child: InkWell(
-                          onTap: onTap,
-                          child: Padding(
-                            padding: EdgeInsetsDirectional.fromSTEB(
-                              6,
-                              2,
-                              onToggleBranch == null ? 6 : 18,
-                              2,
-                            ),
-                            child: Column(
-                              children: <Widget>[
-                                Expanded(
-                                  child: Center(
-                                    child: Text(
-                                      person.displayName,
-                                      key: ValueKey<String>(
-                                        'tree-card-name-${node.occurrenceId.value}',
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide.none,
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: Semantics(
+                        button: true,
+                        selected: isCenter,
+                        label: semanticLabel,
+                        onTap: onTap,
+                        child: ExcludeSemantics(
+                          child: InkWell(
+                            onTap: onTap,
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                6,
+                                2,
+                                6,
+                                2,
+                              ),
+                              child: Column(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Center(
+                                      child: Text(
+                                        person.displayName,
+                                        key: ValueKey<String>(
+                                          'tree-card-name-${node.occurrenceId.value}',
+                                        ),
+                                        maxLines: isComposedRelation ? 1 : 2,
+                                        softWrap: true,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        textScaler: textScaler,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontSize: 13,
+                                              height: 1.15,
+                                              fontWeight: FontWeight.w700,
+                                              color: nameColor,
+                                            ),
                                       ),
-                                      maxLines: isComposedRelation ? 1 : 2,
-                                      softWrap: true,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      textScaler: textScaler,
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            fontSize: 13,
-                                            height: 1.15,
-                                            fontWeight: FontWeight.w700,
-                                            color: nameColor,
-                                          ),
                                     ),
                                   ),
-                                ),
-                                Opacity(
-                                  key: ValueKey<String>(
-                                    'tree-card-detail-${node.occurrenceId.value}',
+                                  Opacity(
+                                    key: ValueKey<String>(
+                                      'tree-card-detail-${node.occurrenceId.value}',
+                                    ),
+                                    opacity: titleOpacity,
+                                    child: relationTextWidget,
                                   ),
-                                  opacity: titleOpacity,
-                                  child: relationTextWidget,
-                                ),
-                                if (showYears)
-                                  SizedBox(
-                                    height: 13,
-                                    child: Center(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          lifespan,
-                                          key: ValueKey<String>(
-                                            'tree-card-lifespan-${node.occurrenceId.value}',
+                                  if (showYears)
+                                    SizedBox(
+                                      height: 13,
+                                      child: Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            lifespan,
+                                            key: ValueKey<String>(
+                                              'tree-card-lifespan-${node.occurrenceId.value}',
+                                            ),
+                                            maxLines: 1,
+                                            textScaler: textScaler,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontSize: 10,
+                                                  height: 1.15,
+                                                  color: yearsColor,
+                                                ),
                                           ),
-                                          maxLines: 1,
-                                          textScaler: textScaler,
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                                fontSize: 10,
-                                                height: 1.15,
-                                                color: yearsColor,
-                                              ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  if (isRepeatedPerson && extraOccurrences > 0)
-                    PositionedDirectional(
-                      top: 2,
-                      end: 2,
-                      child: DecoratedBox(
-                        key: ValueKey<String>(
-                          'tree-card-repeat-${node.occurrenceId.value}',
-                        ),
-                        decoration: BoxDecoration(
-                          color: design.treeRepeatBadgeFill,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: design.treeRepeatBadgeOutline,
-                            width: 1,
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 1,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Icon(
-                                Icons.link_rounded,
-                                size: 10,
-                                color: design.treeRepeatBadgeForeground,
-                              ),
-                              const SizedBox(width: 1),
-                              Text(
-                                '+$repeatCountText',
-                                key: ValueKey<String>(
-                                  'same-person-${person.id.value}',
-                                ),
-                                maxLines: 1,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontSize: 9,
-                                  height: 1.1,
-                                  fontWeight: FontWeight.w700,
-                                  color: design.treeRepeatBadgeForeground,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (isBranchCollapsed)
-                    PositionedDirectional(
-                      bottom: 1,
-                      start: 1,
-                      child: Semantics(
-                        label: collapsedCountText == null
-                            ? collapsedBranchLabel
-                            : localizations.treeCollapsedBranchWithCount(
-                                collapsedCountText,
-                              ),
-                        child: DecoratedBox(
+                    if (isRepeatedPerson && extraOccurrences > 0)
+                      PositionedDirectional(
+                        top: 2,
+                        end: 2,
+                        child: KeyedSubtree(
                           key: ValueKey<String>(
-                            'tree-collapsed-indicator-${node.occurrenceId.value}',
+                            'same-person-${person.id.value}',
                           ),
-                          decoration: BoxDecoration(
-                            color: design.treeBranchIndicatorBackground(
-                              isCenter: isCenter,
+                          child: DecoratedBox(
+                            key: ValueKey<String>(
+                              'tree-card-repeat-${node.occurrenceId.value}',
                             ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(2),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                Icon(
-                                  Icons.account_tree_rounded,
-                                  size: 11,
-                                  color: design.treeBranchIndicatorForeground(
-                                    isCenter: isCenter,
+                            decoration: BoxDecoration(
+                              color: design.treeRepeatBadgeFill,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: design.treeRepeatBadgeOutline,
+                                width: 1,
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.link_rounded,
+                                    size: 10,
+                                    color: design.treeRepeatBadgeForeground,
                                   ),
-                                ),
-                                if (collapsedCountText != null)
+                                  const SizedBox(width: 1),
                                   Text(
-                                    '+$collapsedCountText',
-                                    style: TextStyle(
+                                    '+$repeatCountText',
+                                    maxLines: 1,
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       fontSize: 9,
                                       height: 1.1,
                                       fontWeight: FontWeight.w700,
-                                      color: design
-                                          .treeBranchIndicatorForeground(
-                                            isCenter: isCenter,
-                                          ),
+                                      color: design.treeRepeatBadgeForeground,
                                     ),
                                   ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                    if (isBranchCollapsed)
+                      PositionedDirectional(
+                        bottom: 1,
+                        start: 1,
+                        child: Semantics(
+                          label: collapsedCountText == null
+                              ? collapsedBranchLabel
+                              : localizations.treeCollapsedBranchWithCount(
+                                  collapsedCountText,
+                                ),
+                          child: DecoratedBox(
+                            key: ValueKey<String>(
+                              'tree-collapsed-indicator-${node.occurrenceId.value}',
+                            ),
+                            decoration: BoxDecoration(
+                              color: design.treeBranchIndicatorBackground(
+                                isCenter: isCenter,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Icon(
+                                    Icons.account_tree_rounded,
+                                    size: 11,
+                                    color: design.treeBranchIndicatorForeground(
+                                      isCenter: isCenter,
+                                    ),
+                                  ),
+                                  if (collapsedCountText != null)
+                                    Text(
+                                      collapsedCountText,
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w700,
+                                        color: design
+                                            .treeBranchIndicatorForeground(
+                                              isCenter: isCenter,
+                                            ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        if (ringColor != null)
-          Positioned(
-            left: -2,
-            top: -2,
-            right: -2,
-            bottom: -2,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                key: ValueKey<String>(
-                  'tree-card-ring-${node.occurrenceId.value}',
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ringColor, width: 2.5),
+          if (ringColor != null)
+            Positioned(
+              left: -2,
+              top: -2,
+              right: -2,
+              bottom: -2,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: ValueKey<String>(
+                    'tree-card-ring-${node.occurrenceId.value}',
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: ringColor, width: 2.5),
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

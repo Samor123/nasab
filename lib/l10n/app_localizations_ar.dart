@@ -842,6 +842,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get treeExpandBranch => 'فتح الفرع';
 
   @override
+  String treeCollapseBranchFor(String name) {
+    return 'طيّ فرع $name';
+  }
+
+  @override
+  String treeExpandBranchFor(String name) {
+    return 'فتح فرع $name';
+  }
+
+  @override
   String get treeCollapsedBranch => 'فرع مطوي';
 
   @override

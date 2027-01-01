@@ -135,69 +135,70 @@ class RelationshipExplanationPanel extends StatelessWidget {
                 child: InkWell(
                   key: ValueKey<String>('relation-explanation-path-$index'),
                   onTap: () => data.onSelectExplanation(index),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Icon(
-                            selected
-                                ? Icons.radio_button_checked_rounded
-                                : Icons.radio_button_unchecked_rounded,
-                            size: 18,
-                            color: selected
-                                ? design.semanticIndigoBorder
-                                : design.slate,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              selected
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 18,
+                              color: selected
+                                  ? design.semanticIndigoBorder
+                                  : design.slate,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                sentence,
-                                key: ValueKey<String>(
-                                  'relation-explanation-sentence-$index',
-                                ),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: design.ink,
-                                  fontWeight: selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                              if (siblingReason != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    siblingReason,
-                                    key: siblingReasonKey,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: design.slate,
-                                    ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  sentence,
+                                  key: ValueKey<String>(
+                                    'relation-explanation-sentence-$index',
+                                  ),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: design.ink,
+                                    fontWeight: selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
                                   ),
                                 ),
-                              if (claimNoticeKey != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    localizations.relationClaimDerivedNotice,
-                                    key: claimNoticeKey,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: design.slate,
+                                if (siblingReason != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      siblingReason,
+                                      key: siblingReasonKey,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: design.slate),
                                     ),
                                   ),
-                                ),
-                            ],
+                                if (claimNoticeKey != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Text(
+                                      localizations.relationClaimDerivedNotice,
+                                      key: claimNoticeKey,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: design.slate),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

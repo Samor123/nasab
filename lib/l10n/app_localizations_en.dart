@@ -867,6 +867,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeExpandBranch => 'Expand branch';
 
   @override
+  String treeCollapseBranchFor(String name) {
+    return 'Collapse $name\'s branch';
+  }
+
+  @override
+  String treeExpandBranchFor(String name) {
+    return 'Expand $name\'s branch';
+  }
+
+  @override
   String get treeCollapsedBranch => 'Collapsed branch';
 
   @override

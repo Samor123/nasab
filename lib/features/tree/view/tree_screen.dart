@@ -240,6 +240,13 @@ class _TreeScreenState extends State<TreeScreen>
   void _attachController(TreeController controller, {required bool owned}) {
     _controller = controller;
     _ownsController = owned;
+    _searchHighlightId = null;
+    _searchAnnouncement = null;
+    _directionUpdatePending = false;
+    final LayoutDirection? direction = _appliedDirection;
+    if (direction != null && _controller.direction != direction) {
+      _controller.updateDirection(direction, notify: false);
+    }
     _lastObservedLayout = _controller.layout;
     _lastObservedCenterId = _controller.centerId;
     _lastHadExplanation = _controller.hasOpenExplanation;
@@ -265,11 +272,24 @@ class _TreeScreenState extends State<TreeScreen>
         Directionality.of(context) == TextDirection.rtl
         ? LayoutDirection.rtl
         : LayoutDirection.ltr;
+    if (_appliedDirection == null) {
+      // Resolve the reading direction before the first frame so an English
+      // tree is never painted mirrored for one frame. Silently notify=false
+      // because no other listener has been attached yet and this runs mid-build.
+      _appliedDirection = direction;
+      if (_controller.direction != direction) {
+        _controller.updateDirection(direction, notify: false);
+        _lastObservedLayout = _controller.layout;
+        _builtZoom = _controller.zoom;
+      }
+      _directionUpdatePending = false;
+      return;
+    }
     if (_appliedDirection != direction) {
       _appliedDirection = direction;
       _directionUpdatePending = true;
-      // Direction changes depend on the inherited locale; update after the
-      // build phase so ancestor listeners are never notified mid-build.
+      // Later direction changes depend on the inherited locale; update after
+      // the build phase so ancestor listeners are never notified mid-build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _appliedDirection != direction) {
           return;
@@ -1052,19 +1072,33 @@ class _TreeScreenState extends State<TreeScreen>
     return null;
   }
 
+  double _readableRibbonHeight(BuildContext context) {
+    final double textHeight =
+        MediaQuery.textScalerOf(context).scale(13) * 1.3 + 12;
+    return math.max(48.0, textHeight);
+  }
+
   void _applyFitBounds(Rect bounds, {required bool animate}) {
     final double availableWidth = math.max(1.0, _viewportWidth - 24);
     final double availableHeight = math.max(
       1.0,
       _viewportHeight - _toolbarReserve - 16,
     );
-    final double zoom = math
+    double zoomForHeight(double height) => math
         .min(
           availableWidth / math.max(1.0, bounds.width),
-          availableHeight / math.max(1.0, bounds.height),
+          height / math.max(1.0, bounds.height),
         )
         .clamp(CameraController.minZoom, 1.0)
         .toDouble();
+    final bool ribbonAlreadyVisible =
+        _builtZoom < 0.75; // semantic overview threshold
+    double zoom = zoomForHeight(availableHeight);
+    if (!ribbonAlreadyVisible && zoom < 0.75) {
+      zoom = zoomForHeight(
+        math.max(1.0, availableHeight - _readableRibbonHeight(context)),
+      );
+    }
     _stopFling();
     final double before = _controller.zoom;
     final double applied = _controller.setZoom(zoom);
@@ -1128,8 +1162,13 @@ class _TreeScreenState extends State<TreeScreen>
       context,
       tree: _controller.tree,
       relationLabelOf: relationLabelOf,
+      revision: _controller,
     );
-    if (!mounted || selected == null) {
+    if (!mounted) {
+      return;
+    }
+    if (selected == null) {
+      _clearSearchHighlight();
       return;
     }
     _selectSearchResult(selected);
@@ -1215,7 +1254,7 @@ class _TreeScreenState extends State<TreeScreen>
             subtitle: relation.isEmpty ? null : Text(relation),
             selected: isCenter,
             onTap: () => _controller.selectCenter(person.id),
-            trailing: widget.explanationPanelBuilder == null
+            trailing: widget.explanationPanelBuilder == null || isCenter
                 ? null
                 : IconButton(
                     key: ValueKey<String>(
@@ -1283,6 +1322,185 @@ class _TreeScreenState extends State<TreeScreen>
     );
   }
 
+  Widget _buildCollapseOverlay(
+    BuildContext context, {
+    required NodePosition node,
+    required double zoom,
+    required double panelLeft,
+    required double panelTop,
+    required double contentWidth,
+    required bool rtl,
+    required Duration duration,
+    required AppLocalizations localizations,
+    required AppDesignColors design,
+  }) {
+    final double cardLeft = panelLeft + node.bounds.left * zoom;
+    final double cardWidth = node.bounds.width * zoom;
+    final double cardBottom = panelTop + node.bounds.bottom * zoom;
+    final double centerX = rtl ? cardLeft + 14 : cardLeft + cardWidth - 14;
+    final double left = (centerX - 24).clamp(
+      0.0,
+      math.max(0.0, contentWidth - 48),
+    );
+    // 12px inside the card bottom edge and 36px into the row gap in screen
+    // space; the target is never scaled by the canvas zoom so it stays 48dp.
+    final double top = math.max(0.0, cardBottom - 12);
+    final bool isCollapsed = _controller.collapsedPersonIds.contains(
+      node.personId,
+    );
+    final bool isCenter = node.personId == _controller.centerId;
+    final String name =
+        _controller.tree.personById(node.personId)?.displayName ??
+        node.personId.value;
+    final String label = isCollapsed
+        ? localizations.treeExpandBranchFor(name)
+        : localizations.treeCollapseBranchFor(name);
+    final Color iconColor = isCollapsed
+        ? design.treeBranchExpand(isCenter: isCenter)
+        : design.treeBranchCollapse(isCenter: isCenter);
+    return AnimatedPositioned(
+      key: ValueKey<String>('tree-collapse-slot-${node.occurrenceId.value}'),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      left: left,
+      top: top,
+      width: 48,
+      height: 48,
+      child: Semantics(
+        button: true,
+        toggled: isCollapsed,
+        label: label,
+        child: InkResponse(
+          key: ValueKey<String>(
+            'tree-card-collapse-${node.occurrenceId.value}',
+          ),
+          onTap: () => _handleBranchToggle(node),
+          radius: 24,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Icon(
+                isCollapsed
+                    ? Icons.keyboard_arrow_down_rounded
+                    : Icons.keyboard_arrow_up_rounded,
+                size: 14,
+                color: iconColor,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleReadableNameTap(PersonId personId) {
+    if (!_controller.tree.hasPerson(personId)) {
+      return;
+    }
+    _clearSearchHighlight();
+    if (_controller.centerId != personId) {
+      _runSuppressed(() => _controller.selectCenter(personId));
+      _scheduleRecenterOnCenter();
+    }
+  }
+
+  Widget _buildReadableNamesRibbon(
+    BuildContext context, {
+    required FamilyTree tree,
+    required TreeLayout layout,
+    required AppLocalizations localizations,
+    required AppDesignColors design,
+  }) {
+    final List<Person> people = <Person>[];
+    final Set<PersonId> seen = <PersonId>{};
+    void add(PersonId personId) {
+      if (!seen.add(personId)) {
+        return;
+      }
+      final Person? person = tree.personById(personId);
+      if (person != null) {
+        people.add(person);
+      }
+    }
+
+    final PersonId? center = _controller.centerId;
+    if (center != null) {
+      add(center);
+    }
+    for (final NodePosition node in layout.nodes) {
+      if (_controller.visibility.isOccurrenceVisible(node.occurrenceId)) {
+        add(node.personId);
+      }
+    }
+    final double ribbonHeight = _readableRibbonHeight(context);
+    return Material(
+      key: const ValueKey<String>('tree-readable-names-ribbon'),
+      color: design.surface,
+      elevation: 2,
+      child: SizedBox(
+        height: ribbonHeight,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          itemCount: people.length,
+          itemBuilder: (BuildContext context, int index) {
+            final Person person = people[index];
+            final bool isCenter = person.id == center;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Semantics(
+                button: true,
+                selected: isCenter,
+                label: person.displayName,
+                child: InkWell(
+                  key: ValueKey<String>(
+                    'tree-readable-name-${person.id.value}',
+                  ),
+                  onTap: () => _handleReadableNameTap(person.id),
+                  borderRadius: BorderRadius.circular(12),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    child: Container(
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: isCenter
+                            ? design.treeCenterFill
+                            : design.treeCardFill,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isCenter
+                              ? design.treeCenterBorder
+                              : design.treeCardBorder,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        person.displayName,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isCenter ? Colors.white : design.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations localizations = AppLocalizations.of(context);
@@ -1317,6 +1535,15 @@ class _TreeScreenState extends State<TreeScreen>
     final bool hasOwner = _controller.canReturnToMe;
     final TreeSemanticZoomLevel semanticLevel = treeSemanticZoomLevelFor(
       _builtZoom,
+    );
+    final String semanticZoomLabel = switch (semanticLevel) {
+      TreeSemanticZoomLevel.overview => localizations.treeZoomOverview,
+      TreeSemanticZoomLevel.standard => localizations.treeZoomStandard,
+      TreeSemanticZoomLevel.detail => localizations.treeZoomDetail,
+    };
+    final double maxHeaderHeight = math.min(
+      320.0,
+      math.max(80.0, MediaQuery.sizeOf(context).height * 0.4),
     );
     final double detailOpacity = semanticLevel == TreeSemanticZoomLevel.overview
         ? 0.9
@@ -1365,66 +1592,113 @@ class _TreeScreenState extends State<TreeScreen>
               children: <Widget>[
                 Stack(
                   children: <Widget>[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            localizations.treeShellTitle,
-                            key: const ValueKey<String>('page-title-tree'),
-                            style: theme.textTheme.headlineSmall,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: maxHeaderHeight),
+                      child: SingleChildScrollView(
+                        key: const ValueKey<String>('tree-header-scroll'),
+                        primary: false,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            16,
+                            12,
+                            16,
+                            4,
                           ),
-                          if (widget.showTreeName) ...<Widget>[
-                            const SizedBox(height: 2),
-                            Text(
-                              tree.name,
-                              key: const ValueKey<String>('tree-active-name'),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
-                          if (centerPerson != null)
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                localizations.treePerspectiveTitle(
-                                  centerPerson.displayName,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 96,
                                 ),
-                                key: const ValueKey<String>(
-                                  'tree-perspective-title',
-                                ),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                child: Text(
+                                  localizations.treeShellTitle,
+                                  key: const ValueKey<String>(
+                                    'page-title-tree',
+                                  ),
+                                  style: theme.textTheme.headlineSmall,
                                 ),
                               ),
-                            ),
-                          if (_controller.isPending)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Text(
-                                localizations.treePerspectivePending,
-                                key: const ValueKey<String>(
-                                  'tree-perspective-pending',
+                              if (widget.showTreeName) ...<Widget>[
+                                const SizedBox(height: 2),
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 96,
+                                  ),
+                                  child: Text(
+                                    tree.name,
+                                    key: const ValueKey<String>(
+                                      'tree-active-name',
+                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
                                 ),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: design.slate,
+                              ],
+                              const SizedBox(height: 4),
+                              if (centerPerson != null)
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    localizations.treePerspectiveTitle(
+                                      centerPerson.displayName,
+                                    ),
+                                    key: const ValueKey<String>(
+                                      'tree-perspective-title',
+                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          if (widget.showDemoNotice) ...<Widget>[
-                            const SizedBox(height: 4),
-                            Text(
-                              localizations.treeDemoNotice,
-                              key: const ValueKey<String>('tree-demo-notice'),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: design.slate,
-                              ),
-                            ),
-                          ],
-                        ],
+                              if (_controller.isPending)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    localizations.treePerspectivePending,
+                                    key: const ValueKey<String>(
+                                      'tree-perspective-pending',
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: design.slate,
+                                    ),
+                                  ),
+                                ),
+                              if (_searchAnnouncement != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Semantics(
+                                    key: const ValueKey<String>(
+                                      'tree-search-announcement',
+                                    ),
+                                    liveRegion: true,
+                                    child: Text(
+                                      _searchAnnouncement!,
+                                      key: const ValueKey<String>(
+                                        'tree-search-announcement-text',
+                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: design.slate,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              if (widget.showDemoNotice) ...<Widget>[
+                                const SizedBox(height: 4),
+                                Text(
+                                  localizations.treeDemoNotice,
+                                  key: const ValueKey<String>(
+                                    'tree-demo-notice',
+                                  ),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: design.slate,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     PositionedDirectional(
@@ -1437,6 +1711,12 @@ class _TreeScreenState extends State<TreeScreen>
                             key: const ValueKey<String>('tree-search-open'),
                             tooltip: localizations.treeSearchOpen,
                             onPressed: _openSearch,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            visualDensity: VisualDensity.standard,
                             icon: const Icon(Icons.search_rounded),
                           ),
                           PopupMenuButton<String>(
@@ -1504,6 +1784,16 @@ class _TreeScreenState extends State<TreeScreen>
                     ),
                   ],
                 ),
+                if (!_accessibleList &&
+                    tree.people.isNotEmpty &&
+                    _builtZoom < 0.75)
+                  _buildReadableNamesRibbon(
+                    context,
+                    tree: tree,
+                    layout: layout,
+                    localizations: localizations,
+                    design: design,
+                  ),
                 Expanded(
                   child: LayoutBuilder(
                     builder: (BuildContext context, BoxConstraints constraints) {
@@ -1696,9 +1986,6 @@ class _TreeScreenState extends State<TreeScreen>
                           highlightedEdgeIds: highlight.edgeIds,
                           visibility: _controller.visibility,
                           collapsedPersonIds: _controller.collapsedPersonIds,
-                          onToggleBranch: _handleBranchToggle,
-                          collapseBranchLabel: localizations.treeCollapseBranch,
-                          expandBranchLabel: localizations.treeExpandBranch,
                           collapsedBranchLabel:
                               localizations.treeCollapsedBranch,
                           detailOpacity: detailOpacity,
@@ -1715,6 +2002,41 @@ class _TreeScreenState extends State<TreeScreen>
                           child: panel,
                         ),
                       );
+                      final MediaQueryData? layoutMedia = MediaQuery.maybeOf(
+                        context,
+                      );
+                      final bool reduceMotion =
+                          (layoutMedia?.disableAnimations ?? false) ||
+                          (layoutMedia?.accessibleNavigation ?? false);
+                      final Duration movementDuration =
+                          reduceMotion || layout.nodes.length > 160
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220);
+                      final bool rtl =
+                          Directionality.of(context) == TextDirection.rtl;
+                      final collapseOverlays = <Widget>[
+                        for (final NodePosition node in layout.nodes)
+                          if (_controller.visibility.isOccurrenceVisible(
+                                node.occurrenceId,
+                              ) &&
+                              _controller.visibility.hasChildren(
+                                node.personId,
+                              ) &&
+                              (visibleBounds == null ||
+                                  _nodeInsideBounds(node, visibleBounds)))
+                            _buildCollapseOverlay(
+                              context,
+                              node: node,
+                              zoom: zoom,
+                              panelLeft: geometry.panelLeft,
+                              panelTop: geometry.panelTop,
+                              contentWidth: geometry.contentWidth,
+                              rtl: rtl,
+                              duration: movementDuration,
+                              localizations: localizations,
+                              design: design,
+                            ),
+                      ];
                       final Widget treeView = Listener(
                         behavior: HitTestBehavior.translucent,
                         onPointerDown: _handlePointerDown,
@@ -1757,6 +2079,7 @@ class _TreeScreenState extends State<TreeScreen>
                                         height: layout.canvasHeight * zoom,
                                         child: zoomedPanel,
                                       ),
+                                      ...collapseOverlays,
                                     ],
                                   ),
                                 ),
@@ -1883,17 +2206,46 @@ class _TreeScreenState extends State<TreeScreen>
                                     iconSize: 20,
                                     icon: const Icon(Icons.zoom_out_rounded),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
+                                  Semantics(
+                                    key: const ValueKey<String>(
+                                      'tree-zoom-semantics',
                                     ),
-                                    child: Text(
-                                      zoomText,
-                                      key: const ValueKey<String>(
-                                        'tree-zoom-level',
+                                    container: true,
+                                    excludeSemantics: true,
+                                    label: '$zoomText — $semanticZoomLabel',
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
                                       ),
-                                      style: theme.textTheme.labelMedium
-                                          ?.copyWith(color: toolbarActive),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: <Widget>[
+                                          Text(
+                                            zoomText,
+                                            key: const ValueKey<String>(
+                                              'tree-zoom-level',
+                                            ),
+                                            style: theme.textTheme.labelMedium
+                                                ?.copyWith(
+                                                  color: toolbarActive,
+                                                ),
+                                          ),
+                                          Text(
+                                            semanticZoomLabel,
+                                            key: const ValueKey<String>(
+                                              'tree-zoom-level-label',
+                                            ),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontSize: 10,
+                                                  height: 1.05,
+                                                  color: toolbarActive,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   IconButton(
@@ -2102,13 +2454,6 @@ class _TreeScreenState extends State<TreeScreen>
                 ),
               ],
             ),
-            if (_searchAnnouncement != null)
-              Semantics(
-                key: const ValueKey<String>('tree-search-announcement'),
-                liveRegion: true,
-                label: _searchAnnouncement,
-                child: const SizedBox.shrink(),
-              ),
             ?explanationPanel,
           ],
         ),
