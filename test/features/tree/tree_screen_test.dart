@@ -397,6 +397,13 @@ void main() {
             parentColor: painter.parentColor,
             unionColor: painter.unionColor,
             nonLineageColor: painter.nonLineageColor,
+            strokeWidth: painter.strokeWidth,
+            unionStrokeWidth: painter.unionStrokeWidth,
+            cornerRadius: painter.cornerRadius,
+            unionNodeRadius: painter.unionNodeRadius,
+            highlightedEdgeIds: painter.highlightedEdgeIds,
+            highlightColor: painter.highlightColor,
+            highlightStrokeWidth: painter.highlightStrokeWidth,
           ),
         ),
         isFalse,
@@ -949,6 +956,7 @@ void main() {
       final TreeController controller = TreeController(
         tree: base,
         initialCenterId: PersonId('p3'),
+        initialZoom: 1.0,
       );
       addTearDown(controller.dispose);
 

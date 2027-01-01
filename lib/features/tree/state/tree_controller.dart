@@ -35,11 +35,12 @@ class TreeController extends ChangeNotifier {
     LayoutDirection direction = LayoutDirection.rtl,
     PerspectiveResolver? resolver,
     int restoreGeneration = 0,
-    double initialZoom = 1.0,
+    double? initialZoom,
   }) : _metrics = metrics,
        _direction = direction,
        _resolver = resolver ?? _computeSynchronously,
-       _camera = CameraController(initialZoom: initialZoom),
+       _camera = CameraController(initialZoom: initialZoom ?? 1.0),
+       _hasExplicitInitialZoom = initialZoom != null,
        _coordinator = PerspectiveCoordinator(
          tree: tree,
          initialCenterId: initialCenterId,
@@ -62,6 +63,7 @@ class TreeController extends ChangeNotifier {
   LayoutDirection _direction;
   final PerspectiveResolver _resolver;
   final CameraController _camera;
+  final bool _hasExplicitInitialZoom;
   final SceneHistory _sceneHistory = SceneHistory();
   late final PerspectiveCoordinator _coordinator;
   late TreeLayout _baseLayout;
@@ -81,6 +83,14 @@ class TreeController extends ChangeNotifier {
   LayoutDirection get direction => _direction;
   PersonId? get centerId => _coordinator.centerId;
   double get zoom => _camera.zoom;
+
+  /// Whether the caller supplied an explicit [initialZoom] opt-out.
+  ///
+  /// A controller created without an explicit zoom lets the tree screen run
+  /// its automatic `fitCore` opening fit, including in the production
+  /// AppShell/AppRouter path.
+  bool get hasExplicitInitialZoom => _hasExplicitInitialZoom;
+
   double get minZoom => CameraController.minZoom;
   double get maxZoom => CameraController.maxZoom;
   bool get canZoomIn => _camera.canZoomIn;

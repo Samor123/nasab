@@ -221,6 +221,7 @@ void main() {
       final TreeController controller = TreeController(
         tree: tree,
         initialCenterId: PersonId('me'),
+        initialZoom: 1.0,
       );
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -304,6 +305,7 @@ void main() {
         final TreeController controller = TreeController(
           tree: tree,
           initialCenterId: PersonId('me'),
+          initialZoom: 1.0,
         );
         addTearDown(controller.dispose);
         await tester.pumpWidget(

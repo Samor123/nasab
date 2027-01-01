@@ -424,6 +424,7 @@ void main() {
       final TreeController reduced = TreeController(
         tree: ownedBase,
         initialCenterId: PersonId('p3'),
+        initialZoom: 1.0,
       );
       addTearDown(reduced.dispose);
 
@@ -469,6 +470,7 @@ void main() {
       final TreeController animated = TreeController(
         tree: ownedBase,
         initialCenterId: PersonId('p3'),
+        initialZoom: 1.0,
       );
       addTearDown(animated.dispose);
       await tester.pumpWidget(
@@ -511,6 +513,7 @@ void main() {
       final TreeController controller = TreeController(
         tree: ownedBase,
         initialCenterId: PersonId('p3'),
+        initialZoom: 1.0,
       );
       addTearDown(controller.dispose);
       final TreeLayout layoutBefore = controller.layout;
@@ -1005,6 +1008,7 @@ void main() {
           final TreeController toolbarController = TreeController(
             tree: ownedBase,
             initialCenterId: PersonId('p3'),
+            initialZoom: 1.0,
           );
           addTearDown(toolbarController.dispose);
           await tester.pumpWidget(

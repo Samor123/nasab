@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../application/perspective/perspective_snapshot.dart';
@@ -126,7 +128,8 @@ class TreeScreen extends StatefulWidget {
   State<TreeScreen> createState() => _TreeScreenState();
 }
 
-class _TreeScreenState extends State<TreeScreen> {
+class _TreeScreenState extends State<TreeScreen>
+    with SingleTickerProviderStateMixin {
   static const double _horizontalPadding = 12;
   static const double _verticalTopPadding = 8;
   static const double _toolbarReserve = 56;
@@ -135,20 +138,30 @@ class _TreeScreenState extends State<TreeScreen> {
   /// Layouts with more occurrences than this build only the visible window.
   static const int _virtualizeThreshold = 160;
 
-  /// Extra layout-space margin around the viewport kept built while scrolling.
+  /// Extra viewport-space margin kept built around the viewport while
+  /// scrolling. It is converted to layout units by dividing by the built zoom,
+  /// so the margin stays 360 logical screen pixels at every zoom level.
   static const double _virtualizeOverscan = 360;
+
+  /// Rebuild the virtualized window after this many logical screen pixels of
+  /// scroll, well inside [_virtualizeOverscan].
+  static const double _rebuildScrollThreshold = 300;
 
   late TreeController _controller;
   late bool _ownsController;
   late final ScrollController _horizontalScroll;
   late final ScrollController _verticalScroll;
+  late final Ticker _flingTicker;
+  late TreeLayout _lastObservedLayout;
   PersonId? _lastObservedCenterId;
   bool _lastHadExplanation = false;
   bool _suppressAutoCenter = false;
   bool _initialFitDone = false;
+  bool _recenterScheduled = false;
   double _lastBuiltScrollX = 0;
   double _lastBuiltScrollY = 0;
   bool _horizontalInitialized = false;
+  bool _verticalInitialized = false;
   bool _multiTouchGesture = false;
 
   final Map<int, Offset> _activePointers = <int, Offset>{};
@@ -156,20 +169,19 @@ class _TreeScreenState extends State<TreeScreen> {
   double? _pinchStartZoom;
   Offset? _pinchPanelPoint;
 
-  bool _zoomAnchorPending = false;
+  FrictionSimulation? _horizontalFling;
+  FrictionSimulation? _verticalFling;
+  Duration _flingElapsedOffset = Duration.zero;
+  bool _flingFirstTick = true;
+  bool _flingActive = false;
   double _builtZoom = 1.0;
   bool _accessibleList = false;
-  double? _zoomFocusPanelX;
-  double? _zoomFocusPanelY;
-  double _zoomAnchorLocalX = 0;
-  double _zoomAnchorLocalY = 0;
 
   double _viewportWidth = 0;
   double _viewportHeight = 0;
   double _panelLeft = 0;
   double _panelTop = 0;
   double _contentWidth = 0;
-  double _contentHeight = 0;
 
   PersonId? _searchHighlightId;
   String? _searchAnnouncement;
@@ -182,6 +194,7 @@ class _TreeScreenState extends State<TreeScreen> {
     super.initState();
     _horizontalScroll = ScrollController()..addListener(_handleScroll);
     _verticalScroll = ScrollController()..addListener(_handleScroll);
+    _flingTicker = createTicker(_handleFlingTick);
     _attachController(
       widget.controller ??
           TreeController(
@@ -196,10 +209,7 @@ class _TreeScreenState extends State<TreeScreen> {
   }
 
   void _scheduleInitialFit() {
-    if (widget.controller != null) {
-      return;
-    }
-    if (_scheduleInitialFitPending) {
+    if (_scheduleInitialFitPending || _initialFitDone) {
       return;
     }
     _scheduleInitialFitPending = true;
@@ -213,7 +223,11 @@ class _TreeScreenState extends State<TreeScreen> {
   }
 
   void _performInitialFit() {
-    if (_initialFitDone || widget.controller != null) {
+    if (_initialFitDone) {
+      return;
+    }
+    if (_controller.hasExplicitInitialZoom) {
+      _initialFitDone = true;
       return;
     }
     if (_controller.centerId == null || _controller.layout.nodes.isEmpty) {
@@ -226,14 +240,14 @@ class _TreeScreenState extends State<TreeScreen> {
   void _attachController(TreeController controller, {required bool owned}) {
     _controller = controller;
     _ownsController = owned;
+    _lastObservedLayout = _controller.layout;
     _lastObservedCenterId = _controller.centerId;
     _lastHadExplanation = _controller.hasOpenExplanation;
     _builtZoom = _controller.zoom;
-    _zoomAnchorPending = false;
-    _zoomFocusPanelX = null;
-    _zoomFocusPanelY = null;
+    _recenterScheduled = false;
     _initialFitDone = false;
     _horizontalInitialized = false;
+    _verticalInitialized = false;
     _controller.addListener(_onControllerChanged);
   }
 
@@ -297,6 +311,9 @@ class _TreeScreenState extends State<TreeScreen> {
   }
 
   void _onControllerChanged() {
+    final TreeLayout nextLayout = _controller.layout;
+    final bool layoutChanged = !identical(nextLayout, _lastObservedLayout);
+    _lastObservedLayout = nextLayout;
     final PersonId? nextCenter = _controller.centerId;
     final bool centerChanged = nextCenter != _lastObservedCenterId;
     _lastObservedCenterId = nextCenter;
@@ -310,31 +327,30 @@ class _TreeScreenState extends State<TreeScreen> {
     if (_accessibleList && centerChanged) {
       // keep accessible list selection in sync
     }
-    if (!_zoomAnchorPending) {
-      _builtZoom = _controller.zoom;
-    }
+    _builtZoom = _controller.zoom;
     if (mounted) {
       setState(() {});
     }
-    if (centerChanged && !_suppressAutoCenter) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        final PersonId? center = _controller.centerId;
-        if (center == null || center != nextCenter) {
-          return;
-        }
-        final NodePosition? occurrence = _visiblePrimaryOccurrence(center);
-        if (occurrence != null) {
-          _moveCameraToOccurrence(occurrence, animate: _shouldAnimateCamera());
-        }
-      });
+    if (!_initialFitDone) {
+      if (nextCenter != null && nextLayout.nodes.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) {
+            return;
+          }
+          _performInitialFit();
+        });
+      }
+      return;
+    }
+    if (layoutChanged || (centerChanged && !_suppressAutoCenter)) {
+      _scheduleRecenterOnCenter();
     }
   }
 
   @override
   void dispose() {
+    _stopFling();
+    _flingTicker.dispose();
     _detachController();
     _horizontalScroll
       ..removeListener(_handleScroll)
@@ -355,8 +371,8 @@ class _TreeScreenState extends State<TreeScreen> {
     final double y = _verticalScroll.hasClients
         ? _verticalScroll.position.pixels
         : 0;
-    if ((x - _lastBuiltScrollX).abs() < 300 &&
-        (y - _lastBuiltScrollY).abs() < 300) {
+    if ((x - _lastBuiltScrollX).abs() < _rebuildScrollThreshold &&
+        (y - _lastBuiltScrollY).abs() < _rebuildScrollThreshold) {
       return;
     }
     setState(() {});
@@ -385,7 +401,7 @@ class _TreeScreenState extends State<TreeScreen> {
     }
     _clearSearchHighlight();
     _runSuppressed(() => _controller.selectCenter(node.personId));
-    _scheduleCenterOnOccurrence(node);
+    _scheduleRecenterOnCenter();
   }
 
   void _handleBranchToggle(NodePosition node) {
@@ -393,13 +409,7 @@ class _TreeScreenState extends State<TreeScreen> {
       return;
     }
     _clearSearchHighlight();
-    final bool wasCollapsed = _controller.collapsedPersonIds.contains(
-      node.personId,
-    );
     _runSuppressed(() => _controller.toggleBranch(node.personId));
-    if (!wasCollapsed && _controller.centerId == node.personId) {
-      _scheduleCenterOnOccurrence(node);
-    }
   }
 
   void _handleBack() {
@@ -415,14 +425,7 @@ class _TreeScreenState extends State<TreeScreen> {
       return;
     }
     _runSuppressed(() => _controller.returnToMe());
-    final PersonId? owner = _controller.ownerId;
-    if (owner == null) {
-      return;
-    }
-    final NodePosition? occurrence = _visiblePrimaryOccurrence(owner);
-    if (occurrence != null) {
-      _scheduleCenterOnOccurrence(occurrence);
-    }
+    _scheduleRecenterOnCenter();
   }
 
   NodePosition? _visiblePrimaryOccurrence(PersonId personId) {
@@ -436,15 +439,30 @@ class _TreeScreenState extends State<TreeScreen> {
     return null;
   }
 
-  void _scheduleCenterOnOccurrence(NodePosition node) {
+  /// Schedules one camera move to the current center occurrence.
+  ///
+  /// The occurrence is always looked up again after the frame from the live
+  /// layout, so a reflow or a collapse that hides the old center never reuses
+  /// a stale node or occurrence identifier.
+  void _scheduleRecenterOnCenter() {
+    if (_recenterScheduled) {
+      return;
+    }
+    _recenterScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _recenterScheduled = false;
       if (!mounted) {
         return;
       }
-      if (!_controller.visibility.isOccurrenceVisible(node.occurrenceId)) {
+      final PersonId? center = _controller.centerId;
+      if (center == null) {
         return;
       }
-      _moveCameraToOccurrence(node, animate: _shouldAnimateCamera());
+      final NodePosition? occurrence = _visiblePrimaryOccurrence(center);
+      if (occurrence == null) {
+        return;
+      }
+      _moveCameraToOccurrence(occurrence, animate: _shouldAnimateCamera());
     });
   }
 
@@ -481,9 +499,11 @@ class _TreeScreenState extends State<TreeScreen> {
       panelTop = (availableHeight - zoomedHeight) / 2;
       contentHeight = viewportHeight;
     } else {
-      panelTop = _verticalTopPadding;
-      contentHeight =
-          panelTop + zoomedHeight + _toolbarReserve + _verticalTopPadding;
+      // Half a viewport of vertical slack on both sides lets any tapped or
+      // reflowed center card reach the viewport center in both axes, matching
+      // the horizontal centering slack below.
+      panelTop = viewportHeight / 2;
+      contentHeight = zoomedHeight + viewportHeight;
     }
     return (
       panelLeft: horizontalPadding,
@@ -510,6 +530,10 @@ class _TreeScreenState extends State<TreeScreen> {
     double contentExtent,
     double anchorLocal,
   ) {
+    final double maxExtent = math.max(
+      0.0,
+      contentExtent - position.viewportDimension,
+    );
     final double target;
     if (position.axisDirection == AxisDirection.left ||
         position.axisDirection == AxisDirection.up) {
@@ -521,7 +545,7 @@ class _TreeScreenState extends State<TreeScreen> {
     } else {
       target = contentCoord - anchorLocal;
     }
-    return target.clamp(0.0, position.maxScrollExtent);
+    return target.clamp(0.0, maxExtent);
   }
 
   ({double x, double y}) _scrollTargetsForPanelPoint(
@@ -531,22 +555,56 @@ class _TreeScreenState extends State<TreeScreen> {
     required double anchorLocalX,
     required double anchorLocalY,
   }) {
-    final double contentX = _panelLeft + panelX * zoom;
-    final double contentY = _panelTop + panelY * zoom;
+    final geometry = _panelGeometry(zoom);
+    final double contentX = geometry.panelLeft + panelX * zoom;
+    final double contentY = geometry.panelTop + panelY * zoom;
     return (
       x: _scrollOffsetForContent(
         _horizontalScroll.position,
         contentX,
-        _contentWidth,
+        geometry.contentWidth,
         anchorLocalX,
       ),
       y: _scrollOffsetForContent(
         _verticalScroll.position,
         contentY,
-        _contentHeight,
+        geometry.contentHeight,
         anchorLocalY,
       ),
     );
+  }
+
+  /// Corrects both scroll positions before the next build/paint so a zoom
+  /// change is always rendered with a scroll offset computed for that same
+  /// zoom. [ScrollPosition.correctPixels] avoids clamping the new extent to
+  /// the previous smaller layout and updates the live scroll positions without
+  /// producing an intermediate mismatched frame.
+  void _correctScrollForPanelPoint(
+    double panelX,
+    double panelY, {
+    required double zoom,
+    required Offset anchorLocal,
+  }) {
+    if (!_horizontalScroll.hasClients || !_verticalScroll.hasClients) {
+      return;
+    }
+    final geometry = _panelGeometry(zoom);
+    final double contentX = geometry.panelLeft + panelX * zoom;
+    final double contentY = geometry.panelTop + panelY * zoom;
+    final double targetX = _scrollOffsetForContent(
+      _horizontalScroll.position,
+      contentX,
+      geometry.contentWidth,
+      anchorLocal.dx,
+    );
+    final double targetY = _scrollOffsetForContent(
+      _verticalScroll.position,
+      contentY,
+      geometry.contentHeight,
+      anchorLocal.dy,
+    );
+    _horizontalScroll.position.correctPixels(targetX);
+    _verticalScroll.position.correctPixels(targetY);
   }
 
   void _scrollToPanelPoint(
@@ -558,7 +616,7 @@ class _TreeScreenState extends State<TreeScreen> {
     if (!_horizontalScroll.hasClients || !_verticalScroll.hasClients) {
       return;
     }
-    final double zoom = _controller.zoom;
+    final double zoom = _builtZoom;
     final double anchorX = _viewportWidth / 2;
     final double anchorY = fitArea
         ? math.max(0.0, _viewportHeight - _toolbarReserve) / 2
@@ -602,12 +660,17 @@ class _TreeScreenState extends State<TreeScreen> {
   }
 
   void _applyZoom(double requested, {Offset? focalLocal}) {
-    final double oldZoom = _controller.zoom;
+    _stopFling();
+    final double oldZoom = _builtZoom;
     final bool canAnchor =
         _horizontalScroll.hasClients &&
         _verticalScroll.hasClients &&
-        _viewportWidth > 0;
-    if (!_zoomAnchorPending && canAnchor) {
+        _viewportWidth > 0 &&
+        _horizontalScroll.position.hasContentDimensions &&
+        _verticalScroll.position.hasContentDimensions;
+    Offset? panelPoint;
+    Offset? anchorLocal;
+    if (canAnchor) {
       final Offset local =
           focalLocal ?? Offset(_viewportWidth / 2, _viewportHeight / 2);
       final ScrollPosition horizontal = _horizontalScroll.position;
@@ -618,61 +681,38 @@ class _TreeScreenState extends State<TreeScreen> {
         _contentWidth,
       );
       final double contentY = vertical.pixels + local.dy;
-      _zoomFocusPanelX = (contentX - _panelLeft) / _builtZoom;
-      _zoomFocusPanelY = (contentY - _panelTop) / _builtZoom;
-      _zoomAnchorLocalX = local.dx;
-      _zoomAnchorLocalY = local.dy;
-    }
-    final double applied = _controller.setZoom(requested);
-    if (applied == oldZoom) {
-      return;
-    }
-    if (!canAnchor) {
-      _builtZoom = applied;
-      _zoomAnchorPending = false;
-      _zoomFocusPanelX = null;
-      _zoomFocusPanelY = null;
-      return;
-    }
-    if (_zoomAnchorPending) {
-      return;
-    }
-    _zoomAnchorPending = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final double? panelX = _zoomFocusPanelX;
-      final double? panelY = _zoomFocusPanelY;
-      _zoomAnchorPending = false;
-      _zoomFocusPanelX = null;
-      _zoomFocusPanelY = null;
-      if (!mounted ||
-          !_horizontalScroll.hasClients ||
-          !_verticalScroll.hasClients) {
-        if (mounted) {
-          _builtZoom = _controller.zoom;
-        }
-        return;
-      }
-      final double zoom = _controller.zoom;
-      _builtZoom = zoom;
-      if (panelX == null || panelY == null) {
-        return;
-      }
-      final ({double x, double y}) targets = _scrollTargetsForPanelPoint(
-        panelX,
-        panelY,
-        zoom: zoom,
-        anchorLocalX: _zoomAnchorLocalX,
-        anchorLocalY: _zoomAnchorLocalY,
+      panelPoint = Offset(
+        (contentX - _panelLeft) / oldZoom,
+        (contentY - _panelTop) / oldZoom,
       );
-      _horizontalScroll.jumpTo(targets.x);
-      _verticalScroll.jumpTo(targets.y);
-    });
+      anchorLocal = local;
+    }
+    final double before = _controller.zoom;
+    final double applied = _controller.setZoom(requested);
+    _builtZoom = applied;
+    if (!canAnchor || panelPoint == null || anchorLocal == null) {
+      return;
+    }
+    _correctScrollForPanelPoint(
+      panelPoint.dx,
+      panelPoint.dy,
+      zoom: applied,
+      anchorLocal: anchorLocal,
+    );
+    if (applied == before && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _handlePanStart(DragStartDetails details) {
+    _stopFling();
   }
 
   void _handlePanUpdate(DragUpdateDetails details) {
-    if (_activePointers.length >= 2) {
+    if (_activePointers.length >= 2 || _multiTouchGesture) {
       return;
     }
+    _stopFling();
     final Offset delta = details.delta;
     if (_horizontalScroll.hasClients) {
       final ScrollPosition horizontal = _horizontalScroll.position;
@@ -683,7 +723,7 @@ class _TreeScreenState extends State<TreeScreen> {
           horizontal.axisDirection == AxisDirection.up;
       final double signedDelta = reversed ? delta.dx : -delta.dx;
       final double target = (horizontal.pixels + signedDelta).clamp(
-        0.0,
+        horizontal.minScrollExtent,
         horizontal.maxScrollExtent,
       );
       if ((target - horizontal.pixels).abs() > 1e-6) {
@@ -697,7 +737,7 @@ class _TreeScreenState extends State<TreeScreen> {
           vertical.axisDirection == AxisDirection.left;
       final double signedDelta = reversed ? delta.dy : -delta.dy;
       final double target = (vertical.pixels + signedDelta).clamp(
-        0.0,
+        vertical.minScrollExtent,
         vertical.maxScrollExtent,
       );
       if ((target - vertical.pixels).abs() > 1e-6) {
@@ -706,10 +746,136 @@ class _TreeScreenState extends State<TreeScreen> {
     }
   }
 
+  void _handlePanEnd(DragEndDetails details) {
+    if (_activePointers.length >= 2 || _multiTouchGesture) {
+      return;
+    }
+    _startFling(details.velocity.pixelsPerSecond);
+  }
+
+  void _startFling(Offset fingerVelocity) {
+    _stopFling();
+    if (!_horizontalScroll.hasClients || !_verticalScroll.hasClients) {
+      return;
+    }
+    final ScrollPosition horizontal = _horizontalScroll.position;
+    final ScrollPosition vertical = _verticalScroll.position;
+    final bool horizontalReversed =
+        horizontal.axisDirection == AxisDirection.left ||
+        horizontal.axisDirection == AxisDirection.up;
+    final bool verticalReversed =
+        vertical.axisDirection == AxisDirection.up ||
+        vertical.axisDirection == AxisDirection.left;
+    final double horizontalVelocity = horizontalReversed
+        ? fingerVelocity.dx
+        : -fingerVelocity.dx;
+    final double verticalVelocity = verticalReversed
+        ? fingerVelocity.dy
+        : -fingerVelocity.dy;
+    const double minFlingVelocity = 50;
+    FrictionSimulation? horizontalFling;
+    if (horizontalVelocity.abs() >= minFlingVelocity &&
+        horizontal.maxScrollExtent > horizontal.minScrollExtent) {
+      horizontalFling = FrictionSimulation(
+        0.135,
+        horizontal.pixels,
+        horizontalVelocity,
+      );
+    }
+    FrictionSimulation? verticalFling;
+    if (verticalVelocity.abs() >= minFlingVelocity &&
+        vertical.maxScrollExtent > vertical.minScrollExtent) {
+      verticalFling = FrictionSimulation(
+        0.135,
+        vertical.pixels,
+        verticalVelocity,
+      );
+    }
+    if (horizontalFling == null && verticalFling == null) {
+      return;
+    }
+    _horizontalFling = horizontalFling;
+    _verticalFling = verticalFling;
+    _flingElapsedOffset = Duration.zero;
+    _flingFirstTick = true;
+    _flingActive = true;
+    _flingTicker.start();
+  }
+
+  void _handleFlingTick(Duration elapsed) {
+    if (!_flingActive) {
+      return;
+    }
+    if (!mounted ||
+        !_horizontalScroll.hasClients ||
+        !_verticalScroll.hasClients) {
+      _stopFling();
+      return;
+    }
+    Duration effectiveElapsed = elapsed + _flingElapsedOffset;
+    if (_flingFirstTick) {
+      _flingFirstTick = false;
+      if (elapsed == Duration.zero) {
+        const Duration firstFrame = Duration(microseconds: 16667);
+        _flingElapsedOffset = firstFrame;
+        effectiveElapsed = firstFrame;
+      }
+    }
+    final double seconds = math.max(
+      0.0,
+      effectiveElapsed.inMicroseconds / Duration.microsecondsPerSecond,
+    );
+    final ScrollPosition horizontal = _horizontalScroll.position;
+    final ScrollPosition vertical = _verticalScroll.position;
+    final FrictionSimulation? horizontalFling = _horizontalFling;
+    if (horizontalFling != null) {
+      final double raw = horizontalFling.x(seconds);
+      final double target = raw.clamp(
+        horizontal.minScrollExtent,
+        horizontal.maxScrollExtent,
+      );
+      if ((target - horizontal.pixels).abs() > 1e-6) {
+        _horizontalScroll.jumpTo(target);
+      }
+      if (horizontalFling.isDone(seconds) || (raw - target).abs() > 1e-9) {
+        _horizontalFling = null;
+      }
+    }
+    final FrictionSimulation? verticalFling = _verticalFling;
+    if (verticalFling != null) {
+      final double raw = verticalFling.x(seconds);
+      final double target = raw.clamp(
+        vertical.minScrollExtent,
+        vertical.maxScrollExtent,
+      );
+      if ((target - vertical.pixels).abs() > 1e-6) {
+        _verticalScroll.jumpTo(target);
+      }
+      if (verticalFling.isDone(seconds) || (raw - target).abs() > 1e-9) {
+        _verticalFling = null;
+      }
+    }
+    if (_horizontalFling == null && _verticalFling == null) {
+      _stopFling();
+    }
+  }
+
+  void _stopFling() {
+    if (_flingActive) {
+      _flingTicker.stop();
+      _flingActive = false;
+    }
+    _horizontalFling = null;
+    _verticalFling = null;
+    _flingElapsedOffset = Duration.zero;
+    _flingFirstTick = true;
+  }
+
   void _handlePointerDown(PointerDownEvent event) {
     if (_activePointers.isEmpty) {
       _multiTouchGesture = false;
     }
+    _stopFling();
     _activePointers[event.pointer] = event.localPosition;
     if (_activePointers.length >= 2) {
       _multiTouchGesture = true;
@@ -727,6 +893,7 @@ class _TreeScreenState extends State<TreeScreen> {
     if (_activePointers.length < 2) {
       return;
     }
+    _stopFling();
     final double? startDistance = _pinchStartDistance;
     final double? startZoom = _pinchStartZoom;
     if (startDistance == null || startZoom == null || startDistance <= 0) {
@@ -788,45 +955,18 @@ class _TreeScreenState extends State<TreeScreen> {
       _applyZoom(requested, focalLocal: focalLocal);
       return;
     }
-    _controller.setZoom(requested);
-    _zoomFocusPanelX = panelPoint.dx;
-    _zoomFocusPanelY = panelPoint.dy;
-    _zoomAnchorLocalX = focalLocal.dx;
-    _zoomAnchorLocalY = focalLocal.dy;
-    if (_zoomAnchorPending) {
-      return;
+    final double before = _controller.zoom;
+    final double applied = _controller.setZoom(requested);
+    _builtZoom = applied;
+    _correctScrollForPanelPoint(
+      panelPoint.dx,
+      panelPoint.dy,
+      zoom: applied,
+      anchorLocal: focalLocal,
+    );
+    if (applied == before && mounted) {
+      setState(() {});
     }
-    _zoomAnchorPending = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final double? panelX = _zoomFocusPanelX;
-      final double? panelY = _zoomFocusPanelY;
-      final double localX = _zoomAnchorLocalX;
-      final double localY = _zoomAnchorLocalY;
-      _zoomAnchorPending = false;
-      _zoomFocusPanelX = null;
-      _zoomFocusPanelY = null;
-      if (!mounted ||
-          !_horizontalScroll.hasClients ||
-          !_verticalScroll.hasClients ||
-          panelX == null ||
-          panelY == null) {
-        if (mounted) {
-          _builtZoom = _controller.zoom;
-        }
-        return;
-      }
-      final double zoom = _controller.zoom;
-      _builtZoom = zoom;
-      final ({double x, double y}) targets = _scrollTargetsForPanelPoint(
-        panelX,
-        panelY,
-        zoom: zoom,
-        anchorLocalX: localX,
-        anchorLocalY: localY,
-      );
-      _horizontalScroll.jumpTo(targets.x);
-      _verticalScroll.jumpTo(targets.y);
-    });
   }
 
   void _fitAll({bool animate = true}) {
@@ -925,18 +1065,33 @@ class _TreeScreenState extends State<TreeScreen> {
         )
         .clamp(CameraController.minZoom, 1.0)
         .toDouble();
-    _controller.setZoom(zoom);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
+    _stopFling();
+    final double before = _controller.zoom;
+    final double applied = _controller.setZoom(zoom);
+    _builtZoom = applied;
+    if (!_horizontalScroll.hasClients || !_verticalScroll.hasClients) {
+      return;
+    }
+    if (animate && _shouldAnimateCamera() && applied == before) {
       _scrollToPanelPoint(
         bounds.center.dx,
         bounds.center.dy,
-        animate: animate && _shouldAnimateCamera(),
+        animate: true,
         fitArea: true,
       );
-    });
+      return;
+    }
+    final double anchorX = _viewportWidth / 2;
+    final double anchorY = math.max(0.0, _viewportHeight - _toolbarReserve) / 2;
+    _correctScrollForPanelPoint(
+      bounds.center.dx,
+      bounds.center.dy,
+      zoom: applied,
+      anchorLocal: Offset(anchorX, anchorY),
+    );
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _clearSearchHighlight() {
@@ -1150,7 +1305,7 @@ class _TreeScreenState extends State<TreeScreen> {
         !_controller.isPending &&
         snapshot != null &&
         hasExplainTargets;
-    final int zoomPercent = (_controller.zoom * 100).round();
+    final int zoomPercent = (_builtZoom * 100).round();
     final String zoomText = localizations.treeZoomLevel(
       formatLocalizedDigits(
         zoomPercent,
@@ -1161,7 +1316,7 @@ class _TreeScreenState extends State<TreeScreen> {
         _controller.canGoBack || _controller.hasOpenExplanation;
     final bool hasOwner = _controller.canReturnToMe;
     final TreeSemanticZoomLevel semanticLevel = treeSemanticZoomLevelFor(
-      _controller.zoom,
+      _builtZoom,
     );
     final double detailOpacity = semanticLevel == TreeSemanticZoomLevel.overview
         ? 0.9
@@ -1358,7 +1513,7 @@ class _TreeScreenState extends State<TreeScreen> {
                       _viewportHeight = constraints.maxHeight.isFinite
                           ? constraints.maxHeight
                           : 0;
-                      final double zoom = _controller.zoom;
+                      final double zoom = _builtZoom;
                       final ({
                         double panelLeft,
                         double panelTop,
@@ -1369,7 +1524,6 @@ class _TreeScreenState extends State<TreeScreen> {
                       _panelLeft = geometry.panelLeft;
                       _panelTop = geometry.panelTop;
                       _contentWidth = geometry.contentWidth;
-                      _contentHeight = geometry.contentHeight;
                       if (!_horizontalInitialized) {
                         _horizontalInitialized = true;
                         if (geometry.contentWidth > _viewportWidth) {
@@ -1381,7 +1535,7 @@ class _TreeScreenState extends State<TreeScreen> {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (!mounted ||
                                 !_horizontalScroll.hasClients ||
-                                _controller.zoom != zoom ||
+                                _builtZoom != zoom ||
                                 _panelGeometry(zoom).contentWidth <=
                                     _viewportWidth) {
                               return;
@@ -1398,6 +1552,38 @@ class _TreeScreenState extends State<TreeScreen> {
                               setState(() {});
                             }
                           });
+                        }
+                      }
+                      if (!_verticalInitialized) {
+                        _verticalInitialized = true;
+                        if (geometry.contentHeight > _viewportHeight) {
+                          final double initialOffset =
+                              (geometry.panelTop - _verticalTopPadding).clamp(
+                                0.0,
+                                geometry.contentHeight - _viewportHeight,
+                              );
+                          if (initialOffset > 0) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted ||
+                                  !_verticalScroll.hasClients ||
+                                  _builtZoom != zoom ||
+                                  _panelGeometry(zoom).contentHeight <=
+                                      _viewportHeight) {
+                                return;
+                              }
+                              final ScrollPosition position =
+                                  _verticalScroll.position;
+                              _verticalScroll.jumpTo(
+                                initialOffset.clamp(
+                                  position.minScrollExtent,
+                                  position.maxScrollExtent,
+                                ),
+                              );
+                              if (mounted) {
+                                setState(() {});
+                              }
+                            });
+                          }
                         }
                       }
                       final bool virtualize =
@@ -1433,11 +1619,12 @@ class _TreeScreenState extends State<TreeScreen> {
                         final double bottom =
                             (vPixels + _viewportHeight - geometry.panelTop) /
                             zoom;
+                        final double overscan = _virtualizeOverscan / zoom;
                         visibleBounds = Rect.fromLTRB(
-                          left - _virtualizeOverscan,
-                          top - _virtualizeOverscan,
-                          right + _virtualizeOverscan,
-                          bottom + _virtualizeOverscan,
+                          left - overscan,
+                          top - overscan,
+                          right + overscan,
+                          bottom + overscan,
                         );
                       }
                       final KinshipLabelFormatter formatter =
@@ -1540,7 +1727,9 @@ class _TreeScreenState extends State<TreeScreen> {
                         },
                         child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
+                          onPanStart: _handlePanStart,
                           onPanUpdate: _handlePanUpdate,
+                          onPanEnd: _handlePanEnd,
                           child: SingleChildScrollView(
                             key: const ValueKey<String>(
                               'tree-horizontal-scroll',

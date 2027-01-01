@@ -66,68 +66,67 @@ Rect _layoutRect(LayoutRect rect) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'production AppShell opens ownerCore with fitCore at 360x800',
-    (WidgetTester tester) async {
-      _setView(tester, const Size(360, 800));
-      final FamilyTree tree = ownerCoreScenarioTree();
-      final TreeLayout layout = TreeLayout.compute(tree);
-      final AppPreferencesController preferences = AppPreferencesController();
-      addTearDown(preferences.dispose);
-      final LocalTreesController trees = LocalTreesController(
-        initial: LocalTreeCatalog.fromTrees(<FamilyTree>[tree]),
-      );
-      addTearDown(trees.dispose);
+  testWidgets('production AppShell opens ownerCore with fitCore at 360x800', (
+    WidgetTester tester,
+  ) async {
+    _setView(tester, const Size(360, 800));
+    final FamilyTree tree = ownerCoreScenarioTree();
+    final TreeLayout layout = TreeLayout.compute(tree);
+    final AppPreferencesController preferences = AppPreferencesController();
+    addTearDown(preferences.dispose);
+    final LocalTreesController trees = LocalTreesController(
+      initial: LocalTreeCatalog.fromTrees(<FamilyTree>[tree]),
+    );
+    addTearDown(trees.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('ar'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: AppTheme.light,
-          home: AppShell(preferences: preferences, trees: trees),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.light,
+        home: AppShell(preferences: preferences, trees: trees),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      final Rect toolbar = tester.getRect(
-        find.byKey(const ValueKey<String>('tree-toolbar')),
+    final Rect toolbar = tester.getRect(
+      find.byKey(const ValueKey<String>('tree-toolbar')),
+    );
+    final Rect vertical = tester.getRect(
+      find.byKey(const ValueKey<String>('tree-vertical-scroll')),
+    );
+    final Rect horizontal = tester.getRect(
+      find.byKey(const ValueKey<String>('tree-horizontal-scroll')),
+    );
+    for (final String id in <String>[
+      'me',
+      'wife',
+      'father',
+      'mother',
+      'son',
+      'daughter',
+    ]) {
+      final Finder card = _card(layout, id);
+      expect(card, findsOneWidget, reason: id);
+      final Rect rect = tester.getRect(card);
+      expect(
+        rect.width,
+        closeTo(136 * _coreFitZoom, 0.5),
+        reason: '$id width from production fitCore',
       );
-      final Rect vertical = tester.getRect(
-        find.byKey(const ValueKey<String>('tree-vertical-scroll')),
+      expect(
+        rect.height,
+        closeTo(76 * _coreFitZoom, 0.5),
+        reason: '$id height from production fitCore',
       );
-      final Rect horizontal = tester.getRect(
-        find.byKey(const ValueKey<String>('tree-horizontal-scroll')),
-      );
-      for (final String id in <String>[
-        'me',
-        'wife',
-        'father',
-        'mother',
-        'son',
-        'daughter',
-      ]) {
-        final Finder card = _card(layout, id);
-        expect(card, findsOneWidget, reason: id);
-        final Rect rect = tester.getRect(card);
-        expect(
-          rect.width,
-          closeTo(136 * _coreFitZoom, 0.5),
-          reason: '$id width from production fitCore',
-        );
-        expect(
-          rect.height,
-          closeTo(76 * _coreFitZoom, 0.5),
-          reason: '$id height from production fitCore',
-        );
-        expect(rect.left, greaterThanOrEqualTo(horizontal.left - 0.5));
-        expect(rect.right, lessThanOrEqualTo(horizontal.right + 0.5));
-        expect(rect.top, greaterThanOrEqualTo(vertical.top - 0.5));
-        expect(rect.bottom, lessThanOrEqualTo(toolbar.top + 0.5));
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
+      expect(rect.left, greaterThanOrEqualTo(horizontal.left - 0.5));
+      expect(rect.right, lessThanOrEqualTo(horizontal.right + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(vertical.top - 0.5));
+      expect(rect.bottom, lessThanOrEqualTo(toolbar.top + 0.5));
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'explicit initialZoom is an opt-out while default external and owned controllers fitCore',
@@ -230,8 +229,9 @@ void main() {
       await tester.pumpAndSettle();
 
       Future<void> centerByTappingCurrentCard() async {
-        final NodePosition node = controller.layout
-            .primaryOccurrenceOf(PersonId('me'))!;
+        final NodePosition node = controller.layout.primaryOccurrenceOf(
+          PersonId('me'),
+        )!;
         final Finder card = _cardForNode(node);
         await tester.ensureVisible(card);
         await tester.pumpAndSettle();
@@ -240,8 +240,9 @@ void main() {
       }
 
       void expectCenterCentered(String reason) {
-        final NodePosition node = controller.layout
-            .primaryOccurrenceOf(PersonId('me'))!;
+        final NodePosition node = controller.layout.primaryOccurrenceOf(
+          PersonId('me'),
+        )!;
         final Finder card = _cardForNode(node);
         expect(card, findsOneWidget, reason: reason);
         final Rect cardRect = tester.getRect(card);
@@ -266,12 +267,11 @@ void main() {
       await centerByTappingCurrentCard();
       expectCenterCentered('initial center');
 
-      final NodePosition centerNode = controller.layout
-          .primaryOccurrenceOf(PersonId('me'))!;
+      final NodePosition centerNode = controller.layout.primaryOccurrenceOf(
+        PersonId('me'),
+      )!;
       final Finder collapseButton = find.byKey(
-        ValueKey<String>(
-          'tree-card-collapse-${centerNode.occurrenceId.value}',
-        ),
+        ValueKey<String>('tree-card-collapse-${centerNode.occurrenceId.value}'),
       );
       final TreeLayout beforeCollapse = controller.layout;
       await tester.tap(collapseButton);
@@ -479,10 +479,7 @@ void main() {
         );
         final ScrollableState horizontal = tester.state<ScrollableState>(
           find
-              .descendant(
-                of: viewportFinder,
-                matching: find.byType(Scrollable),
-              )
+              .descendant(of: viewportFinder, matching: find.byType(Scrollable))
               .first,
         );
         final TreeLayout layoutBefore = controller.layout;
@@ -524,103 +521,101 @@ void main() {
     },
   );
 
-  testWidgets(
-    'zoom keeps the viewport anchor fixed in every pumped frame',
-    (WidgetTester tester) async {
-      _setView(tester, const Size(420, 520));
-      final FamilyTree tree = ownerInLawScenarioTree();
-      final TreeController controller = TreeController(
-        tree: tree,
-        initialCenterId: PersonId('me'),
-        initialZoom: 1.0,
-      );
-      addTearDown(controller.dispose);
+  testWidgets('zoom keeps the viewport anchor fixed in every pumped frame', (
+    WidgetTester tester,
+  ) async {
+    _setView(tester, const Size(420, 520));
+    final FamilyTree tree = ownerInLawScenarioTree();
+    final TreeController controller = TreeController(
+      tree: tree,
+      initialCenterId: PersonId('me'),
+      initialZoom: 1.0,
+    );
+    addTearDown(controller.dispose);
 
-      await tester.pumpWidget(
-        _wrapTree(
-          TreeScreen(
-            tree: tree,
-            initialCenterId: PersonId('me'),
-            controller: controller,
-            showDemoNotice: false,
-            showTreeName: true,
-          ),
-          size: const Size(420, 520),
+    await tester.pumpWidget(
+      _wrapTree(
+        TreeScreen(
+          tree: tree,
+          initialCenterId: PersonId('me'),
+          controller: controller,
+          showDemoNotice: false,
+          showTreeName: true,
         ),
-      );
-      await tester.pumpAndSettle();
+        size: const Size(420, 520),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      final Finder card = _card(controller.layout, 'me');
-      await tester.ensureVisible(card);
-      await tester.pumpAndSettle();
-      await tester.tap(card);
-      await tester.pumpAndSettle();
+    final Finder card = _card(controller.layout, 'me');
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
 
-      final Rect horizontal = tester.getRect(
-        find.byKey(const ValueKey<String>('tree-horizontal-scroll')),
-      );
-      final Rect vertical = tester.getRect(
-        find.byKey(const ValueKey<String>('tree-vertical-scroll')),
-      );
-      Offset viewportCenter() => Offset(
-        tester
-            .getRect(find.byKey(const ValueKey<String>('tree-horizontal-scroll')))
-            .center
-            .dx,
-        tester
-            .getRect(find.byKey(const ValueKey<String>('tree-vertical-scroll')))
-            .center
-            .dy,
-      );
+    final Rect horizontal = tester.getRect(
+      find.byKey(const ValueKey<String>('tree-horizontal-scroll')),
+    );
+    final Rect vertical = tester.getRect(
+      find.byKey(const ValueKey<String>('tree-vertical-scroll')),
+    );
+    Offset viewportCenter() => Offset(
+      tester
+          .getRect(find.byKey(const ValueKey<String>('tree-horizontal-scroll')))
+          .center
+          .dx,
+      tester
+          .getRect(find.byKey(const ValueKey<String>('tree-vertical-scroll')))
+          .center
+          .dy,
+    );
 
-      expect(tester.getRect(card).center.dx, closeTo(horizontal.center.dx, 2));
-      expect(tester.getRect(card).center.dy, closeTo(vertical.center.dy, 2));
+    expect(tester.getRect(card).center.dx, closeTo(horizontal.center.dx, 2));
+    expect(tester.getRect(card).center.dy, closeTo(vertical.center.dy, 2));
 
-      Rect? frameBeforeCorrection;
-      Offset? viewportBeforeCorrection;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        frameBeforeCorrection = tester.getRect(card);
-        viewportBeforeCorrection = viewportCenter();
-      });
+    Rect? frameBeforeCorrection;
+    Offset? viewportBeforeCorrection;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      frameBeforeCorrection = tester.getRect(card);
+      viewportBeforeCorrection = viewportCenter();
+    });
 
-      await tester.tap(find.byKey(const ValueKey<String>('tree-zoom-in')));
-      await tester.pump();
-      expect(frameBeforeCorrection, isNotNull);
-      expect(viewportBeforeCorrection, isNotNull);
-      final bool keptOldZoom =
-          (frameBeforeCorrection!.width - 136).abs() < 0.5;
-      final bool keptAnchor =
-          (frameBeforeCorrection!.center - viewportBeforeCorrection!).distance <
-          2.0;
-      expect(
-        keptOldZoom || keptAnchor,
-        isTrue,
-        reason:
-            'first frame must use a zoom consistent with the painted scroll '
-            '(width=${frameBeforeCorrection!.width}, center=${frameBeforeCorrection!.center}, viewport=$viewportBeforeCorrection)',
-      );
+    await tester.tap(find.byKey(const ValueKey<String>('tree-zoom-in')));
+    await tester.pump();
+    expect(frameBeforeCorrection, isNotNull);
+    expect(viewportBeforeCorrection, isNotNull);
+    final bool keptOldZoom = (frameBeforeCorrection!.width - 136).abs() < 0.5;
+    final bool keptAnchor =
+        (frameBeforeCorrection!.center - viewportBeforeCorrection!).distance <
+        2.0;
+    expect(
+      keptOldZoom || keptAnchor,
+      isTrue,
+      reason:
+          'first frame must use a zoom consistent with the painted scroll '
+          '(width=${frameBeforeCorrection!.width}, center=${frameBeforeCorrection!.center}, viewport=$viewportBeforeCorrection)',
+    );
 
-      await tester.pump();
-      final Rect secondFrame = tester.getRect(card);
-      final Offset centerAfterSecond = viewportCenter();
-      expect(
-        secondFrame.center.dx,
-        closeTo(centerAfterSecond.dx, 2.0),
-        reason: 'second pumped frame keeps horizontal anchor',
-      );
-      expect(
-        secondFrame.center.dy,
-        closeTo(centerAfterSecond.dy, 2.0),
-        reason: 'second pumped frame keeps vertical anchor',
-      );
+    await tester.pump();
+    final Rect secondFrame = tester.getRect(card);
+    final Offset centerAfterSecond = viewportCenter();
+    expect(
+      secondFrame.center.dx,
+      closeTo(centerAfterSecond.dx, 2.0),
+      reason: 'second pumped frame keeps horizontal anchor',
+    );
+    expect(
+      secondFrame.center.dy,
+      closeTo(centerAfterSecond.dy, 2.0),
+      reason: 'second pumped frame keeps vertical anchor',
+    );
 
-      await tester.pumpAndSettle();
-      expect(controller.zoom, 1.6);
-      final Rect settled = tester.getRect(card);
-      final Offset centerAfterSettle = viewportCenter();
-      expect(settled.center.dx, closeTo(centerAfterSettle.dx, 2.0));
-      expect(settled.center.dy, closeTo(centerAfterSettle.dy, 2.0));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await tester.pumpAndSettle();
+    expect(controller.zoom, 1.6);
+    final Rect settled = tester.getRect(card);
+    final Offset centerAfterSettle = viewportCenter();
+    expect(settled.center.dx, closeTo(centerAfterSettle.dx, 2.0));
+    expect(settled.center.dy, closeTo(centerAfterSettle.dy, 2.0));
+    expect(tester.takeException(), isNull);
+  });
 }
