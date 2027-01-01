@@ -101,6 +101,8 @@ class LayoutStats {
     required this.parentRowViolations,
     required this.hardConstraintViolations,
     required this.weightedCost,
+    required this.initialWeightedCost,
+    required this.generationCycleBreaks,
   });
 
   static const LayoutStats empty = LayoutStats(
@@ -114,6 +116,8 @@ class LayoutStats {
     parentRowViolations: 0,
     hardConstraintViolations: 0,
     weightedCost: 0,
+    initialWeightedCost: 0,
+    generationCycleBreaks: 0,
   );
 
   final int crossings;
@@ -126,6 +130,14 @@ class LayoutStats {
   final int parentRowViolations;
   final int hardConstraintViolations;
   final double weightedCost;
+
+  /// Weighted cost of the raw constrained initial order before any block
+  /// reordering or sweeps, measured with the same final-geometry formula.
+  final double initialWeightedCost;
+
+  /// Number of unit-level parent constraints dropped to break generation
+  /// cycles deterministically when a conflicting component falls back.
+  final int generationCycleBreaks;
 }
 
 /// One drawing unit of the layout: a couple unit or a standalone person.
@@ -508,10 +520,13 @@ class _LayoutSolver {
   late List<_Connection> connections;
 
   Map<String, double>? previousUnitCenters;
-  Map<OccurrenceId, double>? previousOccCenters;
+  Map<OccurrenceId, double>? previousRelativeCenters;
   final Map<int, double> _previousRowMinCenter = <int, double>{};
   int initialCrossings = 0;
+  double initialWeightedCost = 0;
+  int generationCycleBreaks = 0;
   int hardViolations = 0;
+  List<List<_Unit>> _rawOrders = <List<_Unit>>[];
 
   TreeLayout solve() {
     _prepare();
@@ -542,11 +557,48 @@ class _LayoutSolver {
         <int, List<(String, String)>>{};
     _collectHardEdges(hardEdgesByRow);
     final List<List<_Unit>> finalOrders = _optimizeOrders();
-    _finalOrdersForStats = finalOrders;
 
     _assignX(finalOrders);
-    final _Geometry geometry = _buildGeometry(finalOrders);
-    return _finalize(geometry);
+    _Geometry chosenGeometry = _buildGeometry(finalOrders);
+    LayoutStats chosenStats = _computeStatsForGeometry(
+      chosenGeometry,
+      finalOrders,
+    );
+    final List<List<_Unit>> rawOrders = _rawOrders;
+    if (_ordersSignature(rawOrders) != _ordersSignature(finalOrders)) {
+      _assignX(rawOrders);
+      final ({int crossings, double weightedCost}) rawCost =
+          _computeRawCostFromCenters(rawOrders);
+      initialCrossings = rawCost.crossings;
+      initialWeightedCost = rawCost.weightedCost;
+      if (chosenStats.weightedCost > rawCost.weightedCost + 1e-6) {
+        final _Geometry rawGeometry = _buildGeometry(rawOrders);
+        chosenGeometry = rawGeometry;
+        chosenStats = _computeStatsForGeometry(rawGeometry, rawOrders);
+      } else {
+        for (final _Unit unit in unitList) {
+          unit.centerX = chosenGeometry.centers[unit.key] ?? unit.centerX;
+        }
+      }
+    } else {
+      initialCrossings = chosenStats.crossings;
+      initialWeightedCost = chosenStats.weightedCost;
+    }
+    final LayoutStats finalStats = LayoutStats(
+      crossings: chosenStats.crossings,
+      initialCrossings: initialCrossings,
+      horizontalEdgeSpanSum: chosenStats.horizontalEdgeSpanSum,
+      displacementSum: chosenStats.displacementSum,
+      centeringMax: chosenStats.centeringMax,
+      centeringMean: chosenStats.centeringMean,
+      siblingSplits: chosenStats.siblingSplits,
+      parentRowViolations: chosenStats.parentRowViolations,
+      hardConstraintViolations: chosenStats.hardConstraintViolations,
+      weightedCost: chosenStats.weightedCost,
+      initialWeightedCost: initialWeightedCost,
+      generationCycleBreaks: generationCycleBreaks,
+    );
+    return _finalize(chosenGeometry, finalStats);
   }
 
   void _prepare() {
@@ -617,18 +669,15 @@ class _LayoutSolver {
         (PersonId first, PersonId second) =>
             first.value.compareTo(second.value),
       );
-    int parentPriority(PersonId childId, PersonId parentId) {
-      int best = 99;
+    ParentLink? bestLinkFor(PersonId childId, PersonId parentId) {
+      ParentLink? best;
       for (final ParentLink link
           in linksByChild[childId] ?? const <ParentLink>[]) {
         if (link.parentId != parentId) {
           continue;
         }
-        final int priority = link.type == ParentLinkType.biological
-            ? (link.status == ParentLinkStatus.confirmed ? 0 : 1)
-            : (link.status == ParentLinkStatus.confirmed ? 2 : 3);
-        if (priority < best) {
-          best = priority;
+        if (best == null || _compareParentSelectionLinks(link, best) < 0) {
+          best = link;
         }
       }
       return best;
@@ -638,12 +687,16 @@ class _LayoutSolver {
       final List<PersonId> parents =
           (parentsByChild[childId] ?? const <PersonId>{}).toList()
             ..sort((PersonId first, PersonId second) {
-              final int priorityComparison = parentPriority(
-                childId,
-                first,
-              ).compareTo(parentPriority(childId, second));
-              if (priorityComparison != 0) {
-                return priorityComparison;
+              final ParentLink? firstLink = bestLinkFor(childId, first);
+              final ParentLink? secondLink = bestLinkFor(childId, second);
+              if (firstLink != null && secondLink != null) {
+                final int linkComparison = _compareParentSelectionLinks(
+                  firstLink,
+                  secondLink,
+                );
+                if (linkComparison != 0) {
+                  return linkComparison;
+                }
               }
               return first.value.compareTo(second.value);
             });
@@ -812,56 +865,212 @@ class _LayoutSolver {
     }
     for (final int comp in fallbackComponents) {
       final List<_Unit> units = unitsByComponent[comp] ?? <_Unit>[];
-      final List<PersonId> members = components[comp];
-      for (final _Unit unit in units) {
-        unit.generation = 0;
-      }
-      final int maxIterations = units.length + members.length + 8;
-      bool converged = false;
-      for (int iteration = 0; iteration < maxIterations; iteration++) {
-        final Map<PersonId, int> maxGenByPerson = <PersonId, int>{
-          for (final PersonId personId in members) personId: 0,
-        };
-        for (final _Unit unit in units) {
-          for (final PersonId personId in unit.personIds) {
-            if (unit.generation > maxGenByPerson[personId]!) {
-              maxGenByPerson[personId] = unit.generation;
-            }
-          }
-        }
-        bool changed = false;
-        for (final _Unit unit in units) {
-          for (final PersonId personId in unit.personIds) {
-            for (final ParentLink link
-                in linksByChild[personId] ?? const <ParentLink>[]) {
-              final int required = maxGenByPerson[link.parentId]! + 1;
-              if (unit.generation < required) {
-                unit.generation = required;
-                changed = true;
-              }
-            }
-          }
-        }
-        if (!changed) {
-          converged = true;
-          break;
-        }
-      }
-      if (!converged) {
-        throw StateError(
-          'Fallback generation solve did not converge for component $comp',
-        );
-      }
-      final int minimum = units
-          .map((_Unit unit) => unit.generation)
-          .reduce(math.min);
-      for (final _Unit unit in units) {
-        unit.generation -= minimum;
-      }
+      _solveFallbackGenerations(comp, componentOf, units);
     }
 
     // Apply relation claims as rigid shifts of whole weak components.
     _applyClaimShifts(components, componentOf, unitsByComponent);
+  }
+
+  /// Deterministically breaks unit-level generation cycles.
+  ///
+  /// Every parent link contributes a constraint from each drawing unit that
+  /// contains the parent to each unit that contains the child. Candidate
+  /// unit-pair constraints are ordered canonically by `(fromUnitKey,
+  /// toUnitKey)`. Constraints inside a strongly connected component are
+  /// accepted greedily in that order unless they close a cycle or are
+  /// self-constraints; cross-SCC constraints are always acyclic. The retained
+  /// graph is a DAG and generations are its longest-path levels normalized to
+  /// zero. Dropped constraints are counted in [generationCycleBreaks], and any
+  /// link whose parent is not strictly above its child remains visible in
+  /// [LayoutStats.parentRowViolations].
+  void _solveFallbackGenerations(
+    int comp,
+    Map<PersonId, int> componentOf,
+    List<_Unit> units,
+  ) {
+    if (units.isEmpty) {
+      return;
+    }
+    final List<String> unitKeys = units.map((_Unit unit) => unit.key).toList()
+      ..sort();
+    final Map<String, _Unit> unitByKey = <String, _Unit>{
+      for (final _Unit unit in units) unit.key: unit,
+    };
+    final Map<PersonId, List<_Unit>> unitsOfPerson = <PersonId, List<_Unit>>{};
+    for (final _Unit unit in units) {
+      for (final PersonId personId in unit.personIds) {
+        unitsOfPerson.putIfAbsent(personId, () => <_Unit>[]).add(unit);
+      }
+    }
+    final List<(String, String)> edges = <(String, String)>[];
+    final Set<String> seenEdges = <String>{};
+    for (final ParentLink link in links) {
+      if (componentOf[link.parentId] != comp ||
+          componentOf[link.childId] != comp) {
+        continue;
+      }
+      final List<_Unit> parentUnits =
+          unitsOfPerson[link.parentId] ?? const <_Unit>[];
+      final List<_Unit> childUnits =
+          unitsOfPerson[link.childId] ?? const <_Unit>[];
+      for (final _Unit parentUnit in parentUnits) {
+        for (final _Unit childUnit in childUnits) {
+          final String key = '${parentUnit.key}\u0001${childUnit.key}';
+          if (seenEdges.add(key)) {
+            edges.add((parentUnit.key, childUnit.key));
+          }
+        }
+      }
+    }
+    edges.sort(((String, String) first, (String, String) second) {
+      final int fromComparison = first.$1.compareTo(second.$1);
+      if (fromComparison != 0) {
+        return fromComparison;
+      }
+      return first.$2.compareTo(second.$2);
+    });
+
+    final Map<String, List<String>> adjacency = <String, List<String>>{
+      for (final String key in unitKeys) key: <String>[],
+    };
+    final Map<String, List<String>> reverse = <String, List<String>>{
+      for (final String key in unitKeys) key: <String>[],
+    };
+    for (final (String from, String to) in edges) {
+      if (from == to) {
+        continue;
+      }
+      adjacency[from]!.add(to);
+      reverse[to]!.add(from);
+    }
+    for (final String key in unitKeys) {
+      adjacency[key]!.sort();
+      reverse[key]!.sort();
+    }
+
+    // Kosaraju SCCs over canonical unit keys.
+    final Set<String> visited = <String>{};
+    final List<String> finishOrder = <String>[];
+    for (final String start in unitKeys) {
+      if (!visited.add(start)) {
+        continue;
+      }
+      final List<(String, int)> stack = <(String, int)>[(start, 0)];
+      while (stack.isNotEmpty) {
+        final (String node, int index) = stack.last;
+        final List<String> neighbours = adjacency[node]!;
+        if (index < neighbours.length) {
+          stack[stack.length - 1] = (node, index + 1);
+          final String next = neighbours[index];
+          if (visited.add(next)) {
+            stack.add((next, 0));
+          }
+        } else {
+          finishOrder.add(node);
+          stack.removeLast();
+        }
+      }
+    }
+    final Map<String, int> sccOf = <String, int>{};
+    int sccCount = 0;
+    for (final String start in finishOrder.reversed) {
+      if (sccOf.containsKey(start)) {
+        continue;
+      }
+      final List<String> stack = <String>[start];
+      sccOf[start] = sccCount;
+      while (stack.isNotEmpty) {
+        final String node = stack.removeLast();
+        for (final String previous in reverse[node]!) {
+          if (!sccOf.containsKey(previous)) {
+            sccOf[previous] = sccCount;
+            stack.add(previous);
+          }
+        }
+      }
+      sccCount++;
+    }
+
+    final Map<String, Set<String>> acceptedOut = <String, Set<String>>{
+      for (final String key in unitKeys) key: <String>{},
+    };
+    final Map<String, Set<String>> acceptedIn = <String, Set<String>>{
+      for (final String key in unitKeys) key: <String>{},
+    };
+    bool reaches(String from, String target) {
+      if (from == target) {
+        return true;
+      }
+      final Set<String> seen = <String>{from};
+      final List<String> queue = <String>[from];
+      int head = 0;
+      while (head < queue.length) {
+        final String current = queue[head++];
+        for (final String next in acceptedOut[current]!) {
+          if (next == target) {
+            return true;
+          }
+          if (seen.add(next)) {
+            queue.add(next);
+          }
+        }
+      }
+      return false;
+    }
+
+    int breaks = 0;
+    for (final (String from, String to) in edges) {
+      if (from == to) {
+        breaks++;
+        continue;
+      }
+      if (sccOf[from] != sccOf[to]) {
+        if (acceptedOut[from]!.add(to)) {
+          acceptedIn[to]!.add(from);
+        }
+        continue;
+      }
+      if (reaches(to, from)) {
+        breaks++;
+        continue;
+      }
+      acceptedOut[from]!.add(to);
+      acceptedIn[to]!.add(from);
+    }
+
+    final Map<String, int> indegree = <String, int>{
+      for (final String key in unitKeys) key: acceptedIn[key]!.length,
+    };
+    final SplayTreeSet<String> available = SplayTreeSet<String>();
+    for (final String key in unitKeys) {
+      if (indegree[key] == 0) {
+        available.add(key);
+      }
+    }
+    final Map<String, int> generations = <String, int>{
+      for (final String key in unitKeys) key: 0,
+    };
+    while (available.isNotEmpty) {
+      final String key = available.first;
+      available.remove(key);
+      for (final String next in acceptedOut[key]!.toList()..sort()) {
+        if (generations[next]! < generations[key]! + 1) {
+          generations[next] = generations[key]! + 1;
+        }
+        indegree[next] = indegree[next]! - 1;
+        if (indegree[next] == 0) {
+          available.add(next);
+        }
+      }
+    }
+    final int minimum = unitKeys
+        .map((String key) => generations[key]!)
+        .reduce(math.min);
+    for (final String key in unitKeys) {
+      unitByKey[key]!.generation = generations[key]! - minimum;
+    }
+    generationCycleBreaks += breaks;
   }
 
   void _applyClaimShifts(
@@ -1142,24 +1351,36 @@ class _LayoutSolver {
 
   void _loadPrevious() {
     _previousRowMinCenter.clear();
-    if (!_previousCompatible()) {
+    final TreeLayout? prev = previous;
+    if (prev == null || !_previousCompatible()) {
       previousUnitCenters = null;
-      previousOccCenters = null;
+      previousRelativeCenters = null;
       return;
     }
-    final TreeLayout prev = previous!;
-    previousUnitCenters = Map<String, double>.of(prev._unitCenterByKey);
-    previousOccCenters = <OccurrenceId, double>{
-      for (final NodePosition node in prev.nodes)
-        node.occurrenceId: node.bounds.centerX,
+    final double mirror = prev.canvasWidth;
+    double semanticX(double x) =>
+        prev.direction == LayoutDirection.ltr ? mirror - x : x;
+    previousUnitCenters = <String, double>{
+      for (final MapEntry<String, double> entry
+          in prev._unitCenterByKey.entries)
+        entry.key: semanticX(entry.value),
     };
+    final Map<OccurrenceId, double> absoluteCenters = <OccurrenceId, double>{};
     for (final NodePosition node in prev.nodes) {
-      final double center = node.bounds.centerX;
+      final double center = semanticX(node.bounds.centerX);
+      absoluteCenters[node.occurrenceId] = center;
       final double? current = _previousRowMinCenter[node.generation];
       if (current == null || center < current) {
         _previousRowMinCenter[node.generation] = center;
       }
     }
+    previousRelativeCenters = <OccurrenceId, double>{
+      for (final NodePosition node in prev.nodes)
+        node.occurrenceId:
+            absoluteCenters[node.occurrenceId]! -
+            (_previousRowMinCenter[node.generation] ??
+                absoluteCenters[node.occurrenceId]!),
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -1231,13 +1452,14 @@ class _LayoutSolver {
         return reverse ? 1.0 - value : value;
       }
 
-      final List<_Unit> ordered = _constrainedSort(
+      final List<_Unit> constrained = _constrainedSort(
         row,
         rowUnits,
         priorityOf,
         blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
         reverseTie: reverse,
       );
+      final List<_Unit> ordered = _orderRowSiblingBlocks(row, constrained);
       orders[row] = ordered;
       final int n = ordered.length;
       for (int i = 0; i < n; i++) {
@@ -1267,12 +1489,53 @@ class _LayoutSolver {
     return refs;
   }
 
+  ParentLink? _primarySideLink(PersonId childId, ParentRole role) {
+    ParentLink? best;
+    for (final ParentLink link
+        in linksByChild[childId] ?? const <ParentLink>[]) {
+      if (link.role != role || link.status == ParentLinkStatus.underReview) {
+        continue;
+      }
+      if (best == null || _compareParentSelectionLinks(link, best) < 0) {
+        best = link;
+      }
+    }
+    return best;
+  }
+
   void _collectHardEdges(Map<int, List<(String, String)>> edgesByRow) {
     final List<_CandidateEdge> candidates = <_CandidateEdge>[];
+    final Map<int, Map<String, Set<String>>> out =
+        <int, Map<String, Set<String>>>{};
+    final Map<int, Map<String, Set<String>>> incoming =
+        <int, Map<String, Set<String>>>{};
+    for (final _Unit unit in unitList) {
+      out.putIfAbsent(
+        unit.generation,
+        () => <String, Set<String>>{},
+      )[unit.key] = <String>{};
+      incoming.putIfAbsent(
+        unit.generation,
+        () => <String, Set<String>>{},
+      )[unit.key] = <String>{};
+    }
+    void addDirectEdge(_Unit from, _Unit to) {
+      if (from.generation != to.generation || from.key == to.key) {
+        return;
+      }
+      final Map<String, Set<String>>? rowOut = out[from.generation];
+      final Map<String, Set<String>>? rowIn = incoming[from.generation];
+      if (rowOut == null || rowIn == null) {
+        return;
+      }
+      final Set<String>? outs = rowOut[from.key];
+      if (outs == null || !outs.add(to.key)) {
+        return;
+      }
+      rowIn[to.key]?.add(from.key);
+    }
 
-    // Sibling groups by row (home units of children sharing primary anchor).
-    final Map<int, Map<String, List<_Unit>>> siblingUnitsByRow =
-        <int, Map<String, List<_Unit>>>{};
+    // Sibling groups by primary parent anchor.
     final Map<String, List<PersonId>> siblingPeople =
         <String, List<PersonId>>{};
     for (final PersonId personId in personById.keys) {
@@ -1282,68 +1545,68 @@ class _LayoutSolver {
         continue;
       }
       siblingPeople.putIfAbsent(groupKey, () => <PersonId>[]).add(personId);
-      final Map<String, List<_Unit>> rowGroups = siblingUnitsByRow.putIfAbsent(
-        homeUnit.generation,
-        () => <String, List<_Unit>>{},
-      );
-      final List<_Unit> units = rowGroups.putIfAbsent(
-        groupKey,
-        () => <_Unit>[],
-      );
-      if (!units.contains(homeUnit)) {
-        units.add(homeUnit);
-      }
     }
 
-    // P2: definite sibling age (older leads later in trailing->leading order).
+    // P1: definite sibling age (older leads later in trailing->leading order).
+    // Strict date partial orders are acyclic, so these edges are inserted
+    // directly without per-edge reachability; side constraints below are then
+    // checked against this graph.
     for (final MapEntry<String, List<PersonId>> entry
         in siblingPeople.entries) {
-      final List<PersonId> members = entry.value
-        ..sort((PersonId a, PersonId b) => a.value.compareTo(b.value));
-      for (int i = 0; i < members.length; i++) {
-        for (int j = i + 1; j < members.length; j++) {
-          final PersonId a = members[i];
-          final PersonId b = members[j];
-          final _Unit? unitA = homeUnitByPerson[a];
-          final _Unit? unitB = homeUnitByPerson[b];
-          if (unitA == null || unitB == null || identical(unitA, unitB)) {
-            continue;
+      final Map<int, List<PersonId>> datedByRow = <int, List<PersonId>>{};
+      for (final PersonId personId in entry.value) {
+        final _Unit? homeUnit = homeUnitByPerson[personId];
+        if (homeUnit == null || personById[personId]?.birthDate == null) {
+          continue;
+        }
+        datedByRow
+            .putIfAbsent(homeUnit.generation, () => <PersonId>[])
+            .add(personId);
+      }
+      for (final List<PersonId> rowMembers in datedByRow.values) {
+        rowMembers.sort((PersonId a, PersonId b) => a.value.compareTo(b.value));
+        for (int i = 0; i < rowMembers.length; i++) {
+          for (int j = i + 1; j < rowMembers.length; j++) {
+            final PersonId a = rowMembers[i];
+            final PersonId b = rowMembers[j];
+            final _Unit? unitA = homeUnitByPerson[a];
+            final _Unit? unitB = homeUnitByPerson[b];
+            if (unitA == null ||
+                unitB == null ||
+                unitA.key == unitB.key ||
+                unitA.generation != unitB.generation) {
+              continue;
+            }
+            final birthA = personById[a]?.birthDate;
+            final birthB = personById[b]?.birthDate;
+            if (birthA == null || birthB == null) {
+              continue;
+            }
+            final bool aOlder = birthA.isDefinitelyBefore(birthB);
+            final bool bOlder = birthB.isDefinitelyBefore(birthA);
+            if (aOlder == bOlder) {
+              continue;
+            }
+            if (aOlder) {
+              addDirectEdge(unitB, unitA);
+            } else {
+              addDirectEdge(unitA, unitB);
+            }
           }
-          if (unitA.generation != unitB.generation) {
-            continue;
-          }
-          final birthA = personById[a]?.birthDate;
-          final birthB = personById[b]?.birthDate;
-          if (birthA == null || birthB == null) {
-            continue;
-          }
-          final bool aOlder = birthA.isDefinitelyBefore(birthB);
-          final bool bOlder = birthB.isDefinitelyBefore(birthA);
-          if (aOlder == bOlder) {
-            continue;
-          }
-          final _Unit youngerUnit = aOlder ? unitB : unitA;
-          final _Unit olderUnit = aOlder ? unitA : unitB;
-          candidates.add(
-            _CandidateEdge(priority: 1, from: youngerUnit, to: olderUnit),
-          );
         }
       }
     }
 
-    // P3a: paternal parent-anchor units lead maternal ones.
+    // P2a: paternal parent-anchor units lead maternal ones.
     for (final PersonId childId in sortedParentsByChild.keys) {
-      final List<ParentLink> childLinks =
-          linksByChild[childId] ?? const <ParentLink>[];
-      ParentLink? fatherLink;
-      ParentLink? motherLink;
-      for (final ParentLink link in childLinks) {
-        if (link.role == ParentRole.father && fatherLink == null) {
-          fatherLink = link;
-        } else if (link.role == ParentRole.mother && motherLink == null) {
-          motherLink = link;
-        }
-      }
+      final ParentLink? fatherLink = _primarySideLink(
+        childId,
+        ParentRole.father,
+      );
+      final ParentLink? motherLink = _primarySideLink(
+        childId,
+        ParentRole.mother,
+      );
       if (fatherLink == null || motherLink == null) {
         continue;
       }
@@ -1355,7 +1618,7 @@ class _LayoutSolver {
       );
       if (motherSideUnit == null ||
           fatherSideUnit == null ||
-          identical(motherSideUnit, fatherSideUnit) ||
+          motherSideUnit.key == fatherSideUnit.key ||
           motherSideUnit.generation != fatherSideUnit.generation) {
         continue;
       }
@@ -1380,21 +1643,6 @@ class _LayoutSolver {
       return a.to.key.compareTo(b.to.key);
     });
 
-    final Map<int, Set<_PairKey>> accepted = <int, Set<_PairKey>>{};
-    final Map<int, Map<String, Set<String>>> out =
-        <int, Map<String, Set<String>>>{};
-    final Map<int, Map<String, Set<String>>> incoming =
-        <int, Map<String, Set<String>>>{};
-    for (final _Unit unit in unitList) {
-      out.putIfAbsent(
-        unit.generation,
-        () => <String, Set<String>>{},
-      )[unit.key] = <String>{};
-      incoming.putIfAbsent(
-        unit.generation,
-        () => <String, Set<String>>{},
-      )[unit.key] = <String>{};
-    }
     bool reaches(Map<String, Set<String>> graph, String start, String target) {
       if (start == target) {
         return true;
@@ -1425,10 +1673,11 @@ class _LayoutSolver {
       if (reaches(out[row]!, candidate.to.key, candidate.from.key)) {
         continue;
       }
-      accepted.putIfAbsent(row, () => <_PairKey>{});
       out[row]![candidate.from.key]!.add(candidate.to.key);
       incoming[row]![candidate.to.key]!.add(candidate.from.key);
     }
+    _hardOut.clear();
+    _hardIn.clear();
     for (final MapEntry<int, Map<String, Set<String>>> entry in out.entries) {
       _hardOut[entry.key] = entry.value;
       _hardIn[entry.key] = incoming[entry.key] ?? <String, Set<String>>{};
@@ -1441,6 +1690,13 @@ class _LayoutSolver {
           edges.add((from.key, to));
         }
       }
+      edges.sort(((String, String) a, (String, String) b) {
+        final int fromComparison = a.$1.compareTo(b.$1);
+        if (fromComparison != 0) {
+          return fromComparison;
+        }
+        return a.$2.compareTo(b.$2);
+      });
       edgesByRow[entry.key] = edges;
     }
   }
@@ -1522,11 +1778,15 @@ class _LayoutSolver {
 
   void _packProvisional(List<List<_Unit>> orders) {
     for (final List<_Unit> row in orders) {
-      double left = 0;
-      for (final _Unit unit in row) {
-        unit.provisionalCenterX = left + unit.width / 2;
-        left += unit.width + metrics.unitGap;
-      }
+      _packRow(row);
+    }
+  }
+
+  void _packRow(List<_Unit> row) {
+    double left = 0;
+    for (final _Unit unit in row) {
+      unit.provisionalCenterX = left + unit.width / 2;
+      left += unit.width + metrics.unitGap;
     }
   }
 
@@ -1543,7 +1803,14 @@ class _LayoutSolver {
     }
     int total = 0;
     for (final List<_ProvEdge> group in groups.values) {
-      total += _inversionCrossings(group);
+      if (group.length <= 64) {
+        total += countLayerCrossings(<({LayoutPoint start, LayoutPoint end})>[
+          for (final _ProvEdge edge in group)
+            (start: LayoutPoint(edge.sx, 0), end: LayoutPoint(edge.ex, 0)),
+        ]);
+      } else {
+        total += _countProvEdgeCrossings(group);
+      }
     }
     return total;
   }
@@ -1563,95 +1830,91 @@ class _LayoutSolver {
     return centers[occ.unit.key]! + _occOffset(occ);
   }
 
-  int _inversionCrossings(List<_ProvEdge> group) {
-    final List<_ProvEdge> sorted = List<_ProvEdge>.of(group)
-      ..sort((_ProvEdge a, _ProvEdge b) {
-        final int cmp = a.sx.compareTo(b.sx);
-        if (cmp != 0) {
-          return cmp;
-        }
-        return a.ex.compareTo(b.ex);
-      });
-    final List<double> xs = <double>{
-      for (final _ProvEdge edge in sorted) edge.ex,
-    }.toList()..sort();
-    final Map<double, int> indexByX = <double, int>{
-      for (int i = 0; i < xs.length; i++) xs[i]: i + 1,
-    };
-    final List<int> bit = List<int>.filled(xs.length + 2, 0);
-    void add(int index) {
-      while (index < bit.length) {
-        bit[index] += 1;
-        index += index & -index;
-      }
-    }
-
-    int prefix(int index) {
-      int sum = 0;
-      while (index > 0) {
-        sum += bit[index];
-        index -= index & -index;
-      }
-      return sum;
-    }
-
-    int total = 0;
-    int inserted = 0;
-    int i = 0;
-    while (i < sorted.length) {
-      int j = i;
-      while (j < sorted.length && sorted[j].sx == sorted[i].sx) {
-        j++;
-      }
-      // Query against earlier groups only (different start X).
-      for (int k = i; k < j; k++) {
-        final int index = indexByX[sorted[k].ex]!;
-        // Strictly greater than current end X.
-        total += inserted - prefix(index);
-      }
-      for (int k = i; k < j; k++) {
-        add(indexByX[sorted[k].ex]!);
-        inserted++;
-      }
-      i = j;
-    }
-    return total;
-  }
-
   int _siblingSplitsForOrders(List<List<_Unit>> orders) {
     int splits = 0;
     for (int row = 0; row < orders.length; row++) {
-      final List<_Unit> ordered = orders[row];
-      if (ordered.length < 2) {
+      splits += _siblingSplitsForRow(row, orders[row]);
+    }
+    return splits;
+  }
+
+  int _siblingSplitsForRow(int row, List<_Unit> ordered) {
+    if (ordered.length < 2) {
+      return 0;
+    }
+    int splits = 0;
+    final Map<String, int> indexByKey = <String, int>{
+      for (int i = 0; i < ordered.length; i++) ordered[i].key: i,
+    };
+    final Map<String, List<String>> groups = _siblingOrderKeysByRow[row] ?? {};
+    for (final List<String> keys in groups.values) {
+      if (keys.length < 2) {
         continue;
       }
-      final Map<String, int> indexByKey = <String, int>{
-        for (int i = 0; i < ordered.length; i++) ordered[i].key: i,
-      };
-      final Map<String, List<String>> groups =
-          _siblingOrderKeysByRow[row] ?? {};
-      for (final List<String> keys in groups.values) {
-        if (keys.length < 2) {
+      int minIndex = 1 << 30;
+      int maxIndex = -1;
+      int count = 0;
+      for (final String key in keys) {
+        final int? index = indexByKey[key];
+        if (index == null) {
           continue;
         }
-        int minIndex = 1 << 30;
-        int maxIndex = -1;
-        int count = 0;
-        for (final String key in keys) {
-          final int? index = indexByKey[key];
-          if (index == null) {
-            continue;
-          }
-          minIndex = math.min(minIndex, index);
-          maxIndex = math.max(maxIndex, index);
-          count++;
-        }
-        if (count >= 2) {
-          splits += (maxIndex - minIndex + 1) - count;
-        }
+        minIndex = math.min(minIndex, index);
+        maxIndex = math.max(maxIndex, index);
+        count++;
+      }
+      if (count >= 2) {
+        splits += (maxIndex - minIndex + 1) - count;
       }
     }
     return splits;
+  }
+
+  ({int crossings, double spanSum, double displacementSum, int splits})
+  _rowContribution(List<List<_Unit>> orders, int row) {
+    final List<_Connection> affected = <_Connection>[
+      for (final _Connection connection in connections)
+        if (connection.parentRow == row || connection.childRow == row)
+          connection,
+    ];
+    final int crossings = _countCrossings(affected);
+    double spanSum = 0;
+    for (final _Connection connection in affected) {
+      final double sx = _refProvCenterX(connection.ref);
+      final double ex = _occCenterX(connection.childOcc);
+      spanSum += (ex - sx).abs() * connection.multiplicity;
+    }
+    double displacementSum = 0;
+    final Map<OccurrenceId, double>? previousRelative = previousRelativeCenters;
+    if (previousRelative != null && row < orders.length) {
+      final List<_Unit> rowUnits = orders[row];
+      double rowMin = double.infinity;
+      for (final _Unit unit in rowUnits) {
+        for (final _Occ occ in unit.occurrences) {
+          rowMin = math.min(rowMin, _occCenterX(occ));
+        }
+      }
+      if (rowMin.isFinite) {
+        for (final _Unit unit in rowUnits) {
+          for (final _Occ occ in unit.occurrences) {
+            final double? previous = previousRelative[occ.occurrenceId];
+            if (previous == null) {
+              continue;
+            }
+            displacementSum += ((_occCenterX(occ) - rowMin) - previous).abs();
+          }
+        }
+      }
+    }
+    final int splits = row < orders.length
+        ? _siblingSplitsForRow(row, orders[row])
+        : 0;
+    return (
+      crossings: crossings,
+      spanSum: spanSum,
+      displacementSum: displacementSum,
+      splits: splits,
+    );
   }
 
   Map<int, Map<String, List<String>>>? _siblingOrderCache;
@@ -1700,8 +1963,8 @@ class _LayoutSolver {
       spanSum += (ex - sx).abs() * connection.multiplicity;
     }
     double displacementSum = 0;
-    final Map<OccurrenceId, double>? previousCenters = previousOccCenters;
-    if (previousCenters != null) {
+    final Map<OccurrenceId, double>? previousRelative = previousRelativeCenters;
+    if (previousRelative != null) {
       final Map<int, double> currentRowMin = <int, double>{};
       for (final _Unit unit in unitList) {
         for (final _Occ occ in unit.occurrences) {
@@ -1715,15 +1978,13 @@ class _LayoutSolver {
       }
       for (final _Unit unit in unitList) {
         for (final _Occ occ in unit.occurrences) {
-          final double? previousCenter = previousCenters[occ.occurrenceId];
+          final double? previousCenter = previousRelative[occ.occurrenceId];
           if (previousCenter == null) {
             continue;
           }
           final int row = unit.generation;
           final double relativeNew = _occCenterX(occ) - currentRowMin[row]!;
-          final double relativePrevious =
-              previousCenter - (_previousRowMinCenter[row] ?? previousCenter);
-          displacementSum += (relativeNew - relativePrevious).abs();
+          displacementSum += (relativeNew - previousCenter).abs();
         }
       }
     }
@@ -1731,8 +1992,8 @@ class _LayoutSolver {
     final double cost =
         1000 * crossings +
         spanSum / metrics.cardWidth +
-        4.0 * displacementSum / metrics.cardWidth +
-        100000 * splits;
+        0.5 * displacementSum / metrics.cardWidth +
+        500 * splits;
     return _Cost(
       total: cost,
       crossings: crossings,
@@ -1769,22 +2030,48 @@ class _LayoutSolver {
       }
     }
 
-    final List<List<_Unit>> seedA = _reorderSiblingBlocks(_initialOrders());
-    final _Cost initialCost = _evaluateOrders(seedA);
-    initialCrossings = initialCost.crossings;
+    final List<List<_Unit>> rawOrders = _initialOrders();
+    final _Cost rawCost = _evaluateOrders(rawOrders);
+    _rawOrders = rawOrders;
+    initialCrossings = rawCost.crossings;
+    List<List<_Unit>> baseOrders = rawOrders;
+    _Cost baseCost = rawCost;
+    final List<List<_Unit>> seedA = _reorderSiblingBlocks(rawOrders);
+    if (_ordersSignature(seedA) != _ordersSignature(rawOrders)) {
+      final _Cost seedACost = _evaluateOrders(seedA);
+      if (_candidateNotWorse(seedACost, baseCost, seedA, baseOrders)) {
+        baseOrders = seedA;
+        baseCost = seedACost;
+      }
+    }
+    _packProvisional(baseOrders);
     final (List<List<_Unit>> bestOrders, _Cost bestCost) = _optimizeFrom(
-      seedA,
-      initialCost,
+      baseOrders,
+      baseCost,
     );
     List<List<_Unit>> result = bestOrders;
     _Cost resultCost = bestCost;
     // A deterministic reversed-barycenter seed escapes local optima on small
     // and medium trees; huge trees keep the single pass for bounded runtime.
     if (unitList.length <= 500 && unitList.length > 2) {
-      final List<List<_Unit>> seedB = _reorderSiblingBlocks(
-        _initialOrders(reverse: true),
-      );
-      final _Cost seedBCost = _evaluateOrders(seedB);
+      final List<List<_Unit>> rawReverse = _initialOrders(reverse: true);
+      final _Cost rawReverseCost = _evaluateOrders(rawReverse);
+      List<List<_Unit>> seedB = _reorderSiblingBlocks(rawReverse);
+      _Cost seedBCost = rawReverseCost;
+      if (_ordersSignature(seedB) != _ordersSignature(rawReverse)) {
+        final _Cost reorderedCost = _evaluateOrders(seedB);
+        if (_candidateNotWorse(
+          reorderedCost,
+          rawReverseCost,
+          seedB,
+          rawReverse,
+        )) {
+          seedBCost = reorderedCost;
+        } else {
+          seedB = rawReverse;
+        }
+      }
+      _packProvisional(seedB);
       final (List<List<_Unit>> alternateOrders, _Cost alternateCost) =
           _optimizeFrom(seedB, seedBCost);
       if (alternateCost.total < resultCost.total - 1e-9 ||
@@ -1796,108 +2083,135 @@ class _LayoutSolver {
         resultCost = alternateCost;
       }
     }
+    // The selected order must never cost more than the raw constrained order.
+    if (resultCost.total > rawCost.total + 1e-9) {
+      return rawOrders;
+    }
     return result;
   }
 
+  bool _candidateNotWorse(
+    _Cost candidate,
+    _Cost baseline,
+    List<List<_Unit>> candidateOrders,
+    List<List<_Unit>> baselineOrders,
+  ) {
+    if (candidate.total < baseline.total - 1e-9) {
+      return true;
+    }
+    if (candidate.total > baseline.total + 1e-9) {
+      return false;
+    }
+    return _ordersSignature(candidateOrders)
+            .compareTo(_ordersSignature(baselineOrders)) <=
+        0;
+  }
+
   List<List<_Unit>> _reorderSiblingBlocks(List<List<_Unit>> orders) {
-    final List<List<_Unit>> result = <List<_Unit>>[
-      for (final List<_Unit> row in orders) List<_Unit>.of(row),
+    return <List<_Unit>>[
+      for (int row = 0; row < orders.length; row++)
+        _orderRowSiblingBlocks(row, orders[row]),
     ];
-    for (int row = 0; row < result.length; row++) {
-      final List<_Unit> rowUnits = result[row];
-      if (rowUnits.length < 2) {
+  }
+
+  List<_Unit> _orderRowSiblingBlocks(int row, List<_Unit> rowUnits) {
+    if (rowUnits.length < 2) {
+      return List<_Unit>.of(rowUnits);
+    }
+    final Map<String, List<_Unit>> blocks = <String, List<_Unit>>{};
+    final Map<String, int> firstIndex = <String, int>{};
+    for (int i = 0; i < rowUnits.length; i++) {
+      final _Unit unit = rowUnits[i];
+      final String blockKey = _siblingBlockKey[unit.key] ?? 'U:${unit.key}';
+      blocks.putIfAbsent(blockKey, () => <_Unit>[]).add(unit);
+      firstIndex.putIfAbsent(blockKey, () => i);
+    }
+    if (blocks.length == rowUnits.length) {
+      return List<_Unit>.of(rowUnits);
+    }
+    // Validate within-block hard edges first.
+    final Map<String, int> blockOrderIndex = <String, int>{
+      for (int i = 0; i < rowUnits.length; i++) rowUnits[i].key: i,
+    };
+    final Map<String, String> blockOfUnit = <String, String>{
+      for (final MapEntry<String, List<_Unit>> entry in blocks.entries)
+        for (final _Unit unit in entry.value) unit.key: entry.key,
+    };
+    final Map<String, Set<String>> blockOut = <String, Set<String>>{
+      for (final String key in blocks.keys) key: <String>{},
+    };
+    final Map<String, Set<String>> blockIncoming = <String, Set<String>>{
+      for (final String key in blocks.keys) key: <String>{},
+    };
+    bool valid = true;
+    final Map<String, Set<String>> out =
+        _hardOut[row] ?? const <String, Set<String>>{};
+    for (final MapEntry<String, Set<String>> entry in out.entries) {
+      final String? fromBlock = blockOfUnit[entry.key];
+      if (fromBlock == null) {
         continue;
       }
-      final Map<String, List<_Unit>> blocks = <String, List<_Unit>>{};
-      final Map<String, int> firstIndex = <String, int>{};
-      for (int i = 0; i < rowUnits.length; i++) {
-        final _Unit unit = rowUnits[i];
-        final String blockKey = _siblingBlockKey[unit.key] ?? 'U:${unit.key}';
-        blocks.putIfAbsent(blockKey, () => <_Unit>[]).add(unit);
-        firstIndex.putIfAbsent(blockKey, () => i);
-      }
-      if (blocks.length == rowUnits.length) {
-        continue;
-      }
-      // Validate within-block hard edges first.
-      final Map<String, int> blockOrderIndex = <String, int>{
-        for (int i = 0; i < rowUnits.length; i++) rowUnits[i].key: i,
-      };
-      final Map<String, String> blockOfUnit = <String, String>{
-        for (final MapEntry<String, List<_Unit>> entry in blocks.entries)
-          for (final _Unit unit in entry.value) unit.key: entry.key,
-      };
-      final Map<String, Set<String>> blockOut = <String, Set<String>>{
-        for (final String key in blocks.keys) key: <String>{},
-      };
-      final Map<String, Set<String>> blockIncoming = <String, Set<String>>{
-        for (final String key in blocks.keys) key: <String>{},
-      };
-      bool valid = true;
-      final Map<String, Set<String>> out =
-          _hardOut[row] ?? const <String, Set<String>>{};
-      for (final MapEntry<String, Set<String>> entry in out.entries) {
-        final String? fromBlock = blockOfUnit[entry.key];
-        if (fromBlock == null) {
+      for (final String to in entry.value) {
+        final String? toBlock = blockOfUnit[to];
+        if (toBlock == null) {
           continue;
         }
-        for (final String to in entry.value) {
-          final String? toBlock = blockOfUnit[to];
-          if (toBlock == null) {
-            continue;
+        if (fromBlock == toBlock) {
+          if (blockOrderIndex[entry.key]! >= blockOrderIndex[to]!) {
+            valid = false;
+            break;
           }
-          if (fromBlock == toBlock) {
-            if (blockOrderIndex[entry.key]! >= blockOrderIndex[to]!) {
-              valid = false;
-              break;
-            }
-          } else if (blockOut[fromBlock]!.add(toBlock)) {
-            blockIncoming[toBlock]!.add(fromBlock);
-          }
-        }
-        if (!valid) {
-          break;
+        } else if (blockOut[fromBlock]!.add(toBlock)) {
+          blockIncoming[toBlock]!.add(fromBlock);
         }
       }
       if (!valid) {
-        continue;
+        break;
       }
-      // Topologically order whole sibling blocks by first appearance.
-      final List<String> orderedBlocks = <String>[];
-      final Set<String> placed = <String>{};
-      while (placed.length < blocks.length) {
-        String? best;
-        for (final String key in blocks.keys) {
-          if (placed.contains(key)) {
-            continue;
-          }
-          final bool ready = blockIncoming[key]!.every(placed.contains);
-          if (!ready) {
-            continue;
-          }
-          if (best == null ||
-              firstIndex[key]! < firstIndex[best]! ||
-              (firstIndex[key] == firstIndex[best] &&
-                  key.compareTo(best) < 0)) {
-            best = key;
-          }
-        }
-        if (best == null) {
-          valid = false;
-          break;
-        }
-        placed.add(best);
-        orderedBlocks.add(best);
-      }
-      if (!valid) {
-        continue;
-      }
-      final List<_Unit> candidate = <_Unit>[
-        for (final String blockKey in orderedBlocks) ...blocks[blockKey]!,
-      ];
-      result[row] = candidate;
     }
-    return result;
+    if (!valid) {
+      return List<_Unit>.of(rowUnits);
+    }
+    // Topologically order whole sibling blocks by first appearance using a
+    // deterministic ready queue (Kahn) instead of scanning all blocks.
+    final Map<String, int> remainingIncoming = <String, int>{
+      for (final String key in blocks.keys) key: blockIncoming[key]!.length,
+    };
+    final SplayTreeSet<String> ready = SplayTreeSet<String>((
+      String first,
+      String second,
+    ) {
+      final int orderComparison = firstIndex[first]!.compareTo(
+        firstIndex[second]!,
+      );
+      if (orderComparison != 0) {
+        return orderComparison;
+      }
+      return first.compareTo(second);
+    });
+    for (final String key in blocks.keys) {
+      if (remainingIncoming[key] == 0) {
+        ready.add(key);
+      }
+    }
+    final List<String> orderedBlocks = <String>[];
+    while (ready.isNotEmpty) {
+      final String current = ready.first;
+      ready.remove(current);
+      orderedBlocks.add(current);
+      for (final String next in blockOut[current]!) {
+        remainingIncoming[next] = remainingIncoming[next]! - 1;
+        if (remainingIncoming[next] == 0) {
+          ready.add(next);
+        }
+      }
+    }
+    if (orderedBlocks.length != blocks.length) {
+      return List<_Unit>.of(rowUnits);
+    }
+    return <_Unit>[
+      for (final String blockKey in orderedBlocks) ...blocks[blockKey]!,
+    ];
   }
 
   String _ordersSignature(List<List<_Unit>> orders) => orders
@@ -1912,6 +2226,7 @@ class _LayoutSolver {
       for (final List<_Unit> row in initialOrders) List<_Unit>.of(row),
     ];
     _Cost currentCost = initialCost;
+    _packProvisional(current);
 
     final List<bool> sweeps = <bool>[true, false, true, false];
     for (final bool downSweep in sweeps) {
@@ -1986,12 +2301,13 @@ class _LayoutSolver {
           return rawDesired[unit.key]!;
         }
 
-        final List<_Unit> candidate = _constrainedSort(
+        final List<_Unit> constrained = _constrainedSort(
           row,
           List<_Unit>.of(currentRow),
           sweepPriority,
           blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
         );
+        final List<_Unit> candidate = _orderRowSiblingBlocks(row, constrained);
         bool same = true;
         for (int i = 0; i < candidate.length; i++) {
           if (candidate[i].key != currentRow[i].key) {
@@ -2002,10 +2318,49 @@ class _LayoutSolver {
         if (same) {
           continue;
         }
+        final ({
+          int crossings,
+          double spanSum,
+          double displacementSum,
+          int splits,
+        })
+        oldParts = _rowContribution(current, row);
         current[row] = candidate;
-        final _Cost candidateCost = _evaluateOrders(current);
-        bool accept = candidateCost.total < currentCost.total - 1e-9;
+        _packRow(candidate);
+        final ({
+          int crossings,
+          double spanSum,
+          double displacementSum,
+          int splits,
+        })
+        newParts = _rowContribution(current, row);
+        final int candidateCrossings =
+            currentCost.crossings - oldParts.crossings + newParts.crossings;
+        final double candidateSpan =
+            currentCost.spanSum - oldParts.spanSum + newParts.spanSum;
+        final double candidateDisplacement =
+            currentCost.displacementSum -
+            oldParts.displacementSum +
+            newParts.displacementSum;
+        final int candidateSplits =
+            currentCost.splits - oldParts.splits + newParts.splits;
+        final double candidateTotal =
+            1000 * candidateCrossings +
+            candidateSpan / metrics.cardWidth +
+            0.5 * candidateDisplacement / metrics.cardWidth +
+            500 * candidateSplits;
+        final _Cost candidateCost = _Cost(
+          total: candidateTotal,
+          crossings: candidateCrossings,
+          spanSum: candidateSpan,
+          displacementSum: candidateDisplacement,
+          splits: candidateSplits,
+        );
+        bool accept =
+            candidateCost.splits <= currentCost.splits &&
+            candidateCost.total < currentCost.total - 1e-9;
         if (!accept &&
+            candidateCost.splits <= currentCost.splits &&
             (candidateCost.total - currentCost.total).abs() <= 1e-9) {
           for (int i = 0; i < candidate.length; i++) {
             final int cmp = candidate[i].key.compareTo(currentRow[i].key);
@@ -2022,6 +2377,7 @@ class _LayoutSolver {
           currentCost = candidateCost;
         } else {
           current[row] = currentRow;
+          _packRow(currentRow);
         }
       }
     }
@@ -2058,34 +2414,41 @@ class _LayoutSolver {
           );
     }
 
-    double unitParentTarget(_Unit unit, Map<String, double> current) {
-      final List<double> memberTargets = <double>[];
+    /// Averages all parent targets of [unit] together with the optional
+    /// previous unit centre at weight 0.5 on the sum (0043), not on a simple
+    /// prior average.
+    double? unitParentTarget(
+      _Unit unit,
+      Map<String, double> current,
+      double? previousCenter,
+    ) {
+      double sum = 0;
+      int count = 0;
       for (final _Occ occ in unit.occurrences) {
         final List<_ParentRef> refs =
             primaryRefsByPerson[occ.personId] ?? const <_ParentRef>[];
-        if (refs.isEmpty) {
-          continue;
-        }
-        double sum = 0;
         for (final _ParentRef ref in refs) {
-          sum += _refCenterXFromMap(ref, current);
+          sum += _refCenterXFromMap(ref, current) - _occOffset(occ);
+          count++;
         }
-        final double anchorAverage = sum / refs.length;
-        memberTargets.add(anchorAverage - _occOffset(occ));
       }
-      if (memberTargets.isEmpty) {
-        return double.nan;
+      if (count == 0) {
+        return null;
       }
-      return memberTargets.reduce((double a, double b) => a + b) /
-          memberTargets.length;
+      return mergePavaTargetSum(sum, count, previousCenter);
     }
 
-    double? unitChildTarget(_Unit unit, Map<String, double> current) {
+    double? unitChildTarget(
+      _Unit unit,
+      Map<String, double> current,
+      double? previousCenter,
+    ) {
       final List<_ChildContribution>? list = contributions[unit.key];
       if (list == null || list.isEmpty) {
         return null;
       }
       double sum = 0;
+      int count = 0;
       for (final _ChildContribution contribution in list) {
         final double? childCenter = current[contribution.childUnitKey];
         if (childCenter == null) {
@@ -2093,8 +2456,12 @@ class _LayoutSolver {
         }
         sum +=
             childCenter + contribution.childOffset - contribution.anchorOffset;
+        count++;
       }
-      return sum / list.length;
+      if (count == 0) {
+        return null;
+      }
+      return mergePavaTargetSum(sum, count, previousCenter);
     }
 
     void projectRow(
@@ -2159,15 +2526,13 @@ class _LayoutSolver {
         }
         final Map<String, double> targets = <String, double>{};
         for (final _Unit unit in units) {
-          final double parentTarget = unitParentTarget(unit, centers);
           final double? previousCenter = previousCenters?[unit.key];
-          if (parentTarget.isNaN) {
-            targets[unit.key] = centers[unit.key]!;
-          } else if (previousCenter != null) {
-            targets[unit.key] = (parentTarget + previousCenter) / 2;
-          } else {
-            targets[unit.key] = parentTarget;
-          }
+          final double? parentTarget = unitParentTarget(
+            unit,
+            centers,
+            previousCenter,
+          );
+          targets[unit.key] = parentTarget ?? centers[unit.key]!;
         }
         projectRow(units, targets, centers);
       }
@@ -2179,15 +2544,13 @@ class _LayoutSolver {
         }
         final Map<String, double> targets = <String, double>{};
         for (final _Unit unit in units) {
-          final double? childTarget = unitChildTarget(unit, centers);
           final double? previousCenter = previousCenters?[unit.key];
-          if (childTarget == null) {
-            targets[unit.key] = centers[unit.key]!;
-          } else if (previousCenter != null) {
-            targets[unit.key] = (childTarget + previousCenter) / 2;
-          } else {
-            targets[unit.key] = childTarget;
-          }
+          final double? childTarget = unitChildTarget(
+            unit,
+            centers,
+            previousCenter,
+          );
+          targets[unit.key] = childTarget ?? centers[unit.key]!;
         }
         projectRow(units, targets, centers);
       }
@@ -2345,20 +2708,122 @@ class _LayoutSolver {
       maximumRight = math.max(maximumRight, node.bounds.right);
     }
 
-    // Cross-row detour channel allocation.
-    final List<String> crossGroupKeys = <String>[];
+    String draftSortKey(_RouteDraft draft) =>
+        '${draft.link.childId.value}|${draft.link.parentId.value}|'
+        '${draft.link.role.index}|${draft.link.type.index}|'
+        '${draft.link.status.index}|${draft.parentOcc.occurrenceId.value}|'
+        '${draft.childHome.occurrenceId.value}|${draft.parentRow}|'
+        '${draft.childRow}|${draft.ref.key}';
+
+    // Cross-row detour channel allocation (forward non-adjacent links and
+    // parent-row violations share the side-channel mechanism).
+    final Map<String, (int parentRow, int childRow, String refKey)>
+    crossGroupInfo = <String, (int parentRow, int childRow, String refKey)>{};
     for (final _RouteDraft draft in drafts) {
-      if (draft.childRow > draft.parentRow + 1 &&
-          !crossGroupKeys.contains(draft.groupKey)) {
-        crossGroupKeys.add(draft.groupKey);
+      if (draft.childRow != draft.parentRow + 1) {
+        crossGroupInfo.putIfAbsent(
+          draft.groupKey,
+          () => (draft.parentRow, draft.childRow, draft.ref.key),
+        );
       }
     }
-    crossGroupKeys.sort();
+    final List<String> crossGroupKeys = crossGroupInfo.keys.toList()
+      ..sort((String first, String second) {
+        final (int firstParent, int firstChild, String firstRef) =
+            crossGroupInfo[first]!;
+        final (int secondParent, int secondChild, String secondRef) =
+            crossGroupInfo[second]!;
+        int comparison = firstParent.compareTo(secondParent);
+        if (comparison != 0) {
+          return comparison;
+        }
+        comparison = firstChild.compareTo(secondChild);
+        if (comparison != 0) {
+          return comparison;
+        }
+        comparison = firstRef.compareTo(secondRef);
+        if (comparison != 0) {
+          return comparison;
+        }
+        return first.compareTo(second);
+      });
     final Map<String, double> channelXByGroup = <String, double>{
       for (int i = 0; i < crossGroupKeys.length; i++)
         crossGroupKeys[i]: maximumRight + metrics.unitGap + 12.0 * i,
     };
 
+    // Horizontal tracks for forward non-adjacent routes avoid sibling-bus
+    // lanes: exits sit in the top band above all lanes of the gap and entries
+    // in the bottom band below all lanes; with no lanes both share the gap
+    // with distinct track positions. Tracks never coincide with a lane Y.
+    final Map<_RouteDraft, double> belowParentByDraft = <_RouteDraft, double>{};
+    final Map<_RouteDraft, double> aboveChildByDraft = <_RouteDraft, double>{};
+    for (int gap = 0; gap < maxGeneration; gap++) {
+      final int laneCount = laneCountByGap[gap] ?? 0;
+      final double gapTop = rowTops[gap] + metrics.cardHeight;
+      final double gapHeight = rowGaps[gap];
+      final List<_RouteDraft> exits =
+          drafts
+              .where(
+                (_RouteDraft draft) =>
+                    draft.childRow > draft.parentRow + 1 &&
+                    draft.parentRow == gap,
+              )
+              .toList()
+            ..sort(
+              (_RouteDraft first, _RouteDraft second) =>
+                  draftSortKey(first).compareTo(draftSortKey(second)),
+            );
+      final List<_RouteDraft> entries =
+          drafts
+              .where(
+                (_RouteDraft draft) =>
+                    draft.childRow > draft.parentRow + 1 &&
+                    draft.childRow - 1 == gap,
+              )
+              .toList()
+            ..sort(
+              (_RouteDraft first, _RouteDraft second) =>
+                  draftSortKey(first).compareTo(draftSortKey(second)),
+            );
+      if (laneCount == 0) {
+        final List<(_RouteDraft, bool)> tracks =
+            <(_RouteDraft, bool)>[
+              for (final _RouteDraft draft in exits) (draft, true),
+              for (final _RouteDraft draft in entries) (draft, false),
+            ]..sort(((_RouteDraft, bool) first, (_RouteDraft, bool) second) {
+              final int keyComparison = draftSortKey(first.$1)
+                  .compareTo(draftSortKey(second.$1));
+              if (keyComparison != 0) {
+                return keyComparison;
+              }
+              return first.$2 == second.$2 ? 0 : (first.$2 ? -1 : 1);
+            });
+        for (int index = 0; index < tracks.length; index++) {
+          final (_RouteDraft draft, bool isExit) = tracks[index];
+          final double y =
+              gapTop + gapHeight * (index + 1) / (tracks.length + 1);
+          if (isExit) {
+            belowParentByDraft[draft] = y;
+          } else {
+            aboveChildByDraft[draft] = y;
+          }
+        }
+      } else {
+        for (int index = 0; index < exits.length; index++) {
+          belowParentByDraft[exits[index]] =
+              gapTop +
+              gapHeight * ((index + 1) / (exits.length + 1)) / (laneCount + 1);
+        }
+        for (int index = 0; index < entries.length; index++) {
+          aboveChildByDraft[entries[index]] =
+              gapTop +
+              gapHeight *
+                  (laneCount + (index + 1) / (entries.length + 1)) /
+                  (laneCount + 1);
+        }
+      }
+    }
     // Parent-child routes.
     final List<LayoutEdgeRoute> edges = <LayoutEdgeRoute>[];
     for (final _RouteDraft draft in drafts) {
@@ -2388,14 +2853,10 @@ class _LayoutSolver {
         } else {
           points = <LayoutPoint>[start, end];
         }
-      } else {
+      } else if (draft.childRow > draft.parentRow + 1) {
         final double channelX = channelXByGroup[draft.groupKey]!;
-        final double belowParent =
-            rowTops[draft.parentRow] +
-            metrics.cardHeight +
-            rowGaps[draft.parentRow] / 2;
-        final double aboveChild =
-            rowTops[draft.childRow] - rowGaps[draft.childRow - 1] / 2;
+        final double belowParent = belowParentByDraft[draft]!;
+        final double aboveChild = aboveChildByDraft[draft]!;
         points = <LayoutPoint>[
           start,
           LayoutPoint(start.x, belowParent),
@@ -2404,6 +2865,29 @@ class _LayoutSolver {
           LayoutPoint(end.x, aboveChild),
           end,
         ];
+      } else {
+        // Parent-row violation created by deterministic cycle breaking: run
+        // along the parent row's bottom boundary to the side channel and
+        // return along the child row's top boundary; both are card boundaries
+        // so no card interior is entered.
+        final double channelX = channelXByGroup[draft.groupKey]!;
+        final double rowBottom = rowTops[draft.parentRow] + metrics.cardHeight;
+        final double childTop = childPosition.bounds.top;
+        final List<LayoutPoint> rawPoints = <LayoutPoint>[
+          start,
+          LayoutPoint(start.x, rowBottom),
+          LayoutPoint(channelX, rowBottom),
+          LayoutPoint(channelX, childTop),
+          end,
+        ];
+        points = <LayoutPoint>[];
+        for (final LayoutPoint point in rawPoints) {
+          if (points.isEmpty ||
+              points.last.x != point.x ||
+              points.last.y != point.y) {
+            points.add(point);
+          }
+        }
       }
       edges.add(
         ParentChildEdgeRoute(
@@ -2493,7 +2977,7 @@ class _LayoutSolver {
     return homeOccByPerson[personId]!;
   }
 
-  TreeLayout _finalize(_Geometry geometry) {
+  TreeLayout _finalize(_Geometry geometry, LayoutStats stats) {
     List<NodePosition> nodes = geometry.nodes;
     List<LayoutEdgeRoute> edges = geometry.edges;
     double canvasWidth =
@@ -2600,12 +3084,6 @@ class _LayoutSolver {
       }
       unitCenters[unit.key] = count == 0 ? 0 : sum / count;
     }
-    final LayoutStats stats = _computeStats(
-      nodes: nodes,
-      edges: edges,
-      unitCenters: unitCenters,
-      orders: _finalOrdersForStats,
-    );
     final List<LayoutUnit> publicUnits = <LayoutUnit>[
       for (final _Unit unit in unitList)
         LayoutUnit(
@@ -2634,24 +3112,101 @@ class _LayoutSolver {
     );
   }
 
-  List<List<_Unit>>? _finalOrdersForStats;
+  /// Computes the weighted cost of [orders] directly from the semantic X
+  /// centres produced by `_assignX`, without building full edge routes.
+  /// Crossing buckets, span, row-relative displacement and sibling splits use
+  /// the same formula as [LayoutStats.weightedCost].
+  ({int crossings, double weightedCost}) _computeRawCostFromCenters(
+    List<List<_Unit>> orders,
+  ) {
+    final Map<OccurrenceId, double> centers = <OccurrenceId, double>{};
+    final Map<int, double> rowMin = <int, double>{};
+    for (final _Unit unit in unitList) {
+      for (final _Occ occ in unit.occurrences) {
+        final double x = unit.centerX + _occOffset(occ);
+        centers[occ.occurrenceId] = x;
+        final double? current = rowMin[unit.generation];
+        if (current == null || x < current) {
+          rowMin[unit.generation] = x;
+        }
+      }
+    }
+    final Set<_GeoKey> seen = <_GeoKey>{};
+    final Map<int, List<({LayoutPoint start, LayoutPoint end})>> groups =
+        <int, List<({LayoutPoint start, LayoutPoint end})>>{};
+    double spanSum = 0;
+    for (final ParentLink link in links) {
+      final _ParentRef? ref = _refForLink(link);
+      final _Occ? childHome = homeOccByPerson[link.childId];
+      if (ref == null || childHome == null) {
+        continue;
+      }
+      final int parentRow = ref.parentRow;
+      final int childRow = childHome.unit.generation;
+      final double sx = ref.isPair
+          ? ref.unit!.centerX
+          : ref.parentOcc!.unit.centerX + _occOffset(ref.parentOcc!);
+      final double ex = centers[childHome.occurrenceId]!;
+      spanSum += (ex - sx).abs();
+      final double sy = ref.isPair ? 38.0 : 76.0;
+      if (seen.add(_GeoKey(sx, sy, ex, 0, parentRow, childRow))) {
+        final int key = parentRow * 1000003 + childRow;
+        groups
+            .putIfAbsent(key, () => <({LayoutPoint start, LayoutPoint end})>[])
+            .add((start: LayoutPoint(sx, sy), end: LayoutPoint(ex, 0)));
+      }
+    }
+    int crossings = 0;
+    for (final List<({LayoutPoint start, LayoutPoint end})> group
+        in groups.values) {
+      crossings += countLayerCrossings(group);
+    }
+    double displacementSum = 0;
+    final Map<OccurrenceId, double>? previousRelative = previousRelativeCenters;
+    if (previousRelative != null) {
+      for (final _Unit unit in unitList) {
+        for (final _Occ occ in unit.occurrences) {
+          final double? previous = previousRelative[occ.occurrenceId];
+          if (previous == null) {
+            continue;
+          }
+          final double relativeNew =
+              centers[occ.occurrenceId]! - rowMin[unit.generation]!;
+          displacementSum += (relativeNew - previous).abs();
+        }
+      }
+    }
+    final int siblingSplits = _siblingSplitsForOrders(orders);
+    final double cost =
+        1000 * crossings +
+        spanSum / metrics.cardWidth +
+        0.5 * displacementSum / metrics.cardWidth +
+        500 * siblingSplits;
+    return (crossings: crossings, weightedCost: cost);
+  }
 
-  LayoutStats _computeStats({
-    required List<NodePosition> nodes,
-    required List<LayoutEdgeRoute> edges,
-    required Map<String, double> unitCenters,
-    required List<List<_Unit>>? orders,
-  }) {
+  LayoutStats _computeStatsForGeometry(
+    _Geometry geometry,
+    List<List<_Unit>> orders,
+  ) {
+    final List<NodePosition> nodes = geometry.nodes;
+    final List<LayoutEdgeRoute> edges = geometry.edges;
+    final Map<String, double> unitCenters = geometry.centers;
+    final Map<OccurrenceId, NodePosition> nodeByOccurrence =
+        <OccurrenceId, NodePosition>{
+          for (final NodePosition node in nodes) node.occurrenceId: node,
+        };
     final List<ParentChildEdgeRoute> parentEdges = edges
         .whereType<ParentChildEdgeRoute>()
         .toList(growable: false);
-    // Crossings on unique route geometries.
+    // Crossings on unique route geometries with the unified 1e-9 tolerance.
     final Set<_GeoKey> seen = <_GeoKey>{};
-    final Map<int, List<_ProvEdge>> groups = <int, List<_ProvEdge>>{};
+    final Map<int, List<({LayoutPoint start, LayoutPoint end})>> groups =
+        <int, List<({LayoutPoint start, LayoutPoint end})>>{};
     double spanSum = 0;
     for (final ParentChildEdgeRoute route in parentEdges) {
-      final NodePosition parent = occById[route.parentOccurrenceId]!.position!;
-      final NodePosition child = occById[route.childOccurrenceId]!.position!;
+      final NodePosition parent = nodeByOccurrence[route.parentOccurrenceId]!;
+      final NodePosition child = nodeByOccurrence[route.childOccurrenceId]!;
       final double sx = route.start.x;
       final double sy = route.start.y;
       final double ex = route.end.x;
@@ -2661,21 +3216,35 @@ class _LayoutSolver {
         _GeoKey(sx, sy, ex, ey, parent.generation, child.generation),
       )) {
         final int key = parent.generation * 1000003 + child.generation;
-        groups.putIfAbsent(key, () => <_ProvEdge>[]).add(_ProvEdge(sx, ex));
+        groups
+            .putIfAbsent(key, () => <({LayoutPoint start, LayoutPoint end})>[])
+            .add((start: route.start, end: route.end));
       }
     }
     int crossings = 0;
-    for (final List<_ProvEdge> group in groups.values) {
-      crossings += _inversionCrossings(group);
+    for (final List<({LayoutPoint start, LayoutPoint end})> group
+        in groups.values) {
+      crossings += countLayerCrossings(group);
     }
     double displacementSum = 0;
-    final Map<OccurrenceId, double>? previousCenters = previousOccCenters;
-    if (previousCenters != null) {
+    final Map<OccurrenceId, double>? previousRelative = previousRelativeCenters;
+    if (previousRelative != null) {
+      final Map<int, double> currentRowMin = <int, double>{};
       for (final NodePosition node in nodes) {
-        final double? prev = previousCenters[node.occurrenceId];
-        if (prev != null) {
-          displacementSum += (node.bounds.centerX - prev).abs();
+        final double center = node.bounds.centerX;
+        final double? current = currentRowMin[node.generation];
+        if (current == null || center < current) {
+          currentRowMin[node.generation] = center;
         }
+      }
+      for (final NodePosition node in nodes) {
+        final double? previousCenter = previousRelative[node.occurrenceId];
+        if (previousCenter == null) {
+          continue;
+        }
+        final double relativeNew =
+            node.bounds.centerX - currentRowMin[node.generation]!;
+        displacementSum += (relativeNew - previousCenter).abs();
       }
     }
     // Parent row invariant violations.
@@ -2708,7 +3277,8 @@ class _LayoutSolver {
       final double anchorX = ref.isPair
           ? unitCenters[ref.unit!.key]!
           : unitCenters[ref.parentOcc!.unit.key]! + _occOffset(ref.parentOcc!);
-      final double childCenterX = childHome.position!.bounds.centerX;
+      final double childCenterX =
+          nodeByOccurrence[childHome.occurrenceId]!.bounds.centerX;
       centering
           .putIfAbsent(ref.key, () => _CenteringGroup(anchorX))
           .add(childCenterX);
@@ -2724,40 +3294,19 @@ class _LayoutSolver {
       }
       centeringMean = sum / centering.length;
     }
-    final int siblingSplits = orders == null
-        ? 0
-        : _siblingSplitsForOrders(orders);
-    int hardConstraintViolations = 0;
-    if (orders != null) {
-      for (final MapEntry<int, Map<String, Set<String>>> rowEntry
-          in _hardOut.entries) {
-        final int row = rowEntry.key;
-        if (row < 0 || row >= orders.length) {
-          continue;
-        }
-        final Map<String, int> index = <String, int>{
-          for (int i = 0; i < orders[row].length; i++) orders[row][i].key: i,
-        };
-        for (final MapEntry<String, Set<String>> from
-            in rowEntry.value.entries) {
-          for (final String to in from.value) {
-            final int? fi = index[from.key];
-            final int? ti = index[to];
-            if (fi == null || ti == null || fi >= ti) {
-              hardConstraintViolations++;
-            }
-          }
-        }
-      }
-    }
+    final int siblingSplits = _siblingSplitsForOrders(orders);
+    final int hardConstraintViolations = _independentHardViolations(
+      orders,
+      nodeByOccurrence,
+    );
     final double weightedCost =
         1000 * crossings +
         spanSum / metrics.cardWidth +
-        4.0 * displacementSum / metrics.cardWidth +
-        100000 * siblingSplits;
+        0.5 * displacementSum / metrics.cardWidth +
+        500 * siblingSplits;
     return LayoutStats(
       crossings: crossings,
-      initialCrossings: initialCrossings,
+      initialCrossings: 0,
       horizontalEdgeSpanSum: spanSum,
       displacementSum: displacementSum,
       centeringMax: centeringMax,
@@ -2766,21 +3315,191 @@ class _LayoutSolver {
       parentRowViolations: parentRowViolations,
       hardConstraintViolations: hardConstraintViolations,
       weightedCost: weightedCost,
+      initialWeightedCost: 0,
+      generationCycleBreaks: generationCycleBreaks,
     );
   }
-}
 
-class _PairKey {
-  const _PairKey(this.first, this.second);
-  final String first;
-  final String second;
+  int _independentHardViolations(
+    List<List<_Unit>> orders,
+    Map<OccurrenceId, NodePosition> nodeByOccurrence,
+  ) {
+    int violations = 0;
+    final Map<int, Map<String, Set<String>>> expectedOut =
+        <int, Map<String, Set<String>>>{};
+    for (final _Unit unit in unitList) {
+      expectedOut.putIfAbsent(
+        unit.generation,
+        () => <String, Set<String>>{},
+      )[unit.key] = <String>{};
+    }
+    void addExpectedEdge(_Unit from, _Unit to) {
+      if (from.generation != to.generation || from.key == to.key) {
+        return;
+      }
+      expectedOut[from.generation]?[from.key]?.add(to.key);
+    }
 
-  @override
-  bool operator ==(Object other) =>
-      other is _PairKey && other.first == first && other.second == second;
+    // 1. Inside a couple unit: trailing (wife) is left of leading (husband).
+    for (final _Unit unit in unitList) {
+      if (!unit.isCouple || unit.occurrences.length < 2) {
+        continue;
+      }
+      final NodePosition first =
+          nodeByOccurrence[unit.occurrences[0].occurrenceId]!;
+      final NodePosition second =
+          nodeByOccurrence[unit.occurrences[1].occurrenceId]!;
+      if (!(first.bounds.centerX < second.bounds.centerX - 1e-9)) {
+        violations++;
+      }
+    }
 
-  @override
-  int get hashCode => Object.hash(first, second);
+    // 2. Definite sibling age constraints recomputed from the people data.
+    final Map<String, List<PersonId>> siblingPeople =
+        <String, List<PersonId>>{};
+    for (final PersonId personId in personById.keys) {
+      final String? groupKey = siblingGroupKeyByPerson[personId];
+      final _Unit? homeUnit = homeUnitByPerson[personId];
+      if (groupKey == null || homeUnit == null) {
+        continue;
+      }
+      siblingPeople.putIfAbsent(groupKey, () => <PersonId>[]).add(personId);
+    }
+    for (final List<PersonId> members in siblingPeople.values) {
+      final List<PersonId> dated =
+          members
+              .where((PersonId id) => personById[id]?.birthDate != null)
+              .toList()
+            ..sort((PersonId a, PersonId b) => a.value.compareTo(b.value));
+      for (int i = 0; i < dated.length; i++) {
+        for (int j = i + 1; j < dated.length; j++) {
+          final PersonId a = dated[i];
+          final PersonId b = dated[j];
+          final _Unit? unitA = homeUnitByPerson[a];
+          final _Unit? unitB = homeUnitByPerson[b];
+          if (unitA == null ||
+              unitB == null ||
+              unitA.key == unitB.key ||
+              unitA.generation != unitB.generation) {
+            continue;
+          }
+          final birthA = personById[a]!.birthDate!;
+          final birthB = personById[b]!.birthDate!;
+          final bool aOlder = birthA.isDefinitelyBefore(birthB);
+          final bool bOlder = birthB.isDefinitelyBefore(birthA);
+          if (aOlder == bOlder) {
+            continue;
+          }
+          if (aOlder) {
+            addExpectedEdge(unitB, unitA);
+          } else {
+            addExpectedEdge(unitA, unitB);
+          }
+        }
+      }
+    }
+
+    // 3a. Maternal-before-paternal side constraints accepted canonically.
+    final List<({_Unit from, _Unit to})> sideCandidates =
+        <({_Unit from, _Unit to})>[];
+    for (final PersonId childId in sortedParentsByChild.keys) {
+      final ParentLink? fatherLink = _primarySideLink(
+        childId,
+        ParentRole.father,
+      );
+      final ParentLink? motherLink = _primarySideLink(
+        childId,
+        ParentRole.mother,
+      );
+      if (fatherLink == null || motherLink == null) {
+        continue;
+      }
+      final _Unit? motherSideUnit = _parentAnchorUnitOfPerson(
+        motherLink.parentId,
+      );
+      final _Unit? fatherSideUnit = _parentAnchorUnitOfPerson(
+        fatherLink.parentId,
+      );
+      if (motherSideUnit == null ||
+          fatherSideUnit == null ||
+          motherSideUnit.key == fatherSideUnit.key ||
+          motherSideUnit.generation != fatherSideUnit.generation) {
+        continue;
+      }
+      sideCandidates.add((from: motherSideUnit, to: fatherSideUnit));
+    }
+    sideCandidates.sort((
+      ({_Unit from, _Unit to}) first,
+      ({_Unit from, _Unit to}) second,
+    ) {
+      int comparison = first.from.generation.compareTo(second.from.generation);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = first.from.key.compareTo(second.from.key);
+      if (comparison != 0) {
+        return comparison;
+      }
+      return first.to.key.compareTo(second.to.key);
+    });
+    bool reaches(int row, String start, String target) {
+      if (start == target) {
+        return true;
+      }
+      final Map<String, Set<String>>? graph = expectedOut[row];
+      if (graph == null) {
+        return false;
+      }
+      final Set<String> seen = <String>{start};
+      final List<String> queue = <String>[start];
+      int head = 0;
+      while (head < queue.length) {
+        final String current = queue[head++];
+        for (final String next in graph[current] ?? const <String>{}) {
+          if (next == target) {
+            return true;
+          }
+          if (seen.add(next)) {
+            queue.add(next);
+          }
+        }
+      }
+      return false;
+    }
+
+    for (final ({_Unit from, _Unit to}) candidate in sideCandidates) {
+      final int row = candidate.from.generation;
+      if (candidate.to.generation != row ||
+          candidate.from.key == candidate.to.key ||
+          reaches(row, candidate.to.key, candidate.from.key)) {
+        continue;
+      }
+      expectedOut[row]![candidate.from.key]!.add(candidate.to.key);
+    }
+
+    final List<Map<String, int>> indexByRow = <Map<String, int>>[
+      for (final List<_Unit> row in orders)
+        <String, int>{for (int i = 0; i < row.length; i++) row[i].key: i},
+    ];
+    for (final MapEntry<int, Map<String, Set<String>>> rowEntry
+        in expectedOut.entries) {
+      final int row = rowEntry.key;
+      if (row < 0 || row >= indexByRow.length) {
+        continue;
+      }
+      final Map<String, int> index = indexByRow[row];
+      for (final MapEntry<String, Set<String>> from in rowEntry.value.entries) {
+        for (final String to in from.value) {
+          final int? fromIndex = index[from.key];
+          final int? toIndex = index[to];
+          if (fromIndex == null || toIndex == null || fromIndex >= toIndex) {
+            violations++;
+          }
+        }
+      }
+    }
+    return violations;
+  }
 }
 
 class _CandidateEdge {
@@ -2891,6 +3610,172 @@ class _GeoKey {
 
   @override
   int get hashCode => Object.hash(sx, sy, ex, ey, pg, cg);
+}
+
+/// Combines PAVA targets with the optional previous centre.
+///
+/// Each target has weight 1 and the previous centre has weight 0.5 on the
+/// total sum (0043), so the previous value is never a simple 50/50 average
+/// against an arbitrary number of parent/child targets.
+double mergePavaTargets(Iterable<double> targets, double? previousCenter) {
+  double sum = 0;
+  int count = 0;
+  for (final double target in targets) {
+    sum += target;
+    count++;
+  }
+  return mergePavaTargetSum(sum, count, previousCenter);
+}
+
+/// Same weighted target merge as [mergePavaTargets] from an accumulated sum
+/// and count, avoiding per-unit list allocations in the PAVA iterations.
+double mergePavaTargetSum(double sum, int count, double? previousCenter) {
+  if (count <= 0) {
+    throw ArgumentError.value(
+      count,
+      'count',
+      'at least one target is required',
+    );
+  }
+  double weight = count.toDouble();
+  double total = sum;
+  if (previousCenter != null) {
+    total += 0.5 * previousCenter;
+    weight += 0.5;
+  }
+  return total / weight;
+}
+
+/// Counts crossing pairs of layer edges with the unified 0042/0043 tolerance.
+///
+/// Pairs within each supplied group are crossing when they do not share a
+/// start or end point (within 1e-9 in both axes) and
+/// `(a.start.x - b.start.x) * (a.end.x - b.end.x) < -1e-9`.
+int countLayerCrossings(
+  Iterable<({LayoutPoint start, LayoutPoint end})> edges,
+) {
+  const double epsilon = 1e-9;
+  final List<({LayoutPoint start, LayoutPoint end})> list = edges.toList(
+    growable: false,
+  );
+  if (list.length < 2) {
+    return 0;
+  }
+  if (list.length <= 64) {
+    int count = 0;
+    for (int i = 0; i < list.length; i++) {
+      final ({LayoutPoint start, LayoutPoint end}) first = list[i];
+      for (int j = i + 1; j < list.length; j++) {
+        final ({LayoutPoint start, LayoutPoint end}) second = list[j];
+        final double dsx = first.start.x - second.start.x;
+        final double dsy = first.start.y - second.start.y;
+        if (dsx.abs() < epsilon && dsy.abs() < epsilon) {
+          continue;
+        }
+        final double dex = first.end.x - second.end.x;
+        final double dey = first.end.y - second.end.y;
+        if (dex.abs() < epsilon && dey.abs() < epsilon) {
+          continue;
+        }
+        if (dsx * dex < -epsilon) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+  // Large groups use the exact O(E log E) inversion count; coordinates in real
+  // layouts are separated far above the tolerance except exact ties.
+  return _countProvEdgeCrossings(<_ProvEdge>[
+    for (final ({LayoutPoint start, LayoutPoint end}) edge in list)
+      _ProvEdge(edge.start.x, edge.end.x),
+  ]);
+}
+
+int _countProvEdgeCrossings(List<_ProvEdge> group) {
+  if (group.length < 2) {
+    return 0;
+  }
+  final List<_ProvEdge> sorted = List<_ProvEdge>.of(group)
+    ..sort((_ProvEdge a, _ProvEdge b) {
+      final int cmp = a.sx.compareTo(b.sx);
+      if (cmp != 0) {
+        return cmp;
+      }
+      return a.ex.compareTo(b.ex);
+    });
+  final List<double> xs = <double>{
+    for (final _ProvEdge edge in sorted) edge.ex,
+  }.toList()..sort();
+  final Map<double, int> indexByX = <double, int>{
+    for (int i = 0; i < xs.length; i++) xs[i]: i + 1,
+  };
+  final List<int> bit = List<int>.filled(xs.length + 2, 0);
+  void add(int index) {
+    while (index < bit.length) {
+      bit[index] += 1;
+      index += index & -index;
+    }
+  }
+
+  int prefix(int index) {
+    int sum = 0;
+    while (index > 0) {
+      sum += bit[index];
+      index -= index & -index;
+    }
+    return sum;
+  }
+
+  int total = 0;
+  int inserted = 0;
+  int i = 0;
+  while (i < sorted.length) {
+    int j = i;
+    while (j < sorted.length && sorted[j].sx == sorted[i].sx) {
+      j++;
+    }
+    for (int k = i; k < j; k++) {
+      final int index = indexByX[sorted[k].ex]!;
+      total += inserted - prefix(index);
+    }
+    for (int k = i; k < j; k++) {
+      add(indexByX[sorted[k].ex]!);
+      inserted++;
+    }
+    i = j;
+  }
+  return total;
+}
+
+int _parentSelectionPriority(ParentLink link) =>
+    link.type == ParentLinkType.biological
+    ? (link.status == ParentLinkStatus.confirmed ? 0 : 1)
+    : (link.status == ParentLinkStatus.confirmed ? 2 : 3);
+
+int _compareParentSelectionLinks(ParentLink first, ParentLink second) {
+  int comparison = _parentSelectionPriority(first)
+      .compareTo(_parentSelectionPriority(second));
+  if (comparison != 0) {
+    return comparison;
+  }
+  comparison = first.type.index.compareTo(second.type.index);
+  if (comparison != 0) {
+    return comparison;
+  }
+  comparison = first.status.index.compareTo(second.status.index);
+  if (comparison != 0) {
+    return comparison;
+  }
+  comparison = first.role.index.compareTo(second.role.index);
+  if (comparison != 0) {
+    return comparison;
+  }
+  comparison = first.parentId.value.compareTo(second.parentId.value);
+  if (comparison != 0) {
+    return comparison;
+  }
+  return first.childId.value.compareTo(second.childId.value);
 }
 
 int _compareParentLinks(ParentLink first, ParentLink second) {

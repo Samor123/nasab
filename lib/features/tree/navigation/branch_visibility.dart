@@ -57,12 +57,6 @@ class BranchVisibility {
                 node.occurrenceId,
             ],
         };
-    final Map<String, List<OccurrenceId>> occurrencesByUnit =
-        <String, List<OccurrenceId>>{
-          for (final LayoutUnit unit in layout.units)
-            unit.key: unit.occurrenceIds,
-        };
-
     Set<OccurrenceId> hiddenUnitsForRoot(PersonId root) {
       final Set<PersonId> descendants = <PersonId>{};
       final List<PersonId> queue = <PersonId>[...?childrenByPerson[root]];
@@ -76,8 +70,8 @@ class BranchVisibility {
       }
       final Set<OccurrenceId> hiddenOccurrences = <OccurrenceId>{};
       for (final LayoutUnit unit in layout.units) {
-        bool containsDescendant = false;
         bool containsRoot = false;
+        final List<OccurrenceId> descendantOccurrences = <OccurrenceId>[];
         for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
           final PersonId? personId = layout.registry.personOfOccurrence(
             occurrenceId,
@@ -89,21 +83,18 @@ class BranchVisibility {
             containsRoot = true;
           }
           if (descendants.contains(personId)) {
-            containsDescendant = true;
+            descendantOccurrences.add(occurrenceId);
           }
         }
-        if (containsDescendant && !containsRoot) {
-          hiddenOccurrences.addAll(occurrencesByUnit[unit.key]!);
+        if (descendantOccurrences.isEmpty) {
+          continue;
         }
-      }
-      // Hide any descendant whose whole unit was kept only because it also
-      // held a collapsed root (not possible in valid trees, but safe).
-      for (final PersonId descendant in descendants) {
-        final List<OccurrenceId> occurrences =
-            occurrencesByPerson[descendant] ?? const <OccurrenceId>[];
-        if (occurrences.isNotEmpty &&
-            occurrences.every(hiddenOccurrences.contains)) {
-          hiddenOccurrences.addAll(occurrences);
+        if (!containsRoot) {
+          hiddenOccurrences.addAll(unit.occurrenceIds);
+        } else {
+          // A mixed unit holds both the collapsed root and a descendant;
+          // keep the root card and hide only the descendant cards.
+          hiddenOccurrences.addAll(descendantOccurrences);
         }
       }
       return hiddenOccurrences;

@@ -201,7 +201,7 @@ class TreeEdgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant TreeEdgePainter oldDelegate) {
-    if (!identical(oldDelegate.edges, edges) ||
+    if (!_listEquals(oldDelegate.edges, edges) ||
         oldDelegate.parentColor != parentColor ||
         oldDelegate.unionColor != unionColor ||
         oldDelegate.nonLineageColor != nonLineageColor ||
@@ -209,15 +209,28 @@ class TreeEdgePainter extends CustomPainter {
         oldDelegate.unionStrokeWidth != unionStrokeWidth ||
         oldDelegate.cornerRadius != cornerRadius ||
         oldDelegate.unionNodeRadius != unionNodeRadius ||
-        !_setEquals(oldDelegate.highlightedEdgeIds, highlightedEdgeIds)) {
+        !_setEquals(oldDelegate.highlightedEdgeIds, highlightedEdgeIds) ||
+        oldDelegate.highlightColor != highlightColor ||
+        oldDelegate.highlightStrokeWidth != highlightStrokeWidth) {
       return true;
     }
-    if (highlightedEdgeIds.isEmpty) {
+    return false;
+  }
+}
+
+bool _listEquals<T>(List<T> first, List<T> second) {
+  if (identical(first, second)) {
+    return true;
+  }
+  if (first.length != second.length) {
+    return false;
+  }
+  for (int index = 0; index < first.length; index++) {
+    if (first[index] != second[index]) {
       return false;
     }
-    return oldDelegate.highlightColor != highlightColor ||
-        oldDelegate.highlightStrokeWidth != highlightStrokeWidth;
   }
+  return true;
 }
 
 bool _setEquals<T>(Set<T> first, Set<T> second) {

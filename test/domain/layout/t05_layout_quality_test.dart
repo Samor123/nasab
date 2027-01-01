@@ -9,6 +9,7 @@ import 'package:nasab/domain/layout/node_position.dart';
 import 'package:nasab/domain/layout/tree_layout.dart';
 
 import '../../../tool/perf_tree_generator.dart';
+import '../../support/kinship_builders.dart';
 import '../../support/layout_fixtures.dart';
 import '../../support/qa_domain_tree.dart';
 import '../../support/qa_family.dart';
@@ -126,6 +127,22 @@ int _independentSiblingSplits(FamilyTree tree, TreeLayout layout) {
 }
 
 double _meanDisplacement(TreeLayout previous, TreeLayout next) {
+  // 0043 defines displacement against row-relative centres so a uniform row
+  // or canvas shift does not count as movement.
+  Map<int, double> rowMinimum(TreeLayout layout) {
+    final Map<int, double> minimums = <int, double>{};
+    for (final NodePosition node in layout.nodes) {
+      final double center = node.bounds.centerX;
+      final double? current = minimums[node.generation];
+      if (current == null || center < current) {
+        minimums[node.generation] = center;
+      }
+    }
+    return minimums;
+  }
+
+  final Map<int, double> previousMins = rowMinimum(previous);
+  final Map<int, double> nextMins = rowMinimum(next);
   int count = 0;
   double total = 0;
   for (final NodePosition old in previous.nodes) {
@@ -138,7 +155,11 @@ double _meanDisplacement(TreeLayout previous, TreeLayout next) {
     if (current == null) {
       continue;
     }
-    total += (current.bounds.centerX - old.bounds.centerX).abs();
+    final double oldRelative =
+        old.bounds.centerX - previousMins[old.generation]!;
+    final double newRelative =
+        current.bounds.centerX - nextMins[current.generation]!;
+    total += (newRelative - oldRelative).abs();
     count++;
   }
   return count == 0 ? 0 : total / count;
@@ -236,8 +257,8 @@ void main() {
     final double expectedCost =
         1000 * layout.stats.crossings +
         layout.stats.horizontalEdgeSpanSum / width +
-        4.0 * layout.stats.displacementSum / width +
-        100000 * layout.stats.siblingSplits;
+        0.5 * layout.stats.displacementSum / width +
+        500 * layout.stats.siblingSplits;
     expect(layout.stats.weightedCost, closeTo(expectedCost, 1e-6));
     expect(layout.stats.hardConstraintViolations, 0);
   });
@@ -259,13 +280,17 @@ void main() {
         people: <Person>[
           ...tree.people,
           Person(
-            id: PersonId('zzz_unrelated'),
-            displayName: 'شخص زائد',
+            id: PersonId('son2'),
+            displayName: 'ابن ثان',
             sex: PersonSex.male,
             birthDate: null,
           ),
         ],
-        parentLinks: tree.parentLinks,
+        parentLinks: <ParentLink>[
+          ...tree.parentLinks,
+          fatherLink('me', 'son2'),
+          motherLink('wife', 'son2'),
+        ],
         unions: tree.unions,
       );
       final TreeLayout withPrevious = TreeLayout.compute(
@@ -277,7 +302,7 @@ void main() {
       final double preservedWithout =
           _meanDisplacement(first, withoutPrevious) / 136;
       expect(preservedWith, lessThanOrEqualTo(0.25));
-      expect(preservedWith, lessThanOrEqualTo(preservedWithout + 0.01));
+      expect(preservedWith, lessThanOrEqualTo(preservedWithout + 1e-6));
       // Previous layout never breaks hard constraints.
       expect(withPrevious.stats.parentRowViolations, 0);
       expect(withPrevious.stats.hardConstraintViolations, 0);
