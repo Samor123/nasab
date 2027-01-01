@@ -2641,7 +2641,7 @@ class _LayoutSolver {
     }
 
     final Map<String, double>? previousCenters = previousUnitCenters;
-    final int maxRounds = unitList.length <= 500 ? 120 : 10;
+    final int maxRounds = unitList.length <= 500 ? 120 : 5;
     for (int round = 0; round < maxRounds; round++) {
       double maxShift = 0;
       for (int pass = 0; pass < 2; pass++) {
