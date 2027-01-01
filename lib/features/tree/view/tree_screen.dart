@@ -51,8 +51,9 @@ typedef TreeOpenPersonProfileLauncher = Future<void> Function(
 /// and the labels of all cards are rebuilt from the new center's perspective
 /// in one state change; while an asynchronous resolution is pending, old
 /// labels are already gone instead of being shown under the new center. The
-/// camera scrolls the tapped occurrence to the viewport center without moving
-/// any card or edge in the layout. Each non-center card also has a separate
+/// layout immediately recomputes its proximity ordering around the tapped
+/// occurrence anchor (decision 0045), and the camera scrolls that occurrence
+/// to the viewport center. Each non-center card also has a separate
 /// explanation button that opens the localized "how are we related?" panel
 /// and lights the explained path while keeping the current center. N18 adds
 /// bounded zoom (buttons and two-finger pinch) that keeps the layout geometry
@@ -420,7 +421,12 @@ class _TreeScreenState extends State<TreeScreen>
       return;
     }
     _clearSearchHighlight();
-    _runSuppressed(() => _controller.selectCenter(node.personId));
+    _runSuppressed(
+      () => _controller.selectCenter(
+        node.personId,
+        occurrenceId: node.occurrenceId,
+      ),
+    );
     _scheduleRecenterOnCenter();
   }
 
@@ -459,6 +465,20 @@ class _TreeScreenState extends State<TreeScreen>
     return null;
   }
 
+  NodePosition? _visibleCenterOccurrence(PersonId personId) {
+    final OccurrenceId? anchored = _controller.layout.centerOccurrenceId;
+    if (anchored != null) {
+      final NodePosition? occurrence = _controller.layout.registry
+          .occurrenceById(anchored);
+      if (occurrence != null &&
+          occurrence.personId == personId &&
+          _controller.visibility.isOccurrenceVisible(occurrence.occurrenceId)) {
+        return occurrence;
+      }
+    }
+    return _visiblePrimaryOccurrence(personId);
+  }
+
   /// Schedules one camera move to the current center occurrence.
   ///
   /// The occurrence is always looked up again after the frame from the live
@@ -478,7 +498,7 @@ class _TreeScreenState extends State<TreeScreen>
       if (center == null) {
         return;
       }
-      final NodePosition? occurrence = _visiblePrimaryOccurrence(center);
+      final NodePosition? occurrence = _visibleCenterOccurrence(center);
       if (occurrence == null) {
         return;
       }

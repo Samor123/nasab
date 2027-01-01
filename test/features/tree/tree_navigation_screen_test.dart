@@ -562,7 +562,9 @@ void main() {
       final Rect khalidRect = tester.getRect(_cardFinder(layout, 'p4'));
       expect(khalidRect.center.dx, closeTo(horizontal.center.dx, 2.0));
       expect(khalidRect.center.dy, closeTo(vertical.center.dy, 2.0));
-      expect(identical(controller.layout, layoutBefore), isTrue);
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(controller.layout.centerId, PersonId('p4'));
+      final TreeLayout layoutAfterCenter = controller.layout;
 
       // Two-finger pinch changes zoom without changing the center or layout.
       final Offset center = horizontal.center;
@@ -581,7 +583,7 @@ void main() {
       expect(controller.zoom, greaterThan(1.25));
       expect(controller.zoom, lessThanOrEqualTo(controller.maxZoom));
       expect(controller.centerId, PersonId('p4'));
-      expect(identical(controller.layout, layoutBefore), isTrue);
+      expect(identical(controller.layout, layoutAfterCenter), isTrue);
       await first.up();
       await second.up();
       await tester.pumpAndSettle();

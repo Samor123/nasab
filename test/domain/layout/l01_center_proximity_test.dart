@@ -20,6 +20,8 @@ FamilyTree _distanceTree() => testTree(
     testPerson('gf', sex: PersonSex.male),
     testPerson('gm', sex: PersonSex.female),
     testPerson('greatUncle', sex: PersonSex.male),
+    testPerson('mgf', sex: PersonSex.male),
+    testPerson('mgm', sex: PersonSex.female),
     testPerson('father', sex: PersonSex.male),
     testPerson('mother', sex: PersonSex.female),
     testPerson('me', sex: PersonSex.male),
@@ -47,6 +49,8 @@ FamilyTree _distanceTree() => testTree(
     motherLink('ggm', 'greatUncle'),
     fatherLink('gf', 'father'),
     motherLink('gm', 'father'),
+    fatherLink('mgf', 'mother'),
+    motherLink('mgm', 'mother'),
     fatherLink('gf', 'uncle'),
     motherLink('gm', 'uncle'),
     fatherLink('father', 'me'),
@@ -76,6 +80,7 @@ FamilyTree _distanceTree() => testTree(
   unions: <UnionPeriod>[
     testUnion('u-gg', 'ggf', 'ggm'),
     testUnion('u-gp', 'gf', 'gm'),
+    testUnion('u-mgp', 'mgf', 'mgm'),
     testUnion('u-parents', 'father', 'mother'),
     testUnion('u-half-mother', 'father', 'otherMother'),
     testUnion('u-me-wife', 'me', 'wife'),
@@ -97,11 +102,25 @@ String _unitKeyOf(TreeLayout layout, String personId) {
 double _centerX(TreeLayout layout, String personId) =>
     layout.primaryOccurrenceOf(PersonId(personId))!.bounds.centerX;
 
+double _unitCenterX(TreeLayout layout, LayoutUnit unit) {
+  double sum = 0;
+  for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
+    sum += layout.registry.occurrenceById(occurrenceId)!.bounds.centerX;
+  }
+  return sum / unit.occurrenceIds.length;
+}
+
+LayoutUnit _unitContainingOccurrence(TreeLayout layout, OccurrenceId id) =>
+    layout.units.firstWhere(
+      (LayoutUnit unit) => unit.occurrenceIds.contains(id),
+    );
+
 int _countInversions(TreeLayout layout) {
-  final double centerX = layout
-      .primaryOccurrenceOf(layout.centerId!)!
-      .bounds
-      .centerX;
+  final LayoutUnit centerUnit = _unitContainingOccurrence(
+    layout,
+    layout.centerOccurrenceId!,
+  );
+  final double centerX = _unitCenterX(layout, centerUnit);
   final Map<int, List<LayoutUnit>> rows = <int, List<LayoutUnit>>{};
   for (final LayoutUnit unit in layout.units) {
     rows.putIfAbsent(unit.generation, () => <LayoutUnit>[]).add(unit);
@@ -111,17 +130,9 @@ int _countInversions(TreeLayout layout) {
     final List<({double distance, double offset})> items =
         <({double distance, double offset})>[];
     for (final LayoutUnit unit in row) {
-      final NodePosition node = layout.registry.occurrenceById(
-        unit.occurrenceIds.first,
-      )!;
-      double unitX = 0;
-      for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
-        unitX += layout.registry.occurrenceById(occurrenceId)!.bounds.centerX;
-      }
-      unitX /= unit.occurrenceIds.length;
       items.add((
         distance: layout.unitDistanceOf(unit.key),
-        offset: (unitX - centerX).abs(),
+        offset: (_unitCenterX(layout, unit) - centerX).abs(),
       ));
     }
     for (int i = 0; i < items.length; i++) {
@@ -179,59 +190,62 @@ void main() {
     );
   });
 
-  test('foster row is lineage row when present else fosterer generation plus one', () {
-    // Fostered child has confirmed biological parents in row 0; fosterer is
-    // in generation 1 (child of fg). Lineage row must win (row 1, not 2).
-    final FamilyTree withLineage = testTree(
-      id: 'l01-foster-lineage',
-      people: <Person>[
-        testPerson('bf', sex: PersonSex.male),
-        testPerson('bm', sex: PersonSex.female),
-        testPerson('fg', sex: PersonSex.male),
-        testPerson('fosterer', sex: PersonSex.female),
-        testPerson('fostered', sex: PersonSex.male),
-      ],
-      parentLinks: <ParentLink>[
-        fatherLink('bf', 'fostered'),
-        motherLink('bm', 'fostered'),
-        fatherLink('fg', 'fosterer'),
-        motherLink('fosterer', 'fostered', type: ParentLinkType.foster),
-      ],
-    );
-    final TreeLayout lineageLayout = TreeLayout.compute(withLineage);
-    final int bioRow = lineageLayout
-        .primaryOccurrenceOf(PersonId('fostered'))!
-        .generation;
-    expect(bioRow, 1);
-    expect(
-      lineageLayout.primaryOccurrenceOf(PersonId('fosterer'))!.generation,
-      1,
-    );
-    expect(lineageLayout.parentChildEdges, hasLength(4));
+  test(
+    'foster row is lineage row when present else fosterer generation plus one',
+    () {
+      // Fostered child has confirmed biological parents in row 0; fosterer is
+      // in generation 1 (child of fg). Lineage row must win (row 1, not 2).
+      final FamilyTree withLineage = testTree(
+        id: 'l01-foster-lineage',
+        people: <Person>[
+          testPerson('bf', sex: PersonSex.male),
+          testPerson('bm', sex: PersonSex.female),
+          testPerson('fg', sex: PersonSex.male),
+          testPerson('fosterer', sex: PersonSex.female),
+          testPerson('fostered', sex: PersonSex.male),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('bf', 'fostered'),
+          motherLink('bm', 'fostered'),
+          fatherLink('fg', 'fosterer'),
+          motherLink('fosterer', 'fostered', type: ParentLinkType.foster),
+        ],
+      );
+      final TreeLayout lineageLayout = TreeLayout.compute(withLineage);
+      final int bioRow = lineageLayout
+          .primaryOccurrenceOf(PersonId('fostered'))!
+          .generation;
+      expect(bioRow, 1);
+      expect(
+        lineageLayout.primaryOccurrenceOf(PersonId('fosterer'))!.generation,
+        1,
+      );
+      expect(lineageLayout.parentChildEdges, hasLength(4));
 
-    // No biological lineage: child sits at fosterer generation + 1.
-    final FamilyTree withoutLineage = testTree(
-      id: 'l01-foster-no-lineage',
-      people: <Person>[
-        testPerson('fg', sex: PersonSex.male),
-        testPerson('fosterer', sex: PersonSex.female),
-        testPerson('fostered', sex: PersonSex.male),
-      ],
-      parentLinks: <ParentLink>[
-        fatherLink('fg', 'fosterer'),
-        motherLink('fosterer', 'fostered', type: ParentLinkType.foster),
-      ],
-    );
-    final TreeLayout fosterLayout = TreeLayout.compute(withoutLineage);
-    expect(
-      fosterLayout.primaryOccurrenceOf(PersonId('fosterer'))!.generation,
-      1,
-    );
-    expect(
-      fosterLayout.primaryOccurrenceOf(PersonId('fostered'))!.generation,
-      2,
-    );
-  });
+      // No biological lineage: child sits at fosterer generation + 1.
+      final FamilyTree withoutLineage = testTree(
+        id: 'l01-foster-no-lineage',
+        people: <Person>[
+          testPerson('fg', sex: PersonSex.male),
+          testPerson('fosterer', sex: PersonSex.female),
+          testPerson('fostered', sex: PersonSex.male),
+        ],
+        parentLinks: <ParentLink>[
+          fatherLink('fg', 'fosterer'),
+          motherLink('fosterer', 'fostered', type: ParentLinkType.foster),
+        ],
+      );
+      final TreeLayout fosterLayout = TreeLayout.compute(withoutLineage);
+      expect(
+        fosterLayout.primaryOccurrenceOf(PersonId('fosterer'))!.generation,
+        1,
+      );
+      expect(
+        fosterLayout.primaryOccurrenceOf(PersonId('fostered'))!.generation,
+        2,
+      );
+    },
+  );
 
   test('center and occurrence anchor invalidate the previous layout cache', () {
     final FamilyTree tree = _distanceTree();
@@ -254,9 +268,8 @@ void main() {
     expect(centeredEx.centerId, PersonId('exWife'));
 
     final FamilyTree multi = multiMarriageTree();
-    final List<NodePosition> f1Occurrences = TreeLayout.compute(
-      multi,
-    ).occurrencesOf(PersonId('f1'));
+    final List<NodePosition> f1Occurrences = TreeLayout.compute(multi)
+        .occurrencesOf(PersonId('f1'));
     expect(f1Occurrences.length, greaterThanOrEqualTo(2));
     final OccurrenceId first = f1Occurrences[0].occurrenceId;
     final OccurrenceId second = f1Occurrences[1].occurrenceId;
@@ -278,49 +291,34 @@ void main() {
 
   test('ancestor rows keep paternal right and maternal left with proximity within each side and full English mirror', () {
     final FamilyTree tree = _distanceTree();
-    final TreeLayout rtl = TreeLayout.compute(
-      tree,
-      centerId: PersonId('me'),
-    );
+    final TreeLayout rtl = TreeLayout.compute(tree, centerId: PersonId('me'));
     final TreeLayout ltr = TreeLayout.compute(
       tree,
       centerId: PersonId('me'),
       direction: LayoutDirection.ltr,
     );
-    final int centerGen = rtl
-        .primaryOccurrenceOf(PersonId('me'))!
-        .generation;
-    final int ancestorRow = rtl
-        .primaryOccurrenceOf(PersonId('gf'))!
-        .generation;
+    final int centerGen = rtl.primaryOccurrenceOf(PersonId('me'))!.generation;
+    final int ancestorRow = rtl.primaryOccurrenceOf(PersonId('gf'))!.generation;
     expect(ancestorRow, lessThan(centerGen));
-    final double maternal =
-        (_centerX(rtl, 'ggf') + _centerX(rtl, 'ggm')) / 2;
+    final double maternal = (_centerX(rtl, 'mgf') + _centerX(rtl, 'mgm')) / 2;
     final double paternal = _centerX(rtl, 'gf');
     final double greatUncle = _centerX(rtl, 'greatUncle');
     expect(paternal, greaterThan(maternal));
     expect(greatUncle, greaterThan(maternal));
     // Paternal-side proximity: grandfather distance 2 is closer than
-    // great-uncle distance 3.
+    // great-uncle (grandfather's brother) distance 4.
     final String grandUnit = _unitKeyOf(rtl, 'gf');
     final String uncleUnit = _unitKeyOf(rtl, 'greatUncle');
     expect(rtl.unitDistanceOf(grandUnit), 2);
-    expect(rtl.unitDistanceOf(uncleUnit), 3);
-    final double centerX = rtl
-        .primaryOccurrenceOf(PersonId('me'))!
-        .bounds
-        .centerX;
-    double unitCenter(TreeLayout layout, String unitKey) {
-      final LayoutUnit unit = layout.units.firstWhere(
+    expect(rtl.unitDistanceOf(uncleUnit), 4);
+    double unitCenter(TreeLayout layout, String unitKey) => _unitCenterX(
+      layout,
+      layout.units.firstWhere(
         (LayoutUnit candidate) => candidate.key == unitKey,
-      );
-      double sum = 0;
-      for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
-        sum += layout.registry.occurrenceById(occurrenceId)!.bounds.centerX;
-      }
-      return sum / unit.occurrenceIds.length;
-    }
+      ),
+    );
 
+    final double centerX = unitCenter(rtl, _unitKeyOf(rtl, 'me'));
     final double grandOffset = (unitCenter(rtl, grandUnit) - centerX).abs();
     final double uncleOffset = (unitCenter(rtl, uncleUnit) - centerX).abs();
     expect(grandOffset, lessThanOrEqualTo(uncleOffset + 1e-6));
@@ -337,7 +335,10 @@ void main() {
     }
     expect(ltr.canvasWidth, closeTo(rtl.canvasWidth, 1e-6));
     expect(ltr.stats.proximityInversions, rtl.stats.proximityInversions);
-    expect(_centerX(ltr, 'gf'), lessThan(_centerX(ltr, 'ggf')));
+    expect(
+      (_centerX(ltr, 'gf') + _centerX(ltr, 'gm')) / 2,
+      lessThan((_centerX(ltr, 'mgf') + _centerX(ltr, 'mgm')) / 2),
+    );
   });
 
   test('proximity inversions decrease or stay and match independent count', () {
@@ -350,10 +351,7 @@ void main() {
       hundredPersonTree(),
     ]) {
       final PersonId center = tree.people.first.id;
-      final TreeLayout layout = TreeLayout.compute(
-        tree,
-        centerId: center,
-      );
+      final TreeLayout layout = TreeLayout.compute(tree, centerId: center);
       expect(
         layout.stats.proximityInversions,
         lessThanOrEqualTo(layout.stats.initialProximityInversions),
@@ -369,43 +367,54 @@ void main() {
     }
   });
 
-  test('each wife children stay centered on her unit with proximity enabled', () {
-    final FamilyTree tree = polygamyTree();
-    final TreeLayout layout = TreeLayout.compute(
-      tree,
-      centerId: PersonId('h'),
-    );
-    expect(layout.stats.centeringMax, lessThanOrEqualTo(80 + 1e-3));
-    expect(layout.stats.centeringMean, lessThanOrEqualTo(160 / 7 + 1e-3));
-    String unitKeyOf(PersonId personId) => _unitKeyOf(
-      layout,
-      layout.primaryOccurrenceOf(personId)!.personId.value,
-    );
-    final String w1Unit = unitKeyOf(PersonId('w1'));
-    final String w2Unit = unitKeyOf(PersonId('w2'));
-    expect(w1Unit, isNot(w2Unit));
-    double childCenter(String child) => _centerX(layout, child);
-    double unitCenter(String key) {
-      final LayoutUnit unit = layout.units.firstWhere(
-        (LayoutUnit candidate) => candidate.key == key,
+  test(
+    'each wife children stay centered on her unit with proximity enabled',
+    () {
+      final FamilyTree tree = polygamyTree();
+      final TreeLayout layout = TreeLayout.compute(
+        tree,
+        centerId: PersonId('h'),
       );
-      double sum = 0;
-      for (final OccurrenceId occurrenceId in unit.occurrenceIds) {
-        sum += layout.registry.occurrenceById(occurrenceId)!.bounds.centerX;
+      expect(layout.stats.centeringMax, lessThanOrEqualTo(80 + 1e-3));
+      expect(layout.stats.centeringMean, lessThanOrEqualTo(160 / 7 + 1e-3));
+      String coupleUnitWith(String first, String second) {
+        final PersonId firstId = PersonId(first);
+        final PersonId secondId = PersonId(second);
+        for (final LayoutUnit unit in layout.units) {
+          final Set<PersonId> members = <PersonId>{
+            for (final OccurrenceId occurrenceId in unit.occurrenceIds)
+              layout.registry.personOfOccurrence(occurrenceId)!,
+          };
+          if (members.contains(firstId) && members.contains(secondId)) {
+            return unit.key;
+          }
+        }
+        fail('unit not found for $first+$second');
       }
-      return sum / unit.occurrenceIds.length;
-    }
 
-    // c1 is child of h+w1, c2 child of h+w2.
-    expect(
-      (childCenter('c1') - unitCenter(w1Unit)).abs(),
-      lessThanOrEqualTo(80 + 1e-3),
-    );
-    expect(
-      (childCenter('c2') - unitCenter(w2Unit)).abs(),
-      lessThanOrEqualTo(80 + 1e-3),
-    );
-  });
+      double unitCenter(String key) {
+        final LayoutUnit unit = layout.units.firstWhere(
+          (LayoutUnit candidate) => candidate.key == key,
+        );
+        return _unitCenterX(layout, unit);
+      }
+
+      final String w1Unit = coupleUnitWith('h', 'w1');
+      final String w2Unit = coupleUnitWith('h', 'w2');
+      expect(w1Unit, isNot(w2Unit));
+
+      // c1 is child of h+w1, c2 child of h+w2; each child centers under its
+      // mother's own unit.
+      expect(
+        (_centerX(layout, 'c1') - unitCenter(w1Unit)).abs(),
+        lessThanOrEqualTo(80 + 1e-3),
+      );
+      expect(
+        (_centerX(layout, 'c2') - unitCenter(w2Unit)).abs(),
+        lessThanOrEqualTo(80 + 1e-3),
+      );
+    },
+  );
 
   test('controller changes center alone immediately with fresh labels and occurrence anchor', () {
     final FamilyTree tree = multiMarriageTree();
@@ -416,8 +425,9 @@ void main() {
     addTearDown(controller.dispose);
     final TreeLayout initial = controller.layout;
     expect(initial.centerId, PersonId('g1'));
-    final List<NodePosition> f1Occurrences = initial.registry
-        .occurrencesOf(PersonId('f1'));
+    final List<NodePosition> f1Occurrences = initial.registry.occurrencesOf(
+      PersonId('f1'),
+    );
     final OccurrenceId first = f1Occurrences[0].occurrenceId;
     final OccurrenceId second = f1Occurrences[1].occurrenceId;
 

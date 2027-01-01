@@ -1,22 +1,27 @@
 import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
+import '../../../domain/layout/node_position.dart';
 
-/// One restorable tree scene: selected center and collapsed branches.
+/// One restorable tree scene: selected center, clicked occurrence anchor and
+/// collapsed branches.
 ///
 /// Zoom and pan belong to the camera and are deliberately kept across scene
-/// restoration, while the scene itself stores only perspective identity and
-/// which branches were collapsed.
+/// restoration, while the scene itself stores perspective identity, the
+/// center occurrence anchor (L01/0045) and which branches were collapsed.
 class TreeScene {
   TreeScene({
     required this.centerId,
+    this.centerOccurrenceId,
     Iterable<PersonId> collapsedPersonIds = const <PersonId>[],
   }) : collapsedPersonIds = Set<PersonId>.unmodifiable(collapsedPersonIds);
 
   final PersonId? centerId;
+  final OccurrenceId? centerOccurrenceId;
   final Set<PersonId> collapsedPersonIds;
 
   bool sameAs(TreeScene other) {
     if (centerId != other.centerId ||
+        centerOccurrenceId != other.centerOccurrenceId ||
         collapsedPersonIds.length != other.collapsedPersonIds.length) {
       return false;
     }
@@ -32,8 +37,11 @@ class TreeScene {
   bool operator ==(Object other) => other is TreeScene && sameAs(other);
 
   @override
-  int get hashCode =>
-      Object.hash(centerId, Object.hashAllUnordered(collapsedPersonIds));
+  int get hashCode => Object.hash(
+    centerId,
+    centerOccurrenceId,
+    Object.hashAllUnordered(collapsedPersonIds),
+  );
 
   @override
   String toString() =>

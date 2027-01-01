@@ -103,6 +103,8 @@ class LayoutStats {
     required this.weightedCost,
     required this.initialWeightedCost,
     required this.generationCycleBreaks,
+    this.proximityInversions = 0,
+    this.initialProximityInversions = 0,
   });
 
   static const LayoutStats empty = LayoutStats(
@@ -138,6 +140,14 @@ class LayoutStats {
   /// Number of unit-level parent constraints dropped to break generation
   /// cycles deterministically when a conflicting component falls back.
   final int generationCycleBreaks;
+
+  /// Proximity inversions around the center unit coordinate after ordering
+  /// (decision 0045); zero when no active center input is supplied.
+  final int proximityInversions;
+
+  /// Proximity inversions of the raw constrained order before proximity
+  /// optimization (decision 0045).
+  final int initialProximityInversions;
 }
 
 /// One drawing unit of the layout: a couple unit or a standalone person.
@@ -288,24 +298,41 @@ class TreeLayout {
     required this.stats,
     required Map<String, double> unitCenterByKey,
     required Set<PersonId> excludedPersonIds,
+    required this.centerId,
+    required this.centerOccurrenceId,
+    required Map<PersonId, double> kinshipDistances,
+    required Map<String, double> unitDistances,
+    required PersonId? inputCenterId,
+    required OccurrenceId? inputCenterOccurrenceId,
   }) : nodes = List<NodePosition>.unmodifiable(nodes),
        edges = List<LayoutEdgeRoute>.unmodifiable(edges),
        _excludedPersonIds = Set<PersonId>.unmodifiable(excludedPersonIds),
+       _kinshipDistances = Map<PersonId, double>.unmodifiable(kinshipDistances),
+       _unitDistances = Map<String, double>.unmodifiable(unitDistances),
+       // ignore: prefer_initializing_formals
+       _inputCenterId = inputCenterId,
+       // ignore: prefer_initializing_formals
+       _inputCenterOccurrenceId = inputCenterOccurrenceId,
        // ignore: prefer_initializing_formals
        _unitCenterByKey = unitCenterByKey;
 
-  /// Computes the vertical layout of [tree].
+  /// Computes the vertical layout of [tree] (decision 0042, amended by 0045).
   ///
   /// [direction] overrides `metrics.direction` when supplied. [previous] is a
-  /// soft objective only and is ignored when the tree identity, metrics or
-  /// direction do not match. [excludedPersonIds] removes people (and their
-  /// links/unions/claims) from the drawing, used by collapse reflow.
+  /// soft objective only and is ignored when the tree identity, metrics,
+  /// direction, excluded set or explicit center inputs do not match.
+  /// [excludedPersonIds] removes people (and their links/unions/claims) from
+  /// the drawing, used by collapse reflow. [centerId] activates center
+  /// proximity ordering; [centerOccurrenceId] anchors a repeated person to the
+  /// tapped occurrence (falling back to the primary occurrence).
   factory TreeLayout.compute(
     FamilyTree tree, {
     TreeLayoutMetrics metrics = const TreeLayoutMetrics(),
     LayoutDirection? direction,
     TreeLayout? previous,
     Set<PersonId> excludedPersonIds = const <PersonId>{},
+    PersonId? centerId,
+    OccurrenceId? centerOccurrenceId,
   }) {
     final LayoutDirection resolvedDirection = direction ?? metrics.direction;
     final TreeLayoutMetrics resolvedMetrics =
@@ -317,7 +344,9 @@ class TreeLayout {
         previous.metrics == resolvedMetrics &&
         previous.direction == resolvedDirection &&
         previous._excludedPersonIds.length == excludedPersonIds.length &&
-        previous._excludedPersonIds.containsAll(excludedPersonIds)) {
+        previous._excludedPersonIds.containsAll(excludedPersonIds) &&
+        previous._inputCenterId == centerId &&
+        previous._inputCenterOccurrenceId == centerOccurrenceId) {
       return previous;
     }
     return _LayoutSolver(
@@ -326,6 +355,8 @@ class TreeLayout {
       direction: resolvedDirection,
       previous: previous,
       excludedPersonIds: excludedPersonIds,
+      inputCenterId: centerId,
+      inputCenterOccurrenceId: centerOccurrenceId,
     ).solve();
   }
 
@@ -352,8 +383,29 @@ class TreeLayout {
   /// Quality and invariant measurements for this layout.
   final LayoutStats stats;
 
+  /// Active center person resolved from the explicit input, or `null` when no
+  /// drawn center was supplied.
+  final PersonId? centerId;
+
+  /// Resolved center occurrence (tapped occurrence when valid, otherwise the
+  /// primary home occurrence), or `null` without an active center.
+  final OccurrenceId? centerOccurrenceId;
+
   final Map<String, double> _unitCenterByKey;
   final Set<PersonId> _excludedPersonIds;
+  final Map<PersonId, double> _kinshipDistances;
+  final Map<String, double> _unitDistances;
+  final PersonId? _inputCenterId;
+  final OccurrenceId? _inputCenterOccurrenceId;
+
+  /// Lineage distance from the active center in biological/current-union
+  /// steps; `double.infinity` when no distance exists or no center is active.
+  double kinshipDistanceOf(PersonId personId) =>
+      _kinshipDistances[personId] ?? double.infinity;
+
+  /// Nearest lineage distance of either side of [unitKey], or infinity.
+  double unitDistanceOf(String unitKey) =>
+      _unitDistances[unitKey] ?? double.infinity;
 
   FamilyTreeId get treeId => tree.id;
 
@@ -467,6 +519,7 @@ class _Cost {
     required this.spanSum,
     required this.displacementSum,
     required this.splits,
+    this.proximity = 0,
   });
 
   final double total;
@@ -474,6 +527,7 @@ class _Cost {
   final double spanSum;
   final double displacementSum;
   final int splits;
+  final int proximity;
 }
 
 class _LayoutSolver {
@@ -483,6 +537,8 @@ class _LayoutSolver {
     required this.direction,
     required this.previous,
     required this.excludedPersonIds,
+    required this.inputCenterId,
+    required this.inputCenterOccurrenceId,
   });
 
   final FamilyTree tree;
@@ -490,6 +546,8 @@ class _LayoutSolver {
   final LayoutDirection direction;
   final TreeLayout? previous;
   final Set<PersonId> excludedPersonIds;
+  final PersonId? inputCenterId;
+  final OccurrenceId? inputCenterOccurrenceId;
 
   late List<Person> people;
   late Map<PersonId, Person> personById;
@@ -524,9 +582,18 @@ class _LayoutSolver {
   final Map<int, double> _previousRowMinCenter = <int, double>{};
   int initialCrossings = 0;
   double initialWeightedCost = 0;
+  int initialProximityInversions = 0;
   int generationCycleBreaks = 0;
   int hardViolations = 0;
   List<List<_Unit>> _rawOrders = <List<_Unit>>[];
+  bool _proximityActive = false;
+  bool _proximityCompare = false;
+  _Occ? _centerOcc;
+  _Unit? _centerUnit;
+  Map<PersonId, double> _kinshipDistances = <PersonId, double>{};
+  Map<String, double> _unitDistances = <String, double>{};
+  Map<PersonId, int> _personSideMask = <PersonId, int>{};
+  late Set<PersonId> _fosterLineageChildren;
 
   TreeLayout solve() {
     _prepare();
@@ -545,18 +612,28 @@ class _LayoutSolver {
         stats: LayoutStats.empty,
         unitCenterByKey: const <String, double>{},
         excludedPersonIds: excludedPersonIds,
+        centerId: null,
+        centerOccurrenceId: null,
+        kinshipDistances: const <PersonId, double>{},
+        unitDistances: const <String, double>{},
+        inputCenterId: inputCenterId,
+        inputCenterOccurrenceId: inputCenterOccurrenceId,
       );
     }
 
     _solveGenerations();
     _createUnitsAndOccurrences();
+    _buildKinshipProximity();
     _buildParentRefs();
     _buildConnections();
     _loadPrevious();
     final Map<int, List<(String, String)>> hardEdgesByRow =
         <int, List<(String, String)>>{};
     _collectHardEdges(hardEdgesByRow);
-    final List<List<_Unit>> finalOrders = _optimizeOrders();
+    final List<List<_Unit>> baselineOrders = _optimizeOrders();
+    final List<List<_Unit>> finalOrders = _proximityActive
+        ? _refineOrdersForProximity(baselineOrders)
+        : baselineOrders;
 
     _assignX(finalOrders);
     _Geometry chosenGeometry = _buildGeometry(finalOrders);
@@ -567,11 +644,30 @@ class _LayoutSolver {
     final List<List<_Unit>> rawOrders = _rawOrders;
     if (_ordersSignature(rawOrders) != _ordersSignature(finalOrders)) {
       _assignX(rawOrders);
-      final ({int crossings, double weightedCost}) rawCost =
-          _computeRawCostFromCenters(rawOrders);
+      final ({
+        int crossings,
+        double weightedCost,
+        int proximity,
+        int splits,
+        double spanSum,
+        double displacementSum,
+      })
+      rawCost = _computeRawCostFromCenters(rawOrders);
       initialCrossings = rawCost.crossings;
       initialWeightedCost = rawCost.weightedCost;
-      if (chosenStats.weightedCost > rawCost.weightedCost + 1e-6) {
+      initialProximityInversions = rawCost.proximity;
+      final bool rollback;
+      if (_proximityActive) {
+        rollback =
+            chosenStats.proximityInversions > rawCost.proximity ||
+            chosenStats.siblingSplits > rawCost.splits ||
+            (chosenStats.proximityInversions == rawCost.proximity &&
+                chosenStats.siblingSplits <= rawCost.splits &&
+                chosenStats.weightedCost > rawCost.weightedCost + 1e-6);
+      } else {
+        rollback = chosenStats.weightedCost > rawCost.weightedCost + 1e-6;
+      }
+      if (rollback) {
         final _Geometry rawGeometry = _buildGeometry(rawOrders);
         chosenGeometry = rawGeometry;
         chosenStats = _computeStatsForGeometry(rawGeometry, rawOrders);
@@ -583,6 +679,7 @@ class _LayoutSolver {
     } else {
       initialCrossings = chosenStats.crossings;
       initialWeightedCost = chosenStats.weightedCost;
+      initialProximityInversions = chosenStats.proximityInversions;
     }
     final LayoutStats finalStats = LayoutStats(
       crossings: chosenStats.crossings,
@@ -597,6 +694,8 @@ class _LayoutSolver {
       weightedCost: chosenStats.weightedCost,
       initialWeightedCost: initialWeightedCost,
       generationCycleBreaks: generationCycleBreaks,
+      proximityInversions: chosenStats.proximityInversions,
+      initialProximityInversions: initialProximityInversions,
     );
     return _finalize(chosenGeometry, finalStats);
   }
@@ -720,6 +819,184 @@ class _LayoutSolver {
       partners[first]!.add(second);
       partners[second]!.add(first);
     }
+    _fosterLineageChildren = <PersonId>{
+      for (final ParentLink link in links)
+        if (link.establishesBiologicalLineage) link.childId,
+    };
+  }
+
+  /// Whether [link] participates in generation constraints. A foster link for
+  /// a child with confirmed biological lineage keeps the child in its lineage
+  /// row (decision 0045 §3); every other link keeps 0042 behaviour.
+  bool _linkConstrainsGeneration(ParentLink link) {
+    if (link.type == ParentLinkType.foster &&
+        _fosterLineageChildren.contains(link.childId)) {
+      return false;
+    }
+    return true;
+  }
+
+  void _buildKinshipProximity() {
+    final Map<PersonId, Set<PersonId>> adjacency = <PersonId, Set<PersonId>>{
+      for (final PersonId id in personById.keys) id: <PersonId>{},
+    };
+    for (final ParentLink link in links) {
+      if (!link.establishesBiologicalLineage) {
+        continue;
+      }
+      adjacency[link.parentId]!.add(link.childId);
+      adjacency[link.childId]!.add(link.parentId);
+    }
+    for (final UnionPeriod union in unions) {
+      if (!union.isCurrent) {
+        continue;
+      }
+      adjacency[union.personAId]!.add(union.personBId);
+      adjacency[union.personBId]!.add(union.personAId);
+    }
+    _kinshipDistances = <PersonId, double>{
+      for (final PersonId id in personById.keys) id: double.infinity,
+    };
+    _unitDistances = <String, double>{
+      for (final _Unit unit in unitList) unit.key: double.infinity,
+    };
+    _proximityActive = false;
+    _centerOcc = null;
+    _centerUnit = null;
+    _personSideMask = <PersonId, int>{};
+    final PersonId? requested = inputCenterId;
+    if (requested == null || !personById.containsKey(requested)) {
+      return;
+    }
+    _Occ? anchor;
+    final OccurrenceId? requestedOccurrence = inputCenterOccurrenceId;
+    if (requestedOccurrence != null) {
+      final _Occ? candidate = occById[requestedOccurrence];
+      if (candidate != null && candidate.personId == requested) {
+        anchor = candidate;
+      }
+    }
+    anchor ??= homeOccByPerson[requested];
+    if (anchor == null) {
+      return;
+    }
+    _centerOcc = anchor;
+    _centerUnit = anchor.unit;
+    _proximityActive = true;
+    final Map<PersonId, int> steps = <PersonId, int>{requested: 0};
+    final List<PersonId> queue = <PersonId>[requested];
+    int head = 0;
+    while (head < queue.length) {
+      final PersonId current = queue[head++];
+      final int nextStep = steps[current]! + 1;
+      for (final PersonId next in adjacency[current]!) {
+        if (steps.containsKey(next)) {
+          continue;
+        }
+        steps[next] = nextStep;
+        queue.add(next);
+      }
+    }
+    for (final MapEntry<PersonId, int> entry in steps.entries) {
+      _kinshipDistances[entry.key] = entry.value.toDouble();
+    }
+    for (final _Unit unit in unitList) {
+      double nearest = double.infinity;
+      for (final PersonId personId in unit.personIds) {
+        final double distance = _kinshipDistances[personId] ?? double.infinity;
+        if (distance < nearest) {
+          nearest = distance;
+        }
+      }
+      _unitDistances[unit.key] = nearest;
+    }
+    _buildAncestorSideMasks(anchor.unit.generation);
+  }
+
+  void _buildAncestorSideMasks(int centerGeneration) {
+    _personSideMask = <PersonId, int>{};
+    if (!_proximityActive) {
+      return;
+    }
+    final Set<PersonId> allowed = <PersonId>{
+      for (final PersonId id in personById.keys)
+        if ((homeUnitByPerson[id]?.generation ?? 0) < centerGeneration) id,
+    };
+    if (allowed.isEmpty) {
+      return;
+    }
+    final Map<PersonId, List<PersonId>> biologicalAdjacency =
+        <PersonId, List<PersonId>>{
+          for (final PersonId id in allowed) id: <PersonId>[],
+        };
+    for (final ParentLink link in links) {
+      if (!link.establishesBiologicalLineage ||
+          !allowed.contains(link.parentId) ||
+          !allowed.contains(link.childId)) {
+        continue;
+      }
+      biologicalAdjacency[link.parentId]!.add(link.childId);
+      biologicalAdjacency[link.childId]!.add(link.parentId);
+    }
+    final List<PersonId> queue = <PersonId>[];
+    void seed(PersonId personId, int mask) {
+      if (!allowed.contains(personId)) {
+        return;
+      }
+      final int before = _personSideMask[personId] ?? 0;
+      final int after = before | mask;
+      if (after != before) {
+        _personSideMask[personId] = after;
+        queue.add(personId);
+      }
+    }
+
+    final PersonId? center = inputCenterId;
+    if (center == null) {
+      return;
+    }
+    for (final ParentLink link
+        in linksByChild[center] ?? const <ParentLink>[]) {
+      if (!link.establishesBiologicalLineage) {
+        continue;
+      }
+      if (link.role == ParentRole.father) {
+        seed(link.parentId, 1);
+      } else if (link.role == ParentRole.mother) {
+        seed(link.parentId, 2);
+      }
+    }
+    int head = 0;
+    while (head < queue.length) {
+      final PersonId current = queue[head++];
+      final int mask = _personSideMask[current] ?? 0;
+      for (final PersonId next in biologicalAdjacency[current]!) {
+        final int before = _personSideMask[next] ?? 0;
+        final int after = before | mask;
+        if (after != before) {
+          _personSideMask[next] = after;
+          queue.add(next);
+        }
+      }
+    }
+  }
+
+  /// 0 = no side, 1 = paternal, 2 = maternal.
+  int _unitAncestorSide(_Unit unit) {
+    if (!_proximityActive || _centerUnit == null) {
+      return 0;
+    }
+    if (unit.generation >= _centerUnit!.generation) {
+      return 0;
+    }
+    int mask = 0;
+    for (final PersonId personId in unit.personIds) {
+      final int personMask = _personSideMask[personId] ?? 0;
+      if (personMask != 0) {
+        mask |= personMask;
+      }
+    }
+    return mask == 3 ? 0 : mask;
   }
 
   void _solveGenerations() {
@@ -729,6 +1006,9 @@ class _LayoutSolver {
           for (final PersonId id in personById.keys) id: <PersonId>[],
         };
     for (final ParentLink link in links) {
+      if (!_linkConstrainsGeneration(link)) {
+        continue;
+      }
       componentAdjacency[link.parentId]!.add(link.childId);
       componentAdjacency[link.childId]!.add(link.parentId);
     }
@@ -810,6 +1090,9 @@ class _LayoutSolver {
           for (final PersonId id in personById.keys) id: <(PersonId, int)>[],
         };
     for (final ParentLink link in links) {
+      if (!_linkConstrainsGeneration(link)) {
+        continue;
+      }
       exactAdjacency[link.parentId]!.add((link.childId, 1));
       exactAdjacency[link.childId]!.add((link.parentId, -1));
     }
@@ -906,6 +1189,9 @@ class _LayoutSolver {
     final List<(String, String)> edges = <(String, String)>[];
     final Set<String> seenEdges = <String>{};
     for (final ParentLink link in links) {
+      if (!_linkConstrainsGeneration(link)) {
+        continue;
+      }
       if (componentOf[link.parentId] != comp ||
           componentOf[link.childId] != comp) {
         continue;
@@ -1629,6 +1915,37 @@ class _LayoutSolver {
       );
     }
 
+    // P2b (L01/0045): in ancestor rows maternal-side units precede
+    // paternal-side units (paternal stays to the right in RTL); neutral and
+    // mixed units are ordered by proximity alone.
+    if (_proximityActive) {
+      for (int row = 0; row <= maxGeneration; row++) {
+        if (_centerUnit == null || row >= _centerUnit!.generation) {
+          continue;
+        }
+        final List<_Unit> maternal = <_Unit>[];
+        final List<_Unit> paternal = <_Unit>[];
+        for (final _Unit unit in layers[row]) {
+          final int side = _unitAncestorSide(unit);
+          if (side == 2) {
+            maternal.add(unit);
+          } else if (side == 1) {
+            paternal.add(unit);
+          }
+        }
+        if (maternal.isEmpty || paternal.isEmpty) {
+          continue;
+        }
+        for (final _Unit motherSide in maternal) {
+          for (final _Unit fatherSide in paternal) {
+            candidates.add(
+              _CandidateEdge(priority: 2, from: motherSide, to: fatherSide),
+            );
+          }
+        }
+      }
+    }
+
     // P3b: inside an explicit male/female couple unit, wife's siblings
     // precede the unit and husband's siblings follow it in the same row.
     // A sibling home unit that mixes multiple sibling groups is skipped only
@@ -2087,6 +2404,9 @@ class _LayoutSolver {
       }
     }
     final int splits = _siblingSplitsForOrders(orders);
+    final int proximity = _proximityActive
+        ? _proximityInversionsFromOrders(orders)
+        : 0;
     final double cost =
         1000 * crossings +
         spanSum / metrics.cardWidth +
@@ -2098,7 +2418,89 @@ class _LayoutSolver {
       spanSum: spanSum,
       displacementSum: displacementSum,
       splits: splits,
+      proximity: proximity,
     );
+  }
+
+  /// Counts pairs of units in one row where a strictly nearer relative sits
+  /// strictly farther from the center unit coordinate (decision 0045 §4).
+  ///
+  /// Uses provisional packed centers by default; pass [centers] to count from
+  /// final semantic unit centers.
+  int _proximityInversionsFromOrders(
+    List<List<_Unit>> orders, {
+    Map<String, double>? centers,
+  }) {
+    if (!_proximityActive || _centerUnit == null) {
+      return 0;
+    }
+    final double centerX = centers != null
+        ? (centers[_centerUnit!.key] ?? 0)
+        : _centerUnit!.provisionalCenterX;
+    double unitX(_Unit unit) =>
+        centers != null ? (centers[unit.key] ?? 0) : unit.provisionalCenterX;
+    int inversions = 0;
+    for (final List<_Unit> row in orders) {
+      final int count = row.length;
+      if (count < 2) {
+        continue;
+      }
+      final List<double> distances = List<double>.filled(count, 0);
+      final List<double> offsets = List<double>.filled(count, 0);
+      for (int i = 0; i < count; i++) {
+        final _Unit unit = row[i];
+        distances[i] = _unitDistances[unit.key] ?? double.infinity;
+        offsets[i] = (unitX(unit) - centerX).abs();
+      }
+      for (int i = 0; i < count; i++) {
+        for (int j = i + 1; j < count; j++) {
+          if (distances[i] < distances[j] && offsets[i] > offsets[j] + 1e-9) {
+            inversions++;
+          } else if (distances[j] < distances[i] &&
+              offsets[j] > offsets[i] + 1e-9) {
+            inversions++;
+          }
+        }
+      }
+    }
+    return inversions;
+  }
+
+  int _compareCost(_Cost a, _Cost b) {
+    if (_proximityCompare) {
+      int comparison = a.splits.compareTo(b.splits);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = a.proximity.compareTo(b.proximity);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = a.crossings.compareTo(b.crossings);
+      if (comparison != 0) {
+        return comparison;
+      }
+      if (a.spanSum < b.spanSum - 1e-9) {
+        return -1;
+      }
+      if (a.spanSum > b.spanSum + 1e-9) {
+        return 1;
+      }
+      if (a.displacementSum < b.displacementSum - 1e-9) {
+        return -1;
+      }
+      if (a.displacementSum > b.displacementSum + 1e-9) {
+        return 1;
+      }
+      return 0;
+    }
+    if (a.total < b.total - 1e-9) {
+      return -1;
+    }
+    if (a.total > b.total + 1e-9) {
+      return 1;
+    }
+    return 0;
   }
 
   final Map<String, Set<String>> _childUnitsByAnchor = <String, Set<String>>{};
@@ -2482,11 +2884,268 @@ class _LayoutSolver {
     return (current, currentCost);
   }
 
+  ({double max, double mean}) _centeringStatsFromUnitCenters(
+    Map<String, double> unitCenters,
+  ) {
+    final Map<String, _CenteringGroup> groups = <String, _CenteringGroup>{};
+    for (final ParentLink link in links) {
+      final _ParentRef? ref = _refForLink(link);
+      final _Occ? childHome = homeOccByPerson[link.childId];
+      if (ref == null || childHome == null) {
+        continue;
+      }
+      final double anchorX = ref.isPair
+          ? (unitCenters[ref.unit!.key] ?? 0)
+          : (unitCenters[ref.parentOcc!.unit.key] ?? 0) +
+                _occOffset(ref.parentOcc!);
+      final double childCenterX =
+          (unitCenters[childHome.unit.key] ?? 0) + _occOffset(childHome);
+      groups
+          .putIfAbsent(ref.key, () => _CenteringGroup(anchorX))
+          .add(childCenterX);
+    }
+    double maxDeviation = 0;
+    double sum = 0;
+    for (final _CenteringGroup group in groups.values) {
+      final double deviation = (group.anchorX - group.mean).abs();
+      if (deviation > maxDeviation) {
+        maxDeviation = deviation;
+      }
+      sum += deviation;
+    }
+    return (max: maxDeviation, mean: groups.isEmpty ? 0 : sum / groups.length);
+  }
+
+  _Cost _actualCostFromCenters(
+    List<List<_Unit>> orders,
+    Map<String, double> centers,
+  ) {
+    final (
+      :crossings,
+      :weightedCost,
+      :proximity,
+      :splits,
+      :spanSum,
+      :displacementSum,
+    ) = _computeRawCostFromCenters(
+      orders,
+    );
+    return _Cost(
+      total: weightedCost,
+      crossings: crossings,
+      spanSum: spanSum,
+      displacementSum: displacementSum,
+      splits: splits,
+      proximity: _proximityInversionsFromOrders(orders, centers: centers),
+    );
+  }
+
+  /// Refines the legacy-optimal orders with center-proximity inversions
+  /// evaluated on the actual PAVA centers (decision 0045 §4).
+  ///
+  /// Sibling blocks and hard edges are preserved, and any reorder that would
+  /// worsen the baseline centering max/mean (0044 / wife-with-children and
+  /// parents hard constraint) is rejected before the lexicographic proximity
+  /// comparison (splits, proximity, crossings, span, displacement).
+  List<List<_Unit>> _refineOrdersForProximity(
+    List<List<_Unit>> baselineOrders,
+  ) {
+    if (!_proximityActive || _centerUnit == null) {
+      return baselineOrders;
+    }
+    if (unitList.length > 500) {
+      return baselineOrders;
+    }
+    final List<List<_Unit>> current = <List<_Unit>>[
+      for (final List<_Unit> row in baselineOrders) List<_Unit>.of(row),
+    ];
+    _assignX(current);
+    Map<String, double> currentCenters = <String, double>{
+      for (final _Unit unit in unitList) unit.key: unit.centerX,
+    };
+    final ({double max, double mean}) baselineCentering =
+        _centeringStatsFromUnitCenters(currentCenters);
+    _Cost currentCost = _actualCostFromCenters(current, currentCenters);
+    final bool previousCompare = _proximityCompare;
+    _proximityCompare = true;
+    try {
+      for (int pass = 0; pass < 4; pass++) {
+        bool changed = false;
+        for (int row = 0; row <= maxGeneration; row++) {
+          final List<_Unit> currentRow = current[row];
+          if (currentRow.length < 2) {
+            continue;
+          }
+          final double centerX = currentCenters[_centerUnit!.key]!;
+          final List<_Unit> byDistance = List<_Unit>.of(currentRow)
+            ..sort((_Unit a, _Unit b) {
+              final double da = _unitDistances[a.key] ?? double.infinity;
+              final double db = _unitDistances[b.key] ?? double.infinity;
+              if (da < db) {
+                return -1;
+              }
+              if (da > db) {
+                return 1;
+              }
+              return a.key.compareTo(b.key);
+            });
+          final Map<String, int> rankByUnit = <String, int>{};
+          for (int i = 0; i < byDistance.length; i++) {
+            rankByUnit[byDistance[i].key] = i + 1;
+          }
+          final Map<String, double> rawPriority = <String, double>{};
+          for (final _Unit unit in currentRow) {
+            if (unit.key == _centerUnit!.key) {
+              rawPriority[unit.key] = 0;
+              continue;
+            }
+            final int rank = rankByUnit[unit.key]!;
+            rawPriority[unit.key] =
+                (currentCenters[unit.key] ?? centerX) <= centerX + 1e-9
+                ? -rank.toDouble()
+                : rank.toDouble();
+          }
+          final Map<String, double> groupSum = <String, double>{};
+          final Map<String, int> groupCount = <String, int>{};
+          for (final _Unit unit in currentRow) {
+            final String? group = _siblingBlockKey[unit.key];
+            if (group == null) {
+              continue;
+            }
+            groupSum[group] = (groupSum[group] ?? 0) + rawPriority[unit.key]!;
+            groupCount[group] = (groupCount[group] ?? 0) + 1;
+          }
+          double sweepPriority(_Unit unit) {
+            final String? group = _siblingBlockKey[unit.key];
+            if (group != null) {
+              return groupSum[group]! / groupCount[group]!;
+            }
+            return rawPriority[unit.key]!;
+          }
+
+          final List<_Unit> constrained = _constrainedSort(
+            row,
+            List<_Unit>.of(currentRow),
+            sweepPriority,
+            blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
+          );
+          final List<_Unit> candidate = _orderRowSiblingBlocks(
+            row,
+            constrained,
+          );
+          bool same = true;
+          for (int i = 0; i < candidate.length; i++) {
+            if (candidate[i].key != currentRow[i].key) {
+              same = false;
+              break;
+            }
+          }
+          if (same) {
+            continue;
+          }
+          current[row] = candidate;
+          _assignX(current);
+          final Map<String, double> candidateCenters = <String, double>{
+            for (final _Unit unit in unitList) unit.key: unit.centerX,
+          };
+          final ({double max, double mean}) candidateCentering =
+              _centeringStatsFromUnitCenters(candidateCenters);
+          final _Cost candidateCost = _actualCostFromCenters(
+            current,
+            candidateCenters,
+          );
+          bool accept = false;
+          if (candidateCentering.max <= baselineCentering.max + 1e-6 &&
+              candidateCentering.mean <= baselineCentering.mean + 1e-6) {
+            final int comparison = _compareCost(candidateCost, currentCost);
+            if (comparison < 0) {
+              accept = true;
+            } else if (comparison == 0) {
+              for (int i = 0; i < candidate.length; i++) {
+                final int cmp = candidate[i].key.compareTo(currentRow[i].key);
+                if (cmp < 0) {
+                  accept = true;
+                  break;
+                }
+                if (cmp > 0) {
+                  break;
+                }
+              }
+            }
+          }
+          if (accept) {
+            currentCenters = candidateCenters;
+            currentCost = candidateCost;
+            changed = true;
+          } else {
+            current[row] = currentRow;
+            for (final _Unit unit in unitList) {
+              unit.centerX = currentCenters[unit.key] ?? unit.centerX;
+            }
+          }
+        }
+        if (!changed) {
+          break;
+        }
+      }
+    } finally {
+      _proximityCompare = previousCompare;
+    }
+    return current;
+  }
+
   // ---------------------------------------------------------------------------
   // X coordinates (PAVA)
   // ---------------------------------------------------------------------------
 
+  /// Whether [orders] reproduce the previous compatible layout's unit order
+  /// row by row. In that case every unit keeps its previous rank and must
+  /// keep its previous position exactly (decision 0045 center stability).
+  bool _ordersMatchPrevious(List<List<_Unit>> orders) {
+    final TreeLayout? prev = previous;
+    final Map<String, double>? frozen = previousUnitCenters;
+    if (prev == null || frozen == null || !identical(prev.tree, tree)) {
+      return false;
+    }
+    final Map<int, List<String>> previousRows = <int, List<String>>{};
+    for (final LayoutUnit unit in prev.units) {
+      previousRows.putIfAbsent(unit.generation, () => <String>[]).add(unit.key);
+    }
+    for (final List<String> keys in previousRows.values) {
+      keys.sort((String a, String b) {
+        final int comparison = (frozen[a] ?? 0).compareTo(frozen[b] ?? 0);
+        return comparison != 0 ? comparison : a.compareTo(b);
+      });
+    }
+    if (previousRows.length != orders.length) {
+      return false;
+    }
+    for (int row = 0; row < orders.length; row++) {
+      final List<String>? previousKeys = previousRows[row];
+      final List<_Unit> currentKeys = orders[row];
+      if (previousKeys == null || previousKeys.length != currentKeys.length) {
+        return false;
+      }
+      for (int i = 0; i < currentKeys.length; i++) {
+        if (previousKeys[i] != currentKeys[i].key) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   void _assignX(List<List<_Unit>> orders) {
+    final Map<String, double>? frozenCenters = previousUnitCenters;
+    if (frozenCenters != null && _ordersMatchPrevious(orders)) {
+      for (final _Unit unit in unitList) {
+        final double? center = frozenCenters[unit.key];
+        if (center != null) {
+          unit.centerX = center;
+        }
+      }
+      return;
+    }
     final Map<String, double> centers = <String, double>{};
     for (final List<_Unit> row in orders) {
       double left = 0;
@@ -3242,6 +3901,12 @@ class _LayoutSolver {
       stats: stats,
       unitCenterByKey: unitCenters,
       excludedPersonIds: excludedPersonIds,
+      centerId: _proximityActive ? inputCenterId : null,
+      centerOccurrenceId: _proximityActive ? _centerOcc?.occurrenceId : null,
+      kinshipDistances: _kinshipDistances,
+      unitDistances: _unitDistances,
+      inputCenterId: inputCenterId,
+      inputCenterOccurrenceId: inputCenterOccurrenceId,
     );
   }
 
@@ -3249,9 +3914,15 @@ class _LayoutSolver {
   /// centres produced by `_assignX`, without building full edge routes.
   /// Crossing buckets, span, row-relative displacement and sibling splits use
   /// the same formula as [LayoutStats.weightedCost].
-  ({int crossings, double weightedCost}) _computeRawCostFromCenters(
-    List<List<_Unit>> orders,
-  ) {
+  ({
+    int crossings,
+    double weightedCost,
+    int proximity,
+    int splits,
+    double spanSum,
+    double displacementSum,
+  })
+  _computeRawCostFromCenters(List<List<_Unit>> orders) {
     final Map<OccurrenceId, double> centers = <OccurrenceId, double>{};
     final Map<int, double> rowMin = <int, double>{};
     for (final _Unit unit in unitList) {
@@ -3310,12 +3981,27 @@ class _LayoutSolver {
       }
     }
     final int siblingSplits = _siblingSplitsForOrders(orders);
+    final int proximity = _proximityActive
+        ? _proximityInversionsFromOrders(
+            orders,
+            centers: <String, double>{
+              for (final _Unit unit in unitList) unit.key: unit.centerX,
+            },
+          )
+        : 0;
     final double cost =
         1000 * crossings +
         spanSum / metrics.cardWidth +
         0.5 * displacementSum / metrics.cardWidth +
         500 * siblingSplits;
-    return (crossings: crossings, weightedCost: cost);
+    return (
+      crossings: crossings,
+      weightedCost: cost,
+      proximity: proximity,
+      splits: siblingSplits,
+      spanSum: spanSum,
+      displacementSum: displacementSum,
+    );
   }
 
   LayoutStats _computeStatsForGeometry(
@@ -3437,6 +4123,10 @@ class _LayoutSolver {
         spanSum / metrics.cardWidth +
         0.5 * displacementSum / metrics.cardWidth +
         500 * siblingSplits;
+    final int proximityInversions = _proximityInversionsFromOrders(
+      orders,
+      centers: unitCenters,
+    );
     return LayoutStats(
       crossings: crossings,
       initialCrossings: 0,
@@ -3450,6 +4140,8 @@ class _LayoutSolver {
       weightedCost: weightedCost,
       initialWeightedCost: 0,
       generationCycleBreaks: generationCycleBreaks,
+      proximityInversions: proximityInversions,
+      initialProximityInversions: 0,
     );
   }
 

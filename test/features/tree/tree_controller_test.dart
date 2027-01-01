@@ -21,6 +21,18 @@ const PerspectiveComputer _computer = PerspectiveComputer();
 
 Future<void> _drain() => Future<void>.delayed(Duration.zero);
 
+bool _sameStringList(List<String> first, List<String> second) {
+  if (first.length != second.length) {
+    return false;
+  }
+  for (int i = 0; i < first.length; i++) {
+    if (first[i] != second[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 Map<String, RelationCode> _codes(
   TreeController controller,
   Iterable<String> ids,
@@ -49,7 +61,7 @@ void main() {
     affinity = domainTreeFromFixture(dataset.treeById('affinity')!);
   });
 
-  test('F5: asymmetric in-law layout keeps at least 80% positions stable across center changes', () {
+  test('F5: center changes recompute proximity layout and keep positions when row ranks stay unchanged', () {
     final FamilyTree tree = asymmetricInLawTree(
       id: 'f5-stable',
       deeperOnHusbandSide: true,
@@ -60,8 +72,26 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    final Map<String, LayoutRect> before = _rects(controller.layout);
+    Map<String, LayoutRect> before = _rects(controller.layout);
     expect(before, isNotEmpty);
+    List<String> rowOrder(TreeLayout layout) {
+      final Map<int, List<NodePosition>> rows = <int, List<NodePosition>>{};
+      for (final NodePosition node in layout.nodes) {
+        if (node.isPrimary) {
+          rows.putIfAbsent(node.generation, () => <NodePosition>[]).add(node);
+        }
+      }
+      return <String>[
+        for (final int generation in rows.keys.toList()..sort())
+          (rows[generation]!..sort(
+                (NodePosition a, NodePosition b) =>
+                    a.bounds.centerX.compareTo(b.bounds.centerX),
+              ))
+              .map((NodePosition n) => n.personId.value)
+              .join(','),
+      ];
+    }
+
     for (final String id in <String>[
       'wife',
       'wifeFather',
@@ -69,20 +99,38 @@ void main() {
       'wifeMother',
       'husband',
     ]) {
+      final List<String> orderBefore = rowOrder(controller.layout);
       controller.selectCenter(PersonId(id));
+      expect(controller.layout.centerId, PersonId(id));
+      expect(controller.centerId, PersonId(id));
       final Map<String, LayoutRect> after = _rects(controller.layout);
       expect(after.keys.toSet(), before.keys.toSet());
-      int stable = 0;
-      for (final MapEntry<String, LayoutRect> entry in before.entries) {
-        if (after[entry.key] == entry.value) {
-          stable++;
-        }
-      }
+      expect(controller.layout.stats.hardConstraintViolations, 0);
+      expect(controller.layout.stats.siblingSplits, 0);
+      expect(controller.layout.stats.parentRowViolations, 0);
       expect(
-        stable / before.length,
-        greaterThanOrEqualTo(0.8),
-        reason: 'center $id moved too many cards',
+        controller.layout.stats.proximityInversions,
+        lessThanOrEqualTo(controller.layout.stats.initialProximityInversions),
       );
+      if (_sameStringList(orderBefore, rowOrder(controller.layout))) {
+        int stable = 0;
+        for (final MapEntry<String, LayoutRect> entry in before.entries) {
+          final LayoutRect? current = after[entry.key];
+          if (current != null &&
+              (current.left - entry.value.left).abs() <= 1e-6 &&
+              (current.top - entry.value.top).abs() <= 1e-6 &&
+              (current.width - entry.value.width).abs() <= 1e-6 &&
+              (current.height - entry.value.height).abs() <= 1e-6) {
+            stable++;
+          }
+        }
+        expect(
+          stable / before.length,
+          greaterThanOrEqualTo(0.8),
+          reason: 'center $id changed no row rank but moved too many cards',
+        );
+      }
+      before = after;
     }
   });
 
@@ -151,8 +199,12 @@ void main() {
           'p8': RelationCode.fullSister,
         },
       );
-      expect(identical(controller.layout, layoutBefore), isTrue);
-      expect(_rects(controller.layout), rectsBefore);
+      // L01/0045: changing the center alone recomputes the proximity layout
+      // with the new center while keeping the same cards and fresh labels.
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(controller.layout.centerId, PersonId('p7'));
+      expect(controller.layout.centerOccurrenceId, isNotNull);
+      expect(_rects(controller.layout).keys.toSet(), rectsBefore.keys.toSet());
 
       final Map<String, RelationCode> omarCodes = _codes(controller, <String>[
         'p1',
@@ -192,8 +244,9 @@ void main() {
           reason: 'no Omar-perspective meaning should remain for $id',
         );
       }
-      expect(identical(controller.layout, layoutBefore), isTrue);
-      expect(_rects(controller.layout), rectsBefore);
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(controller.layout.centerId, PersonId('p4'));
+      expect(_rects(controller.layout).keys.toSet(), rectsBefore.keys.toSet());
 
       controller.selectCenter(PersonId('p5'));
       expect(_codes(controller, <String>['p7']), <String, RelationCode>{
@@ -203,8 +256,9 @@ void main() {
       expect(_codes(controller, <String>['p5']), <String, RelationCode>{
         'p5': RelationCode.paternalAunt,
       });
-      expect(identical(controller.layout, layoutBefore), isTrue);
-      expect(_rects(controller.layout), rectsBefore);
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(controller.layout.centerId, PersonId('p7'));
+      expect(_rects(controller.layout).keys.toSet(), rectsBefore.keys.toSet());
       expect(<String, String>{
         for (final Person person in base.people)
           person.id.value: controller.layout.registry
@@ -266,8 +320,9 @@ void main() {
         'p8': RelationCode.fullSister,
       },
     );
-    expect(identical(controller.layout, layoutBefore), isTrue);
-    expect(_rects(controller.layout), rectsBefore);
+    expect(identical(controller.layout, layoutBefore), isFalse);
+    expect(controller.layout.centerId, PersonId('p7'));
+    expect(_rects(controller.layout).keys.toSet(), rectsBefore.keys.toSet());
 
     controller.selectCenter(PersonId('p7'));
     expect(notifications, sequence.length);

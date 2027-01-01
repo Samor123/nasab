@@ -10,6 +10,7 @@ import '../../../domain/family/family_tree.dart';
 import '../../../domain/family/person.dart';
 import '../../../domain/kinship/kinship_engine.dart';
 import '../../../domain/kinship/resolution/relation_explainer.dart';
+import '../../../domain/layout/node_position.dart';
 import '../../../domain/layout/tree_layout.dart';
 import '../navigation/branch_visibility.dart';
 import '../navigation/camera_controller.dart';
@@ -17,9 +18,11 @@ import '../navigation/scene_history.dart';
 
 /// Holds the tree layout and current perspective of one displayed tree.
 ///
-/// The controller derives the layout once per tree or metric change; center,
-/// zoom, explanation and search changes never move cards or edges, so branch
-/// positions stay stable. Every center change, tree edit and restore
+/// The controller derives the layout from the tree, metrics, direction and
+/// the active center (including its clicked occurrence anchor). A center or
+/// anchor change immediately recomputes the layout and reorders cards by
+/// kinship proximity (decision 0045); zoom, explanation and search changes
+/// never move cards or edges. Every center change, tree edit and restore
 /// invalidates the old snapshot in the same state transition before a new
 /// lookup is dispatched. A late result is accepted only when its request
 /// matches the current tree identity, restore generation, data revision,
@@ -51,6 +54,7 @@ class TreeController extends ChangeNotifier {
       tree,
       metrics: metrics,
       direction: direction,
+      centerId: _coordinator.centerId,
     );
     _layout = _baseLayout;
     _visibility = BranchVisibility.resolve(_baseLayout, _collapsedPersonIds);
@@ -70,6 +74,7 @@ class TreeController extends ChangeNotifier {
   late TreeLayout _baseLayout;
   late TreeLayout _layout;
   late BranchVisibility _visibility;
+  OccurrenceId? _centerOccurrenceId;
   Set<PersonId> _collapsedPersonIds = const <PersonId>{};
   RelationExplanationSelection? _explanationSelection;
   Object? _resolutionError;
@@ -83,6 +88,7 @@ class TreeController extends ChangeNotifier {
   TreeLayoutMetrics get metrics => _metrics;
   LayoutDirection get direction => _direction;
   PersonId? get centerId => _coordinator.centerId;
+  OccurrenceId? get centerOccurrenceId => _layout.centerOccurrenceId;
   double get zoom => _camera.zoom;
 
   /// Whether the caller supplied an explicit [initialZoom] opt-out.
@@ -306,14 +312,16 @@ class TreeController extends ChangeNotifier {
 
   /// Selects [personId] as the center and immediately invalidates old labels.
   ///
-  /// Re-selecting the current center is a no-op; tapping another occurrence of
-  /// the same person keeps one perspective. Selecting an unknown person throws
-  /// [ArgumentError] without changing state. Any open explanation is closed in
-  /// the same transition because its center or target perspective changed.
-  /// Collapsed branches hiding the selected person are expanded so the new
-  /// center always has a visible card, and the previous scene is recorded for
-  /// the per-tree back action.
-  void selectCenter(PersonId personId) {
+  /// Selecting an unknown person or an occurrence that does not belong to the
+  /// person throws [ArgumentError] without changing state. Re-selecting the
+  /// current center with its current active occurrence is a no-op; selecting
+  /// another occurrence of the same person (decision 0045) updates the anchor,
+  /// recomputes the proximity layout and moves the camera to that occurrence
+  /// while keeping one perspective. Changing the center person recomputes the
+  /// layout with the new center/occurrence anchor, closes any open
+  /// explanation, expands collapsed branches hiding the person and records
+  /// the previous scene for the per-tree back action.
+  void selectCenter(PersonId personId, {OccurrenceId? occurrenceId}) {
     if (!tree.hasPerson(personId)) {
       throw ArgumentError.value(
         personId.value,
@@ -321,7 +329,41 @@ class TreeController extends ChangeNotifier {
         'person is not in tree "${tree.id.value}"',
       );
     }
+    if (occurrenceId != null) {
+      final NodePosition? occurrence = _baseLayout.registry.occurrenceById(
+        occurrenceId,
+      );
+      if (occurrence == null || occurrence.personId != personId) {
+        throw ArgumentError.value(
+          occurrenceId.value,
+          'occurrenceId',
+          'occurrence does not belong to person "${personId.value}"',
+        );
+      }
+    }
     if (centerId == personId) {
+      final OccurrenceId? currentAnchor =
+          _layout.centerOccurrenceId ??
+          _baseLayout.primaryOccurrenceOf(personId)?.occurrenceId;
+      final OccurrenceId? requestedAnchor = occurrenceId ?? currentAnchor;
+      if (requestedAnchor == null || requestedAnchor == currentAnchor) {
+        return;
+      }
+      final TreeScene previousScene = _currentScene();
+      final TreeLayout previousDisplay = _layout;
+      final TreeLayout previousBase = _baseLayout;
+      _sceneHistory.record(tree.id, previousScene);
+      _centerOccurrenceId = requestedAnchor;
+      _baseLayout = TreeLayout.compute(
+        tree,
+        metrics: _metrics,
+        direction: _direction,
+        previous: previousBase,
+        centerId: personId,
+        centerOccurrenceId: _centerOccurrenceId,
+      );
+      _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
+      _notify();
       return;
     }
     final TreeScene previousScene = _currentScene();
@@ -332,7 +374,17 @@ class TreeController extends ChangeNotifier {
     }
     _sceneHistory.record(tree.id, previousScene);
     final TreeLayout previousDisplay = _layout;
+    final TreeLayout previousBase = _baseLayout;
+    _centerOccurrenceId = occurrenceId;
     _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+    _baseLayout = TreeLayout.compute(
+      tree,
+      metrics: _metrics,
+      direction: _direction,
+      previous: previousBase,
+      centerId: personId,
+      centerOccurrenceId: _centerOccurrenceId,
+    );
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
     _explanationSelection = null;
     _resolutionError = null;
@@ -392,7 +444,17 @@ class TreeController extends ChangeNotifier {
       );
       final PerspectiveRequest? request = _coordinator.changeCenter(personId);
       _sceneHistory.record(tree.id, previousScene);
+      final TreeLayout previousBase = _baseLayout;
+      _centerOccurrenceId = null;
       _collapsedPersonIds = Set<PersonId>.unmodifiable(visibleCollapsed);
+      _baseLayout = TreeLayout.compute(
+        tree,
+        metrics: _metrics,
+        direction: _direction,
+        previous: previousBase,
+        centerId: personId,
+        centerOccurrenceId: _centerOccurrenceId,
+      );
       _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
       _resolutionError = null;
@@ -449,6 +511,7 @@ class TreeController extends ChangeNotifier {
       return false;
     }
     final PersonId? previousCenter = centerId;
+    final OccurrenceId? restoredAnchor = restored.centerOccurrenceId;
     if (restored.centerId != previousCenter) {
       final PersonId? targetCenter = restored.centerId;
       if (targetCenter == null) {
@@ -461,8 +524,18 @@ class TreeController extends ChangeNotifier {
         return false;
       }
       final TreeLayout previousDisplay = _layout;
+      final TreeLayout previousBase = _baseLayout;
+      _centerOccurrenceId = restoredAnchor;
       _collapsedPersonIds = Set<PersonId>.unmodifiable(
         restored.collapsedPersonIds,
+      );
+      _baseLayout = TreeLayout.compute(
+        tree,
+        metrics: _metrics,
+        direction: _direction,
+        previous: previousBase,
+        centerId: targetCenter,
+        centerOccurrenceId: _centerOccurrenceId,
       );
       _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
@@ -471,6 +544,19 @@ class TreeController extends ChangeNotifier {
       return true;
     }
     final TreeLayout previousDisplay = _layout;
+    final TreeLayout previousBase = _baseLayout;
+    final bool anchorChanged = _centerOccurrenceId != restoredAnchor;
+    _centerOccurrenceId = restoredAnchor;
+    if (anchorChanged) {
+      _baseLayout = TreeLayout.compute(
+        tree,
+        metrics: _metrics,
+        direction: _direction,
+        previous: previousBase,
+        centerId: centerId,
+        centerOccurrenceId: _centerOccurrenceId,
+      );
+    }
     _collapsedPersonIds = Set<PersonId>.unmodifiable(
       restored.collapsedPersonIds,
     );
@@ -508,7 +594,17 @@ class TreeController extends ChangeNotifier {
       }
       _sceneHistory.record(tree.id, previousScene);
       final TreeLayout previousDisplay = _layout;
+      final TreeLayout previousBase = _baseLayout;
+      _centerOccurrenceId = null;
       _collapsedPersonIds = Set<PersonId>.unmodifiable(nextCollapsed);
+      _baseLayout = TreeLayout.compute(
+        tree,
+        metrics: _metrics,
+        direction: _direction,
+        previous: previousBase,
+        centerId: owner,
+        centerOccurrenceId: _centerOccurrenceId,
+      );
       _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
       _explanationSelection = null;
       _resolutionError = null;
@@ -535,7 +631,11 @@ class TreeController extends ChangeNotifier {
     if (!_isUndoing) {
       _undoHistory.push(_coordinator.tree);
     }
+    final PersonId? previousCenter = centerId;
     final PerspectiveRequest? request = _coordinator.applyEdit(editedTree);
+    if (centerId != previousCenter) {
+      _centerOccurrenceId = null;
+    }
     _explanationSelection = null;
     final TreeLayout previousDisplay = _layout;
     _baseLayout = TreeLayout.compute(
@@ -543,6 +643,8 @@ class TreeController extends ChangeNotifier {
       metrics: _metrics,
       direction: _direction,
       previous: _baseLayout,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
     _reconcileCollapsedAfterBaseChange(editedTree);
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
@@ -593,10 +695,14 @@ class TreeController extends ChangeNotifier {
   /// still present) are preserved; stale results from the old generation are
   /// rejected even if they carry the same center.
   void restoreTree(FamilyTree restoredTree, {int? restoreGeneration}) {
+    final PersonId? previousCenter = centerId;
     final PerspectiveRequest? request = _coordinator.restoreTree(
       restoredTree,
       restoreGeneration: restoreGeneration,
     );
+    if (centerId != previousCenter) {
+      _centerOccurrenceId = null;
+    }
     _explanationSelection = null;
     final TreeLayout previousDisplay = _layout;
     _baseLayout = TreeLayout.compute(
@@ -604,6 +710,8 @@ class TreeController extends ChangeNotifier {
       metrics: _metrics,
       direction: _direction,
       previous: _baseLayout,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
     _reconcileCollapsedAfterBaseChange(restoredTree);
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
@@ -622,12 +730,15 @@ class TreeController extends ChangeNotifier {
       replacement,
       initialCenterId: initialCenterId,
     );
+    _centerOccurrenceId = null;
     _explanationSelection = null;
     final TreeLayout previousDisplay = _layout;
     _baseLayout = TreeLayout.compute(
       replacement,
       metrics: _metrics,
       direction: _direction,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
     _collapsedPersonIds = const <PersonId>{};
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
@@ -653,6 +764,8 @@ class TreeController extends ChangeNotifier {
       metrics: metrics,
       direction: _direction,
       previous: _baseLayout,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
     _reconcileCollapsedAfterBaseChange(tree);
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
@@ -676,6 +789,8 @@ class TreeController extends ChangeNotifier {
       metrics: _metrics,
       direction: direction,
       previous: _baseLayout,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
     _reconcileCollapsedAfterBaseChange(tree);
     _refreshVisibilityAndDisplay(previousDisplay: previousDisplay);
@@ -697,8 +812,11 @@ class TreeController extends ChangeNotifier {
     }
   }
 
-  TreeScene _currentScene() =>
-      TreeScene(centerId: centerId, collapsedPersonIds: _collapsedPersonIds);
+  TreeScene _currentScene() => TreeScene(
+    centerId: centerId,
+    centerOccurrenceId: _centerOccurrenceId,
+    collapsedPersonIds: _collapsedPersonIds,
+  );
 
   bool _isSceneValid(TreeScene scene) {
     final PersonId? sceneCenter = scene.centerId;
@@ -722,8 +840,15 @@ class TreeController extends ChangeNotifier {
             _visibility.childBearingPersonIds.contains(personId))
           personId,
     };
+    final OccurrenceId? anchor = scene.centerOccurrenceId;
+    final OccurrenceId? validAnchor =
+        anchor != null &&
+            _baseLayout.registry.occurrenceById(anchor)?.personId == sceneCenter
+        ? anchor
+        : null;
     return TreeScene(
       centerId: sceneCenter,
+      centerOccurrenceId: validAnchor,
       collapsedPersonIds: _collapsedWithoutHiding(
         sceneCenter,
         source: existing,
@@ -774,6 +899,8 @@ class TreeController extends ChangeNotifier {
       direction: _direction,
       previous: previousDisplay,
       excludedPersonIds: _visibility.hiddenPersonIds,
+      centerId: centerId,
+      centerOccurrenceId: _centerOccurrenceId,
     );
   }
 

@@ -86,15 +86,18 @@ void main() {
       expect(controller.zoomOut(), closeTo(0.1, 1e-9));
       expect(notifications, 4);
 
-      // Center, zoom, explanation and search never recompute the layout.
+      // L01/0045: a center change recomputes the proximity layout with the
+      // new center; zoom, explanation and search never recompute the layout.
       controller.selectCenter(PersonId('p5'));
       expect(controller.zoom, closeTo(0.1, 1e-9));
-      expect(identical(controller.layout, layoutBefore), isTrue);
-      expect(_rects(controller.layout), rectsBefore);
+      expect(identical(controller.layout, layoutBefore), isFalse);
+      expect(controller.layout.centerId, PersonId('p5'));
+      expect(_rects(controller.layout).keys.toSet(), rectsBefore.keys.toSet());
+      final TreeLayout layoutAfterCenter = controller.layout;
       expect(controller.openExplanation(PersonId('p4')), isTrue);
-      expect(identical(controller.layout, layoutBefore), isTrue);
+      expect(identical(controller.layout, layoutAfterCenter), isTrue);
       controller.closeExplanation();
-      expect(identical(controller.layout, layoutBefore), isTrue);
+      expect(identical(controller.layout, layoutAfterCenter), isTrue);
 
       // Collapsing and expanding a branch reflows the layout (with previous
       // as a soft hint); zoom, center and history stay intact.
@@ -155,7 +158,8 @@ void main() {
       );
       final TreeLayout collapsedLayout = controller.layout;
 
-      // Changing the center keeps the branch collapsed and the layout fixed.
+      // Changing the center keeps the branch collapsed and recomputes the
+      // proximity layout around the new center (L01/0045).
       controller.selectCenter(PersonId('p5'));
       expect(controller.centerId, PersonId('p5'));
       expect(controller.requestSequence, initialSequence + 1);
@@ -163,7 +167,9 @@ void main() {
       expect(controller.visibility.isPersonVisible(PersonId('p7')), isFalse);
       expect(controller.visibility.isPersonVisible(PersonId('p8')), isFalse);
       expect(controller.canGoBack, isTrue);
-      expect(identical(controller.layout, collapsedLayout), isTrue);
+      expect(identical(controller.layout, collapsedLayout), isFalse);
+      expect(controller.layout.centerId, PersonId('p5'));
+      expect(controller.layout.nodes.length, collapsedLayout.nodes.length);
 
       // Expanding after the center change reveals p7/p8 with p5 labels and
       // reflows the layout back to all people.
@@ -211,7 +217,8 @@ void main() {
           'p8': RelationCode.brothersDaughter,
         },
       );
-      expect(identical(controller.layout, expandedLayout), isTrue);
+      expect(identical(controller.layout, expandedLayout), isFalse);
+      expect(controller.layout.centerId, PersonId('p5'));
 
       // Return to me selects the owner card with fresh p3 labels.
       controller.selectCenter(PersonId('p4'));
@@ -231,7 +238,8 @@ void main() {
       );
       expect(controller.canReturnToMe, isTrue);
       expect(controller.returnToMe(), isFalse);
-      expect(identical(controller.layout, expandedLayout), isTrue);
+      expect(identical(controller.layout, expandedLayout), isFalse);
+      expect(controller.layout.centerId, PersonId('p3'));
 
       // Back after home returns to p4 with its own labels.
       expect(controller.goBack(), isTrue);
@@ -532,6 +540,7 @@ void main() {
       controller.resolutionFor(PersonId('c1'))!.primaryCode,
       RelationCode.son,
     );
-    expect(identical(controller.layout, expandedLayout), isTrue);
+    expect(identical(controller.layout, expandedLayout), isFalse);
+    expect(controller.layout.centerId, PersonId('f1'));
   });
 }
