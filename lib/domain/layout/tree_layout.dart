@@ -1634,7 +1634,7 @@ class _LayoutSolver {
     // A sibling home unit that itself mixes two sibling groups (e.g. two
     // siblings married to the same person in affinity-like families) is
     // skipped so the higher-priority sibling-contiguity guarantee stays zero.
-    bool isMixedSiblingUnit(_Unit candidateUnit) {
+    bool hasOverlappingSiblingGroups(_Unit candidateUnit) {
       final Set<String> groups = <String>{};
       for (final PersonId personId in candidateUnit.personIds) {
         final String? group = siblingGroupKeyByPerson[personId];
@@ -1642,7 +1642,19 @@ class _LayoutSolver {
           groups.add(group);
         }
       }
-      return groups.length > 1;
+      if (groups.length <= 1) {
+        return false;
+      }
+      for (final String group in groups) {
+        for (final PersonId sibling
+            in siblingPeople[group] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit != null && siblingUnit.key != candidateUnit.key) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     for (final _Unit unit in unitList) {
@@ -1672,10 +1684,11 @@ class _LayoutSolver {
         for (final PersonId sibling
             in siblingPeople[wifeGroup] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
-          if (siblingUnit == null ||
+          if (unit.personIds.contains(sibling) ||
+              siblingUnit == null ||
               siblingUnit.key == unit.key ||
               siblingUnit.generation != unit.generation ||
-              isMixedSiblingUnit(siblingUnit)) {
+              hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
           candidates.add(
@@ -1688,10 +1701,11 @@ class _LayoutSolver {
         for (final PersonId sibling
             in siblingPeople[husbandGroup] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
-          if (siblingUnit == null ||
+          if (unit.personIds.contains(sibling) ||
+              siblingUnit == null ||
               siblingUnit.key == unit.key ||
               siblingUnit.generation != unit.generation ||
-              isMixedSiblingUnit(siblingUnit)) {
+              hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
           candidates.add(
@@ -2475,6 +2489,11 @@ class _LayoutSolver {
         left += unit.width + metrics.unitGap;
       }
     }
+    final Map<String, int> groupChildCount = <String, int>{};
+    for (final _Connection connection in connections) {
+      groupChildCount[connection.ref.key] =
+          (groupChildCount[connection.ref.key] ?? 0) + 1;
+    }
     final Map<String, List<_ChildContribution>> contributions =
         <String, List<_ChildContribution>>{};
     for (final _Connection connection in connections) {
@@ -2488,21 +2507,24 @@ class _LayoutSolver {
               childUnitKey: connection.childOcc.unit.key,
               childOffset: _occOffset(connection.childOcc),
               anchorOffset: anchorOffset,
+              weight: 1.0 / (groupChildCount[ref.key] ?? 1),
             ),
           );
     }
 
     /// Combined parent and child targets of [unit] minimise the full squared
-    /// anchor-to-child-card objective for this row (coordinate descent). The
-    /// optional previous centre is merged at weight 0.5 on the target sum per
-    /// 0043. Returns the target centre and its PAVA weight.
+    /// anchor-to-child-card objective for this row (coordinate descent),
+    /// giving every primary anchor group equal total weight so sibling count
+    /// does not skew the minimax balance. The optional previous centre is
+    /// merged at weight 0.5 on the target sum per 0043. Returns the target
+    /// centre and its PAVA weight.
     ({double? target, double weight}) unitCombinedTarget(
       _Unit unit,
       Map<String, double> current,
       double? previousCenter,
     ) {
       double sum = 0;
-      int count = 0;
+      double weight = 0;
       for (final _Occ occ in unit.occurrences) {
         if (!occ.isPrimary) {
           continue;
@@ -2510,8 +2532,10 @@ class _LayoutSolver {
         final List<_ParentRef> refs =
             primaryRefsByPerson[occ.personId] ?? const <_ParentRef>[];
         for (final _ParentRef ref in refs) {
-          sum += _refCenterXFromMap(ref, current) - _occOffset(occ);
-          count++;
+          final double termWeight = 1.0 / (groupChildCount[ref.key] ?? 1);
+          sum +=
+              (_refCenterXFromMap(ref, current) - _occOffset(occ)) * termWeight;
+          weight += termWeight;
         }
       }
       final List<_ChildContribution>? list = contributions[unit.key];
@@ -2521,24 +2545,26 @@ class _LayoutSolver {
           if (childCenter == null) {
             continue;
           }
+          final double termWeight = contribution.weight;
           sum +=
-              childCenter +
-              contribution.childOffset -
-              contribution.anchorOffset;
-          count++;
+              (childCenter +
+                  contribution.childOffset -
+                  contribution.anchorOffset) *
+              termWeight;
+          weight += termWeight;
         }
       }
-      if (count == 0) {
+      if (weight <= 0) {
         return (
           target: previousCenter ?? current[unit.key],
           weight: previousCenter == null ? 1.0 : 0.5,
         );
       }
-      final double target = mergePavaTargetSum(sum, count, previousCenter);
-      return (
-        target: target,
-        weight: count + (previousCenter == null ? 0.0 : 0.5),
-      );
+      final double previousWeight = previousCenter == null ? 0.0 : 0.5;
+      final double target =
+          (sum + (previousCenter == null ? 0.0 : 0.5 * previousCenter)) /
+          (weight + previousWeight);
+      return (target: target, weight: weight + previousWeight);
     }
 
     void projectRow(
@@ -3527,7 +3553,7 @@ class _LayoutSolver {
         to: fatherSideUnit,
       ));
     }
-    bool isMixedSiblingUnit(_Unit candidateUnit) {
+    bool hasOverlappingSiblingGroups(_Unit candidateUnit) {
       final Set<String> groups = <String>{};
       for (final PersonId personId in candidateUnit.personIds) {
         final String? group = siblingGroupKeyByPerson[personId];
@@ -3535,7 +3561,19 @@ class _LayoutSolver {
           groups.add(group);
         }
       }
-      return groups.length > 1;
+      if (groups.length <= 1) {
+        return false;
+      }
+      for (final String group in groups) {
+        for (final PersonId sibling
+            in siblingPeople[group] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit != null && siblingUnit.key != candidateUnit.key) {
+            return true;
+          }
+        }
+      }
+      return false;
     }
 
     for (final _Unit unit in unitList) {
@@ -3565,10 +3603,11 @@ class _LayoutSolver {
         for (final PersonId sibling
             in siblingPeople[wifeGroup] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
-          if (siblingUnit == null ||
+          if (unit.personIds.contains(sibling) ||
+              siblingUnit == null ||
               siblingUnit.key == unit.key ||
               siblingUnit.generation != unit.generation ||
-              isMixedSiblingUnit(siblingUnit)) {
+              hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
           orderedCandidates.add((priority: 3, from: siblingUnit, to: unit));
@@ -3579,10 +3618,11 @@ class _LayoutSolver {
         for (final PersonId sibling
             in siblingPeople[husbandGroup] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
-          if (siblingUnit == null ||
+          if (unit.personIds.contains(sibling) ||
+              siblingUnit == null ||
               siblingUnit.key == unit.key ||
               siblingUnit.generation != unit.generation ||
-              isMixedSiblingUnit(siblingUnit)) {
+              hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
           orderedCandidates.add((priority: 3, from: unit, to: siblingUnit));
@@ -3733,11 +3773,13 @@ class _ChildContribution {
     required this.childUnitKey,
     required this.childOffset,
     required this.anchorOffset,
+    this.weight = 1.0,
   });
 
   final String childUnitKey;
   final double childOffset;
   final double anchorOffset;
+  final double weight;
 }
 
 class _CenteringGroup {

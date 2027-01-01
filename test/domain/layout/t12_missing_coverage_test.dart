@@ -53,6 +53,88 @@ FamilyTree _spouseSiblingTree() => testTree(
   ],
 );
 
+FamilyTree _bilateralSpouseSiblingTree() => testTree(
+  id: 't12-bilateral',
+  people: <Person>[
+    testPerson('hpF', sex: PersonSex.male),
+    testPerson('hpM', sex: PersonSex.female),
+    testPerson('wpF', sex: PersonSex.male),
+    testPerson('wpM', sex: PersonSex.female),
+    testPerson('husband', sex: PersonSex.male),
+    testPerson('hSister', sex: PersonSex.female),
+    testPerson('wife', sex: PersonSex.female),
+    testPerson('wBrother', sex: PersonSex.male),
+  ],
+  parentLinks: <ParentLink>[
+    fatherLink('hpF', 'husband'),
+    motherLink('hpM', 'husband'),
+    fatherLink('hpF', 'hSister'),
+    motherLink('hpM', 'hSister'),
+    fatherLink('wpF', 'wife'),
+    motherLink('wpM', 'wife'),
+    fatherLink('wpF', 'wBrother'),
+    motherLink('wpM', 'wBrother'),
+  ],
+  unions: <UnionPeriod>[
+    testUnion('u-hp', 'hpF', 'hpM'),
+    testUnion('u-wp', 'wpF', 'wpM'),
+    testUnion('u-couple', 'husband', 'wife'),
+  ],
+);
+
+FamilyTree _repeatedSpouseSiblingTree() => testTree(
+  id: 't12-repeated-spouse-siblings',
+  people: <Person>[
+    testPerson('gf', sex: PersonSex.male),
+    testPerson('gm', sex: PersonSex.female),
+    testPerson('sister', sex: PersonSex.female),
+    testPerson('wife', sex: PersonSex.female),
+    testPerson('h1', sex: PersonSex.male),
+    testPerson('h2', sex: PersonSex.male),
+  ],
+  parentLinks: <ParentLink>[
+    fatherLink('gf', 'sister'),
+    motherLink('gm', 'sister'),
+    fatherLink('gf', 'wife'),
+    motherLink('gm', 'wife'),
+  ],
+  unions: <UnionPeriod>[
+    testUnion('u-grandparents', 'gf', 'gm'),
+    testUnion('u-h1', 'h1', 'wife'),
+    testUnion('u-h2', 'h2', 'wife'),
+  ],
+);
+
+FamilyTree _twoChildDateTree({
+  required PartialDate? firstDate,
+  required PartialDate? secondDate,
+}) => testTree(
+  id: 't12-two-child-dates',
+  people: <Person>[
+    testPerson('father', sex: PersonSex.male),
+    testPerson('mother', sex: PersonSex.female),
+    Person(
+      id: PersonId('aa'),
+      displayName: 'الطفل أ',
+      sex: PersonSex.male,
+      birthDate: firstDate,
+    ),
+    Person(
+      id: PersonId('zz'),
+      displayName: 'الطفل ب',
+      sex: PersonSex.female,
+      birthDate: secondDate,
+    ),
+  ],
+  parentLinks: <ParentLink>[
+    fatherLink('father', 'aa'),
+    motherLink('mother', 'aa'),
+    fatherLink('father', 'zz'),
+    motherLink('mother', 'zz'),
+  ],
+  unions: <UnionPeriod>[testUnion('u-parents', 'father', 'mother')],
+);
+
 FamilyTree _calendarSiblingTree() => testTree(
   id: 't12-calendar-siblings',
   people: <Person>[
@@ -235,6 +317,99 @@ void main() {
     expect(couple, lessThan(hSister - 1e-6));
     expect(layout.stats.siblingSplits, 0);
     expect(layout.stats.hardConstraintViolations, 0);
+  });
+
+  test(
+    '3b still applies to a bilateral couple unit without sibling conflict',
+    () {
+      final FamilyTree tree = _bilateralSpouseSiblingTree();
+      final TreeLayout layout = TreeLayout.compute(tree);
+      final double wBrother = _center(layout, 'wBrother');
+      final double couple =
+          (layout.primaryOccurrenceOf(PersonId('husband'))!.bounds.centerX +
+              layout.primaryOccurrenceOf(PersonId('wife'))!.bounds.centerX) /
+          2;
+      final double hSister = _center(layout, 'hSister');
+      expect(wBrother, lessThan(couple - 1e-6));
+      expect(couple, lessThan(hSister - 1e-6));
+      expect(layout.stats.siblingSplits, 0);
+      expect(layout.stats.hardConstraintViolations, 0);
+    },
+  );
+
+  test(
+    '3b skips the repeated spouse self unit and keeps sister constraints',
+    () {
+      final FamilyTree tree = _repeatedSpouseSiblingTree();
+      final TreeLayout layout = TreeLayout.compute(tree);
+      final double sister = _center(layout, 'sister');
+      final double h1 = layout
+          .primaryOccurrenceOf(PersonId('h1'))!
+          .bounds
+          .centerX;
+      final double h2 = layout
+          .primaryOccurrenceOf(PersonId('h2'))!
+          .bounds
+          .centerX;
+      // The wife's sister is a known sibling of both couple occurrences and
+      // must precede both; the repeated wife herself must not add a self-unit
+      // edge between the two couple units.
+      expect(sister, lessThan(h1 - 1e-6));
+      expect(sister, lessThan(h2 - 1e-6));
+      expect(layout.registry.occurrenceCountOf(PersonId('wife')), 2);
+      expect(layout.stats.siblingSplits, 0);
+      expect(layout.stats.hardConstraintViolations, 0);
+    },
+  );
+
+  test('definite same-calendar dates add age order; unknown/cross calendar/same year do not', () {
+    // Positive control: aa (2000) is older than zz (2005) and must lead right.
+    final TreeLayout dated = TreeLayout.compute(
+      _twoChildDateTree(
+        firstDate: PartialDate.year(2000),
+        secondDate: PartialDate.year(2005),
+      ),
+    );
+    expect(_center(dated, 'aa'), greaterThan(_center(dated, 'zz')));
+
+    // Unknown date: no age edge; default deterministic key order puts aa left.
+    final TreeLayout unknown = TreeLayout.compute(
+      _twoChildDateTree(firstDate: PartialDate.year(2000), secondDate: null),
+    );
+    expect(_center(unknown, 'aa'), lessThan(_center(unknown, 'zz')));
+
+    // Gregorian 2000 vs Hijri 1400: numeric values would make the Hijri child
+    // older (right) but different calendars must not compare; key order keeps
+    // the Hijri child (aa) left.
+    final TreeLayout crossCalendar = TreeLayout.compute(
+      _twoChildDateTree(
+        firstDate: PartialDate.year(1400, calendar: CalendarSystem.hijri),
+        secondDate: PartialDate.year(2000),
+      ),
+    );
+    expect(
+      _center(crossCalendar, 'aa'),
+      lessThan(_center(crossCalendar, 'zz')),
+    );
+
+    // Same Gregorian year: no invented month/day order; aa stays left.
+    final TreeLayout sameYear = TreeLayout.compute(
+      _twoChildDateTree(
+        firstDate: PartialDate.year(2010),
+        secondDate: PartialDate.year(2010),
+      ),
+    );
+    expect(_center(sameYear, 'aa'), lessThan(_center(sameYear, 'zz')));
+    expect(sameYear.stats.hardConstraintViolations, 0);
+    final TreeLayout reversed = TreeLayout.compute(
+      _reversed(
+        _twoChildDateTree(
+          firstDate: PartialDate.year(2010),
+          secondDate: PartialDate.year(2010),
+        ),
+      ),
+    );
+    expect(reversed.nodes, sameYear.nodes);
   });
 
   test(

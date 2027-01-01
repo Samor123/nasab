@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nasab/app/theme/app_theme.dart';
@@ -74,8 +75,10 @@ FamilyTree _searchTree() => testTree(
   id: 't12-search',
   ownerId: PersonId('b1'),
   people: <Person>[
-    testPerson('a1', sex: PersonSex.male, name: 'أحمد أ'),
-    testPerson('z1', sex: PersonSex.male, name: 'أحمد ب'),
+    testPerson('a1', sex: PersonSex.male, name: 'أحمد ي'),
+    testPerson('z1', sex: PersonSex.male, name: 'أحمد أ'),
+    testPerson('m2', sex: PersonSex.female, name: 'سارة'),
+    testPerson('a2', sex: PersonSex.female, name: 'سارة'),
     testPerson('b1', sex: PersonSex.male, name: 'بدر'),
   ],
 );
@@ -149,9 +152,10 @@ void main() {
   );
 
   testWidgets(
-    'search Enter selects the first ordered non-empty match without changing center',
+    'search Enter selects the first ordered non-empty match and clears stale rings/announcement',
     (WidgetTester tester) async {
       _setSurface(tester, const Size(500, 700));
+      final SemanticsHandle semantics = tester.ensureSemantics();
       final FamilyTree tree = _searchTree();
       final TreeController controller = TreeController(
         tree: tree,
@@ -170,25 +174,32 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      Finder ringFor(String id) => find.byKey(
+        ValueKey<String>(
+          'tree-card-ring-${controller.layout.primaryOccurrenceOf(PersonId(id))!.occurrenceId.value}',
+        ),
+      );
       await tester.tap(find.byKey(const ValueKey<String>('tree-search-open')));
       await tester.pumpAndSettle();
       final Finder field = find.byKey(
         const ValueKey<String>('tree-search-field'),
       );
+      // Normalized name order ('أحمد أ' < 'أحمد ي') opposes id order
+      // (a1 < z1), so the first result must be z1.
       await tester.enterText(field, 'أحمد');
       await tester.pumpAndSettle();
       final Finder first = find.byKey(
-        const ValueKey<String>('tree-search-result-a1'),
+        const ValueKey<String>('tree-search-result-z1'),
       );
       final Finder second = find.byKey(
-        const ValueKey<String>('tree-search-result-z1'),
+        const ValueKey<String>('tree-search-result-a1'),
       );
       expect(first, findsOneWidget);
       expect(second, findsOneWidget);
       expect(
         tester.getTopLeft(first).dy,
-        lessThanOrEqualTo(tester.getTopLeft(second).dy),
-        reason: 'results ordered by normalized name then id',
+        lessThan(tester.getTopLeft(second).dy),
+        reason: 'normalized name order precedes PersonId order',
       );
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
@@ -197,12 +208,7 @@ void main() {
         findsNothing,
       );
       expect(controller.centerId, PersonId('b1'));
-      final OccurrenceId a1Occurrence = controller.layout
-          .primaryOccurrenceOf(PersonId('a1'))!
-          .occurrenceId;
-      final Finder ring = find.byKey(
-        ValueKey<String>('tree-card-ring-${a1Occurrence.value}'),
-      );
+      final Finder ring = ringFor('z1');
       expect(ring, findsOneWidget);
       final DecoratedBox box = tester.widget<DecoratedBox>(ring);
       final BoxDecoration decoration = box.decoration as BoxDecoration;
@@ -210,14 +216,67 @@ void main() {
         decoration.border,
         Border.all(color: AppDesignColors.light().treeSearchRing, width: 2.5),
       );
+      expect(ringFor('a1'), findsNothing);
+      final Finder announcement = find.byKey(
+        const ValueKey<String>('tree-search-announcement'),
+      );
+      expect(announcement, findsOneWidget);
       expect(
-        find.byKey(
-          ValueKey<String>(
-            'tree-card-ring-${controller.layout.primaryOccurrenceOf(PersonId('z1'))!.occurrenceId.value}',
-          ),
-        ),
+        tester
+            .getSemantics(announcement)
+            .getSemanticsData()
+            .flagsCollection
+            .isLiveRegion,
+        isTrue,
+        reason: 'search announcement must be a live region for TalkBack',
+      );
+
+      // Equal normalized names fall back to PersonId order: a2 before m2.
+      await tester.tap(find.byKey(const ValueKey<String>('tree-search-open')));
+      await tester.pumpAndSettle();
+      expect(ringFor('z1'), findsNothing, reason: 'new search clears ring');
+      await tester.enterText(field, 'سارة');
+      await tester.pumpAndSettle();
+      final Finder sameFirst = find.byKey(
+        const ValueKey<String>('tree-search-result-a2'),
+      );
+      final Finder sameSecond = find.byKey(
+        const ValueKey<String>('tree-search-result-m2'),
+      );
+      expect(
+        tester.getTopLeft(sameFirst).dy,
+        lessThan(tester.getTopLeft(sameSecond).dy),
+        reason: 'equal normalized names order by PersonId',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(ringFor('a2'), findsOneWidget);
+      expect(controller.centerId, PersonId('b1'));
+
+      // Clear and Escape after a selection never leave a stale ring or result.
+      await tester.tap(find.byKey(const ValueKey<String>('tree-search-open')));
+      await tester.pumpAndSettle();
+      expect(ringFor('a2'), findsNothing);
+      await tester.enterText(field, 'سارة');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('tree-search-clear')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('tree-search-result-a2')),
         findsNothing,
       );
+      expect(ringFor('a2'), findsNothing);
+      await tester.enterText(field, 'أحمد');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('tree-search-sheet')),
+        findsNothing,
+      );
+      expect(ringFor('z1'), findsNothing);
+      expect(ringFor('a2'), findsNothing);
+      semantics.dispose();
       expect(tester.takeException(), isNull);
     },
   );

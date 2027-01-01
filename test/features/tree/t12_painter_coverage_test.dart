@@ -126,7 +126,7 @@ void main() {
   );
 
   testWidgets(
-    'highlight redraws above dashed/foster routes with a 4.5 stroke and node fill',
+    'highlight redraws above solid and dashed routes with a 4.5 stroke and node fill',
     (WidgetTester tester) async {
       final ParentChildEdgeRoute foster = _parentRoute(
         id: LayoutEdgeId('foster-highlight'),
@@ -137,13 +137,31 @@ void main() {
           type: ParentLinkType.foster,
         ),
       );
+      final ParentChildEdgeRoute solidUnder = _parentRoute(
+        id: LayoutEdgeId('solid-under'),
+        parentLink: testLink(
+          parentId: 'p',
+          childId: 'c',
+          role: ParentRole.mother,
+        ),
+      );
       final ByteData data = (await tester.runAsync(
         () => _render(
-          painter(foster, highlighted: <LayoutEdgeId>{foster.id}),
+          TreeEdgePainter(
+            edges: <LayoutEdgeRoute>[foster, solidUnder],
+            parentColor: parentColor,
+            unionColor: const Color(0xFF4F3B00),
+            nonLineageColor: nonLineageColor,
+            highlightedEdgeIds: <LayoutEdgeId>{foster.id},
+            highlightColor: highlightColor,
+          ),
           size,
         ),
       ))!;
-      // 2px base line would not reach y=38; the 4.5 highlight does.
+      // The solid biological edge is drawn before the highlight pass, so the
+      // overlapping center must be highlight colored, and the 4.5 stroke
+      // reaches y=38 while a 2px base line would not.
+      expect(_pixel(data, 160, 80, 40), highlightColor);
       expect(_pixel(data, 160, 80, 38).a, 1.0);
       expect(_pixel(data, 160, 80, 38), highlightColor);
       expect(_pixel(data, 160, 80, 36).a, 0);
@@ -160,6 +178,21 @@ void main() {
         personAOccurrenceId: OccurrenceId('occ:a'),
         personBOccurrenceId: OccurrenceId('occ:b'),
       );
+      // Default unionNodeRadius=3.5: the node covers distance 3 but not 4.
+      final ByteData endedData = (await tester.runAsync(
+        () => _render(
+          TreeEdgePainter(
+            edges: <LayoutEdgeRoute>[ended],
+            parentColor: parentColor,
+            unionColor: const Color(0xFF4F3B00),
+            nonLineageColor: nonLineageColor,
+          ),
+          size,
+        ),
+      ))!;
+      expect(_pixel(endedData, 160, 80, 43).a, greaterThan(0.2));
+      expect(_pixel(endedData, 160, 80, 45).a, 0);
+
       final ByteData unionData = (await tester.runAsync(
         () => _render(
           TreeEdgePainter(
@@ -167,15 +200,17 @@ void main() {
             parentColor: parentColor,
             unionColor: const Color(0xFF4F3B00),
             nonLineageColor: nonLineageColor,
-            unionNodeRadius: 10.0,
             highlightedEdgeIds: <LayoutEdgeId>{ended.id},
             highlightColor: highlightColor,
           ),
           size,
         ),
       ))!;
-      expect(_pixel(unionData, 160, 80, 43), highlightColor);
-      expect(_pixel(unionData, 160, 80, 43).a, 1.0);
+      final Color highlightedPixel = _pixel(unionData, 160, 80, 43);
+      expect(highlightedPixel.a, greaterThan(0.9));
+      expect(highlightedPixel.r, closeTo(highlightColor.r, 0.05));
+      expect(highlightedPixel.g, closeTo(highlightColor.g, 0.05));
+      expect(highlightedPixel.b, closeTo(highlightColor.b, 0.05));
     },
   );
 }

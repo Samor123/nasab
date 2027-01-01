@@ -236,14 +236,16 @@ void main() {
     // - F5 asymmetric in-law: three anchor groups with the same 160 residual
     //   difference give tight lower bounds max >= 80 and mean >= 160/3.
     // - polygamy: the same geometry for the two parent couples whose children
-    //   are spouses gives max >= 80; the seven-group mean floor is 160/7.
+    //   are spouses gives max >= 80; the seven-group mean floor is 160/7 and
+    //   the solver attains both tight lower bounds (80 and ~22.857).
     // - multiMarriage: sibling cards c1, c2 (spaced >= 160) followed by c4
-    //   must have y4 - mean(c1,c2) >= 240 against a 76px target offset,
-    //   proving max >= 82 and mean >= 164/5 = 32.8. The deterministic solver
-    //   lands at max 109.33 and mean 32.8; the original 68/34 pair is
-    //   mathematically impossible for this fixture.
+    //   must have y4 - mean(c1,c2) >= 240 against a 76px target offset;
+    //   the triangle inequality gives max >= 82 and sum of the two group
+    //   deviations >= 164, hence mean >= 164/5 = 32.8 over five groups.
+    //   The equal-group-weight PAVA solver attains both tight bounds exactly
+    //   (82 and 32.8); the original 68/34 pair is mathematically impossible.
     // - hundred: strengthened fixture meeting all 0042 §5 requirements passes
-    //   the original 68/68 limits (measured max 42, mean 5.6).
+    //   the original 68/68 limits (measured ~42.0 / 5.6).
     final Map<String, (FamilyTree, double, double)> bounds =
         <String, (FamilyTree, double, double)>{
           'base': (
@@ -274,8 +276,8 @@ void main() {
             80 + 1e-6,
             160 / 3 + 1e-6,
           ),
-          'polygamy': (polygamyTree(), 80 + 1e-6, 0.25 * 136),
-          'multiMarriage': (multiMarriageTree(), 110, 33),
+          'polygamy': (polygamyTree(), 80 + 1e-6, 160 / 7 + 1e-3),
+          'multiMarriage': (multiMarriageTree(), 82 + 1e-6, 164 / 5 + 1e-6),
           'hundred': (hundredPersonTree(), 0.5 * 136, 0.5 * 136),
         };
     const double width = 136;
