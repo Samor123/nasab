@@ -1631,9 +1631,10 @@ class _LayoutSolver {
 
     // P3b: inside an explicit male/female couple unit, wife's siblings
     // precede the unit and husband's siblings follow it in the same row.
-    // A sibling home unit that itself mixes two sibling groups (e.g. two
-    // siblings married to the same person in affinity-like families) is
-    // skipped so the higher-priority sibling-contiguity guarantee stays zero.
+    // A sibling home unit that mixes multiple sibling groups is skipped only
+    // when every group also has another external home unit (e.g. two siblings
+    // married to the same person in affinity-like families), where ordering
+    // this unit for 3b would inevitably split a higher-priority sibling group.
     bool hasOverlappingSiblingGroups(_Unit candidateUnit) {
       final Set<String> groups = <String>{};
       for (final PersonId personId in candidateUnit.personIds) {
@@ -1646,15 +1647,20 @@ class _LayoutSolver {
         return false;
       }
       for (final String group in groups) {
+        bool hasExternalUnit = false;
         for (final PersonId sibling
             in siblingPeople[group] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
           if (siblingUnit != null && siblingUnit.key != candidateUnit.key) {
-            return true;
+            hasExternalUnit = true;
+            break;
           }
         }
+        if (!hasExternalUnit) {
+          return false;
+        }
       }
-      return false;
+      return true;
     }
 
     for (final _Unit unit in unitList) {
@@ -2489,10 +2495,13 @@ class _LayoutSolver {
         left += unit.width + metrics.unitGap;
       }
     }
+    final bool equalGroupWeights = unitList.length <= 500;
     final Map<String, int> groupChildCount = <String, int>{};
-    for (final _Connection connection in connections) {
-      groupChildCount[connection.ref.key] =
-          (groupChildCount[connection.ref.key] ?? 0) + 1;
+    if (equalGroupWeights) {
+      for (final _Connection connection in connections) {
+        groupChildCount[connection.ref.key] =
+            (groupChildCount[connection.ref.key] ?? 0) + 1;
+      }
     }
     final Map<String, List<_ChildContribution>> contributions =
         <String, List<_ChildContribution>>{};
@@ -2507,7 +2516,9 @@ class _LayoutSolver {
               childUnitKey: connection.childOcc.unit.key,
               childOffset: _occOffset(connection.childOcc),
               anchorOffset: anchorOffset,
-              weight: 1.0 / (groupChildCount[ref.key] ?? 1),
+              weight: equalGroupWeights
+                  ? 1.0 / (groupChildCount[ref.key] ?? 1)
+                  : 1.0,
             ),
           );
     }
@@ -2532,7 +2543,9 @@ class _LayoutSolver {
         final List<_ParentRef> refs =
             primaryRefsByPerson[occ.personId] ?? const <_ParentRef>[];
         for (final _ParentRef ref in refs) {
-          final double termWeight = 1.0 / (groupChildCount[ref.key] ?? 1);
+          final double termWeight = equalGroupWeights
+              ? 1.0 / (groupChildCount[ref.key] ?? 1)
+              : 1.0;
           sum +=
               (_refCenterXFromMap(ref, current) - _occOffset(occ)) * termWeight;
           weight += termWeight;
@@ -2628,7 +2641,7 @@ class _LayoutSolver {
     }
 
     final Map<String, double>? previousCenters = previousUnitCenters;
-    final int maxRounds = unitList.length <= 500 ? 120 : 12;
+    final int maxRounds = unitList.length <= 500 ? 120 : 10;
     for (int round = 0; round < maxRounds; round++) {
       double maxShift = 0;
       for (int pass = 0; pass < 2; pass++) {
@@ -3565,15 +3578,20 @@ class _LayoutSolver {
         return false;
       }
       for (final String group in groups) {
+        bool hasExternalUnit = false;
         for (final PersonId sibling
             in siblingPeople[group] ?? const <PersonId>[]) {
           final _Unit? siblingUnit = homeUnitByPerson[sibling];
           if (siblingUnit != null && siblingUnit.key != candidateUnit.key) {
-            return true;
+            hasExternalUnit = true;
+            break;
           }
         }
+        if (!hasExternalUnit) {
+          return false;
+        }
       }
-      return false;
+      return true;
     }
 
     for (final _Unit unit in unitList) {

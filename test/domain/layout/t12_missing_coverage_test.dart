@@ -53,32 +53,54 @@ FamilyTree _spouseSiblingTree() => testTree(
   ],
 );
 
-FamilyTree _bilateralSpouseSiblingTree() => testTree(
-  id: 't12-bilateral',
+FamilyTree _oneExternalGroupTree() => testTree(
+  id: 't12-one-external-group',
   people: <Person>[
-    testPerson('hpF', sex: PersonSex.male),
-    testPerson('hpM', sex: PersonSex.female),
-    testPerson('wpF', sex: PersonSex.male),
-    testPerson('wpM', sex: PersonSex.female),
-    testPerson('husband', sex: PersonSex.male),
-    testPerson('hSister', sex: PersonSex.female),
-    testPerson('wife', sex: PersonSex.female),
-    testPerson('wBrother', sex: PersonSex.male),
+    testPerson('pF', sex: PersonSex.male),
+    testPerson('pM', sex: PersonSex.female),
+    testPerson('qF', sex: PersonSex.male),
+    testPerson('qM', sex: PersonSex.female),
+    testPerson('zH', sex: PersonSex.male),
+    testPerson('aS', sex: PersonSex.female),
+    testPerson('bX', sex: PersonSex.male),
+    testPerson('zW', sex: PersonSex.female),
   ],
   parentLinks: <ParentLink>[
-    fatherLink('hpF', 'husband'),
-    motherLink('hpM', 'husband'),
-    fatherLink('hpF', 'hSister'),
-    motherLink('hpM', 'hSister'),
-    fatherLink('wpF', 'wife'),
-    motherLink('wpM', 'wife'),
-    fatherLink('wpF', 'wBrother'),
-    motherLink('wpM', 'wBrother'),
+    fatherLink('pF', 'zH'),
+    motherLink('pM', 'zH'),
+    fatherLink('pF', 'aS'),
+    motherLink('pM', 'aS'),
+    fatherLink('qF', 'bX'),
+    motherLink('qM', 'bX'),
   ],
   unions: <UnionPeriod>[
-    testUnion('u-hp', 'hpF', 'hpM'),
-    testUnion('u-wp', 'wpF', 'wpM'),
-    testUnion('u-couple', 'husband', 'wife'),
+    testUnion('u-p', 'pF', 'pM'),
+    testUnion('u-q', 'qF', 'qM'),
+    testUnion('u-couple', 'zH', 'zW'),
+    testUnion('u-inlaw', 'aS', 'bX'),
+  ],
+);
+
+FamilyTree _repeatedHusbandSiblingTree() => testTree(
+  id: 't12-repeated-husband-siblings',
+  people: <Person>[
+    testPerson('gf', sex: PersonSex.male),
+    testPerson('gm', sex: PersonSex.female),
+    testPerson('sister', sex: PersonSex.female),
+    testPerson('husband', sex: PersonSex.male),
+    testPerson('w1', sex: PersonSex.female),
+    testPerson('w2', sex: PersonSex.female),
+  ],
+  parentLinks: <ParentLink>[
+    fatherLink('gf', 'sister'),
+    motherLink('gm', 'sister'),
+    fatherLink('gf', 'husband'),
+    motherLink('gm', 'husband'),
+  ],
+  unions: <UnionPeriod>[
+    testUnion('u-grandparents', 'gf', 'gm'),
+    testUnion('u-w1', 'husband', 'w1'),
+    testUnion('u-w2', 'husband', 'w2'),
   ],
 );
 
@@ -319,46 +341,73 @@ void main() {
     expect(layout.stats.hardConstraintViolations, 0);
   });
 
-  test(
-    '3b still applies to a bilateral couple unit without sibling conflict',
-    () {
-      final FamilyTree tree = _bilateralSpouseSiblingTree();
-      final TreeLayout layout = TreeLayout.compute(tree);
-      final double wBrother = _center(layout, 'wBrother');
-      final double couple =
-          (layout.primaryOccurrenceOf(PersonId('husband'))!.bounds.centerX +
-              layout.primaryOccurrenceOf(PersonId('wife'))!.bounds.centerX) /
-          2;
-      final double hSister = _center(layout, 'hSister');
-      expect(wBrother, lessThan(couple - 1e-6));
-      expect(couple, lessThan(hSister - 1e-6));
-      expect(layout.stats.siblingSplits, 0);
-      expect(layout.stats.hardConstraintViolations, 0);
-    },
-  );
+  test('3b is kept for a mixed sibling unit when only one group has an external unit', () {
+    // Couple (zH,zW) with zH sibling aS married to bX (only child). Unit
+    // aS+bX mixes two sibling groups, but only zH's group has an external
+    // unit, so 3b must still order the couple before the husband's sibling.
+    final FamilyTree tree = _oneExternalGroupTree();
+    final TreeLayout layout = TreeLayout.compute(tree);
+    final double couple =
+        (layout.primaryOccurrenceOf(PersonId('zH'))!.bounds.centerX +
+            layout.primaryOccurrenceOf(PersonId('zW'))!.bounds.centerX) /
+        2;
+    final double siblingUnit =
+        (layout.primaryOccurrenceOf(PersonId('aS'))!.bounds.centerX +
+            layout.primaryOccurrenceOf(PersonId('bX'))!.bounds.centerX) /
+        2;
+    expect(couple, lessThan(siblingUnit - 1e-6));
+    expect(layout.stats.siblingSplits, 0);
+    expect(layout.stats.hardConstraintViolations, 0);
+  });
 
   test(
-    '3b skips the repeated spouse self unit and keeps sister constraints',
+    '3b skips the repeated spouse self unit for both wife and husband cases',
     () {
-      final FamilyTree tree = _repeatedSpouseSiblingTree();
-      final TreeLayout layout = TreeLayout.compute(tree);
-      final double sister = _center(layout, 'sister');
-      final double h1 = layout
+      final TreeLayout wifeCase = TreeLayout.compute(
+        _repeatedSpouseSiblingTree(),
+      );
+      final double sister = _center(wifeCase, 'sister');
+      final double h1 = wifeCase
           .primaryOccurrenceOf(PersonId('h1'))!
           .bounds
           .centerX;
-      final double h2 = layout
+      final double h2 = wifeCase
           .primaryOccurrenceOf(PersonId('h2'))!
           .bounds
           .centerX;
-      // The wife's sister is a known sibling of both couple occurrences and
-      // must precede both; the repeated wife herself must not add a self-unit
-      // edge between the two couple units.
       expect(sister, lessThan(h1 - 1e-6));
       expect(sister, lessThan(h2 - 1e-6));
-      expect(layout.registry.occurrenceCountOf(PersonId('wife')), 2);
-      expect(layout.stats.siblingSplits, 0);
-      expect(layout.stats.hardConstraintViolations, 0);
+      expect(wifeCase.registry.occurrenceCountOf(PersonId('wife')), 2);
+      expect(wifeCase.stats.siblingSplits, 0);
+      expect(wifeCase.stats.hardConstraintViolations, 0);
+
+      final TreeLayout husbandCase = TreeLayout.compute(
+        _repeatedHusbandSiblingTree(),
+      );
+      final double husbandSister = _center(husbandCase, 'sister');
+      final List<double> husbandUnits = husbandCase.units
+          .where(
+            (LayoutUnit unit) => unit.occurrenceIds.any(
+              (OccurrenceId id) =>
+                  husbandCase.registry.occurrenceById(id)!.personId ==
+                  PersonId('husband'),
+            ),
+          )
+          .map((LayoutUnit unit) {
+            double sum = 0;
+            for (final OccurrenceId id in unit.occurrenceIds) {
+              sum += husbandCase.registry.occurrenceById(id)!.bounds.centerX;
+            }
+            return sum / unit.occurrenceIds.length;
+          })
+          .toList();
+      expect(husbandUnits, hasLength(2));
+      for (final double unitCenter in husbandUnits) {
+        expect(unitCenter, lessThan(husbandSister - 1e-6));
+      }
+      expect(husbandCase.registry.occurrenceCountOf(PersonId('husband')), 2);
+      expect(husbandCase.stats.siblingSplits, 0);
+      expect(husbandCase.stats.hardConstraintViolations, 0);
     },
   );
 
@@ -372,25 +421,40 @@ void main() {
     );
     expect(_center(dated, 'aa'), greaterThan(_center(dated, 'zz')));
 
-    // Unknown date: no age edge; default deterministic key order puts aa left.
-    final TreeLayout unknown = TreeLayout.compute(
+    // Unknown date in both positions: a null date must never be treated as
+    // older or younger than a known date; default key order keeps aa left.
+    final TreeLayout unknownSecond = TreeLayout.compute(
       _twoChildDateTree(firstDate: PartialDate.year(2000), secondDate: null),
     );
-    expect(_center(unknown, 'aa'), lessThan(_center(unknown, 'zz')));
+    expect(
+      _center(unknownSecond, 'aa'),
+      lessThan(_center(unknownSecond, 'zz')),
+    );
+    expect(unknownSecond.stats.hardConstraintViolations, 0);
+    final TreeLayout unknownFirst = TreeLayout.compute(
+      _twoChildDateTree(firstDate: null, secondDate: PartialDate.year(2000)),
+    );
+    expect(_center(unknownFirst, 'aa'), lessThan(_center(unknownFirst, 'zz')));
+    expect(unknownFirst.stats.hardConstraintViolations, 0);
 
-    // Gregorian 2000 vs Hijri 1400: numeric values would make the Hijri child
-    // older (right) but different calendars must not compare; key order keeps
-    // the Hijri child (aa) left.
-    final TreeLayout crossCalendar = TreeLayout.compute(
+    // Cross-calendar pairs whose numeric years would always make aa older or
+    // younger if compared numerically; different calendars must not compare.
+    final TreeLayout hijriFirst = TreeLayout.compute(
       _twoChildDateTree(
         firstDate: PartialDate.year(1400, calendar: CalendarSystem.hijri),
         secondDate: PartialDate.year(2000),
       ),
     );
-    expect(
-      _center(crossCalendar, 'aa'),
-      lessThan(_center(crossCalendar, 'zz')),
+    expect(_center(hijriFirst, 'aa'), lessThan(_center(hijriFirst, 'zz')));
+    expect(hijriFirst.stats.hardConstraintViolations, 0);
+    final TreeLayout gregFirst = TreeLayout.compute(
+      _twoChildDateTree(
+        firstDate: PartialDate.year(1400),
+        secondDate: PartialDate.year(2000, calendar: CalendarSystem.hijri),
+      ),
     );
+    expect(_center(gregFirst, 'aa'), lessThan(_center(gregFirst, 'zz')));
+    expect(gregFirst.stats.hardConstraintViolations, 0);
 
     // Same Gregorian year: no invented month/day order; aa stays left.
     final TreeLayout sameYear = TreeLayout.compute(

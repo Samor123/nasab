@@ -235,6 +235,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('tree-search-open')));
       await tester.pumpAndSettle();
       expect(ringFor('z1'), findsNothing, reason: 'new search clears ring');
+      expect(
+        announcement,
+        findsNothing,
+        reason: 'new search clears stale announcement',
+      );
       await tester.enterText(field, 'سارة');
       await tester.pumpAndSettle();
       final Finder sameFirst = find.byKey(
@@ -266,6 +271,7 @@ void main() {
         findsNothing,
       );
       expect(ringFor('a2'), findsNothing);
+      expect(announcement, findsNothing);
       await tester.enterText(field, 'أحمد');
       await tester.pumpAndSettle();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -276,6 +282,7 @@ void main() {
       );
       expect(ringFor('z1'), findsNothing);
       expect(ringFor('a2'), findsNothing);
+      expect(announcement, findsNothing);
       semantics.dispose();
       expect(tester.takeException(), isNull);
     },
