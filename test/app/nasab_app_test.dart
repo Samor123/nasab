@@ -504,7 +504,7 @@ void main() {
       final LinearGradient gradient = decoration.gradient! as LinearGradient;
       expect(gradient.colors, const <Color>[
         Color(0xFFFFFFFF),
-        Color(0xFFF1EFE8),
+        Color(0xFFF1F5F9),
       ]);
       expect(
         decoration.borderRadius,
@@ -512,7 +512,7 @@ void main() {
       );
       expect(
         decoration.border,
-        const Border(top: BorderSide(color: Color(0xFFE2D8C4), width: 2)),
+        const Border(top: BorderSide(color: Color(0xFFFFFFFF), width: 2)),
       );
       expect(decoration.boxShadow, const <BoxShadow>[
         BoxShadow(

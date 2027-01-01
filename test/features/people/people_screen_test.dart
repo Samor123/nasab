@@ -159,7 +159,7 @@ void main() {
       );
       expect(
         regularRow.side,
-        const BorderSide(color: Color(0xFFE2D8C4), width: 2),
+        const BorderSide(color: Color(0xFFFFFFFF), width: 2),
       );
       expect(find.text('المعرّف: p1'), findsOneWidget);
       expect(find.text('المعرّف: p2'), findsOneWidget);

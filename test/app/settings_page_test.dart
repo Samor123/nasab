@@ -93,7 +93,7 @@ void main() {
       Border.all(color: const Color(0xFF4F46E5), width: 1.5),
     );
     final BoxDecoration unselectedChoice = choiceDecoration('theme-light');
-    expect(unselectedChoice.color, const Color(0xFFF8F7F3));
+    expect(unselectedChoice.color, const Color(0xFFF8FAFC));
     expect(
       unselectedChoice.border,
       Border.all(color: const Color(0xFFE2E8F0), width: 1),

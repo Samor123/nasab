@@ -75,7 +75,7 @@ void main() {
     expect(cardShape.borderRadius, BorderRadius.circular(26));
     expect(
       cardShape.side,
-      const BorderSide(color: Color(0xFFE2D8C4), width: 2),
+      const BorderSide(color: Color(0xFFFFFFFF), width: 2),
     );
 
     final NavigationBarThemeData nav = theme.navigationBarTheme;
@@ -217,12 +217,12 @@ void main() {
     final ShapeDecoration shape = decorated.decoration as ShapeDecoration;
     expect(
       shape.shape,
-      const StadiumBorder(side: BorderSide(color: Color(0xFFE2D8C4), width: 2)),
+      const StadiumBorder(side: BorderSide(color: Color(0xFFFFFFFF), width: 2)),
     );
     final LinearGradient gradient = shape.gradient! as LinearGradient;
     expect(gradient.colors, const <Color>[
       Color(0xFFFFFFFF),
-      Color(0xFFF1EFE8),
+      Color(0xFFF1F5F9),
     ]);
     expect(shape.shadows, const <BoxShadow>[
       BoxShadow(color: Color(0x1722577C), blurRadius: 16, offset: Offset(0, 6)),

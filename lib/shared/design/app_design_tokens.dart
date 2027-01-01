@@ -86,11 +86,11 @@ abstract final class AppDesignTokens {
   static const Color darkTopSurface = darkPlainBackground;
   static const Color lightCardFill = Color(0xFFFFFCF5);
   static const Color darkCardFill = Color(0xFF1E293B);
-  static const Color lightCardBorder = Color(0xFFE2D8C4);
+  static const Color lightCardBorder = Color(0xFFFFFFFF);
   static const Color darkCardBorder = Color(0xFF334155);
-  static const Color lightFieldFill = Color(0xFFF8F7F3);
+  static const Color lightFieldFill = Color(0xFFF8FAFC);
   static const Color darkFieldFill = Color(0xFF0B1220);
-  static const Color lightSlateTint = Color(0xFFF1EFE8);
+  static const Color lightSlateTint = Color(0xFFF1F5F9);
   static const Color darkSlateTint = Color(0xFF1E293B);
   static const Color lightSelectedTint = Color(0xFFEEF2FF);
   static const Color darkSelectedTint = Color(0xFF1E1B4B);

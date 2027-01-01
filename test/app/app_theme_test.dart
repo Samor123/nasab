@@ -55,7 +55,7 @@ void main() {
     expect(card.margin, EdgeInsets.zero);
     final RoundedRectangleBorder shape = card.shape! as RoundedRectangleBorder;
     expect(shape.borderRadius, BorderRadius.circular(26));
-    expect(shape.side, const BorderSide(color: Color(0xFFE2D8C4), width: 2));
+    expect(shape.side, const BorderSide(color: Color(0xFFFFFFFF), width: 2));
 
     expect(theme.dialogTheme.backgroundColor, Colors.transparent);
     expect(theme.bottomSheetTheme.backgroundColor, const Color(0xFFFFFFFF));

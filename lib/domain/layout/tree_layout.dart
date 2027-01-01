@@ -1431,7 +1431,7 @@ class _LayoutSolver {
           final _Unit anchorUnit = ref.isPair ? ref.unit! : ref.parentOcc!.unit;
           final double? rank = rankByUnit[anchorUnit.key];
           if (rank != null) {
-            ranks.add(rank);
+            ranks.add(rank + _refAnchorOffset(ref) / 1e7);
           }
         }
         if (ranks.isEmpty) {
@@ -1448,8 +1448,7 @@ class _LayoutSolver {
         }
       }
       double priorityOf(_Unit unit) {
-        final double value = priority[unit.key] ?? 0.5;
-        return reverse ? 1.0 - value : value;
+        return priority[unit.key] ?? 0.5;
       }
 
       final List<_Unit> constrained = _constrainedSort(
@@ -1479,6 +1478,9 @@ class _LayoutSolver {
     final List<_ParentRef> refs = <_ParentRef>[];
     final Set<String> seen = <String>{};
     for (final PersonId personId in unit.personIds) {
+      if (homeUnitByPerson[personId] != unit) {
+        continue;
+      }
       for (final _ParentRef ref
           in primaryRefsByPerson[personId] ?? const <_ParentRef>[]) {
         if (seen.add(ref.key)) {
@@ -1625,6 +1627,78 @@ class _LayoutSolver {
       candidates.add(
         _CandidateEdge(priority: 2, from: motherSideUnit, to: fatherSideUnit),
       );
+    }
+
+    // P3b: inside an explicit male/female couple unit, wife's siblings
+    // precede the unit and husband's siblings follow it in the same row.
+    // A sibling home unit that itself mixes two sibling groups (e.g. two
+    // siblings married to the same person in affinity-like families) is
+    // skipped so the higher-priority sibling-contiguity guarantee stays zero.
+    bool isMixedSiblingUnit(_Unit candidateUnit) {
+      final Set<String> groups = <String>{};
+      for (final PersonId personId in candidateUnit.personIds) {
+        final String? group = siblingGroupKeyByPerson[personId];
+        if (group != null) {
+          groups.add(group);
+        }
+      }
+      return groups.length > 1;
+    }
+
+    for (final _Unit unit in unitList) {
+      if (!unit.isCouple || unit.occurrences.length < 2) {
+        continue;
+      }
+      final Person? trailing = personById[unit.trailingPerson];
+      final Person? leading = personById[unit.leadingPerson];
+      if (trailing == null || leading == null) {
+        continue;
+      }
+      PersonId? wife;
+      PersonId? husband;
+      if (trailing.sex == PersonSex.female && leading.sex == PersonSex.male) {
+        wife = unit.trailingPerson;
+        husband = unit.leadingPerson;
+      } else if (trailing.sex == PersonSex.male &&
+          leading.sex == PersonSex.female) {
+        wife = unit.leadingPerson;
+        husband = unit.trailingPerson;
+      }
+      if (wife == null || husband == null) {
+        continue;
+      }
+      final String? wifeGroup = siblingGroupKeyByPerson[wife];
+      if (wifeGroup != null) {
+        for (final PersonId sibling
+            in siblingPeople[wifeGroup] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit == null ||
+              siblingUnit.key == unit.key ||
+              siblingUnit.generation != unit.generation ||
+              isMixedSiblingUnit(siblingUnit)) {
+            continue;
+          }
+          candidates.add(
+            _CandidateEdge(priority: 3, from: siblingUnit, to: unit),
+          );
+        }
+      }
+      final String? husbandGroup = siblingGroupKeyByPerson[husband];
+      if (husbandGroup != null) {
+        for (final PersonId sibling
+            in siblingPeople[husbandGroup] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit == null ||
+              siblingUnit.key == unit.key ||
+              siblingUnit.generation != unit.generation ||
+              isMixedSiblingUnit(siblingUnit)) {
+            continue;
+          }
+          candidates.add(
+            _CandidateEdge(priority: 3, from: unit, to: siblingUnit),
+          );
+        }
+      }
     }
 
     candidates.sort((_CandidateEdge a, _CandidateEdge b) {
@@ -1828,6 +1902,10 @@ class _LayoutSolver {
     }
     final _Occ occ = ref.parentOcc!;
     return centers[occ.unit.key]! + _occOffset(occ);
+  }
+
+  double _refAnchorOffset(_ParentRef ref) {
+    return ref.isPair ? 0 : _occOffset(ref.parentOcc!);
   }
 
   int _siblingSplitsForOrders(List<List<_Unit>> orders) {
@@ -2262,7 +2340,7 @@ class _LayoutSolver {
                   : ref.parentOcc!.unit;
               final double? rank = rankByUnit[anchorUnit.key];
               if (rank != null) {
-                values.add(rank);
+                values.add(rank + _refAnchorOffset(ref) / 1e7);
               }
             }
           } else {
@@ -2414,10 +2492,11 @@ class _LayoutSolver {
           );
     }
 
-    /// Averages all parent targets of [unit] together with the optional
-    /// previous unit centre at weight 0.5 on the sum (0043), not on a simple
-    /// prior average.
-    double? unitParentTarget(
+    /// Combined parent and child targets of [unit] minimise the full squared
+    /// anchor-to-child-card objective for this row (coordinate descent). The
+    /// optional previous centre is merged at weight 0.5 on the target sum per
+    /// 0043. Returns the target centre and its PAVA weight.
+    ({double? target, double weight}) unitCombinedTarget(
       _Unit unit,
       Map<String, double> current,
       double? previousCenter,
@@ -2425,6 +2504,9 @@ class _LayoutSolver {
       double sum = 0;
       int count = 0;
       for (final _Occ occ in unit.occurrences) {
+        if (!occ.isPrimary) {
+          continue;
+        }
         final List<_ParentRef> refs =
             primaryRefsByPerson[occ.personId] ?? const <_ParentRef>[];
         for (final _ParentRef ref in refs) {
@@ -2432,41 +2514,37 @@ class _LayoutSolver {
           count++;
         }
       }
-      if (count == 0) {
-        return null;
-      }
-      return mergePavaTargetSum(sum, count, previousCenter);
-    }
-
-    double? unitChildTarget(
-      _Unit unit,
-      Map<String, double> current,
-      double? previousCenter,
-    ) {
       final List<_ChildContribution>? list = contributions[unit.key];
-      if (list == null || list.isEmpty) {
-        return null;
-      }
-      double sum = 0;
-      int count = 0;
-      for (final _ChildContribution contribution in list) {
-        final double? childCenter = current[contribution.childUnitKey];
-        if (childCenter == null) {
-          continue;
+      if (list != null) {
+        for (final _ChildContribution contribution in list) {
+          final double? childCenter = current[contribution.childUnitKey];
+          if (childCenter == null) {
+            continue;
+          }
+          sum +=
+              childCenter +
+              contribution.childOffset -
+              contribution.anchorOffset;
+          count++;
         }
-        sum +=
-            childCenter + contribution.childOffset - contribution.anchorOffset;
-        count++;
       }
       if (count == 0) {
-        return null;
+        return (
+          target: previousCenter ?? current[unit.key],
+          weight: previousCenter == null ? 1.0 : 0.5,
+        );
       }
-      return mergePavaTargetSum(sum, count, previousCenter);
+      final double target = mergePavaTargetSum(sum, count, previousCenter);
+      return (
+        target: target,
+        weight: count + (previousCenter == null ? 0.0 : 0.5),
+      );
     }
 
     void projectRow(
       List<_Unit> ordered,
       Map<String, double> targets,
+      Map<String, double> weights,
       Map<String, double> current,
     ) {
       final int n = ordered.length;
@@ -2481,78 +2559,94 @@ class _LayoutSolver {
             metrics.unitGap;
       }
       final List<double> values = List<double>.filled(n, 0);
+      final List<double> rowWeights = List<double>.filled(n, 1);
       for (int i = 0; i < n; i++) {
         final double target =
             targets[ordered[i].key] ?? current[ordered[i].key]!;
         values[i] = target - offsets[i];
+        rowWeights[i] = weights[ordered[i].key] ?? 1.0;
       }
-      // Pool Adjacent Violators (unit weights).
+      // Weighted Pool Adjacent Violators.
       final List<double> blockSum = <double>[];
+      final List<double> blockWeight = <double>[];
       final List<int> blockCount = <int>[];
       for (int i = 0; i < n; i++) {
-        blockSum.add(values[i]);
+        final double weight = rowWeights[i] <= 0 ? 1.0 : rowWeights[i];
+        blockSum.add(values[i] * weight);
+        blockWeight.add(weight);
         blockCount.add(1);
         while (blockSum.length > 1) {
           final int last = blockSum.length - 1;
-          final double prevMean = blockSum[last - 1] / blockCount[last - 1];
-          final double lastMean = blockSum[last] / blockCount[last];
+          final double prevMean = blockSum[last - 1] / blockWeight[last - 1];
+          final double lastMean = blockSum[last] / blockWeight[last];
           if (prevMean <= lastMean) {
             break;
           }
           blockSum[last - 1] += blockSum[last];
+          blockWeight[last - 1] += blockWeight[last];
           blockCount[last - 1] += blockCount[last];
           blockSum.removeLast();
+          blockWeight.removeLast();
           blockCount.removeLast();
         }
       }
-      int index = 0;
+      int cursor = 0;
       for (int b = 0; b < blockSum.length; b++) {
-        final double mean = blockSum[b] / blockCount[b];
+        final double mean = blockSum[b] / blockWeight[b];
         for (int k = 0; k < blockCount[b]; k++) {
-          final _Unit unit = ordered[index];
-          current[unit.key] = mean + offsets[index];
-          index++;
+          final _Unit unit = ordered[cursor];
+          current[unit.key] = mean + offsets[cursor];
+          cursor++;
         }
       }
     }
 
     final Map<String, double>? previousCenters = previousUnitCenters;
-    for (int round = 0; round < 10; round++) {
-      // Top-down pass: parents.
-      for (int row = 1; row <= maxGeneration; row++) {
-        final List<_Unit> units = orders[row];
-        if (units.isEmpty) {
-          continue;
+    final int maxRounds = unitList.length <= 500 ? 120 : 12;
+    for (int round = 0; round < maxRounds; round++) {
+      double maxShift = 0;
+      for (int pass = 0; pass < 2; pass++) {
+        final bool down = pass == 0;
+        final List<int> rows = <int>[
+          for (int r = 0; r <= maxGeneration; r++) r,
+        ];
+        if (down) {
+          rows.removeAt(0);
+        } else {
+          rows.removeLast();
+          rows.setAll(0, rows.reversed.toList());
         }
-        final Map<String, double> targets = <String, double>{};
-        for (final _Unit unit in units) {
-          final double? previousCenter = previousCenters?[unit.key];
-          final double? parentTarget = unitParentTarget(
-            unit,
-            centers,
-            previousCenter,
-          );
-          targets[unit.key] = parentTarget ?? centers[unit.key]!;
+        for (final int row in rows) {
+          if (row < 0 || row > maxGeneration) {
+            continue;
+          }
+          final List<_Unit> units = orders[row];
+          if (units.isEmpty) {
+            continue;
+          }
+          final Map<String, double> targets = <String, double>{};
+          final Map<String, double> weights = <String, double>{};
+          final Map<String, double> before = <String, double>{
+            for (final _Unit unit in units) unit.key: centers[unit.key]!,
+          };
+          for (final _Unit unit in units) {
+            final double? previousCenter = previousCenters?[unit.key];
+            final ({double? target, double weight}) combined =
+                unitCombinedTarget(unit, centers, previousCenter);
+            targets[unit.key] = combined.target ?? centers[unit.key]!;
+            weights[unit.key] = combined.weight;
+          }
+          projectRow(units, targets, weights, centers);
+          for (final _Unit unit in units) {
+            final double shift = (centers[unit.key]! - before[unit.key]!).abs();
+            if (shift > maxShift) {
+              maxShift = shift;
+            }
+          }
         }
-        projectRow(units, targets, centers);
       }
-      // Bottom-up pass: children.
-      for (int row = maxGeneration - 1; row >= 0; row--) {
-        final List<_Unit> units = orders[row];
-        if (units.isEmpty) {
-          continue;
-        }
-        final Map<String, double> targets = <String, double>{};
-        for (final _Unit unit in units) {
-          final double? previousCenter = previousCenters?[unit.key];
-          final double? childTarget = unitChildTarget(
-            unit,
-            centers,
-            previousCenter,
-          );
-          targets[unit.key] = childTarget ?? centers[unit.key]!;
-        }
-        projectRow(units, targets, centers);
+      if (round >= 3 && maxShift < 1e-7) {
+        break;
       }
     }
 
@@ -3399,9 +3493,10 @@ class _LayoutSolver {
       }
     }
 
-    // 3a. Maternal-before-paternal side constraints accepted canonically.
-    final List<({_Unit from, _Unit to})> sideCandidates =
-        <({_Unit from, _Unit to})>[];
+    // 3a/3b. Side and spouse-sibling hard constraints accepted canonically by
+    // priority, generation and unit keys.
+    final List<({int priority, _Unit from, _Unit to})> orderedCandidates =
+        <({int priority, _Unit from, _Unit to})>[];
     for (final PersonId childId in sortedParentsByChild.keys) {
       final ParentLink? fatherLink = _primarySideLink(
         childId,
@@ -3426,13 +3521,83 @@ class _LayoutSolver {
           motherSideUnit.generation != fatherSideUnit.generation) {
         continue;
       }
-      sideCandidates.add((from: motherSideUnit, to: fatherSideUnit));
+      orderedCandidates.add((
+        priority: 2,
+        from: motherSideUnit,
+        to: fatherSideUnit,
+      ));
     }
-    sideCandidates.sort((
-      ({_Unit from, _Unit to}) first,
-      ({_Unit from, _Unit to}) second,
+    bool isMixedSiblingUnit(_Unit candidateUnit) {
+      final Set<String> groups = <String>{};
+      for (final PersonId personId in candidateUnit.personIds) {
+        final String? group = siblingGroupKeyByPerson[personId];
+        if (group != null) {
+          groups.add(group);
+        }
+      }
+      return groups.length > 1;
+    }
+
+    for (final _Unit unit in unitList) {
+      if (!unit.isCouple || unit.occurrences.length < 2) {
+        continue;
+      }
+      final Person? trailing = personById[unit.trailingPerson];
+      final Person? leading = personById[unit.leadingPerson];
+      if (trailing == null || leading == null) {
+        continue;
+      }
+      PersonId? wife;
+      PersonId? husband;
+      if (trailing.sex == PersonSex.female && leading.sex == PersonSex.male) {
+        wife = unit.trailingPerson;
+        husband = unit.leadingPerson;
+      } else if (trailing.sex == PersonSex.male &&
+          leading.sex == PersonSex.female) {
+        wife = unit.leadingPerson;
+        husband = unit.trailingPerson;
+      }
+      if (wife == null || husband == null) {
+        continue;
+      }
+      final String? wifeGroup = siblingGroupKeyByPerson[wife];
+      if (wifeGroup != null) {
+        for (final PersonId sibling
+            in siblingPeople[wifeGroup] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit == null ||
+              siblingUnit.key == unit.key ||
+              siblingUnit.generation != unit.generation ||
+              isMixedSiblingUnit(siblingUnit)) {
+            continue;
+          }
+          orderedCandidates.add((priority: 3, from: siblingUnit, to: unit));
+        }
+      }
+      final String? husbandGroup = siblingGroupKeyByPerson[husband];
+      if (husbandGroup != null) {
+        for (final PersonId sibling
+            in siblingPeople[husbandGroup] ?? const <PersonId>[]) {
+          final _Unit? siblingUnit = homeUnitByPerson[sibling];
+          if (siblingUnit == null ||
+              siblingUnit.key == unit.key ||
+              siblingUnit.generation != unit.generation ||
+              isMixedSiblingUnit(siblingUnit)) {
+            continue;
+          }
+          orderedCandidates.add((priority: 3, from: unit, to: siblingUnit));
+        }
+      }
+    }
+    orderedCandidates.sort((
+      ({int priority, _Unit from, _Unit to}) first,
+      ({int priority, _Unit from, _Unit to}) second,
     ) {
-      int comparison = first.from.generation.compareTo(second.from.generation);
+      int comparison = first.priority.compareTo(second.priority);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = first.from.generation.compareTo(second.from.generation);
       if (comparison != 0) {
         return comparison;
       }
@@ -3467,7 +3632,8 @@ class _LayoutSolver {
       return false;
     }
 
-    for (final ({_Unit from, _Unit to}) candidate in sideCandidates) {
+    for (final ({int priority, _Unit from, _Unit to}) candidate
+        in orderedCandidates) {
       final int row = candidate.from.generation;
       if (candidate.to.generation != row ||
           candidate.from.key == candidate.to.key ||

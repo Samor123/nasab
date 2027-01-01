@@ -663,6 +663,7 @@ void main() {
       );
       expect(collapseSemantics.properties.button, isTrue);
       expect(collapseSemantics.properties.toggled, isFalse);
+      expect(collapseSemantics.properties.label, 'طيّ فرع أنا');
 
       // Non-center branch (wife) collapse color in light.
       final String wifeCollapse = _collapseKey(layout, 'wife');
@@ -676,6 +677,25 @@ void main() {
       expect(controller.collapsedPersonIds, <PersonId>{PersonId('wife')});
       final String wifeIndicator = _indicatorKey(layout, 'wife');
       expect(find.byKey(ValueKey<String>(wifeIndicator)), findsOneWidget);
+      final Semantics expandSemantics = tester.widget<Semantics>(
+        find
+            .ancestor(
+              of: find.byKey(ValueKey<String>(wifeCollapse)),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      expect(expandSemantics.properties.toggled, isTrue);
+      expect(expandSemantics.properties.label, 'فتح فرع الزوجة');
+      final Semantics indicatorSemantics = tester.widget<Semantics>(
+        find
+            .ancestor(
+              of: find.byKey(ValueKey<String>(wifeIndicator)),
+              matching: find.byType(Semantics),
+            )
+            .first,
+      );
+      expect(indicatorSemantics.properties.label, 'فرع مطوي — ١');
       final DecoratedBox indicatorBox = tester.widget<DecoratedBox>(
         find.byKey(ValueKey<String>(wifeIndicator)),
       );
@@ -835,6 +855,31 @@ void main() {
             count.style?.color,
             isDark ? const Color(0xFF0B1220) : const Color(0xFFFFFFFF),
           );
+          final Finder cardFinder = find.byKey(
+            ValueKey<String>('tree-card-${occurrence.occurrenceId.value}'),
+          );
+          expect(find.text('نفس الشخص'), findsNothing);
+          final List<Semantics> cardSemantics = tester
+              .widgetList<Semantics>(
+                find.descendant(
+                  of: cardFinder,
+                  matching: find.byType(Semantics),
+                ),
+              )
+              .toList();
+          expect(
+            cardSemantics.any(
+              (Semantics semantics) =>
+                  (semantics.properties.label?.contains('نفس الشخص') ??
+                      false) &&
+                  (semantics.properties.label?.contains(
+                        'يظهر في ١ مواضع أخرى',
+                      ) ??
+                      false),
+            ),
+            isTrue,
+            reason: 'repeat badge semantics keeps the label and count phrase',
+          );
           for (final Icon icon in tester.widgetList<Icon>(
             find.descendant(
               of: find.byKey(
@@ -848,6 +893,95 @@ void main() {
         }
         expect(tester.takeException(), isNull);
       }
+    },
+  );
+
+  testWidgets(
+    'cards remove avatar and explanation icons and keep only branch icons',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1400, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final FamilyTree tree = _cardTree();
+      final TreeController controller = TreeController(
+        tree: tree,
+        initialCenterId: PersonId('me'),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _wrap(TreeScreen(tree: tree, controller: controller)),
+      );
+      await tester.pumpAndSettle();
+      final TreeLayout layout = controller.layout;
+
+      expect(find.byType(PersonAvatar), findsNothing);
+      expect(find.byType(AppIconChip), findsNothing);
+      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
+      expect(find.byIcon(Icons.photo_camera_front_rounded), findsNothing);
+      expect(find.byType(ImageIcon), findsNothing);
+      expect(find.text('?'), findsNothing);
+      expect(find.text('؟'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (Widget widget) =>
+              widget.key is ValueKey<String> &&
+              (widget.key! as ValueKey<String>).value.startsWith(
+                'tree-card-explain-',
+              ),
+        ),
+        findsNothing,
+      );
+      final List<IconData> allowedIcons = <IconData>[
+        Icons.keyboard_arrow_up_rounded,
+        Icons.keyboard_arrow_down_rounded,
+        Icons.account_tree_rounded,
+        Icons.link_rounded,
+      ];
+      for (final NodePosition node in layout.nodes) {
+        final Finder card = find.byKey(
+          ValueKey<String>('tree-card-${node.occurrenceId.value}'),
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(PersonAvatar)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(AppIconChip)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(IconButton)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: card, matching: find.byType(InkWell)),
+          findsOneWidget,
+        );
+        for (final Icon icon in tester.widgetList<Icon>(
+          find.descendant(of: card, matching: find.byType(Icon)),
+        )) {
+          expect(allowedIcons.contains(icon.icon), isTrue);
+        }
+      }
+      expect(
+        find.byKey(ValueKey<String>('person-avatar-photo-bro')),
+        findsNothing,
+      );
+
+      // Open explanation: icon set in the canvas stays restricted to the
+      // permitted branch/link icons and never adds explanation or avatar art.
+      expect(controller.openExplanation(PersonId('dad')), isTrue);
+      await tester.pumpAndSettle();
+      for (final Icon icon in tester.widgetList<Icon>(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('tree-panel')),
+          matching: find.byType(Icon),
+        ),
+      )) {
+        expect(allowedIcons.contains(icon.icon), isTrue);
+      }
+      expect(tester.takeException(), isNull);
     },
   );
 }
