@@ -364,7 +364,10 @@ void main() {
     'edge painter receives all domain routes and repaints on change',
     (WidgetTester tester) async {
       final FamilyTree tree = multiMarriageTree();
-      final TreeLayout expected = TreeLayout.compute(tree);
+      final TreeLayout expected = TreeLayout.compute(
+        tree,
+        centerId: PersonId('c1'),
+      );
 
       await tester.pumpWidget(_wrap(TreeScreen(tree: tree)));
       await tester.pumpAndSettle();

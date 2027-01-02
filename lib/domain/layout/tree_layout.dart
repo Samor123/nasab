@@ -105,6 +105,10 @@ class LayoutStats {
     required this.generationCycleBreaks,
     this.proximityInversions = 0,
     this.initialProximityInversions = 0,
+    this.ancestorAlignmentViolations = 0,
+    this.ancestorAlignmentMax = 0,
+    this.ancestorAlignmentMean = 0,
+    this.ancestorOrderCycleBreaks = 0,
   });
 
   static const LayoutStats empty = LayoutStats(
@@ -148,6 +152,23 @@ class LayoutStats {
   /// Proximity inversions of the raw constrained order before proximity
   /// optimization (decision 0045).
   final int initialProximityInversions;
+
+  /// Confirmed biological ancestor-spine edges whose parent anchor is not in
+  /// the direct parent row or deviates horizontally by more than `1e-6`
+  /// (decision 0046); zero without an active center.
+  final int ancestorAlignmentViolations;
+
+  /// Largest horizontal deviation between a spine parent anchor and its child
+  /// reference card (decision 0046); zero without an active center.
+  final double ancestorAlignmentMax;
+
+  /// Arithmetic mean of the spine alignment deviations (decision 0046).
+  final double ancestorAlignmentMean;
+
+  /// Local ancestor-branch ordering edges dropped to break a cycle while
+  /// collecting hard row constraints (decision 0046), independent from
+  /// [generationCycleBreaks].
+  final int ancestorOrderCycleBreaks;
 }
 
 /// One drawing unit of the layout: a couple unit or a standalone person.
@@ -490,6 +511,39 @@ class _ParentRef {
   int get parentRow => isPair ? unit!.generation : parentOcc!.unit.generation;
 }
 
+class _AncestorEdge {
+  _AncestorEdge({
+    required this.childOcc,
+    required this.parentUnit,
+    required this.parentOccs,
+    required this.roles,
+    required this.isPair,
+    required this.direct,
+    required this.refKey,
+    required this.boost,
+  });
+
+  final _Occ childOcc;
+  final _Unit parentUnit;
+
+  /// Parent occurrences in card order (one for a single parent, two for the
+  /// biological parent couple unit).
+  final List<_Occ> parentOccs;
+  final List<ParentRole> roles;
+  final bool isPair;
+  final bool direct;
+  final String refKey;
+  final bool boost;
+}
+
+class _SpineTerm {
+  const _SpineTerm(this.otherUnitKey, this.offset, this.weight);
+
+  final String otherUnitKey;
+  final double offset;
+  final double weight;
+}
+
 class _Connection {
   _Connection({
     required this.ref,
@@ -594,6 +648,11 @@ class _LayoutSolver {
   Map<String, double> _unitDistances = <String, double>{};
   Map<PersonId, int> _personSideMask = <PersonId, int>{};
   late Set<PersonId> _fosterLineageChildren;
+  final List<_AncestorEdge> _ancestorEdges = <_AncestorEdge>[];
+  final Map<String, List<_SpineTerm>> _spineParentTerms =
+      <String, List<_SpineTerm>>{};
+  int ancestorOrderCycleBreaks = 0;
+  static const double _ancestorPriorityWeight = 1e12;
 
   TreeLayout solve() {
     _prepare();
@@ -626,6 +685,7 @@ class _LayoutSolver {
     _buildKinshipProximity();
     _buildParentRefs();
     _buildConnections();
+    _buildAncestorSpine();
     _loadPrevious();
     final Map<int, List<(String, String)>> hardEdgesByRow =
         <int, List<(String, String)>>{};
@@ -635,7 +695,10 @@ class _LayoutSolver {
         ? _refineOrdersForProximity(baselineOrders)
         : baselineOrders;
 
-    _assignX(finalOrders);
+    _assignX(
+      finalOrders,
+      ancestorWeight: _proximityActive ? _ancestorPriorityWeight : 0,
+    );
     _Geometry chosenGeometry = _buildGeometry(finalOrders);
     LayoutStats chosenStats = _computeStatsForGeometry(
       chosenGeometry,
@@ -656,9 +719,26 @@ class _LayoutSolver {
       initialCrossings = rawCost.crossings;
       initialWeightedCost = rawCost.weightedCost;
       initialProximityInversions = rawCost.proximity;
+      final ({int violations, double max, double mean}) rawAlignment =
+          _proximityActive
+          ? _ancestorAlignmentFromUnitCenters(<String, double>{
+              for (final _Unit unit in unitList) unit.key: unit.centerX,
+            })
+          : (violations: 0, max: 0, mean: 0);
+      final bool alignmentWorse =
+          _proximityActive &&
+          (chosenStats.ancestorAlignmentViolations > rawAlignment.violations ||
+              (chosenStats.ancestorAlignmentViolations ==
+                      rawAlignment.violations &&
+                  (chosenStats.ancestorAlignmentMax > rawAlignment.max + 1e-6 ||
+                      (chosenStats.ancestorAlignmentMax >=
+                              rawAlignment.max - 1e-6 &&
+                          chosenStats.ancestorAlignmentMean >
+                              rawAlignment.mean + 1e-6))));
       final bool rollback;
       if (_proximityActive) {
         rollback =
+            alignmentWorse ||
             chosenStats.proximityInversions > rawCost.proximity ||
             chosenStats.siblingSplits > rawCost.splits ||
             (chosenStats.proximityInversions == rawCost.proximity &&
@@ -668,6 +748,9 @@ class _LayoutSolver {
         rollback = chosenStats.weightedCost > rawCost.weightedCost + 1e-6;
       }
       if (rollback) {
+        if (_proximityActive && _ancestorEdges.isNotEmpty) {
+          _assignX(rawOrders, ancestorWeight: _ancestorPriorityWeight);
+        }
         final _Geometry rawGeometry = _buildGeometry(rawOrders);
         chosenGeometry = rawGeometry;
         chosenStats = _computeStatsForGeometry(rawGeometry, rawOrders);
@@ -696,6 +779,10 @@ class _LayoutSolver {
       generationCycleBreaks: generationCycleBreaks,
       proximityInversions: chosenStats.proximityInversions,
       initialProximityInversions: initialProximityInversions,
+      ancestorAlignmentViolations: chosenStats.ancestorAlignmentViolations,
+      ancestorAlignmentMax: chosenStats.ancestorAlignmentMax,
+      ancestorAlignmentMean: chosenStats.ancestorAlignmentMean,
+      ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
     );
     return _finalize(chosenGeometry, finalStats);
   }
@@ -1618,12 +1705,333 @@ class _LayoutSolver {
       });
   }
 
+  void _buildAncestorSpine() {
+    _ancestorEdges.clear();
+    _spineParentTerms.clear();
+    if (!_proximityActive || _centerOcc == null) {
+      return;
+    }
+    final Map<String, int> refChildCount = <String, int>{};
+    for (final _Connection connection in connections) {
+      refChildCount[connection.ref.key] =
+          (refChildCount[connection.ref.key] ?? 0) + 1;
+    }
+    final Set<String> seenEdges = <String>{};
+
+    List<ParentLink> biologicalLinksOf(PersonId childId) {
+      final List<ParentLink> result =
+          (linksByChild[childId] ?? const <ParentLink>[])
+              .where((ParentLink link) => link.establishesBiologicalLineage)
+              .toList();
+      result.sort((ParentLink a, ParentLink b) {
+        final int cmp = _compareParentSelectionLinks(a, b);
+        return cmp != 0 ? cmp : a.parentId.value.compareTo(b.parentId.value);
+      });
+      return result;
+    }
+
+    bool shouldBoost(_Occ childOcc, String refKey, bool nonPairedBoth) {
+      final _Occ? home = homeOccByPerson[childOcc.personId];
+      if (home == null ||
+          home.occurrenceId != childOcc.occurrenceId ||
+          nonPairedBoth) {
+        return true;
+      }
+      final List<_ParentRef> prim =
+          primaryRefsByPerson[childOcc.personId] ?? const <_ParentRef>[];
+      if (prim.isEmpty || prim.first.key != refKey) {
+        return true;
+      }
+      return (refChildCount[refKey] ?? 1) > 1;
+    }
+
+    void addSpineTerms(
+      _Occ childOcc,
+      _Unit parentUnit,
+      List<_Occ> parentOccs, {
+      required bool boost,
+    }) {
+      if (!boost) {
+        return;
+      }
+      final double childOffset = _occOffset(childOcc);
+      final double parentOffset = parentOccs.length == 1
+          ? _occOffset(parentOccs.single)
+          : 0;
+      final double delta = childOffset - parentOffset;
+      _spineParentTerms
+          .putIfAbsent(parentUnit.key, () => <_SpineTerm>[])
+          .add(_SpineTerm(childOcc.unit.key, delta, 1));
+    }
+
+    void visit(_Occ childOcc, Set<String> path) {
+      final String personKey = childOcc.personId.value;
+      if (path.contains(personKey)) {
+        return;
+      }
+      final List<ParentLink> bio = biologicalLinksOf(childOcc.personId);
+      ParentLink? father;
+      ParentLink? mother;
+      for (final ParentLink link in bio) {
+        if (link.role == ParentRole.father) {
+          father ??= link;
+        } else if (link.role == ParentRole.mother) {
+          mother ??= link;
+        }
+      }
+      final List<ParentLink> drawn = <ParentLink>[
+        if (father != null &&
+            homeOccByPerson.containsKey(father.parentId) &&
+            personById.containsKey(father.parentId))
+          father,
+        if (mother != null &&
+            homeOccByPerson.containsKey(mother.parentId) &&
+            personById.containsKey(mother.parentId))
+          mother,
+      ];
+      if (drawn.isEmpty) {
+        return;
+      }
+      final Set<String> nextPath = <String>{...path, personKey};
+      _Unit? pairUnit;
+      List<_Occ> pairOccs = const <_Occ>[];
+      if (drawn.length == 2) {
+        final _Unit? candidate =
+            pairUnitByKey[_pairKey(drawn[0].parentId, drawn[1].parentId)];
+        if (candidate != null) {
+          final List<_Occ> occs = candidate.occurrences
+              .where(
+                (_Occ occ) =>
+                    occ.personId == drawn[0].parentId ||
+                    occ.personId == drawn[1].parentId,
+              )
+              .toList();
+          if (occs.length == 2) {
+            pairUnit = candidate;
+            pairOccs = occs;
+          }
+        }
+      }
+      if (pairUnit != null) {
+        final bool direct = pairUnit.generation == childOcc.unit.generation - 1;
+        final String refKey = 'PAIR:${pairUnit.key}';
+        final bool boost = direct && shouldBoost(childOcc, refKey, false);
+        final String key =
+            '${childOcc.occurrenceId.value}|PAIR:${pairUnit.key}';
+        if (seenEdges.add(key)) {
+          _ancestorEdges.add(
+            _AncestorEdge(
+              childOcc: childOcc,
+              parentUnit: pairUnit,
+              parentOccs: pairOccs,
+              roles: <ParentRole>[ParentRole.father, ParentRole.mother],
+              isPair: true,
+              direct: direct,
+              refKey: refKey,
+              boost: boost,
+            ),
+          );
+          if (direct) {
+            addSpineTerms(childOcc, pairUnit, pairOccs, boost: boost);
+          }
+        }
+        for (final _Occ parentOcc in pairOccs) {
+          visit(parentOcc, nextPath);
+        }
+        return;
+      }
+      final bool nonPairedBoth = drawn.length == 2;
+      for (final ParentLink link in drawn) {
+        final _Occ? parentOcc = homeOccByPerson[link.parentId];
+        if (parentOcc == null) {
+          continue;
+        }
+        final _Unit parentUnit = parentOcc.unit;
+        final bool direct =
+            parentUnit.generation == childOcc.unit.generation - 1;
+        final String refKey = 'OCC:${parentOcc.occurrenceId.value}';
+        final bool boost =
+            direct &&
+            (parentUnit.isCouple ||
+                shouldBoost(childOcc, refKey, nonPairedBoth));
+        final String key =
+            '${childOcc.occurrenceId.value}|OCC:${parentOcc.occurrenceId.value}';
+        if (seenEdges.add(key)) {
+          _ancestorEdges.add(
+            _AncestorEdge(
+              childOcc: childOcc,
+              parentUnit: parentUnit,
+              parentOccs: <_Occ>[parentOcc],
+              roles: <ParentRole>[link.role],
+              isPair: false,
+              direct: direct,
+              refKey: refKey,
+              boost: boost,
+            ),
+          );
+          if (direct) {
+            addSpineTerms(childOcc, parentUnit, <_Occ>[
+              parentOcc,
+            ], boost: boost);
+          }
+        }
+        visit(parentOcc, nextPath);
+      }
+    }
+
+    visit(_centerOcc!, <String>{});
+  }
+
+  /// Local ancestor-branch ordering (decision 0046 §4): follows the binary
+  /// ancestor tree in card order (trailing/left before leading/right), chains
+  /// direct ancestor units level by level, and keeps maternal collaterals to
+  /// the left and paternal collaterals to the right of their direct unit.
+  /// Replaces the old global maternal-before-paternal row barrier.
+  void _collectAncestorOrderCandidates(List<_CandidateEdge> candidates) {
+    if (!_proximityActive || _centerOcc == null) {
+      return;
+    }
+    final Map<String, List<_AncestorEdge>> directByChild =
+        <String, List<_AncestorEdge>>{};
+    for (final _AncestorEdge edge in _ancestorEdges) {
+      if (!edge.direct) {
+        continue;
+      }
+      directByChild
+          .putIfAbsent(
+            edge.childOcc.occurrenceId.value,
+            () => <_AncestorEdge>[],
+          )
+          .add(edge);
+    }
+    if (directByChild.isEmpty) {
+      return;
+    }
+    for (final List<_AncestorEdge> list in directByChild.values) {
+      list.sort((_AncestorEdge a, _AncestorEdge b) {
+        if (a.isPair != b.isPair) {
+          return a.isPair ? -1 : 1;
+        }
+        if (a.roles.isNotEmpty && b.roles.isNotEmpty) {
+          final int aRank = a.roles.first == ParentRole.mother ? 0 : 1;
+          final int bRank = b.roles.first == ParentRole.mother ? 0 : 1;
+          final int cmp = aRank.compareTo(bRank);
+          if (cmp != 0) {
+            return cmp;
+          }
+        }
+        return a.refKey.compareTo(b.refKey);
+      });
+    }
+
+    void addCandidate(_Unit from, _Unit to) {
+      if (from.generation != to.generation || from.key == to.key) {
+        return;
+      }
+      candidates.add(
+        _CandidateEdge(priority: 25, from: from, to: to, isAncestor: true),
+      );
+    }
+
+    List<List<_Occ>> currentGroups = <List<_Occ>>[
+      <_Occ>[_centerOcc!],
+    ];
+    final Set<String> seenGroups = <String>{_centerOcc!.occurrenceId.value};
+    int depthGuard = 0;
+    while (currentGroups.isNotEmpty && depthGuard <= maxGeneration + 2) {
+      depthGuard++;
+      final List<_Unit> nextDirectUnits = <_Unit>[];
+      final Set<String> levelUnits = <String>{};
+      final List<List<_Occ>> nextGroups = <List<_Occ>>[];
+      for (final List<_Occ> group in currentGroups) {
+        for (final _Occ occ in group) {
+          final List<_AncestorEdge> edges =
+              directByChild[occ.occurrenceId.value] ?? const <_AncestorEdge>[];
+          for (final _AncestorEdge edge in edges) {
+            if (levelUnits.add(edge.parentUnit.key)) {
+              nextDirectUnits.add(edge.parentUnit);
+            }
+            final String groupKey = edge.parentOccs
+                .map((_Occ parent) => parent.occurrenceId.value)
+                .join('+');
+            if (seenGroups.add(groupKey)) {
+              nextGroups.add(edge.parentOccs);
+            }
+          }
+        }
+      }
+      if (nextDirectUnits.isEmpty) {
+        break;
+      }
+      // Chain consecutive direct ancestor units within each row in canonical
+      // card order; they must stay in order and in front of collaterals.
+      final Map<int, List<_Unit>> directByRow = <int, List<_Unit>>{};
+      for (final _Unit unit in nextDirectUnits) {
+        directByRow.putIfAbsent(unit.generation, () => <_Unit>[]).add(unit);
+      }
+      for (final MapEntry<int, List<_Unit>> rowEntry in directByRow.entries) {
+        final int row = rowEntry.key;
+        final List<_Unit> directRow = rowEntry.value;
+        for (int i = 0; i + 1 < directRow.length; i++) {
+          addCandidate(directRow[i], directRow[i + 1]);
+        }
+        _Unit? firstSide2;
+        _Unit? lastSide2;
+        _Unit? firstSide1;
+        _Unit? lastSide1;
+        _Unit? firstMixed;
+        _Unit? lastMixed;
+        for (final _Unit unit in directRow) {
+          final int side = _unitAncestorSide(unit);
+          if (side == 2) {
+            firstSide2 ??= unit;
+            lastSide2 = unit;
+          } else if (side == 1) {
+            firstSide1 ??= unit;
+            lastSide1 = unit;
+          } else {
+            firstMixed ??= unit;
+            lastMixed = unit;
+          }
+        }
+        final Set<String> directKeys = <String>{
+          for (final _Unit unit in directRow) unit.key,
+        };
+        for (final _Unit unit in layers[row]) {
+          if (directKeys.contains(unit.key)) {
+            continue;
+          }
+          final int side = _unitAncestorSide(unit);
+          if (side == 2) {
+            final _Unit? anchor = firstSide2 ?? firstMixed ?? firstSide1;
+            if (anchor != null) {
+              addCandidate(unit, anchor);
+            }
+          } else if (side == 1) {
+            final _Unit? anchor = lastSide1 ?? lastMixed ?? lastSide2;
+            if (anchor != null) {
+              addCandidate(anchor, unit);
+            }
+          }
+        }
+      }
+      currentGroups = nextGroups;
+    }
+  }
+
   bool _previousCompatible() {
     final TreeLayout? prev = previous;
     if (prev == null) {
       return false;
     }
     if (prev.tree.id != tree.id || prev.direction != direction) {
+      return false;
+    }
+    // Decision 0046 §5: a different center or occurrence anchor never reuses
+    // previous frozen geometry or soft targets, so transitions equal fresh
+    // computations for the destination center.
+    if (prev._inputCenterId != inputCenterId ||
+        prev._inputCenterOccurrenceId != inputCenterOccurrenceId) {
       return false;
     }
     final TreeLayoutMetrics a = prev.metrics;
@@ -1911,40 +2319,13 @@ class _LayoutSolver {
         continue;
       }
       candidates.add(
-        _CandidateEdge(priority: 2, from: motherSideUnit, to: fatherSideUnit),
+        _CandidateEdge(priority: 20, from: motherSideUnit, to: fatherSideUnit),
       );
     }
 
-    // P2b (L01/0045): in ancestor rows maternal-side units precede
-    // paternal-side units (paternal stays to the right in RTL); neutral and
-    // mixed units are ordered by proximity alone.
-    if (_proximityActive) {
-      for (int row = 0; row <= maxGeneration; row++) {
-        if (_centerUnit == null || row >= _centerUnit!.generation) {
-          continue;
-        }
-        final List<_Unit> maternal = <_Unit>[];
-        final List<_Unit> paternal = <_Unit>[];
-        for (final _Unit unit in layers[row]) {
-          final int side = _unitAncestorSide(unit);
-          if (side == 2) {
-            maternal.add(unit);
-          } else if (side == 1) {
-            paternal.add(unit);
-          }
-        }
-        if (maternal.isEmpty || paternal.isEmpty) {
-          continue;
-        }
-        for (final _Unit motherSide in maternal) {
-          for (final _Unit fatherSide in paternal) {
-            candidates.add(
-              _CandidateEdge(priority: 2, from: motherSide, to: fatherSide),
-            );
-          }
-        }
-      }
-    }
+    // L02/0046: local ancestor-spine ordering replaces the global P2b
+    // maternal-before-paternal row barrier.
+    _collectAncestorOrderCandidates(candidates);
 
     // P3b: inside an explicit male/female couple unit, wife's siblings
     // precede the unit and husband's siblings follow it in the same row.
@@ -2015,7 +2396,7 @@ class _LayoutSolver {
             continue;
           }
           candidates.add(
-            _CandidateEdge(priority: 3, from: siblingUnit, to: unit),
+            _CandidateEdge(priority: 30, from: siblingUnit, to: unit),
           );
         }
       }
@@ -2032,7 +2413,7 @@ class _LayoutSolver {
             continue;
           }
           candidates.add(
-            _CandidateEdge(priority: 3, from: unit, to: siblingUnit),
+            _CandidateEdge(priority: 30, from: unit, to: siblingUnit),
           );
         }
       }
@@ -2075,6 +2456,7 @@ class _LayoutSolver {
       return false;
     }
 
+    ancestorOrderCycleBreaks = 0;
     for (final _CandidateEdge candidate in candidates) {
       final int row = candidate.from.generation;
       if (candidate.to.generation != row ||
@@ -2082,6 +2464,9 @@ class _LayoutSolver {
         continue;
       }
       if (reaches(out[row]!, candidate.to.key, candidate.from.key)) {
+        if (candidate.isAncestor) {
+          ancestorOrderCycleBreaks++;
+        }
         continue;
       }
       out[row]![candidate.from.key]!.add(candidate.to.key);
@@ -3135,7 +3520,7 @@ class _LayoutSolver {
     return true;
   }
 
-  void _assignX(List<List<_Unit>> orders) {
+  void _assignX(List<List<_Unit>> orders, {double ancestorWeight = 0}) {
     final Map<String, double>? frozenCenters = previousUnitCenters;
     if (frozenCenters != null && _ordersMatchPrevious(orders)) {
       for (final _Unit unit in unitList) {
@@ -3226,17 +3611,35 @@ class _LayoutSolver {
           weight += termWeight;
         }
       }
-      if (weight <= 0) {
+      final double previousWeight = previousCenter == null ? 0.0 : 0.5;
+      final List<_SpineTerm>? parentTerms = ancestorWeight > 0
+          ? _spineParentTerms[unit.key]
+          : null;
+      final bool hasSpineTerms = parentTerms != null && parentTerms.isNotEmpty;
+      if (weight <= 0 && !hasSpineTerms) {
         return (
           target: previousCenter ?? current[unit.key],
           weight: previousCenter == null ? 1.0 : 0.5,
         );
       }
-      final double previousWeight = previousCenter == null ? 0.0 : 0.5;
-      final double target =
-          (sum + (previousCenter == null ? 0.0 : 0.5 * previousCenter)) /
-          (weight + previousWeight);
-      return (target: target, weight: weight + previousWeight);
+      if (weight <= 0) {
+        weight = 1.0;
+        sum = current[unit.key] ?? 0;
+      }
+      sum += previousCenter == null ? 0.0 : 0.5 * previousCenter;
+      weight += previousWeight;
+      if (hasSpineTerms) {
+        for (final _SpineTerm term in parentTerms) {
+          final double? other = current[term.otherUnitKey];
+          if (other == null) {
+            continue;
+          }
+          final double termWeight = ancestorWeight * term.weight;
+          sum += (other + term.offset) * termWeight;
+          weight += termWeight;
+        }
+      }
+      return (target: sum / weight, weight: weight);
     }
 
     void projectRow(
@@ -3300,7 +3703,11 @@ class _LayoutSolver {
     }
 
     final Map<String, double>? previousCenters = previousUnitCenters;
-    final int maxRounds = unitList.length <= 500 ? 120 : 5;
+    final bool hasSpineTerms =
+        ancestorWeight > 0 && _spineParentTerms.isNotEmpty;
+    final int maxRounds = unitList.length <= 500
+        ? (hasSpineTerms ? 2000 : 120)
+        : (hasSpineTerms ? math.max(24, math.min(600, maxGeneration + 4)) : 5);
     for (int round = 0; round < maxRounds; round++) {
       double maxShift = 0;
       for (int pass = 0; pass < 2; pass++) {
@@ -4127,6 +4534,8 @@ class _LayoutSolver {
       orders,
       centers: unitCenters,
     );
+    final ({int violations, double max, double mean}) ancestorAlignment =
+        _ancestorAlignmentFromNodes(nodeByOccurrence);
     return LayoutStats(
       crossings: crossings,
       initialCrossings: 0,
@@ -4142,6 +4551,113 @@ class _LayoutSolver {
       generationCycleBreaks: generationCycleBreaks,
       proximityInversions: proximityInversions,
       initialProximityInversions: 0,
+      ancestorAlignmentViolations: ancestorAlignment.violations,
+      ancestorAlignmentMax: ancestorAlignment.max,
+      ancestorAlignmentMean: ancestorAlignment.mean,
+      ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
+    );
+  }
+
+  ({int violations, double max, double mean}) _ancestorAlignmentFromUnitCenters(
+    Map<String, double> unitCenters,
+  ) {
+    if (!_proximityActive || _ancestorEdges.isEmpty) {
+      return (violations: 0, max: 0, mean: 0);
+    }
+    int violations = 0;
+    double maxDeviation = 0;
+    double sum = 0;
+    int counted = 0;
+    for (final _AncestorEdge edge in _ancestorEdges) {
+      final double? childUnitCenter = unitCenters[edge.childOcc.unit.key];
+      if (childUnitCenter == null) {
+        continue;
+      }
+      final double childX = childUnitCenter + _occOffset(edge.childOcc);
+      double anchorX;
+      if (edge.isPair) {
+        anchorX = unitCenters[edge.parentUnit.key] ?? childX;
+      } else {
+        final _Occ parentOcc = edge.parentOccs.single;
+        final double? parentUnitCenter = unitCenters[parentOcc.unit.key];
+        if (parentUnitCenter == null) {
+          continue;
+        }
+        anchorX = parentUnitCenter + _occOffset(parentOcc);
+      }
+      final double deviation = (anchorX - childX).abs();
+      final bool directRow =
+          edge.parentUnit.generation == edge.childOcc.unit.generation - 1;
+      if (!directRow || deviation > 1e-6) {
+        violations++;
+      }
+      if (deviation > maxDeviation) {
+        maxDeviation = deviation;
+      }
+      sum += deviation;
+      counted++;
+    }
+    return (
+      violations: violations,
+      max: counted == 0 ? 0 : maxDeviation,
+      mean: counted == 0 ? 0 : sum / counted,
+    );
+  }
+
+  ({int violations, double max, double mean}) _ancestorAlignmentFromNodes(
+    Map<OccurrenceId, NodePosition> nodeByOccurrence,
+  ) {
+    if (!_proximityActive || _ancestorEdges.isEmpty) {
+      return (violations: 0, max: 0, mean: 0);
+    }
+    int violations = 0;
+    double maxDeviation = 0;
+    double sum = 0;
+    int counted = 0;
+    for (final _AncestorEdge edge in _ancestorEdges) {
+      final NodePosition? child = nodeByOccurrence[edge.childOcc.occurrenceId];
+      if (child == null) {
+        continue;
+      }
+      double anchorX;
+      if (edge.isPair) {
+        double total = 0;
+        int count = 0;
+        for (final _Occ occ in edge.parentOccs) {
+          final NodePosition? parent = nodeByOccurrence[occ.occurrenceId];
+          if (parent == null) {
+            continue;
+          }
+          total += parent.bounds.centerX;
+          count++;
+        }
+        if (count == 0) {
+          continue;
+        }
+        anchorX = total / count;
+      } else {
+        final NodePosition? parent =
+            nodeByOccurrence[edge.parentOccs.single.occurrenceId];
+        if (parent == null) {
+          continue;
+        }
+        anchorX = parent.bounds.centerX;
+      }
+      final double deviation = (anchorX - child.bounds.centerX).abs();
+      final bool directRow = edge.parentUnit.generation == child.generation - 1;
+      if (!directRow || deviation > 1e-6) {
+        violations++;
+      }
+      if (deviation > maxDeviation) {
+        maxDeviation = deviation;
+      }
+      sum += deviation;
+      counted++;
+    }
+    return (
+      violations: violations,
+      max: counted == 0 ? 0 : maxDeviation,
+      mean: counted == 0 ? 0 : sum / counted,
     );
   }
 
@@ -4253,7 +4769,7 @@ class _LayoutSolver {
         continue;
       }
       orderedCandidates.add((
-        priority: 2,
+        priority: 20,
         from: motherSideUnit,
         to: fatherSideUnit,
       ));
@@ -4320,7 +4836,7 @@ class _LayoutSolver {
               hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
-          orderedCandidates.add((priority: 3, from: siblingUnit, to: unit));
+          orderedCandidates.add((priority: 30, from: siblingUnit, to: unit));
         }
       }
       final String? husbandGroup = siblingGroupKeyByPerson[husband];
@@ -4335,9 +4851,18 @@ class _LayoutSolver {
               hasOverlappingSiblingGroups(siblingUnit)) {
             continue;
           }
-          orderedCandidates.add((priority: 3, from: unit, to: siblingUnit));
+          orderedCandidates.add((priority: 30, from: unit, to: siblingUnit));
         }
       }
+    }
+    final List<_CandidateEdge> ancestorCandidates = <_CandidateEdge>[];
+    _collectAncestorOrderCandidates(ancestorCandidates);
+    for (final _CandidateEdge candidate in ancestorCandidates) {
+      orderedCandidates.add((
+        priority: candidate.priority,
+        from: candidate.from,
+        to: candidate.to,
+      ));
     }
     orderedCandidates.sort((
       ({int priority, _Unit from, _Unit to}) first,
@@ -4423,11 +4948,13 @@ class _CandidateEdge {
     required this.priority,
     required this.from,
     required this.to,
+    this.isAncestor = false,
   });
 
   final int priority;
   final _Unit from;
   final _Unit to;
+  final bool isAncestor;
 }
 
 class _LaneGroup {

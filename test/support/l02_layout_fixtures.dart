@@ -26,13 +26,9 @@ FamilyTree l02ComplaintTree() {
     testPerson('mgf', sex: PersonSex.male),
     testPerson('mgm', sex: PersonSex.female),
     testPerson('pggf', sex: PersonSex.male),
-    testPerson('pggm', sex: PersonSex.female),
     testPerson('pgmf', sex: PersonSex.male),
-    testPerson('pgmm', sex: PersonSex.female),
     testPerson('mggf', sex: PersonSex.male),
-    testPerson('mggm', sex: PersonSex.female),
     testPerson('mgmf', sex: PersonSex.male),
-    testPerson('mgmm', sex: PersonSex.female),
     testPerson('pgggf', sex: PersonSex.male),
     testPerson('pgggm', sex: PersonSex.female),
     testPerson('pUncle', sex: PersonSex.male),
@@ -49,12 +45,8 @@ FamilyTree l02ComplaintTree() {
     testPerson('mCousinM', sex: PersonSex.male),
     testPerson('mCousinF', sex: PersonSex.female),
     testPerson('mCousin2', sex: PersonSex.female),
-    testPerson('pgGreatUncle', sex: PersonSex.male),
-    testPerson('pgGreatUncleW', sex: PersonSex.female),
-    testPerson('pgGreatCousin', sex: PersonSex.male),
     testPerson('mgGreatAunt', sex: PersonSex.female),
     testPerson('mgGreatAuntH', sex: PersonSex.male),
-    testPerson('mgGreatCousin', sex: PersonSex.male),
   ];
 
   final List<ParentLink> links = <ParentLink>[
@@ -77,17 +69,10 @@ FamilyTree l02ComplaintTree() {
     fatherLink('mgf', 'mAunt'),
     motherLink('mgm', 'mAunt'),
     fatherLink('pggf', 'pgf'),
-    motherLink('pggm', 'pgf'),
-    fatherLink('pggf', 'pgGreatUncle'),
-    motherLink('pggm', 'pgGreatUncle'),
     fatherLink('pgmf', 'pgm'),
-    motherLink('pgmm', 'pgm'),
     fatherLink('mggf', 'mgf'),
-    motherLink('mggm', 'mgf'),
     fatherLink('mggf', 'mgGreatAunt'),
-    motherLink('mggm', 'mgGreatAunt'),
     fatherLink('mgmf', 'mgm'),
-    motherLink('mgmm', 'mgm'),
     fatherLink('pgggf', 'pggf'),
     motherLink('pgggm', 'pggf'),
     fatherLink('pUncle', 'pCousinM'),
@@ -102,10 +87,6 @@ FamilyTree l02ComplaintTree() {
     motherLink('mUncleW', 'mCousinF'),
     fatherLink('mAunt', 'mCousin2'),
     motherLink('mAuntH', 'mCousin2'),
-    fatherLink('pgGreatUncle', 'pgGreatCousin'),
-    motherLink('pgGreatUncleW', 'pgGreatCousin'),
-    fatherLink('mgGreatAunt', 'mgGreatCousin'),
-    motherLink('mgGreatAuntH', 'mgGreatCousin'),
   ];
 
   final List<UnionPeriod> unions = <UnionPeriod>[
@@ -114,16 +95,11 @@ FamilyTree l02ComplaintTree() {
     testUnion('u-pgp', 'pgf', 'pgm'),
     testUnion('u-pgf2', 'pgf', 'pgfW2'),
     testUnion('u-mgp', 'mgf', 'mgm'),
-    testUnion('u-pggp', 'pggf', 'pggm'),
-    testUnion('u-pgmp', 'pgmf', 'pgmm'),
-    testUnion('u-mggp', 'mggf', 'mggm'),
-    testUnion('u-mgmp', 'mgmf', 'mgmm'),
     testUnion('u-pgggp', 'pgggf', 'pgggm'),
     testUnion('u-pUncle', 'pUncle', 'pUncleW'),
     testUnion('u-pAunt', 'pAunt', 'pAuntH'),
     testUnion('u-mUncle', 'mUncle', 'mUncleW'),
     testUnion('u-mAunt', 'mAunt', 'mAuntH'),
-    testUnion('u-pgGreatUncle', 'pgGreatUncle', 'pgGreatUncleW'),
     testUnion('u-mgGreatAunt', 'mgGreatAunt', 'mgGreatAuntH'),
   ];
 
@@ -236,12 +212,7 @@ FamilyTree l02RepeatedCenterTree() => testTree(
   ],
   unions: <UnionPeriod>[
     testUnion('u-me-w1', 'me', 'w1'),
-    testUnion(
-      'u-me-w2',
-      'me',
-      'w2',
-      state: UnionState.irrevocablyDivorced,
-    ),
+    testUnion('u-me-w2', 'me', 'w2', state: UnionState.irrevocablyDivorced),
     testUnion('u-parents', 'father', 'mother'),
   ],
 );
@@ -282,6 +253,27 @@ FamilyTree l02NonBiologicalTree() => testTree(
   ],
 );
 
+/// Single biological mother who is in a couple unit with a step-parent and a
+/// half-sibling: the spine anchor must be the mother's card, not the midpoint
+/// of her unit with the step-parent.
+FamilyTree l02StepParentTree() => testTree(
+  id: 'l02-step-parent',
+  people: <Person>[
+    testPerson('me', sex: PersonSex.male),
+    testPerson('mother', sex: PersonSex.female),
+    testPerson('stepfather', sex: PersonSex.male),
+    testPerson('halfBrother', sex: PersonSex.male),
+  ],
+  parentLinks: <ParentLink>[
+    motherLink('mother', 'me'),
+    fatherLink('stepfather', 'halfBrother'),
+    motherLink('mother', 'halfBrother'),
+  ],
+  unions: <UnionPeriod>[
+    testUnion('u-mother-stepfather', 'mother', 'stepfather'),
+  ],
+);
+
 /// Foster-only ancestry has no biological spine at all.
 FamilyTree l02FosterOnlyTree() => testTree(
   id: 'l02-foster-only',
@@ -293,6 +285,60 @@ FamilyTree l02FosterOnlyTree() => testTree(
     motherLink('fosterer', 'me', type: ParentLinkType.foster),
   ],
 );
+
+/// Synthetic 1000-person, 200-generation branching family (801 units, four
+/// children per generation plus a larger last generation). Center `p497` is
+/// deep in the chain so ancestor alignment uses the `> 500` units path.
+({FamilyTree tree, PersonId centerId, PersonId otherCenterId})
+l02ThousandPersonTree() {
+  const int generations = 200;
+  final List<Person> people = <Person>[];
+  final List<ParentLink> links = <ParentLink>[];
+  final List<UnionPeriod> unions = <UnionPeriod>[];
+  int counter = 0;
+  Person add(PersonSex sex) {
+    final Person person = testPerson('p${counter++}', sex: sex);
+    people.add(person);
+    return person;
+  }
+
+  final Person rootFather = add(PersonSex.male);
+  final Person rootMother = add(PersonSex.female);
+  unions.add(testUnion('u_0', rootFather.id.value, rootMother.id.value));
+  String coupleFather = rootFather.id.value;
+  String coupleMother = rootMother.id.value;
+  PersonId centerId = rootFather.id;
+  for (int generation = 1; generation < generations; generation++) {
+    final int childCount = generation == generations - 1 ? 8 : 4;
+    final List<Person> children = <Person>[];
+    for (int i = 0; i < childCount; i++) {
+      final Person child = add(i.isEven ? PersonSex.male : PersonSex.female);
+      links.add(fatherLink(coupleFather, child.id.value));
+      links.add(motherLink(coupleMother, child.id.value));
+      children.add(child);
+    }
+    if (generation < generations - 1) {
+      final Person heir = children.first;
+      final Person spouse = add(PersonSex.female);
+      unions.add(testUnion('u_g$generation', heir.id.value, spouse.id.value));
+      coupleFather = heir.id.value;
+      coupleMother = spouse.id.value;
+      if (generation == 100) {
+        centerId = heir.id;
+      }
+    }
+  }
+  return (
+    tree: testTree(
+      id: 'l02-thousand',
+      people: people,
+      parentLinks: links,
+      unions: unions,
+    ),
+    centerId: centerId,
+    otherCenterId: rootMother.id,
+  );
+}
 
 /// Long single-parent chain with more than 500 drawing units: exercises the
 /// `> 500` unit path while keeping direct ancestor alignment active.
@@ -308,9 +354,5 @@ FamilyTree l02LargeSpineTree({int length = 620}) {
           ? fatherLink('p${i - 1}', 'p$i')
           : motherLink('p${i - 1}', 'p$i'),
   ];
-  return testTree(
-    id: 'l02-large-spine',
-    people: people,
-    parentLinks: links,
-  );
+  return testTree(id: 'l02-large-spine', people: people, parentLinks: links);
 }

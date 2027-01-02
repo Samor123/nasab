@@ -190,7 +190,10 @@ void main() {
   testWidgets(
     'N18 A11 collapse a branch, change center, expand with fresh labels, then back and home restore labels',
     (WidgetTester tester) async {
-      final TreeLayout layout = TreeLayout.compute(ownedBase);
+      final TreeLayout layout = TreeLayout.compute(
+        ownedBase,
+        centerId: PersonId('p3'),
+      );
       final NodePosition ahmad = _primary(layout, 'p3');
       final NodePosition omar = _primary(layout, 'p7');
       final NodePosition layan = _primary(layout, 'p8');
@@ -509,7 +512,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final TreeLayout layout = TreeLayout.compute(ownedBase);
+      final TreeLayout layout = TreeLayout.compute(
+        ownedBase,
+        centerId: PersonId('p3'),
+      );
       final TreeController controller = TreeController(
         tree: ownedBase,
         initialCenterId: PersonId('p3'),
