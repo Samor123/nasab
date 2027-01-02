@@ -145,8 +145,10 @@ int _independentVisibleCrossings(TreeLayout layout) {
   for (int gap = 0; gap < horizontal.length; gap++) {
     for (final _HSeg h in horizontal[gap]) {
       for (final _VSeg v in vertical[gap]) {
-        if (h.x1 + _eps < v.x && v.x < h.x2 - _eps &&
-            v.y1 + _eps < h.y && h.y < v.y2 - _eps) {
+        if (h.x1 + _eps < v.x &&
+            v.x < h.x2 - _eps &&
+            v.y1 + _eps < h.y &&
+            h.y < v.y2 - _eps) {
           total++;
         }
       }
@@ -243,7 +245,10 @@ void _expectMirror(TreeLayout rtl, TreeLayout ltr) {
   expect(ltr.canvasWidth, closeTo(rtl.canvasWidth, 1e-6));
   for (final NodePosition node in rtl.nodes) {
     final NodePosition other = ltr.registry.occurrenceById(node.occurrenceId)!;
-    expect(other.bounds.left + node.bounds.right, closeTo(rtl.canvasWidth, 1e-6));
+    expect(
+      other.bounds.left + node.bounds.right,
+      closeTo(rtl.canvasWidth, 1e-6),
+    );
     expect(other.bounds.top, closeTo(node.bounds.top, 1e-6));
   }
   final Map<String, LayoutEdgeRoute> ltrEdges = <String, LayoutEdgeRoute>{
@@ -280,7 +285,10 @@ void main() {
       l02ComplaintTree(),
       centerId: PersonId('me'),
     );
-    expect(complaint.stats.visibleCrossings, _independentVisibleCrossings(complaint));
+    expect(
+      complaint.stats.visibleCrossings,
+      _independentVisibleCrossings(complaint),
+    );
     expect(complaint.stats.visibleCrossings, 1);
     expect(
       complaint.stats.visibleCrossings,
@@ -301,7 +309,10 @@ void main() {
     expect(reversed.nodes, layout.nodes);
     expect(reversed.edges, layout.edges);
     expect(reversed.stats.visibleCrossings, layout.stats.visibleCrossings);
-    expect(reversed.stats.initialVisibleCrossings, layout.stats.initialVisibleCrossings);
+    expect(
+      reversed.stats.initialVisibleCrossings,
+      layout.stats.initialVisibleCrossings,
+    );
     expect(reversed.stats.laneSwapsAccepted, layout.stats.laneSwapsAccepted);
     expect(reversed.stats.laneSwapsRejected, layout.stats.laneSwapsRejected);
     expect(reversed.stats.laneSwapCycleSkips, layout.stats.laneSwapCycleSkips);
@@ -482,8 +493,7 @@ void main() {
             expect(
               _segmentEntersInterior(start, end, node.bounds),
               isFalse,
-              reason:
-                  'segment $start->$end enters card ${node.personId.value}',
+              reason: 'segment $start->$end enters card ${node.personId.value}',
             );
             final bool isOwnCard =
                 node.occurrenceId == edge.parentOccurrenceId ||
@@ -528,8 +538,7 @@ void main() {
               (a.y - parentRowBottom).abs() <= _eps) {
             fail('return path runs along parent card boundary');
           }
-          if ((a.y - b.y).abs() <= _eps &&
-              (a.y - childRowTop).abs() <= _eps) {
+          if ((a.y - b.y).abs() <= _eps && (a.y - childRowTop).abs() <= _eps) {
             fail('return path runs along child card boundary');
           }
         }

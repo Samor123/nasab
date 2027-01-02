@@ -97,10 +97,7 @@ void main() {
         ),
       );
       final ByteData data = (await tester.runAsync(
-        () => _render(
-          painter(<LayoutEdgeRoute>[foster, biological]),
-          size,
-        ),
+        () => _render(painter(<LayoutEdgeRoute>[foster, biological]), size),
       ))!;
       int parentPixels = 0;
       int dashedPixels = 0;
@@ -118,75 +115,74 @@ void main() {
     },
   );
 
-  testWidgets(
-    'highlight of a dashed route keeps dash gaps open',
-    (WidgetTester tester) async {
-      final ParentChildEdgeRoute foster = _parentRoute(
-        id: LayoutEdgeId('foster-highlight'),
-        parentLink: testLink(
-          parentId: 'p',
-          childId: 'c',
-          role: ParentRole.father,
-          type: ParentLinkType.foster,
+  testWidgets('highlight of a dashed route keeps dash gaps open', (
+    WidgetTester tester,
+  ) async {
+    final ParentChildEdgeRoute foster = _parentRoute(
+      id: LayoutEdgeId('foster-highlight'),
+      parentLink: testLink(
+        parentId: 'p',
+        childId: 'c',
+        role: ParentRole.father,
+        type: ParentLinkType.foster,
+      ),
+    );
+    final ByteData data = (await tester.runAsync(
+      () => _render(
+        painter(
+          <LayoutEdgeRoute>[foster],
+          highlighted: <LayoutEdgeId>{foster.id},
         ),
-      );
-      final ByteData data = (await tester.runAsync(
-        () => _render(
-          painter(
-            <LayoutEdgeRoute>[foster],
-            highlighted: <LayoutEdgeId>{foster.id},
-          ),
-          size,
-        ),
-      ))!;
-      int highlightPixels = 0;
-      int transparentGaps = 0;
-      for (int x = 25; x <= 135; x++) {
-        final Color pixel = _pixel(data, 160, x, 40);
-        if (_nearColor(pixel, highlightColor)) {
-          highlightPixels++;
-        } else if (pixel.a == 0) {
-          transparentGaps++;
-        }
+        size,
+      ),
+    ))!;
+    int highlightPixels = 0;
+    int transparentGaps = 0;
+    for (int x = 25; x <= 135; x++) {
+      final Color pixel = _pixel(data, 160, x, 40);
+      if (_nearColor(pixel, highlightColor)) {
+        highlightPixels++;
+      } else if (pixel.a == 0) {
+        transparentGaps++;
       }
-      expect(highlightPixels, greaterThan(5));
-      expect(transparentGaps, greaterThan(5));
+    }
+    expect(highlightPixels, greaterThan(5));
+    expect(transparentGaps, greaterThan(5));
 
-      final UnionEdgeRoute ended = UnionEdgeRoute(
-        id: LayoutEdgeId('union-ended-highlight'),
-        points: const <LayoutPoint>[LayoutPoint(10, 40), LayoutPoint(150, 40)],
-        union: testUnion(
-          'u-ended',
-          'a',
-          'b',
-          state: UnionState.irrevocablyDivorced,
+    final UnionEdgeRoute ended = UnionEdgeRoute(
+      id: LayoutEdgeId('union-ended-highlight'),
+      points: const <LayoutPoint>[LayoutPoint(10, 40), LayoutPoint(150, 40)],
+      union: testUnion(
+        'u-ended',
+        'a',
+        'b',
+        state: UnionState.irrevocablyDivorced,
+      ),
+      personAOccurrenceId: OccurrenceId('occ:a'),
+      personBOccurrenceId: OccurrenceId('occ:b'),
+    );
+    final ByteData unionData = (await tester.runAsync(
+      () => _render(
+        painter(
+          <LayoutEdgeRoute>[ended],
+          highlighted: <LayoutEdgeId>{ended.id},
         ),
-        personAOccurrenceId: OccurrenceId('occ:a'),
-        personBOccurrenceId: OccurrenceId('occ:b'),
-      );
-      final ByteData unionData = (await tester.runAsync(
-        () => _render(
-          painter(
-            <LayoutEdgeRoute>[ended],
-            highlighted: <LayoutEdgeId>{ended.id},
-          ),
-          size,
-        ),
-      ))!;
-      int unionHighlight = 0;
-      int unionGaps = 0;
-      for (int x = 15; x <= 50; x++) {
-        final Color pixel = _pixel(unionData, 160, x, 40);
-        if (_nearColor(pixel, highlightColor)) {
-          unionHighlight++;
-        } else if (pixel.a == 0) {
-          unionGaps++;
-        }
+        size,
+      ),
+    ))!;
+    int unionHighlight = 0;
+    int unionGaps = 0;
+    for (int x = 15; x <= 50; x++) {
+      final Color pixel = _pixel(unionData, 160, x, 40);
+      if (_nearColor(pixel, highlightColor)) {
+        unionHighlight++;
+      } else if (pixel.a == 0) {
+        unionGaps++;
       }
-      expect(unionHighlight, greaterThan(4));
-      expect(unionGaps, greaterThan(2));
-    },
-  );
+    }
+    expect(unionHighlight, greaterThan(4));
+    expect(unionGaps, greaterThan(2));
+  });
 
   testWidgets(
     'crossing solid lines stay continuous with no bridge and no cut',
@@ -210,10 +206,7 @@ void main() {
         points: const <LayoutPoint>[LayoutPoint(80, 10), LayoutPoint(80, 70)],
       );
       final ByteData data = (await tester.runAsync(
-        () => _render(
-          painter(<LayoutEdgeRoute>[horizontal, vertical]),
-          size,
-        ),
+        () => _render(painter(<LayoutEdgeRoute>[horizontal, vertical]), size),
       ))!;
       for (int x = 21; x < 140; x++) {
         expect(
