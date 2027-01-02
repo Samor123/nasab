@@ -608,11 +608,17 @@ void main() {
         expect(layout.primaryOccurrenceOf(PersonId('a'))!.generation, 0);
         expect(layout.primaryOccurrenceOf(PersonId('b'))!.generation, 0);
         expect(layout.primaryOccurrenceOf(PersonId('c'))!.generation, 1);
-        _expectAdjacentCouple(
-          layout,
-          layout.primaryOccurrenceOf(PersonId('a'))!,
-          layout.primaryOccurrenceOf(PersonId('b'))!,
-        );
+        // Non-lineage co-parenthood (adoptive mother) never forms a couple
+        // unit or a couple anchor with the confirmed biological father (0047).
+        expect(layout.units.where((LayoutUnit unit) => unit.isCouple), isEmpty);
+        for (final ParentChildEdgeRoute edge in layout.parentChildEdges) {
+          expect(edge.isCoupleAnchor, isFalse);
+          final NodePosition parent = layout.primaryOccurrenceOf(
+            edge.parentId,
+          )!;
+          expect(edge.parentOccurrenceId, parent.occurrenceId);
+          expect(edge.start, parent.bounds.bottomCenter);
+        }
         _expectCleanLayout(layout);
       },
     );

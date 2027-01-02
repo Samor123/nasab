@@ -109,6 +109,7 @@ class LayoutStats {
     this.ancestorAlignmentMax = 0,
     this.ancestorAlignmentMean = 0,
     this.ancestorOrderCycleBreaks = 0,
+    this.siblingOrderCycleBreaks = 0,
   });
 
   static const LayoutStats empty = LayoutStats(
@@ -169,6 +170,10 @@ class LayoutStats {
   /// collecting hard row constraints (decision 0046), independent from
   /// [generationCycleBreaks].
   final int ancestorOrderCycleBreaks;
+
+  /// Sibling-age ordering edges dropped deterministically to break a cycle
+  /// within one row component (decision 0047); zero without such a conflict.
+  final int siblingOrderCycleBreaks;
 }
 
 /// One drawing unit of the layout: a couple unit or a standalone person.
@@ -584,6 +589,36 @@ class _Cost {
   final int proximity;
 }
 
+class _RefinementMetrics {
+  const _RefinementMetrics({
+    required this.splits,
+    required this.proximity,
+    required this.crossings,
+    required this.gaps,
+    required this.weightedCost,
+    required this.spanSum,
+    required this.displacementSum,
+    required this.centeringMax,
+    required this.centeringMean,
+    required this.alignmentViolations,
+    required this.alignmentMax,
+    required this.alignmentMean,
+  });
+
+  final int splits;
+  final int proximity;
+  final int crossings;
+  final int gaps;
+  final double weightedCost;
+  final double spanSum;
+  final double displacementSum;
+  final double centeringMax;
+  final double centeringMean;
+  final int alignmentViolations;
+  final double alignmentMax;
+  final double alignmentMean;
+}
+
 class _LayoutSolver {
   _LayoutSolver({
     required this.tree,
@@ -629,6 +664,7 @@ class _LayoutSolver {
   late Map<PersonId, Map<ParentLink, _ParentRef>> refByLink;
   late Map<PersonId, String> siblingGroupKeyByPerson;
   late Map<PersonId, List<PersonId>> sortedParentsByChild;
+  late Map<PersonId, List<PersonId>> lineageParentsByChild;
   late List<_Connection> connections;
 
   Map<String, double>? previousUnitCenters;
@@ -648,10 +684,12 @@ class _LayoutSolver {
   Map<String, double> _unitDistances = <String, double>{};
   Map<PersonId, int> _personSideMask = <PersonId, int>{};
   late Set<PersonId> _fosterLineageChildren;
+  late Set<String> _currentUnionPairKeys;
   final List<_AncestorEdge> _ancestorEdges = <_AncestorEdge>[];
   final Map<String, List<_SpineTerm>> _spineParentTerms =
       <String, List<_SpineTerm>>{};
   int ancestorOrderCycleBreaks = 0;
+  int siblingOrderCycleBreaks = 0;
   static const double _ancestorPriorityWeight = 1e12;
 
   TreeLayout solve() {
@@ -684,6 +722,7 @@ class _LayoutSolver {
     _createUnitsAndOccurrences();
     _buildKinshipProximity();
     _buildParentRefs();
+    _buildSharedParentGroups();
     _buildConnections();
     _buildAncestorSpine();
     _loadPrevious();
@@ -691,9 +730,12 @@ class _LayoutSolver {
         <int, List<(String, String)>>{};
     _collectHardEdges(hardEdgesByRow);
     final List<List<_Unit>> baselineOrders = _optimizeOrders();
-    final List<List<_Unit>> finalOrders = _proximityActive
+    final List<List<_Unit>> proximityOrders = _proximityActive
         ? _refineOrdersForProximity(baselineOrders)
         : baselineOrders;
+    final List<List<_Unit>> finalOrders = _refineOrdersForSharedParents(
+      proximityOrders,
+    );
 
     _assignX(
       finalOrders,
@@ -735,17 +777,27 @@ class _LayoutSolver {
                               rawAlignment.max - 1e-6 &&
                           chosenStats.ancestorAlignmentMean >
                               rawAlignment.mean + 1e-6))));
+      final int finalGaps = _sharedParentGapsForOrders(finalOrders);
+      final int rawGaps = _sharedParentGapsForOrders(rawOrders);
+      final bool gapsImproved = finalGaps < rawGaps;
       final bool rollback;
       if (_proximityActive) {
-        rollback =
-            alignmentWorse ||
-            chosenStats.proximityInversions > rawCost.proximity ||
-            chosenStats.siblingSplits > rawCost.splits ||
-            (chosenStats.proximityInversions == rawCost.proximity &&
-                chosenStats.siblingSplits <= rawCost.splits &&
-                chosenStats.weightedCost > rawCost.weightedCost + 1e-6);
+        final int finalSplits = chosenStats.siblingSplits;
+        final int rawSplits = rawCost.splits;
+        final bool splitsWorse = finalSplits > rawSplits;
+        final bool splitsEqual = finalSplits == rawSplits;
+        final bool proximityWorse =
+            splitsEqual && chosenStats.proximityInversions > rawCost.proximity;
+        final bool costWorse =
+            splitsEqual &&
+            chosenStats.proximityInversions == rawCost.proximity &&
+            !gapsImproved &&
+            chosenStats.weightedCost > rawCost.weightedCost + 1e-6;
+        rollback = alignmentWorse || splitsWorse || proximityWorse || costWorse;
       } else {
-        rollback = chosenStats.weightedCost > rawCost.weightedCost + 1e-6;
+        rollback =
+            !gapsImproved &&
+            chosenStats.weightedCost > rawCost.weightedCost + 1e-6;
       }
       if (rollback) {
         if (_proximityActive && _ancestorEdges.isNotEmpty) {
@@ -783,6 +835,7 @@ class _LayoutSolver {
       ancestorAlignmentMax: chosenStats.ancestorAlignmentMax,
       ancestorAlignmentMean: chosenStats.ancestorAlignmentMean,
       ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
+      siblingOrderCycleBreaks: siblingOrderCycleBreaks,
     );
     return _finalize(chosenGeometry, finalStats);
   }
@@ -850,6 +903,7 @@ class _LayoutSolver {
       addPair(union.personAId, union.personBId);
     }
     sortedParentsByChild = <PersonId, List<PersonId>>{};
+    lineageParentsByChild = <PersonId, List<PersonId>>{};
     final List<PersonId> sortedChildren = parentsByChild.keys.toList()
       ..sort(
         (PersonId first, PersonId second) =>
@@ -887,8 +941,19 @@ class _LayoutSolver {
               return first.value.compareTo(second.value);
             });
       sortedParentsByChild[childId] = parents;
-      if (parents.length >= 2) {
-        addPair(parents[0], parents[1]);
+      final List<ParentLink> childLinks =
+          linksByChild[childId] ?? const <ParentLink>[];
+      final List<PersonId> lineageParents = <PersonId>[
+        for (final PersonId parentId in parents)
+          if (childLinks.any(
+            (ParentLink link) =>
+                link.parentId == parentId && link.establishesBiologicalLineage,
+          ))
+            parentId,
+      ];
+      lineageParentsByChild[childId] = lineageParents;
+      if (lineageParents.length >= 2) {
+        addPair(lineageParents[0], lineageParents[1]);
       }
     }
 
@@ -910,13 +975,32 @@ class _LayoutSolver {
       for (final ParentLink link in links)
         if (link.establishesBiologicalLineage) link.childId,
     };
+    _currentUnionPairKeys = <String>{
+      for (final UnionPeriod union in unions)
+        if (union.isCurrent) _pairKey(union.personAId, union.personBId),
+    };
   }
 
-  /// Whether [link] participates in generation constraints. A foster link for
-  /// a child with confirmed biological lineage keeps the child in its lineage
-  /// row (decision 0045 §3); every other link keeps 0042 behaviour.
+  bool _shouldReplaceHomeUnit(_Unit unit, _Unit current) {
+    if (unit.generation != current.generation) {
+      return unit.generation < current.generation;
+    }
+    final bool unitCurrent =
+        unit.isCouple && _currentUnionPairKeys.contains(unit.key);
+    final bool currentCurrent =
+        current.isCouple && _currentUnionPairKeys.contains(current.key);
+    if (unitCurrent != currentCurrent) {
+      return unitCurrent;
+    }
+    return unit.key.compareTo(current.key) < 0;
+  }
+
+  /// Whether [link] participates in generation constraints. Any non-lineage
+  /// link for a child with confirmed biological lineage keeps the child in its
+  /// lineage row (decisions 0045 §3 and 0047 §3); a child without biological
+  /// lineage still sits below a non-lineage parent.
   bool _linkConstrainsGeneration(ParentLink link) {
-    if (link.type == ParentLinkType.foster &&
+    if (!link.establishesBiologicalLineage &&
         _fosterLineageChildren.contains(link.childId)) {
       return false;
     }
@@ -1457,10 +1541,7 @@ class _LayoutSolver {
     for (final _Unit unit in unitList) {
       for (final PersonId personId in unit.personIds) {
         final _Unit? current = homeUnit[personId];
-        if (current == null ||
-            unit.generation < current.generation ||
-            (unit.generation == current.generation &&
-                unit.key.compareTo(current.key) < 0)) {
+        if (current == null || _shouldReplaceHomeUnit(unit, current)) {
           homeUnit[personId] = unit;
         }
       }
@@ -1563,10 +1644,7 @@ class _LayoutSolver {
     for (final _Unit unit in unitList) {
       for (final PersonId personId in unit.personIds) {
         final _Unit? current = homeUnitByPerson[personId];
-        if (current == null ||
-            unit.generation < current.generation ||
-            (unit.generation == current.generation &&
-                unit.key.compareTo(current.key) < 0)) {
+        if (current == null || _shouldReplaceHomeUnit(unit, current)) {
           homeUnitByPerson[personId] = unit;
         }
       }
@@ -1621,28 +1699,33 @@ class _LayoutSolver {
     siblingGroupKeyByPerson = <PersonId, String>{};
     for (final PersonId childId in sortedParentsByChild.keys) {
       final List<PersonId> parents = sortedParentsByChild[childId]!;
+      final List<PersonId> lineageParents =
+          lineageParentsByChild[childId] ?? const <PersonId>[];
       final Map<ParentLink, _ParentRef> perLink = <ParentLink, _ParentRef>{};
       final List<_ParentRef> primaryUnique = <_ParentRef>[];
       final List<ParentLink> childLinks =
           linksByChild[childId] ?? const <ParentLink>[];
-      // Primary anchor ref: pair for two parents, single home occurrence for one.
+      // Primary anchor ref: pair only for two confirmed biological parents;
+      // every non-lineage or secondary link anchors at the parent's own card.
       _ParentRef? primaryPair;
-      if (parents.length >= 2) {
-        final _Unit? pairUnit = pairUnitByKey[_pairKey(parents[0], parents[1])];
+      if (lineageParents.length >= 2) {
+        final _Unit? pairUnit =
+            pairUnitByKey[_pairKey(lineageParents[0], lineageParents[1])];
         if (pairUnit != null) {
           primaryPair = _ParentRef.pair(pairUnit);
         }
       }
-      final Set<PersonId> primaryParents = <PersonId>{
-        if (parents.length >= 2) ...<PersonId>[
-          parents[0],
-          parents[1],
-        ] else if (parents.isNotEmpty)
-          parents.first,
+      final Set<PersonId> primaryPairParents = <PersonId>{
+        if (lineageParents.length >= 2) ...<PersonId>[
+          lineageParents[0],
+          lineageParents[1],
+        ],
       };
       for (final ParentLink link in childLinks) {
         _ParentRef? ref;
-        if (primaryPair != null && primaryParents.contains(link.parentId)) {
+        if (link.establishesBiologicalLineage &&
+            primaryPair != null &&
+            primaryPairParents.contains(link.parentId)) {
           ref = primaryPair;
         } else {
           final _Occ? parentHome = homeOccByPerson[link.parentId];
@@ -1657,14 +1740,19 @@ class _LayoutSolver {
       refByLink[childId] = perLink;
       if (primaryPair != null) {
         primaryUnique.add(primaryPair);
-      } else if (primaryParents.isNotEmpty) {
-        final _Occ? parentHome = homeOccByPerson[primaryParents.first];
+      } else if (lineageParents.isNotEmpty) {
+        final _Occ? parentHome = homeOccByPerson[lineageParents.first];
+        if (parentHome != null) {
+          primaryUnique.add(_singleRef(parentHome));
+        }
+      } else if (parents.isNotEmpty) {
+        final _Occ? parentHome = homeOccByPerson[parents.first];
         if (parentHome != null) {
           primaryUnique.add(_singleRef(parentHome));
         }
       }
       primaryRefsByPerson[childId] = primaryUnique;
-      if (primaryUnique.isNotEmpty) {
+      if (primaryUnique.isNotEmpty && lineageParents.isNotEmpty) {
         siblingGroupKeyByPerson[childId] = primaryUnique.first.key;
       }
     }
@@ -1703,6 +1791,99 @@ class _LayoutSolver {
         final String bk = '${b.ref.key}|${b.childOcc.occurrenceId.value}';
         return ak.compareTo(bk);
       });
+  }
+
+  /// Builds soft convergence groups per row for every confirmed biological
+  /// parent: units where the parent occurs (all repeated occurrences) plus the
+  /// home units of the parent's children in that row (decision 0047 §1).
+  void _buildSharedParentGroups() {
+    _sharedParentGroupsByRow.clear();
+    final Map<PersonId, Set<PersonId>> childrenByParent =
+        <PersonId, Set<PersonId>>{};
+    for (final ParentLink link in links) {
+      if (!link.establishesBiologicalLineage) {
+        continue;
+      }
+      childrenByParent
+          .putIfAbsent(link.parentId, () => <PersonId>{})
+          .add(link.childId);
+    }
+    if (childrenByParent.isEmpty) {
+      return;
+    }
+    final Map<int, Map<PersonId, Set<String>>> rowParentKeys =
+        <int, Map<PersonId, Set<String>>>{};
+    for (final _Unit unit in unitList) {
+      for (final PersonId personId in unit.personIds) {
+        if (!childrenByParent.containsKey(personId)) {
+          continue;
+        }
+        rowParentKeys
+            .putIfAbsent(unit.generation, () => <PersonId, Set<String>>{})
+            .putIfAbsent(personId, () => <String>{})
+            .add(unit.key);
+      }
+    }
+    for (final MapEntry<PersonId, Set<PersonId>> entry
+        in childrenByParent.entries) {
+      for (final PersonId childId in entry.value) {
+        final _Unit? homeUnit = homeUnitByPerson[childId];
+        if (homeUnit == null) {
+          continue;
+        }
+        rowParentKeys
+            .putIfAbsent(homeUnit.generation, () => <PersonId, Set<String>>{})
+            .putIfAbsent(entry.key, () => <String>{})
+            .add(homeUnit.key);
+      }
+    }
+    for (final MapEntry<int, Map<PersonId, Set<String>>> rowEntry
+        in rowParentKeys.entries) {
+      final List<Set<String>> groups = <Set<String>>[
+        for (final Set<String> keys in rowEntry.value.values)
+          if (keys.length >= 2) keys,
+      ];
+      if (groups.isNotEmpty) {
+        _sharedParentGroupsByRow[rowEntry.key] = groups;
+      }
+    }
+  }
+
+  int _sharedParentGapsForRow(int row, List<_Unit> ordered) {
+    final List<Set<String>>? groups = _sharedParentGroupsByRow[row];
+    if (groups == null || ordered.length < 2) {
+      return 0;
+    }
+    final Map<String, int> indexByKey = <String, int>{
+      for (int i = 0; i < ordered.length; i++) ordered[i].key: i,
+    };
+    int gaps = 0;
+    for (final Set<String> keys in groups) {
+      int minIndex = 1 << 30;
+      int maxIndex = -1;
+      int count = 0;
+      for (final String key in keys) {
+        final int? index = indexByKey[key];
+        if (index == null) {
+          continue;
+        }
+        minIndex = math.min(minIndex, index);
+        maxIndex = math.max(maxIndex, index);
+        count++;
+      }
+      if (count >= 2) {
+        gaps += (maxIndex - minIndex + 1) - count;
+      }
+    }
+    return gaps;
+  }
+
+  int _sharedParentGapsForOrders(List<List<_Unit>> orders) {
+    int gaps = 0;
+    for (int row = 0; row < orders.length; row++) {
+      gaps += _sharedParentGapsForRow(row, orders[row]);
+    }
+    return gaps;
   }
 
   void _buildAncestorSpine() {
@@ -2091,7 +2272,10 @@ class _LayoutSolver {
 
   double _occCenterX(_Occ occ) => occ.unit.provisionalCenterX + _occOffset(occ);
 
-  List<List<_Unit>> _initialOrders({bool reverse = false}) {
+  List<List<_Unit>> _initialOrders({
+    bool reverse = false,
+    bool groupBlocks = false,
+  }) {
     final List<List<_Unit>> orders = List<List<_Unit>>.generate(
       maxGeneration + 1,
       (_) => <_Unit>[],
@@ -2145,14 +2329,23 @@ class _LayoutSolver {
         return priority[unit.key] ?? 0.5;
       }
 
-      final List<_Unit> constrained = _constrainedSort(
-        row,
-        rowUnits,
-        priorityOf,
-        blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
-        reverseTie: reverse,
-      );
-      final List<_Unit> ordered = _orderRowSiblingBlocks(row, constrained);
+      // Constraint reference order: sibling blocks are hard-contiguous atoms
+      // ordered by their own constrained barycenter/keys, without the legacy
+      // post-hoc grouping attempt (decision 0047 §5). The legacy grouped path
+      // stays available as a separate optimizer seed.
+      final List<_Unit> ordered;
+      if (groupBlocks) {
+        final List<_Unit> constrained = _constrainedSort(
+          row,
+          rowUnits,
+          priorityOf,
+          blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
+          reverseTie: reverse,
+        );
+        ordered = _orderRowSiblingBlocks(row, constrained);
+      } else {
+        ordered = _constrainedBlockSort(row, rowUnits, priorityOf);
+      }
       orders[row] = ordered;
       final int n = ordered.length;
       for (int i = 0; i < n; i++) {
@@ -2189,7 +2382,7 @@ class _LayoutSolver {
     ParentLink? best;
     for (final ParentLink link
         in linksByChild[childId] ?? const <ParentLink>[]) {
-      if (link.role != role || link.status == ParentLinkStatus.underReview) {
+      if (link.role != role || !link.establishesBiologicalLineage) {
         continue;
       }
       if (best == null || _compareParentSelectionLinks(link, best) < 0) {
@@ -2215,22 +2408,6 @@ class _LayoutSolver {
         () => <String, Set<String>>{},
       )[unit.key] = <String>{};
     }
-    void addDirectEdge(_Unit from, _Unit to) {
-      if (from.generation != to.generation || from.key == to.key) {
-        return;
-      }
-      final Map<String, Set<String>>? rowOut = out[from.generation];
-      final Map<String, Set<String>>? rowIn = incoming[from.generation];
-      if (rowOut == null || rowIn == null) {
-        return;
-      }
-      final Set<String>? outs = rowOut[from.key];
-      if (outs == null || !outs.add(to.key)) {
-        return;
-      }
-      rowIn[to.key]?.add(from.key);
-    }
-
     // Sibling groups by primary parent anchor.
     final Map<String, List<PersonId>> siblingPeople =
         <String, List<PersonId>>{};
@@ -2244,9 +2421,11 @@ class _LayoutSolver {
     }
 
     // P1: definite sibling age (older leads later in trailing->leading order).
-    // Strict date partial orders are acyclic, so these edges are inserted
-    // directly without per-edge reachability; side constraints below are then
-    // checked against this graph.
+    // Edges are canonical candidates like every other row constraint; a row
+    // whose age edges come from one sibling group is strictly acyclic and is
+    // accepted directly for performance, while mixed-group rows detect cycles
+    // deterministically and count them in siblingOrderCycleBreaks (0047 §4).
+    final Map<int, Set<String>> ageGroupsByRow = <int, Set<String>>{};
     for (final MapEntry<String, List<PersonId>> entry
         in siblingPeople.entries) {
       final Map<int, List<PersonId>> datedByRow = <int, List<PersonId>>{};
@@ -2283,11 +2462,17 @@ class _LayoutSolver {
             if (aOlder == bOlder) {
               continue;
             }
-            if (aOlder) {
-              addDirectEdge(unitB, unitA);
-            } else {
-              addDirectEdge(unitA, unitB);
-            }
+            ageGroupsByRow
+                .putIfAbsent(unitA.generation, () => <String>{})
+                .add(entry.key);
+            candidates.add(
+              _CandidateEdge(
+                priority: 10,
+                from: aOlder ? unitB : unitA,
+                to: aOlder ? unitA : unitB,
+                isSiblingAge: true,
+              ),
+            );
           }
         }
       }
@@ -2457,15 +2642,22 @@ class _LayoutSolver {
     }
 
     ancestorOrderCycleBreaks = 0;
+    siblingOrderCycleBreaks = 0;
     for (final _CandidateEdge candidate in candidates) {
       final int row = candidate.from.generation;
       if (candidate.to.generation != row ||
           candidate.from.key == candidate.to.key) {
         continue;
       }
-      if (reaches(out[row]!, candidate.to.key, candidate.from.key)) {
+      final bool directAgeEdge =
+          candidate.isSiblingAge && (ageGroupsByRow[row]?.length ?? 0) <= 1;
+      if (!directAgeEdge &&
+          reaches(out[row]!, candidate.to.key, candidate.from.key)) {
         if (candidate.isAncestor) {
           ancestorOrderCycleBreaks++;
+        }
+        if (candidate.isSiblingAge) {
+          siblingOrderCycleBreaks++;
         }
         continue;
       }
@@ -2570,6 +2762,186 @@ class _LayoutSolver {
       ordered.addAll(remaining);
     }
     return ordered;
+  }
+
+  /// Constraints-only row ordering where each full-sibling block is a hard
+  /// contiguous atom. Blocks and their members are ordered deterministically
+  /// by constrained priority and canonical keys without any post-hoc grouping
+  /// heuristic (decision 0047 §5). If contracting a block would create a hard
+  /// edge cycle, falls back to the plain hard-edge constrained sort.
+  List<_Unit> _constrainedBlockSort(
+    int row,
+    List<_Unit> rowUnits,
+    double Function(_Unit unit) priority,
+  ) {
+    if (rowUnits.length < 2) {
+      return List<_Unit>.of(rowUnits);
+    }
+    String blockKeyOf(_Unit unit) =>
+        _siblingBlockKey[unit.key] ?? 'U:${unit.key}';
+    final Map<String, List<_Unit>> blocks = <String, List<_Unit>>{};
+    for (final _Unit unit in rowUnits) {
+      blocks.putIfAbsent(blockKeyOf(unit), () => <_Unit>[]).add(unit);
+    }
+    final Map<String, Set<String>> hardOut =
+        _hardOut[row] ?? const <String, Set<String>>{};
+    final Map<String, Set<String>> hardIn =
+        _hardIn[row] ?? const <String, Set<String>>{};
+
+    final List<_Unit> ordered = <_Unit>[];
+    final Map<String, int> blockIndegree = <String, int>{
+      for (final String key in blocks.keys) key: 0,
+    };
+    final Map<String, Set<String>> blockOut = <String, Set<String>>{
+      for (final String key in blocks.keys) key: <String>{},
+    };
+    final Map<String, String> blockOfUnit = <String, String>{
+      for (final MapEntry<String, List<_Unit>> entry in blocks.entries)
+        for (final _Unit unit in entry.value) unit.key: entry.key,
+    };
+    for (final MapEntry<String, List<_Unit>> entry in blocks.entries) {
+      final String blockKey = entry.key;
+      final List<_Unit> members = entry.value;
+      final Set<String> memberKeys = <String>{
+        for (final _Unit unit in members) unit.key,
+      };
+      // Order units inside the block respecting internal hard edges.
+      final Map<String, int> memberIndegree = <String, int>{
+        for (final String key in memberKeys)
+          key: (hardIn[key] ?? const <String>{})
+              .where(memberKeys.contains)
+              .length,
+      };
+      final SplayTreeSet<String> memberReady = SplayTreeSet<String>((
+        String a,
+        String b,
+      ) {
+        final int cmp = priority(unitByKey[a]!)
+            .compareTo(priority(unitByKey[b]!));
+        return cmp != 0 ? cmp : a.compareTo(b);
+      });
+      for (final String key in memberKeys) {
+        if (memberIndegree[key] == 0) {
+          memberReady.add(key);
+        }
+      }
+      final List<_Unit> blockOrdered = <_Unit>[];
+      while (memberReady.isNotEmpty) {
+        final String key = memberReady.first;
+        memberReady.remove(key);
+        blockOrdered.add(unitByKey[key]!);
+        for (final String next in hardOut[key] ?? const <String>{}) {
+          if (!memberIndegree.containsKey(next)) {
+            continue;
+          }
+          memberIndegree[next] = memberIndegree[next]! - 1;
+          if (memberIndegree[next] == 0) {
+            memberReady.add(next);
+          }
+        }
+      }
+      if (blockOrdered.length != members.length) {
+        // Internal cycle cannot happen with accepted hard edges; fall back.
+        return _constrainedSort(row, rowUnits, priority);
+      }
+      ordered.addAll(blockOrdered);
+      for (final String key in memberKeys) {
+        for (final String to in hardOut[key] ?? const <String>{}) {
+          final String? toBlock = blockOfUnit[to];
+          if (toBlock == null || toBlock == blockKey) {
+            continue;
+          }
+          if (blockOut[blockKey]!.add(toBlock)) {
+            blockIndegree[toBlock] = blockIndegree[toBlock]! + 1;
+          }
+        }
+      }
+    }
+
+    final Map<String, double> blockPriority = <String, double>{
+      for (final MapEntry<String, List<_Unit>> entry in blocks.entries)
+        entry.key:
+            entry.value
+                .map((_Unit unit) => priority(unit))
+                .reduce((double a, double b) => a + b) /
+            entry.value.length,
+    };
+    final SplayTreeSet<String> ready = SplayTreeSet<String>((
+      String a,
+      String b,
+    ) {
+      final int cmp = blockPriority[a]!.compareTo(blockPriority[b]!);
+      return cmp != 0 ? cmp : a.compareTo(b);
+    });
+    for (final MapEntry<String, int> entry in blockIndegree.entries) {
+      if (entry.value == 0) {
+        ready.add(entry.key);
+      }
+    }
+    final List<String> blockOrder = <String>[];
+    while (ready.isNotEmpty) {
+      final String current = ready.first;
+      ready.remove(current);
+      blockOrder.add(current);
+      for (final String next in blockOut[current]!) {
+        blockIndegree[next] = blockIndegree[next]! - 1;
+        if (blockIndegree[next] == 0) {
+          ready.add(next);
+        }
+      }
+    }
+    if (blockOrder.length != blocks.length) {
+      // Block contraction closed a cycle through foreign units; keep hard
+      // constraints by falling back to the plain constrained sort.
+      return _constrainedSort(row, rowUnits, priority);
+    }
+
+    final Map<String, List<_Unit>> orderedByBlock = <String, List<_Unit>>{};
+    for (final MapEntry<String, List<_Unit>> entry in blocks.entries) {
+      final List<_Unit> members = List<_Unit>.of(entry.value);
+      final Set<String> memberKeys = <String>{
+        for (final _Unit unit in members) unit.key,
+      };
+      final Map<String, int> memberIndegree = <String, int>{
+        for (final String key in memberKeys)
+          key: (hardIn[key] ?? const <String>{})
+              .where(memberKeys.contains)
+              .length,
+      };
+      final SplayTreeSet<String> memberReady = SplayTreeSet<String>((
+        String a,
+        String b,
+      ) {
+        final int cmp = priority(unitByKey[a]!)
+            .compareTo(priority(unitByKey[b]!));
+        return cmp != 0 ? cmp : a.compareTo(b);
+      });
+      for (final String key in memberKeys) {
+        if (memberIndegree[key] == 0) {
+          memberReady.add(key);
+        }
+      }
+      final List<_Unit> blockOrdered = <_Unit>[];
+      while (memberReady.isNotEmpty) {
+        final String key = memberReady.first;
+        memberReady.remove(key);
+        blockOrdered.add(unitByKey[key]!);
+        for (final String next in hardOut[key] ?? const <String>{}) {
+          if (!memberIndegree.containsKey(next)) {
+            continue;
+          }
+          memberIndegree[next] = memberIndegree[next]! - 1;
+          if (memberIndegree[next] == 0) {
+            memberReady.add(next);
+          }
+        }
+      }
+      orderedByBlock[entry.key] = blockOrdered;
+    }
+    final List<_Unit> result = <_Unit>[
+      for (final String blockKey in blockOrder) ...orderedByBlock[blockKey]!,
+    ];
+    return result;
   }
 
   void _packProvisional(List<List<_Unit>> orders) {
@@ -2889,6 +3261,8 @@ class _LayoutSolver {
   }
 
   final Map<String, Set<String>> _childUnitsByAnchor = <String, Set<String>>{};
+  final Map<int, List<Set<String>>> _sharedParentGroupsByRow =
+      <int, List<Set<String>>>{};
 
   List<List<_Unit>> _optimizeOrders() {
     _siblingBlockKey.clear();
@@ -2915,14 +3289,19 @@ class _LayoutSolver {
       }
     }
 
+    // Pure constrained reference order and measurement (no block grouping).
     final List<List<_Unit>> rawOrders = _initialOrders();
     final _Cost rawCost = _evaluateOrders(rawOrders);
     _rawOrders = rawOrders;
     initialCrossings = rawCost.crossings;
-    List<List<_Unit>> baseOrders = rawOrders;
-    _Cost baseCost = rawCost;
-    final List<List<_Unit>> seedA = _reorderSiblingBlocks(rawOrders);
-    if (_ordersSignature(seedA) != _ordersSignature(rawOrders)) {
+    // The optimizer seed keeps the legacy grouped order separately so final
+    // layouts and previous-layout stabilization are unchanged.
+    final List<List<_Unit>> groupedOrders = _initialOrders(groupBlocks: true);
+    _Cost groupedCost = _evaluateOrders(groupedOrders);
+    List<List<_Unit>> baseOrders = groupedOrders;
+    _Cost baseCost = groupedCost;
+    final List<List<_Unit>> seedA = _reorderSiblingBlocks(baseOrders);
+    if (_ordersSignature(seedA) != _ordersSignature(baseOrders)) {
       final _Cost seedACost = _evaluateOrders(seedA);
       if (_candidateNotWorse(seedACost, baseCost, seedA, baseOrders)) {
         baseOrders = seedA;
@@ -2939,7 +3318,10 @@ class _LayoutSolver {
     // A deterministic reversed-barycenter seed escapes local optima on small
     // and medium trees; huge trees keep the single pass for bounded runtime.
     if (unitList.length <= 500 && unitList.length > 2) {
-      final List<List<_Unit>> rawReverse = _initialOrders(reverse: true);
+      final List<List<_Unit>> rawReverse = _initialOrders(
+        reverse: true,
+        groupBlocks: true,
+      );
       final _Cost rawReverseCost = _evaluateOrders(rawReverse);
       List<List<_Unit>> seedB = _reorderSiblingBlocks(rawReverse);
       _Cost seedBCost = rawReverseCost;
@@ -3475,6 +3857,314 @@ class _LayoutSolver {
       }
     } finally {
       _proximityCompare = previousCompare;
+    }
+    return current;
+  }
+
+  bool _hardEdgesOrdered(int row, List<_Unit> ordered) {
+    final Map<String, Set<String>>? out = _hardOut[row];
+    if (out == null || out.isEmpty) {
+      return true;
+    }
+    final Map<String, int> indexByKey = <String, int>{
+      for (int i = 0; i < ordered.length; i++) ordered[i].key: i,
+    };
+    for (final MapEntry<String, Set<String>> entry in out.entries) {
+      final int? fromIndex = indexByKey[entry.key];
+      if (fromIndex == null) {
+        continue;
+      }
+      for (final String toKey in entry.value) {
+        final int? toIndex = indexByKey[toKey];
+        if (toIndex == null) {
+          continue;
+        }
+        if (fromIndex >= toIndex) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  bool _alignmentNotWorse(
+    int violations,
+    double maxDeviation,
+    double meanDeviation,
+    _RefinementMetrics baseline,
+  ) {
+    if (violations != baseline.alignmentViolations) {
+      return violations < baseline.alignmentViolations;
+    }
+    if (maxDeviation > baseline.alignmentMax + 1e-6) {
+      return false;
+    }
+    if (maxDeviation < baseline.alignmentMax - 1e-6) {
+      return true;
+    }
+    return meanDeviation <= baseline.alignmentMean + 1e-6;
+  }
+
+  _RefinementMetrics _refinementMetrics(List<List<_Unit>> orders) {
+    _assignX(
+      orders,
+      ancestorWeight: _proximityActive ? _ancestorPriorityWeight : 0,
+    );
+    final Map<String, double> centers = <String, double>{
+      for (final _Unit unit in unitList) unit.key: unit.centerX,
+    };
+    final (
+      :crossings,
+      :weightedCost,
+      :proximity,
+      :splits,
+      :spanSum,
+      :displacementSum,
+    ) = _computeRawCostFromCenters(
+      orders,
+    );
+    final ({double max, double mean}) centering =
+        _centeringStatsFromUnitCenters(centers);
+    final ({int violations, double max, double mean}) alignment =
+        _proximityActive
+        ? _ancestorAlignmentFromUnitCenters(centers)
+        : (violations: 0, max: 0.0, mean: 0.0);
+    return _RefinementMetrics(
+      splits: splits,
+      proximity: proximity,
+      crossings: crossings,
+      gaps: _sharedParentGapsForOrders(orders),
+      weightedCost: weightedCost,
+      spanSum: spanSum,
+      displacementSum: displacementSum,
+      centeringMax: centering.max,
+      centeringMean: centering.mean,
+      alignmentViolations: alignment.violations,
+      alignmentMax: alignment.max,
+      alignmentMean: alignment.mean,
+    );
+  }
+
+  /// Recomputes rows below [changedRow] with the deterministic constrained
+  /// barycenter order induced by the modified rows, keeping sibling blocks
+  /// contiguous and all hard row edges respected. Used only while evaluating
+  /// a joint shared-parent convergence candidate on small trees.
+  void _cascadeLowerRows(List<List<_Unit>> orders, int changedRow) {
+    final Map<String, double> rankByUnit = <String, double>{};
+    for (int r = 0; r <= changedRow && r < orders.length; r++) {
+      final List<_Unit> units = orders[r];
+      final int n = units.length;
+      for (int i = 0; i < n; i++) {
+        rankByUnit[units[i].key] = n <= 1 ? 0.5 : i / (n - 1);
+      }
+    }
+    for (int r = changedRow + 1; r < orders.length; r++) {
+      final List<_Unit> rowUnits = orders[r];
+      if (rowUnits.isEmpty) {
+        continue;
+      }
+      final Map<String, double> fallbackRank = <String, double>{
+        for (int i = 0; i < rowUnits.length; i++)
+          rowUnits[i].key: rowUnits.length <= 1
+              ? 0.5
+              : i / (rowUnits.length - 1),
+      };
+      double priorityOf(_Unit unit) {
+        final List<double> ranks = <double>[];
+        for (final _ParentRef ref in _primaryRefsOfUnit(unit)) {
+          final _Unit anchorUnit = ref.isPair ? ref.unit! : ref.parentOcc!.unit;
+          final double? rank = rankByUnit[anchorUnit.key];
+          if (rank != null) {
+            ranks.add(rank + _refAnchorOffset(ref) / 1e7);
+          }
+        }
+        if (ranks.isEmpty) {
+          return fallbackRank[unit.key] ?? 0.5;
+        }
+        return ranks.reduce((double a, double b) => a + b) / ranks.length;
+      }
+
+      final List<_Unit> constrained = _constrainedSort(
+        r,
+        List<_Unit>.of(rowUnits),
+        priorityOf,
+        blockKeyOf: (_Unit unit) => _siblingBlockKey[unit.key] ?? '',
+      );
+      final List<_Unit> ordered = _orderRowSiblingBlocks(r, constrained);
+      orders[r] = ordered;
+      final int n = ordered.length;
+      for (int i = 0; i < n; i++) {
+        rankByUnit[ordered[i].key] = n <= 1 ? 0.5 : i / (n - 1);
+      }
+    }
+  }
+
+  /// Soft shared-parent convergence refinement (decision 0047 §1).
+  ///
+  /// Runs after proximity refinement, never increases hard sibling splits,
+  /// proximity inversions, crossings, or ancestor alignment, keeps centering
+  /// within the baseline bounds, respects all hard row edges, and accepts
+  /// only deterministic moves/blocks that strictly reduce shared-parent gaps.
+  List<List<_Unit>> _refineOrdersForSharedParents(
+    List<List<_Unit>> baselineOrders,
+  ) {
+    // Soft convergence is bounded to small/medium families (120 units) so
+    // large trees keep the established performance budgets; proximity
+    // refinement keeps its own 500-unit bound (decision 0047 §1).
+    if (unitList.length > 120 || _sharedParentGroupsByRow.isEmpty) {
+      return baselineOrders;
+    }
+    if (_sharedParentGapsForOrders(baselineOrders) == 0) {
+      return baselineOrders;
+    }
+    final List<List<_Unit>> current = <List<_Unit>>[
+      for (final List<_Unit> row in baselineOrders) List<_Unit>.of(row),
+    ];
+    _RefinementMetrics currentMetrics = _refinementMetrics(current);
+    for (int pass = 0; pass < 8; pass++) {
+      bool changed = false;
+      for (int row = 0; row <= maxGeneration; row++) {
+        final List<_Unit> rowUnits = current[row];
+        if (rowUnits.length < 2 || rowUnits.length > 64) {
+          continue;
+        }
+        final int currentRowGaps = _sharedParentGapsForRow(row, rowUnits);
+        if (currentRowGaps == 0) {
+          continue;
+        }
+        final int currentRowSplits = _siblingSplitsForRow(row, rowUnits);
+        final List<List<_Unit>> candidates = <List<_Unit>>[];
+        final Set<String> seenSignatures = <String>{};
+        void addCandidate(List<_Unit> candidate) {
+          final String signature = candidate
+              .map((_Unit unit) => unit.key)
+              .join(',');
+          if (!seenSignatures.add(signature)) {
+            return;
+          }
+          if (_siblingSplitsForRow(row, candidate) > currentRowSplits) {
+            return;
+          }
+          if (!_hardEdgesOrdered(row, candidate)) {
+            return;
+          }
+          if (_sharedParentGapsForRow(row, candidate) >= currentRowGaps) {
+            return;
+          }
+          candidates.add(candidate);
+        }
+
+        final int n = rowUnits.length;
+        for (int from = 0; from < n; from++) {
+          for (int to = 0; to < n; to++) {
+            if (from == to) {
+              continue;
+            }
+            final List<_Unit> candidate = List<_Unit>.of(rowUnits);
+            final _Unit unit = candidate.removeAt(from);
+            candidate.insert(to, unit);
+            addCandidate(candidate);
+          }
+        }
+        // Whole sibling-block moves for multi-unit blocks.
+        int runStart = 0;
+        while (runStart < n) {
+          final String blockKey =
+              _siblingBlockKey[rowUnits[runStart].key] ??
+              'U:${rowUnits[runStart].key}';
+          int runEnd = runStart + 1;
+          while (runEnd < n &&
+              (_siblingBlockKey[rowUnits[runEnd].key] ??
+                      'U:${rowUnits[runEnd].key}') ==
+                  blockKey) {
+            runEnd++;
+          }
+          if (runEnd - runStart >= 2) {
+            final List<_Unit> segment = rowUnits.sublist(runStart, runEnd);
+            final List<_Unit> remaining = <_Unit>[
+              ...rowUnits.sublist(0, runStart),
+              ...rowUnits.sublist(runEnd),
+            ];
+            for (int position = 0; position <= remaining.length; position++) {
+              if (position == runStart) {
+                continue;
+              }
+              addCandidate(<_Unit>[
+                ...remaining.sublist(0, position),
+                ...segment,
+                ...remaining.sublist(position),
+              ]);
+            }
+          }
+          runStart = runEnd;
+        }
+        if (candidates.isEmpty) {
+          continue;
+        }
+
+        List<List<_Unit>>? bestTrial;
+        _RefinementMetrics? bestMetrics;
+        bool betterCandidate(_RefinementMetrics a, _RefinementMetrics b) {
+          if (a.gaps != b.gaps) {
+            return a.gaps < b.gaps;
+          }
+          if (a.proximity != b.proximity) {
+            return a.proximity < b.proximity;
+          }
+          if (a.crossings != b.crossings) {
+            return a.crossings < b.crossings;
+          }
+          if (a.weightedCost < b.weightedCost - 1e-9) {
+            return true;
+          }
+          if (a.weightedCost > b.weightedCost + 1e-9) {
+            return false;
+          }
+          if (a.spanSum < b.spanSum - 1e-9) {
+            return true;
+          }
+          if (a.spanSum > b.spanSum + 1e-9) {
+            return false;
+          }
+          return a.displacementSum < b.displacementSum - 1e-9;
+        }
+
+        for (final List<_Unit> candidate in candidates) {
+          final List<List<_Unit>> trial = <List<_Unit>>[
+            for (final List<_Unit> rowOrder in current)
+              List<_Unit>.of(rowOrder),
+          ];
+          trial[row] = candidate;
+          _cascadeLowerRows(trial, row);
+          final _RefinementMetrics metrics = _refinementMetrics(trial);
+          final bool accepted =
+              metrics.splits <= currentMetrics.splits &&
+              metrics.proximity <= currentMetrics.proximity &&
+              metrics.crossings <= currentMetrics.crossings &&
+              metrics.gaps < currentMetrics.gaps &&
+              _alignmentNotWorse(
+                metrics.alignmentViolations,
+                metrics.alignmentMax,
+                metrics.alignmentMean,
+                currentMetrics,
+              );
+          if (accepted &&
+              (bestMetrics == null || betterCandidate(metrics, bestMetrics))) {
+            bestMetrics = metrics;
+            bestTrial = trial;
+          }
+        }
+        if (bestMetrics != null) {
+          for (int r = 0; r < current.length; r++) {
+            current[r] = bestTrial![r];
+          }
+          currentMetrics = bestMetrics;
+          changed = true;
+        }
+      }
+      if (!changed) {
+        break;
+      }
     }
     return current;
   }
@@ -4555,6 +5245,7 @@ class _LayoutSolver {
       ancestorAlignmentMax: ancestorAlignment.max,
       ancestorAlignmentMean: ancestorAlignment.mean,
       ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
+      siblingOrderCycleBreaks: siblingOrderCycleBreaks,
     );
   }
 
@@ -4674,13 +5365,6 @@ class _LayoutSolver {
         () => <String, Set<String>>{},
       )[unit.key] = <String>{};
     }
-    void addExpectedEdge(_Unit from, _Unit to) {
-      if (from.generation != to.generation || from.key == to.key) {
-        return;
-      }
-      expectedOut[from.generation]?[from.key]?.add(to.key);
-    }
-
     // 1. Inside a couple unit: trailing (wife) is left of leading (husband).
     for (final _Unit unit in unitList) {
       if (!unit.isCouple || unit.occurrences.length < 2) {
@@ -4706,7 +5390,12 @@ class _LayoutSolver {
       }
       siblingPeople.putIfAbsent(groupKey, () => <PersonId>[]).add(personId);
     }
-    for (final List<PersonId> members in siblingPeople.values) {
+    final List<({int priority, _Unit from, _Unit to})> orderedCandidates =
+        <({int priority, _Unit from, _Unit to})>[];
+    final Map<int, Set<String>> ageGroupsByRow = <int, Set<String>>{};
+    for (final MapEntry<String, List<PersonId>> groupEntry
+        in siblingPeople.entries) {
+      final List<PersonId> members = groupEntry.value;
       final List<PersonId> dated =
           members
               .where((PersonId id) => personById[id]?.birthDate != null)
@@ -4731,19 +5420,20 @@ class _LayoutSolver {
           if (aOlder == bOlder) {
             continue;
           }
-          if (aOlder) {
-            addExpectedEdge(unitB, unitA);
-          } else {
-            addExpectedEdge(unitA, unitB);
-          }
+          ageGroupsByRow
+              .putIfAbsent(unitA.generation, () => <String>{})
+              .add(groupEntry.key);
+          orderedCandidates.add((
+            priority: 10,
+            from: aOlder ? unitB : unitA,
+            to: aOlder ? unitA : unitB,
+          ));
         }
       }
     }
 
     // 3a/3b. Side and spouse-sibling hard constraints accepted canonically by
     // priority, generation and unit keys.
-    final List<({int priority, _Unit from, _Unit to})> orderedCandidates =
-        <({int priority, _Unit from, _Unit to})>[];
     for (final PersonId childId in sortedParentsByChild.keys) {
       final ParentLink? fatherLink = _primarySideLink(
         childId,
@@ -4911,7 +5601,12 @@ class _LayoutSolver {
         in orderedCandidates) {
       final int row = candidate.from.generation;
       if (candidate.to.generation != row ||
-          candidate.from.key == candidate.to.key ||
+          candidate.from.key == candidate.to.key) {
+        continue;
+      }
+      final bool directAgeEdge =
+          candidate.priority == 10 && (ageGroupsByRow[row]?.length ?? 0) <= 1;
+      if (!directAgeEdge &&
           reaches(row, candidate.to.key, candidate.from.key)) {
         continue;
       }
@@ -4949,12 +5644,14 @@ class _CandidateEdge {
     required this.from,
     required this.to,
     this.isAncestor = false,
+    this.isSiblingAge = false,
   });
 
   final int priority;
   final _Unit from;
   final _Unit to;
   final bool isAncestor;
+  final bool isSiblingAge;
 }
 
 class _LaneGroup {

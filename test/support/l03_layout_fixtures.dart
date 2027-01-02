@@ -56,6 +56,52 @@ FamilyTree l03HalfSiblingTree() => testTree(
   ],
 );
 
+/// L03 harder half-sibling convergence family: repeated father `p03` with two
+/// wives (`p00` current, `p01` revocably divorced), `p00` also in a current
+/// union with `p04` (who is also married to `p05`), their children `p06`,
+/// `p07`, `p08`, a separate ordinary family `p09+p10 -> p11`, and `p12+p13`
+/// parents of `p00`. It exposes remaining shared-parent gaps after the base
+/// constraints and requires the soft convergence refinement. Synthetic.
+FamilyTree l03HalfSiblingConvergenceTree() => testTree(
+  id: 'l03-half-sibling-convergence',
+  people: <Person>[
+    testPerson('p00', sex: PersonSex.female, name: 'الزوجة القائمة'),
+    testPerson('p01', sex: PersonSex.female, name: 'الزوجة السابقة'),
+    testPerson('p02', sex: PersonSex.female, name: 'شخص منفصل'),
+    testPerson('p03', sex: PersonSex.male, name: 'الأب متعدد الزوجات'),
+    testPerson('p04', sex: PersonSex.male, name: 'الزوج الثاني'),
+    testPerson('p05', sex: PersonSex.female, name: 'زوجة الزوج الثاني'),
+    testPerson('p06', sex: PersonSex.male, name: 'ابن الأولى'),
+    testPerson('p07', sex: PersonSex.female, name: 'ابنة السابقة'),
+    testPerson('p08', sex: PersonSex.male, name: 'ابن الثانية'),
+    testPerson('p09', sex: PersonSex.male, name: 'أب أسرة أخرى'),
+    testPerson('p10', sex: PersonSex.female, name: 'أم أسرة أخرى'),
+    testPerson('p11', sex: PersonSex.male, name: 'ابن الأسرة الأخرى'),
+    testPerson('p12', sex: PersonSex.male, name: 'جد الزوجة القائمة'),
+    testPerson('p13', sex: PersonSex.female, name: 'جدة الزوجة القائمة'),
+  ],
+  parentLinks: <ParentLink>[
+    fatherLink('p03', 'p06'),
+    motherLink('p00', 'p06'),
+    fatherLink('p03', 'p07'),
+    motherLink('p01', 'p07'),
+    fatherLink('p04', 'p08'),
+    motherLink('p00', 'p08'),
+    fatherLink('p09', 'p11'),
+    motherLink('p10', 'p11'),
+    fatherLink('p12', 'p00'),
+    motherLink('p13', 'p00'),
+  ],
+  unions: <UnionPeriod>[
+    testUnion('u0', 'p03', 'p00'),
+    testUnion('u1', 'p03', 'p01', state: UnionState.revocablyDivorced),
+    testUnion('u3', 'p04', 'p00'),
+    testUnion('u4', 'p04', 'p05'),
+    testUnion('ux', 'p09', 'p10'),
+    testUnion('up', 'p12', 'p13'),
+  ],
+);
+
 /// L03 polygamy primary-occurrence family.
 ///
 /// `zzh` has an irrevocably divorced wife `aaex` (whose couple unit key sorts
@@ -78,12 +124,7 @@ FamilyTree l03PrimaryWifeTree() => testTree(
     fatherLink('zzh', 'schild'),
   ],
   unions: <UnionPeriod>[
-    testUnion(
-      'u-old',
-      'aaex',
-      'zzh',
-      state: UnionState.irrevocablyDivorced,
-    ),
+    testUnion('u-old', 'aaex', 'zzh', state: UnionState.irrevocablyDivorced),
     testUnion('u-current', 'zzh', 'bbcur'),
   ],
 );
@@ -243,8 +284,7 @@ FamilyTree l03SisterAgeConflictTree({bool includeOtherComponent = true}) =>
         testUnion('u-brothers-parents', 'bf', 'bm'),
         testUnion('u-b1-s1', 'b1', 's1'),
         testUnion('u-b2-s2', 'b2', 's2'),
-        if (includeOtherComponent)
-          testUnion('u-other-parents', 'pf', 'pm'),
+        if (includeOtherComponent) testUnion('u-other-parents', 'pf', 'pm'),
       ],
     );
 
@@ -277,44 +317,51 @@ FamilyTree l03NormalSiblingAgeTree() => testTree(
   unions: <UnionPeriod>[testUnion('u-other-parents', 'pf', 'pm')],
 );
 
-/// L03 raw-reference fixture: pure constrained row order interleaves a foreign
-/// couple unit between two full siblings (`s1` single and the couple `s2+y1`)
-/// because both couple units tie on parent-barycenter priority and the foreign
-/// unit key sorts first; grouping sibling blocks afterwards makes them
-/// contiguous. Therefore the clean raw measurement must include one sibling
-/// split (weight 500) while the chosen final layout has zero splits.
+/// L03 raw-reference fixture with six top-row parent couples `pa..pf` (ranks
+/// 0, 0.2, 0.4, 0.6, 0.8, 1). Full siblings `cs01` (single, priority 0) and
+/// `cs02` (married to `cy01` child of parent `pf`, unit priority 0.5) form a
+/// sibling block whose block-average priority is 0.25. The foreign child
+/// `cf01` of parent `pb` has priority 0.2. A post-hoc first-appearance
+/// grouping would put the sibling block (first seen at priority 0) before
+/// `cf01`, while the clean constraint-block order puts `cf01` (0.2) before the
+/// block (0.25); the two raw measurements differ without splitting siblings.
 FamilyTree l03RawReferenceTree() => testTree(
   id: 'l03-raw-reference',
   people: <Person>[
-    testPerson('pbb1', sex: PersonSex.male, name: 'أب ب'),
-    testPerson('pbb2', sex: PersonSex.female, name: 'أم ب'),
     testPerson('paa1', sex: PersonSex.male, name: 'أب أ'),
     testPerson('paa2', sex: PersonSex.female, name: 'أم أ'),
+    testPerson('pbb1', sex: PersonSex.male, name: 'أب ب'),
+    testPerson('pbb2', sex: PersonSex.female, name: 'أم ب'),
+    testPerson('pcc1', sex: PersonSex.male, name: 'أب ج'),
+    testPerson('pcc2', sex: PersonSex.female, name: 'أم ج'),
     testPerson('pdd1', sex: PersonSex.male, name: 'أب د'),
     testPerson('pdd2', sex: PersonSex.female, name: 'أم د'),
+    testPerson('pee1', sex: PersonSex.male, name: 'أب هـ'),
+    testPerson('pee2', sex: PersonSex.female, name: 'أم هـ'),
+    testPerson('pff1', sex: PersonSex.male, name: 'أب و'),
+    testPerson('pff2', sex: PersonSex.female, name: 'أم و'),
     testPerson('cs01', sex: PersonSex.male, name: 'ابن أ الأول'),
     testPerson('cs02', sex: PersonSex.female, name: 'ابنة أ الثانية'),
     testPerson('cy01', sex: PersonSex.male, name: 'زوج الابنة'),
-    testPerson('ak01', sex: PersonSex.male, name: 'ابن ب'),
-    testPerson('ak02', sex: PersonSex.female, name: 'ابنة ب'),
+    testPerson('cf01', sex: PersonSex.male, name: 'ابن ب'),
   ],
   parentLinks: <ParentLink>[
     fatherLink('paa1', 'cs01'),
     motherLink('paa2', 'cs01'),
     fatherLink('paa1', 'cs02'),
     motherLink('paa2', 'cs02'),
-    fatherLink('pdd1', 'cy01'),
-    motherLink('pdd2', 'cy01'),
-    fatherLink('pbb1', 'ak01'),
-    motherLink('pbb2', 'ak01'),
-    fatherLink('pbb1', 'ak02'),
-    motherLink('pbb2', 'ak02'),
+    fatherLink('pff1', 'cy01'),
+    motherLink('pff2', 'cy01'),
+    fatherLink('pbb1', 'cf01'),
+    motherLink('pbb2', 'cf01'),
   ],
   unions: <UnionPeriod>[
     testUnion('u-a', 'paa1', 'paa2'),
     testUnion('u-b', 'pbb1', 'pbb2'),
+    testUnion('u-c', 'pcc1', 'pcc2'),
     testUnion('u-d', 'pdd1', 'pdd2'),
+    testUnion('u-e', 'pee1', 'pee2'),
+    testUnion('u-f', 'pff1', 'pff2'),
     testUnion('u-cs02-cy01', 'cs02', 'cy01'),
-    testUnion('u-ak01-ak02', 'ak01', 'ak02'),
   ],
 );

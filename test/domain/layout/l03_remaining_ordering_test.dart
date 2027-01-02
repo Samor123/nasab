@@ -51,9 +51,10 @@ Map<int, List<LayoutUnit>> _rowUnits(TreeLayout layout) {
   }
   for (final List<LayoutUnit> row in rows.values) {
     row.sort((LayoutUnit a, LayoutUnit b) {
-      final int cmp = _unitCenterX(layout, a).compareTo(
-        _unitCenterX(layout, b),
-      );
+      final int cmp = _unitCenterX(
+        layout,
+        a,
+      ).compareTo(_unitCenterX(layout, b));
       return cmp != 0 ? cmp : a.key.compareTo(b.key);
     });
   }
@@ -63,8 +64,7 @@ Map<int, List<LayoutUnit>> _rowUnits(TreeLayout layout) {
 /// Measures the number of foreign units left between the members of every
 /// full-sibling group (same confirmed biological parent set) per row.
 int _fullSiblingSplits(FamilyTree tree, TreeLayout layout) {
-  final Map<PersonId, Set<String>> parentsByChild =
-      <PersonId, Set<String>>{};
+  final Map<PersonId, Set<String>> parentsByChild = <PersonId, Set<String>>{};
   for (final ParentLink link in tree.parentLinks) {
     if (!link.establishesBiologicalLineage) {
       continue;
@@ -89,7 +89,7 @@ int _fullSiblingSplits(FamilyTree tree, TreeLayout layout) {
   }
   int splits = 0;
   final Map<int, List<LayoutUnit>> rows = _rowUnits(layout);
-  final LayoutUnit Function(String) unitByKey = (String key) =>
+  LayoutUnit unitByKey(String key) =>
       layout.units.firstWhere((LayoutUnit unit) => unit.key == key);
   for (final Set<String> groupUnits in groups.values) {
     if (groupUnits.length < 2) {
@@ -212,9 +212,15 @@ void _expectMirror(TreeLayout rtl, TreeLayout ltr) {
     expect(mirrored.generation, node.generation);
   }
   expect(ltr.stats.siblingSplits, rtl.stats.siblingSplits);
-  expect(ltr.stats.hardConstraintViolations, rtl.stats.hardConstraintViolations);
+  expect(
+    ltr.stats.hardConstraintViolations,
+    rtl.stats.hardConstraintViolations,
+  );
   expect(ltr.stats.proximityInversions, rtl.stats.proximityInversions);
-  expect(ltr.stats.ancestorAlignmentViolations, rtl.stats.ancestorAlignmentViolations);
+  expect(
+    ltr.stats.ancestorAlignmentViolations,
+    rtl.stats.ancestorAlignmentViolations,
+  );
 }
 
 void main() {
@@ -249,7 +255,64 @@ void main() {
     expect(<String>{c1.key, d1.key}.contains(a2.key), isFalse);
 
     final TreeLayout reversed = TreeLayout.compute(_reverseTree(tree));
-    _expectCoordinatesEqual(reversed, uncentered, reason: 'half-siblings reversed');
+    _expectCoordinatesEqual(
+      reversed,
+      uncentered,
+      reason: 'half-siblings reversed',
+    );
+    final TreeLayout ltr = TreeLayout.compute(
+      tree,
+      direction: LayoutDirection.ltr,
+    );
+    _expectMirror(uncentered, ltr);
+    expect(_sharedParentGaps(tree, ltr), 0);
+    expect(_fullSiblingSplits(tree, ltr), 0);
+  });
+
+  test('harder half-sibling family reduces shared-parent gaps without splitting full siblings', () {
+    final FamilyTree tree = l03HalfSiblingConvergenceTree();
+    for (final PersonId? center in <PersonId?>[
+      null,
+      PersonId('p03'),
+      PersonId('p06'),
+    ]) {
+      final TreeLayout layout = TreeLayout.compute(tree, centerId: center);
+      expect(
+        layout.stats.siblingSplits,
+        0,
+        reason: 'center=$center full sibling splits',
+      );
+      expect(
+        _fullSiblingSplits(tree, layout),
+        0,
+        reason: 'center=$center independent full sibling splits',
+      );
+      expect(
+        _sharedParentGaps(tree, layout),
+        0,
+        reason: 'center=$center shared parent gaps',
+      );
+      expect(
+        layout.stats.hardConstraintViolations,
+        0,
+        reason: 'center=$center',
+      );
+      expect(layout.stats.parentRowViolations, 0, reason: 'center=$center');
+      if (center != null) {
+        expect(
+          layout.stats.proximityInversions,
+          lessThanOrEqualTo(layout.stats.initialProximityInversions),
+          reason: 'center=$center proximity <= clean raw',
+        );
+      }
+    }
+    final TreeLayout uncentered = TreeLayout.compute(tree);
+    final TreeLayout reversed = TreeLayout.compute(_reverseTree(tree));
+    _expectCoordinatesEqual(
+      reversed,
+      uncentered,
+      reason: 'convergence fixture reversed',
+    );
     final TreeLayout ltr = TreeLayout.compute(
       tree,
       direction: LayoutDirection.ltr,
@@ -280,6 +343,12 @@ void main() {
             layout.registry.personOfOccurrence(id) == PersonId('zzh'),
       ),
     )!;
+    final NodePosition oldEx = layout.registry.occurrenceById(
+      oldUnit.occurrenceIds.firstWhere(
+        (OccurrenceId id) =>
+            layout.registry.personOfOccurrence(id) == PersonId('aaex'),
+      ),
+    )!;
     expect(oldH.occurrenceId, isNot(primary.occurrenceId));
 
     final ParentChildEdgeRoute fatherToChild = layout.parentChildEdges
@@ -298,7 +367,7 @@ void main() {
               edge.parentId == PersonId('aaex'),
         );
     expect(motherToChild.isCoupleAnchor, isTrue);
-    expect(motherToChild.parentOccurrenceId, oldH.occurrenceId);
+    expect(motherToChild.parentOccurrenceId, oldEx.occurrenceId);
 
     final ParentChildEdgeRoute soloEdge = layout.parentChildEdges.singleWhere(
       (ParentChildEdgeRoute edge) => edge.childId == PersonId('schild'),
@@ -314,7 +383,9 @@ void main() {
 
     expect(layout.unionEdges.length, tree.unions.length);
     expect(
-      layout.unionEdges.map((UnionEdgeRoute edge) => edge.union.id.value).toSet(),
+      layout.unionEdges
+          .map((UnionEdgeRoute edge) => edge.union.id.value)
+          .toSet(),
       <String>{'u-old', 'u-current'},
     );
     expect(layout.parentChildEdges.length, tree.parentLinks.length);
@@ -325,7 +396,10 @@ void main() {
       unknownLayout,
       unknownLayout.primaryOccurrenceOf(PersonId('zzh'))!.occurrenceId,
     );
-    expect(_unitMembers(unknownLayout, unknownHome), contains(PersonId('bbcur')));
+    expect(
+      _unitMembers(unknownLayout, unknownHome),
+      contains(PersonId('bbcur')),
+    );
     expect(
       _unitMembers(unknownLayout, unknownHome),
       isNot(contains(PersonId('aaunk'))),
@@ -370,10 +444,10 @@ void main() {
         .where((LayoutUnit unit) => unit.isCouple)
         .toList();
     expect(coupleUnits, hasLength(1));
-    expect(
-      _unitMembers(layout, coupleUnits.single),
-      <PersonId>{PersonId('mother'), PersonId('adopt')},
-    );
+    expect(_unitMembers(layout, coupleUnits.single), <PersonId>{
+      PersonId('mother'),
+      PersonId('adopt'),
+    });
     expect(layout.unionEdges, hasLength(tree.unions.length));
     expect(layout.parentChildEdges.length, tree.parentLinks.length);
     for (final ParentLink link in tree.parentLinks) {
@@ -399,16 +473,27 @@ void main() {
     expect(motherEdge.start, motherNode.bounds.bottomCenter);
 
     for (final ParentLink link in tree.parentLinks) {
-      if (link.childId != PersonId('kid') || link.parentId == PersonId('mother')) {
+      if (link.childId != PersonId('kid') ||
+          link.parentId == PersonId('mother')) {
         continue;
       }
       final ParentChildEdgeRoute edge = layout.parentChildEdges.singleWhere(
         (ParentChildEdgeRoute candidate) => candidate.parentLink == link,
       );
-      final NodePosition parentNode = layout.primaryOccurrenceOf(link.parentId)!;
+      final NodePosition parentNode = layout.primaryOccurrenceOf(
+        link.parentId,
+      )!;
       expect(edge.isCoupleAnchor, isFalse, reason: link.toString());
-      expect(edge.parentOccurrenceId, parentNode.occurrenceId, reason: link.toString());
-      expect(edge.start, parentNode.bounds.bottomCenter, reason: link.toString());
+      expect(
+        edge.parentOccurrenceId,
+        parentNode.occurrenceId,
+        reason: link.toString(),
+      );
+      expect(
+        edge.start,
+        parentNode.bounds.bottomCenter,
+        reason: link.toString(),
+      );
       expect(edge.parentLink.type, link.type);
       expect(edge.parentLink.status, link.status);
       expect(edge.parentLink.establishesBiologicalLineage, isFalse);
@@ -444,7 +529,11 @@ void main() {
     expect(onlyLayout.stats.hardConstraintViolations, 0);
 
     final TreeLayout reversed = TreeLayout.compute(_reverseTree(tree));
-    _expectCoordinatesEqual(reversed, layout, reason: 'non-biological reversed');
+    _expectCoordinatesEqual(
+      reversed,
+      layout,
+      reason: 'non-biological reversed',
+    );
     final TreeLayout ltr = TreeLayout.compute(
       tree,
       direction: LayoutDirection.ltr,
@@ -489,7 +578,8 @@ void main() {
     expect(
       conflictSisters,
       sisterAgeHolds,
-      reason: 'same canonical conflict resolution with or without other component',
+      reason:
+          'same canonical conflict resolution with or without other component',
     );
 
     final FamilyTree normalTree = l03NormalSiblingAgeTree();
@@ -498,16 +588,18 @@ void main() {
     expect(_centerX(normal, 'u1'), greaterThan(_centerX(normal, 'u2') + 1e-9));
 
     final TreeLayout reversed = TreeLayout.compute(_reverseTree(tree));
-    _expectCoordinatesEqual(reversed, layout, reason: 'sister conflict reversed');
+    _expectCoordinatesEqual(
+      reversed,
+      layout,
+      reason: 'sister conflict reversed',
+    );
     final TreeLayout ltr = TreeLayout.compute(
       tree,
       direction: LayoutDirection.ltr,
     );
     _expectMirror(layout, ltr);
-    final bool sisterAgeLtr =
-        _centerX(ltr, 's2') > _centerX(ltr, 's1') + 1e-9;
-    final bool brotherAgeLtr =
-        _centerX(ltr, 'b1') > _centerX(ltr, 'b2') + 1e-9;
+    final bool sisterAgeLtr = _centerX(ltr, 's2') > _centerX(ltr, 's1') + 1e-9;
+    final bool brotherAgeLtr = _centerX(ltr, 'b1') > _centerX(ltr, 'b2') + 1e-9;
     expect(sisterAgeLtr != brotherAgeLtr, isTrue);
     expect(sisterAgeLtr, sisterAgeHolds);
   });
@@ -520,8 +612,10 @@ void main() {
     expect(layout.stats.parentRowViolations, 0);
     expect(
       layout.stats.initialWeightedCost,
-      closeTo(2511.529411764706, 1e-6),
-      reason: 'clean raw order contains one sibling split weighted 500',
+      closeTo(2027.6470588235295, 1e-6),
+      reason:
+          'clean constraint-block raw order places the foreign child before '
+          'the sibling block instead of the post-hoc grouping order',
     );
     expect(layout.stats.weightedCost, lessThan(500));
     expect(
