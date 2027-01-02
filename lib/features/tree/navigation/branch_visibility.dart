@@ -176,6 +176,12 @@ class BranchVisibility {
       UnionEdgeRoute(:final personAOccurrenceId, :final personBOccurrenceId) =>
         !_hiddenOccurrenceIds.contains(personAOccurrenceId) &&
             !_hiddenOccurrenceIds.contains(personBOccurrenceId),
+      CoParentConnectorRoute(
+        :final leftOccurrenceId,
+        :final rightOccurrenceId,
+      ) =>
+        !_hiddenOccurrenceIds.contains(leftOccurrenceId) &&
+            !_hiddenOccurrenceIds.contains(rightOccurrenceId),
     };
   }
 }

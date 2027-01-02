@@ -126,53 +126,75 @@ class TreeEdgePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Parent-child edges first.
+    // Neutral co-parent connectors and solid parent-child routes first.
+    for (final LayoutEdgeRoute edge in edges) {
+      if (edge is! CoParentConnectorRoute) {
+        continue;
+      }
+      canvas.drawPath(
+        buildRoundedPolyline(edge.points, cornerRadius),
+        strokePaint(parentColor, strokeWidth),
+      );
+    }
     for (final LayoutEdgeRoute edge in edges) {
       if (edge is! ParentChildEdgeRoute) {
         continue;
       }
-      final bool lineage = edge.parentLink.establishesBiologicalLineage;
-      final Paint paint = strokePaint(
-        lineage ? parentColor : nonLineageColor,
-        strokeWidth,
-      );
-      final Path path = buildRoundedPolyline(edge.points, cornerRadius);
-      if (lineage) {
-        canvas.drawPath(path, paint);
-      } else {
-        canvas.drawPath(buildDashedRoundedPath(path), paint);
-      }
-    }
-
-    // Union edges and midpoint nodes.
-    for (final LayoutEdgeRoute edge in edges) {
-      if (edge is! UnionEdgeRoute) {
+      if (!edge.parentLink.establishesBiologicalLineage) {
         continue;
       }
-      final bool ended = edge.isEnded;
-      final Color color = ended
-          ? unionColor.withValues(alpha: 0.6)
-          : unionColor;
+      canvas.drawPath(
+        buildRoundedPolyline(edge.points, cornerRadius),
+        strokePaint(parentColor, strokeWidth),
+      );
+    }
+
+    // Solid union edges and midpoint nodes.
+    for (final LayoutEdgeRoute edge in edges) {
+      if (edge is! UnionEdgeRoute || edge.isEnded) {
+        continue;
+      }
+      final Paint paint = strokePaint(unionColor, unionStrokeWidth);
+      canvas.drawPath(buildRoundedPolyline(edge.points, cornerRadius), paint);
+      final LayoutPoint midpoint = edge.midpoint;
+      canvas.drawCircle(
+        Offset(midpoint.x, midpoint.y),
+        unionNodeRadius,
+        Paint()
+          ..color = unionColor
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    // Dashed parent-child routes are drawn after solid routes so a coincident
+    // solid route can never hide the dashed pattern (0048).
+    for (final LayoutEdgeRoute edge in edges) {
+      if (edge is! ParentChildEdgeRoute) {
+        continue;
+      }
+      if (edge.parentLink.establishesBiologicalLineage) {
+        continue;
+      }
+      final Paint paint = strokePaint(nonLineageColor, strokeWidth);
+      final Path path = buildRoundedPolyline(edge.points, cornerRadius);
+      canvas.drawPath(buildDashedRoundedPath(path), paint);
+    }
+
+    // Dashed ended union routes and hollow midpoint nodes.
+    for (final LayoutEdgeRoute edge in edges) {
+      if (edge is! UnionEdgeRoute || !edge.isEnded) {
+        continue;
+      }
+      final Color color = unionColor.withValues(alpha: 0.6);
       final Paint paint = strokePaint(color, unionStrokeWidth);
       final Path path = buildRoundedPolyline(edge.points, cornerRadius);
-      if (ended) {
-        canvas.drawPath(buildDashedRoundedPath(path), paint);
-      } else {
-        canvas.drawPath(path, paint);
-      }
+      canvas.drawPath(buildDashedRoundedPath(path), paint);
       final LayoutPoint midpoint = edge.midpoint;
-      final Offset nodeCenter = Offset(midpoint.x, midpoint.y);
-      if (ended) {
-        canvas.drawCircle(nodeCenter, unionNodeRadius, strokePaint(color, 1.5));
-      } else {
-        canvas.drawCircle(
-          nodeCenter,
-          unionNodeRadius,
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.fill,
-        );
-      }
+      canvas.drawCircle(
+        Offset(midpoint.x, midpoint.y),
+        unionNodeRadius,
+        strokePaint(color, 1.5),
+      );
     }
 
     final Color? highlight = highlightColor;
@@ -180,12 +202,25 @@ class TreeEdgePainter extends CustomPainter {
       return;
     }
     final Paint highlightPaint = strokePaint(highlight, highlightStrokeWidth);
+    final Paint highlightDashPaint = strokePaint(
+      highlight,
+      highlightStrokeWidth,
+    )..strokeCap = StrokeCap.butt;
     for (final LayoutEdgeRoute edge in edges) {
       if (!highlightedEdgeIds.contains(edge.id)) {
         continue;
       }
       final Path path = buildRoundedPolyline(edge.points, cornerRadius);
-      canvas.drawPath(path, highlightPaint);
+      final bool dashed = switch (edge) {
+        ParentChildEdgeRoute() => !edge.parentLink.establishesBiologicalLineage,
+        UnionEdgeRoute() => edge.isEnded,
+        CoParentConnectorRoute() => false,
+      };
+      if (dashed) {
+        canvas.drawPath(buildDashedRoundedPath(path), highlightDashPaint);
+      } else {
+        canvas.drawPath(path, highlightPaint);
+      }
       if (edge is UnionEdgeRoute) {
         final LayoutPoint midpoint = edge.midpoint;
         canvas.drawCircle(

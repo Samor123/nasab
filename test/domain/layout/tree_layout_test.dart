@@ -134,16 +134,49 @@ void _expectParentEdgeAnchors(TreeLayout layout) {
           ? parent
           : partner;
       final NodePosition right = identical(left, parent) ? partner : parent;
-      expect(
-        edge.start.x,
-        closeTo((left.bounds.right + right.bounds.left) / 2, 1e-6),
-        reason: edge.id.value,
-      );
-      expect(
-        edge.start.y,
-        closeTo(left.bounds.centerY, 1e-6),
-        reason: edge.id.value,
-      );
+      if (edge.usesCoParentConnector) {
+        // 0048: co-parents without a union record start from the neutral
+        // connector anchor below both cards, never from the void midpoint.
+        final List<CoParentConnectorRoute> matches = layout
+            .coParentConnectorEdges
+            .where(
+              (CoParentConnectorRoute connector) =>
+                  (connector.leftOccurrenceId == parent.occurrenceId &&
+                      connector.rightOccurrenceId == partner.occurrenceId) ||
+                  (connector.rightOccurrenceId == parent.occurrenceId &&
+                      connector.leftOccurrenceId == partner.occurrenceId),
+            )
+            .toList();
+        expect(matches, hasLength(1), reason: edge.id.value);
+        expect(edge.start, matches.single.anchor, reason: edge.id.value);
+        expect(
+          edge.start.y,
+          greaterThan(parent.bounds.bottom),
+          reason: edge.id.value,
+        );
+        expect(
+          layout.unionEdges.any(
+            (UnionEdgeRoute union) =>
+                (union.personAOccurrenceId == parent.occurrenceId &&
+                    union.personBOccurrenceId == partner.occurrenceId) ||
+                (union.personBOccurrenceId == parent.occurrenceId &&
+                    union.personAOccurrenceId == partner.occurrenceId),
+          ),
+          isFalse,
+          reason: edge.id.value,
+        );
+      } else {
+        expect(
+          edge.start.x,
+          closeTo((left.bounds.right + right.bounds.left) / 2, 1e-6),
+          reason: edge.id.value,
+        );
+        expect(
+          edge.start.y,
+          closeTo(left.bounds.centerY, 1e-6),
+          reason: edge.id.value,
+        );
+      }
     } else {
       expect(edge.start, parent.bounds.bottomCenter);
     }

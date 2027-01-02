@@ -110,6 +110,11 @@ class LayoutStats {
     this.ancestorAlignmentMean = 0,
     this.ancestorOrderCycleBreaks = 0,
     this.siblingOrderCycleBreaks = 0,
+    this.visibleCrossings = 0,
+    this.initialVisibleCrossings = 0,
+    this.laneSwapsAccepted = 0,
+    this.laneSwapsRejected = 0,
+    this.laneSwapCycleSkips = 0,
   });
 
   static const LayoutStats empty = LayoutStats(
@@ -174,6 +179,27 @@ class LayoutStats {
   /// Sibling-age ordering edges dropped deterministically to break a cycle
   /// within one row component (decision 0047); zero without such a conflict.
   final int siblingOrderCycleBreaks;
+
+  /// Distinct visible crossings of actual routed segments inside each open
+  /// row gap after all L02/L03 constraints and lane-rank trials (decision
+  /// 0048); separate from the ordering metric [crossings].
+  final int visibleCrossings;
+
+  /// Visible crossings of the final constrained geometry before lane-rank
+  /// trials (decision 0048).
+  final int initialVisibleCrossings;
+
+  /// Deterministic lane-rank swaps accepted because they strictly reduced
+  /// visible crossings while every card stayed fixed (decision 0048).
+  final int laneSwapsAccepted;
+
+  /// Lane-rank swap candidates rejected because they did not strictly reduce
+  /// visible crossings; the original route is kept (decision 0048).
+  final int laneSwapsRejected;
+
+  /// Candidate lane permutations skipped because an earlier trial already
+  /// visited that permutation, preventing cycles (decision 0048).
+  final int laneSwapCycleSkips;
 }
 
 /// One drawing unit of the layout: a couple unit or a standalone person.
@@ -443,6 +469,9 @@ class TreeLayout {
 
   Iterable<UnionEdgeRoute> get unionEdges => edges.whereType<UnionEdgeRoute>();
 
+  Iterable<CoParentConnectorRoute> get coParentConnectorEdges =>
+      edges.whereType<CoParentConnectorRoute>();
+
   List<NodePosition> occurrencesOf(PersonId personId) =>
       registry.occurrencesOf(personId);
 
@@ -685,6 +714,7 @@ class _LayoutSolver {
   Map<PersonId, int> _personSideMask = <PersonId, int>{};
   late Set<PersonId> _fosterLineageChildren;
   late Set<String> _currentUnionPairKeys;
+  late Set<String> _unionPairKeys;
   final List<_AncestorEdge> _ancestorEdges = <_AncestorEdge>[];
   final Map<String, List<_SpineTerm>> _spineParentTerms =
       <String, List<_SpineTerm>>{};
@@ -836,6 +866,11 @@ class _LayoutSolver {
       ancestorAlignmentMean: chosenStats.ancestorAlignmentMean,
       ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
       siblingOrderCycleBreaks: siblingOrderCycleBreaks,
+      visibleCrossings: chosenStats.visibleCrossings,
+      initialVisibleCrossings: chosenStats.initialVisibleCrossings,
+      laneSwapsAccepted: chosenStats.laneSwapsAccepted,
+      laneSwapsRejected: chosenStats.laneSwapsRejected,
+      laneSwapCycleSkips: chosenStats.laneSwapCycleSkips,
     );
     return _finalize(chosenGeometry, finalStats);
   }
@@ -978,6 +1013,10 @@ class _LayoutSolver {
     _currentUnionPairKeys = <String>{
       for (final UnionPeriod union in unions)
         if (union.isCurrent) _pairKey(union.personAId, union.personBId),
+    };
+    _unionPairKeys = <String>{
+      for (final UnionPeriod union in unions)
+        _pairKey(union.personAId, union.personBId),
     };
   }
 
@@ -4713,146 +4752,479 @@ class _LayoutSolver {
         }
       }
     }
-    // Parent-child routes.
-    final List<LayoutEdgeRoute> edges = <LayoutEdgeRoute>[];
+    final Map<String, _CoParentConnectorData> connectorByUnitKey =
+        <String, _CoParentConnectorData>{};
     for (final _RouteDraft draft in drafts) {
+      if (!draft.ref.isPair) {
+        continue;
+      }
+      final _Unit unit = draft.ref.unit!;
+      if (_unionPairKeys.contains(unit.key) ||
+          connectorByUnitKey.containsKey(unit.key)) {
+        continue;
+      }
+      _Occ? leftOcc;
+      _Occ? rightOcc;
+      for (final _Occ occ in unit.occurrences) {
+        if (occ.indexInUnit == 0) {
+          leftOcc = occ;
+        } else if (occ.indexInUnit == 1) {
+          rightOcc = occ;
+        }
+      }
+      if (leftOcc == null || rightOcc == null) {
+        continue;
+      }
+      final NodePosition left = leftOcc.position!;
+      final NodePosition right = rightOcc.position!;
+      final double drop = math.min(8.0, metrics.coupleGap / 2);
+      final double y = math.max(left.bounds.bottom, right.bounds.bottom) + drop;
+      final LayoutPoint anchor = LayoutPoint(
+        (left.bounds.centerX + right.bounds.centerX) / 2,
+        y,
+      );
+      connectorByUnitKey[unit.key] = _CoParentConnectorData(
+        id: LayoutEdgeId('coparent:${unit.key}'),
+        leftOccurrenceId: leftOcc.occurrenceId,
+        rightOccurrenceId: rightOcc.occurrenceId,
+        points: <LayoutPoint>[
+          left.bounds.bottomCenter,
+          LayoutPoint(left.bounds.centerX, y),
+          LayoutPoint(right.bounds.centerX, y),
+          right.bounds.bottomCenter,
+        ],
+        anchor: anchor,
+      );
+    }
+
+    ({LayoutPoint start, _CoParentConnectorData? connector}) startForDraft(
+      _RouteDraft draft,
+    ) {
       final NodePosition parentPosition = draft.parentOcc.position!;
-      final NodePosition childPosition = draft.childHome.position!;
-      final LayoutPoint start = draft.ref.isPair
-          ? LayoutPoint(draft.startX, parentPosition.bounds.centerY)
-          : parentPosition.bounds.bottomCenter;
-      final LayoutPoint end = childPosition.bounds.topCenter;
-      List<LayoutPoint> points;
-      double? usedLaneY;
-      if (draft.childRow == draft.parentRow + 1) {
-        final int? laneIndex = laneIndexByGroup[draft.groupKey];
-        final int laneCount = laneCountByGap[draft.parentRow] ?? 0;
-        if (laneIndex != null &&
-            laneCount > 0 &&
-            (start.x - end.x).abs() > 1e-9) {
-          final double gapTop = rowTops[draft.parentRow] + metrics.cardHeight;
-          final double gap = rowGaps[draft.parentRow];
-          usedLaneY = gapTop + gap * (laneIndex + 1) / (laneCount + 1);
+      if (draft.ref.isPair) {
+        final _CoParentConnectorData? connector =
+            connectorByUnitKey[draft.ref.unit!.key];
+        if (connector != null) {
+          return (start: connector.anchor, connector: connector);
+        }
+        return (
+          start: LayoutPoint(draft.startX, parentPosition.bounds.centerY),
+          connector: null,
+        );
+      }
+      return (start: parentPosition.bounds.bottomCenter, connector: null);
+    }
+
+    double gapClearanceBelow(int row) {
+      if (row >= maxGeneration) {
+        return 8.0;
+      }
+      final double gap = rowGaps[row];
+      final int lanes = laneCountByGap[row] ?? 0;
+      return math.min(8.0, gap / (lanes + 2));
+    }
+
+    double gapClearanceAbove(int row) {
+      if (row > 0) {
+        final double gap = rowGaps[row - 1];
+        final int lanes = laneCountByGap[row - 1] ?? 0;
+        return math.min(8.0, gap / (lanes + 2));
+      }
+      final double top = rowTops.isEmpty ? 0 : rowTops[0];
+      if (top <= 0) {
+        return 0;
+      }
+      return math.min(8.0, top / 2);
+    }
+
+    List<LayoutPoint> dedupePoints(List<LayoutPoint> rawPoints) {
+      final List<LayoutPoint> points = <LayoutPoint>[];
+      for (final LayoutPoint point in rawPoints) {
+        if (points.isEmpty ||
+            points.last.x != point.x ||
+            points.last.y != point.y) {
+          points.add(point);
+        }
+      }
+      return points;
+    }
+
+    List<LayoutEdgeRoute> buildEdges(Map<int, List<int>> laneRanksByGap) {
+      final List<LayoutEdgeRoute> edges = <LayoutEdgeRoute>[];
+      for (final _RouteDraft draft in drafts) {
+        final NodePosition childPosition = draft.childHome.position!;
+        final ({LayoutPoint start, _CoParentConnectorData? connector})
+        anchorInfo = startForDraft(draft);
+        final LayoutPoint start = anchorInfo.start;
+        final LayoutPoint end = childPosition.bounds.topCenter;
+        List<LayoutPoint> points;
+        double? usedLaneY;
+        if (draft.childRow == draft.parentRow + 1) {
+          final int? slot = laneIndexByGroup[draft.groupKey];
+          final int laneCount = laneCountByGap[draft.parentRow] ?? 0;
+          if (slot != null && laneCount > 0 && (start.x - end.x).abs() > 1e-9) {
+            final double gapTop = rowTops[draft.parentRow] + metrics.cardHeight;
+            final double gap = rowGaps[draft.parentRow];
+            final int rank = laneRanksByGap[draft.parentRow]![slot];
+            usedLaneY = gapTop + gap * (rank + 1) / (laneCount + 1);
+            points = <LayoutPoint>[
+              start,
+              LayoutPoint(start.x, usedLaneY),
+              LayoutPoint(end.x, usedLaneY),
+              end,
+            ];
+          } else {
+            points = <LayoutPoint>[start, end];
+          }
+        } else if (draft.childRow > draft.parentRow + 1) {
+          final double channelX = channelXByGroup[draft.groupKey]!;
+          final double belowParent = belowParentByDraft[draft]!;
+          final double aboveChild = aboveChildByDraft[draft]!;
           points = <LayoutPoint>[
             start,
-            LayoutPoint(start.x, usedLaneY),
-            LayoutPoint(end.x, usedLaneY),
+            LayoutPoint(start.x, belowParent),
+            LayoutPoint(channelX, belowParent),
+            LayoutPoint(channelX, aboveChild),
+            LayoutPoint(end.x, aboveChild),
             end,
           ];
         } else {
-          points = <LayoutPoint>[start, end];
+          // Parent-row violation return path: drop below the parent row and
+          // return above the child row with actual clearance so no segment
+          // runs along or enters any foreign card boundary (0048).
+          final double channelX = channelXByGroup[draft.groupKey]!;
+          final double rowBottom =
+              rowTops[draft.parentRow] + metrics.cardHeight;
+          final double belowY = rowBottom + gapClearanceBelow(draft.parentRow);
+          final double childTop = childPosition.bounds.top;
+          final double aboveY = childTop - gapClearanceAbove(draft.childRow);
+          final List<LayoutPoint> rawPoints = <LayoutPoint>[
+            start,
+            LayoutPoint(start.x, belowY),
+            LayoutPoint(channelX, belowY),
+            LayoutPoint(channelX, aboveY),
+            LayoutPoint(end.x, aboveY),
+            end,
+          ];
+          points = dedupePoints(rawPoints);
         }
-      } else if (draft.childRow > draft.parentRow + 1) {
-        final double channelX = channelXByGroup[draft.groupKey]!;
-        final double belowParent = belowParentByDraft[draft]!;
-        final double aboveChild = aboveChildByDraft[draft]!;
-        points = <LayoutPoint>[
-          start,
-          LayoutPoint(start.x, belowParent),
-          LayoutPoint(channelX, belowParent),
-          LayoutPoint(channelX, aboveChild),
-          LayoutPoint(end.x, aboveChild),
-          end,
-        ];
-      } else {
-        // Parent-row violation created by deterministic cycle breaking: run
-        // along the parent row's bottom boundary to the side channel and
-        // return along the child row's top boundary; both are card boundaries
-        // so no card interior is entered.
-        final double channelX = channelXByGroup[draft.groupKey]!;
-        final double rowBottom = rowTops[draft.parentRow] + metrics.cardHeight;
-        final double childTop = childPosition.bounds.top;
-        final List<LayoutPoint> rawPoints = <LayoutPoint>[
-          start,
-          LayoutPoint(start.x, rowBottom),
-          LayoutPoint(channelX, rowBottom),
-          LayoutPoint(channelX, childTop),
-          end,
-        ];
-        points = <LayoutPoint>[];
-        for (final LayoutPoint point in rawPoints) {
-          if (points.isEmpty ||
-              points.last.x != point.x ||
-              points.last.y != point.y) {
-            points.add(point);
-          }
-        }
-      }
-      edges.add(
-        ParentChildEdgeRoute(
-          id: LayoutEdgeId(
-            'parent:${draft.link.childId.value}:${draft.link.parentId.value}:'
-            '${draft.link.role.name}:${draft.link.type.name}:'
-            '${draft.link.status.name}:${draft.parentOcc.occurrenceId.value}->'
-            '${draft.childHome.occurrenceId.value}',
+        edges.add(
+          ParentChildEdgeRoute(
+            id: LayoutEdgeId(
+              'parent:${draft.link.childId.value}:${draft.link.parentId.value}:'
+              '${draft.link.role.name}:${draft.link.type.name}:'
+              '${draft.link.status.name}:${draft.parentOcc.occurrenceId.value}->'
+              '${draft.childHome.occurrenceId.value}',
+            ),
+            points: points,
+            parentLink: draft.link,
+            parentOccurrenceId: draft.parentOcc.occurrenceId,
+            childOccurrenceId: draft.childHome.occurrenceId,
+            isCoupleAnchor: draft.ref.isPair,
+            laneY: usedLaneY,
+            usesCoParentConnector: anchorInfo.connector != null,
           ),
-          points: points,
-          parentLink: draft.link,
-          parentOccurrenceId: draft.parentOcc.occurrenceId,
-          childOccurrenceId: draft.childHome.occurrenceId,
-          isCoupleAnchor: draft.ref.isPair,
-          laneY: usedLaneY,
-        ),
-      );
-    }
-
-    // Union routes.
-    for (final UnionPeriod union in unions) {
-      final _Unit? unit =
-          pairUnitByKey[_pairKey(union.personAId, union.personBId)];
-      if (unit == null) {
-        continue;
-      }
-      _Occ? occA;
-      _Occ? occB;
-      for (final _Occ occ in unit.occurrences) {
-        if (occ.personId == union.personAId) {
-          occA = occ;
-        } else if (occ.personId == union.personBId) {
-          occB = occ;
-        }
-      }
-      if (occA == null || occB == null) {
-        throw StateError(
-          'Union "${union.id.value}" is not paired in the layout',
         );
       }
-      final NodePosition positionA = occA.position!;
-      final NodePosition positionB = occB.position!;
-      final List<LayoutPoint> points =
-          positionA.bounds.left <= positionB.bounds.left
-          ? <LayoutPoint>[
-              positionA.bounds.rightCenter,
-              positionB.bounds.leftCenter,
-            ]
-          : <LayoutPoint>[
-              positionB.bounds.rightCenter,
-              positionA.bounds.leftCenter,
-            ];
-      edges.add(
-        UnionEdgeRoute(
-          id: LayoutEdgeId(
-            'union:${union.id.value}:${occA.occurrenceId.value}:'
-            '${occB.occurrenceId.value}',
+      final List<_CoParentConnectorData> connectors =
+          connectorByUnitKey.values.toList()..sort(
+            (_CoParentConnectorData a, _CoParentConnectorData b) =>
+                a.id.value.compareTo(b.id.value),
+          );
+      for (final _CoParentConnectorData connector in connectors) {
+        edges.add(
+          CoParentConnectorRoute(
+            id: connector.id,
+            points: connector.points,
+            leftOccurrenceId: connector.leftOccurrenceId,
+            rightOccurrenceId: connector.rightOccurrenceId,
           ),
-          points: points,
-          union: union,
-          personAOccurrenceId: occA.occurrenceId,
-          personBOccurrenceId: occB.occurrenceId,
-        ),
-      );
-    }
-    edges.sort(
-      (LayoutEdgeRoute first, LayoutEdgeRoute second) =>
-          first.id.value.compareTo(second.id.value),
-    );
+        );
+      }
 
+      // Union routes.
+      for (final UnionPeriod union in unions) {
+        final _Unit? unit =
+            pairUnitByKey[_pairKey(union.personAId, union.personBId)];
+        if (unit == null) {
+          continue;
+        }
+        _Occ? occA;
+        _Occ? occB;
+        for (final _Occ occ in unit.occurrences) {
+          if (occ.personId == union.personAId) {
+            occA = occ;
+          } else if (occ.personId == union.personBId) {
+            occB = occ;
+          }
+        }
+        if (occA == null || occB == null) {
+          throw StateError(
+            'Union "${union.id.value}" is not paired in the layout',
+          );
+        }
+        final NodePosition positionA = occA.position!;
+        final NodePosition positionB = occB.position!;
+        final List<LayoutPoint> points =
+            positionA.bounds.left <= positionB.bounds.left
+            ? <LayoutPoint>[
+                positionA.bounds.rightCenter,
+                positionB.bounds.leftCenter,
+              ]
+            : <LayoutPoint>[
+                positionB.bounds.rightCenter,
+                positionA.bounds.leftCenter,
+              ];
+        edges.add(
+          UnionEdgeRoute(
+            id: LayoutEdgeId(
+              'union:${union.id.value}:${occA.occurrenceId.value}:'
+              '${occB.occurrenceId.value}',
+            ),
+            points: points,
+            union: union,
+            personAOccurrenceId: occA.occurrenceId,
+            personBOccurrenceId: occB.occurrenceId,
+          ),
+        );
+      }
+      edges.sort(
+        (LayoutEdgeRoute first, LayoutEdgeRoute second) =>
+            first.id.value.compareTo(second.id.value),
+      );
+      return edges;
+    }
+
+    final Map<int, List<int>> laneRanksByGap = <int, List<int>>{
+      for (int gap = 0; gap < maxGeneration; gap++)
+        if ((laneCountByGap[gap] ?? 0) > 0)
+          gap: List<int>.generate(laneCountByGap[gap]!, (int i) => i),
+    };
+    final List<LayoutEdgeRoute> initialEdges = buildEdges(laneRanksByGap);
+    final int initialVisible = _countVisibleCrossingsForEdges(
+      initialEdges,
+      rowTops,
+      rowGaps,
+    );
+    int accepted = 0;
+    int rejected = 0;
+    int cycleSkips = 0;
+    if (maxGeneration > 0) {
+      final Map<int, List<_LaneDraftInfo>> laneDraftsByGap =
+          <int, List<_LaneDraftInfo>>{};
+      for (final _RouteDraft draft in drafts) {
+        if (draft.childRow != draft.parentRow + 1) {
+          continue;
+        }
+        final int? slot = laneIndexByGroup[draft.groupKey];
+        final int laneCount = laneCountByGap[draft.parentRow] ?? 0;
+        if (slot == null || laneCount == 0) {
+          continue;
+        }
+        final LayoutPoint start = startForDraft(draft).start;
+        final LayoutPoint end = draft.childHome.position!.bounds.topCenter;
+        if ((start.x - end.x).abs() <= 1e-9) {
+          continue;
+        }
+        final _LaneDraftInfo info = _LaneDraftInfo(
+          startX: start.x,
+          endX: end.x,
+          startY: start.y,
+          slot: slot,
+        );
+        final List<_LaneDraftInfo> list = laneDraftsByGap.putIfAbsent(
+          draft.parentRow,
+          () => <_LaneDraftInfo>[],
+        );
+        bool duplicate = false;
+        for (final _LaneDraftInfo existing in list) {
+          if (existing.startX == info.startX &&
+              existing.endX == info.endX &&
+              existing.startY == info.startY &&
+              existing.slot == info.slot) {
+            duplicate = true;
+            break;
+          }
+        }
+        if (!duplicate) {
+          list.add(info);
+        }
+      }
+      final Map<OccurrenceId, int> generationByOccurrence = <OccurrenceId, int>{
+        for (final NodePosition node in nodes)
+          node.occurrenceId: node.generation,
+      };
+      for (int gap = 0; gap < maxGeneration; gap++) {
+        final int laneCount = laneCountByGap[gap] ?? 0;
+        if (laneCount < 2) {
+          continue;
+        }
+        final List<_LaneDraftInfo> dynamicDrafts =
+            laneDraftsByGap[gap] ?? const <_LaneDraftInfo>[];
+        // Deterministic performance stop rule (0048): very wide bus gaps keep
+        // their original greedy lanes and only contribute to the measured
+        // visible crossing count.
+        if (laneCount > 16 || dynamicDrafts.length > 256) {
+          continue;
+        }
+        final double gapTop = rowTops[gap] + metrics.cardHeight;
+        final double gapHeight = rowGaps[gap];
+        final double gapBottom = gapTop + gapHeight;
+        final List<_GapHSeg> staticH = <_GapHSeg>[];
+        final List<_GapVSeg> staticV = <_GapVSeg>[];
+        for (final LayoutEdgeRoute edge in initialEdges) {
+          if (edge is ParentChildEdgeRoute &&
+              edge.laneY != null &&
+              generationByOccurrence[edge.parentOccurrenceId] == gap) {
+            continue;
+          }
+          _appendEdgeSegmentsForGap(edge, gapTop, gapBottom, staticH, staticV);
+        }
+        int evaluateGap(List<int> ranks) {
+          final List<_GapHSeg> horizontal = List<_GapHSeg>.of(staticH);
+          final List<_GapVSeg> vertical = List<_GapVSeg>.of(staticV);
+          for (final _LaneDraftInfo draft in dynamicDrafts) {
+            final double y =
+                gapTop + gapHeight * (ranks[draft.slot] + 1) / (laneCount + 1);
+            final double top = math.max(draft.startY, gapTop);
+            if (y - top > 1e-9) {
+              vertical.add(_GapVSeg(draft.startX, top, y));
+            }
+            final double left = math.min(draft.startX, draft.endX);
+            final double right = math.max(draft.startX, draft.endX);
+            if (right - left > 1e-9) {
+              horizontal.add(_GapHSeg(left, right, y));
+            }
+            if (gapBottom - y > 1e-9) {
+              vertical.add(_GapVSeg(draft.endX, y, gapBottom));
+            }
+          }
+          return _countGapCrossingsMerged(horizontal, vertical);
+        }
+
+        List<int> ranks = List<int>.generate(laneCount, (int i) => i);
+        int current = evaluateGap(ranks);
+        final Set<String> visited = <String>{ranks.join(',')};
+        final int maxProbes = 2 * laneCount * laneCount;
+        final int maxPasses = laneCount;
+        int probes = 0;
+        bool stop = false;
+        for (int pass = 0; pass < maxPasses && !stop; pass++) {
+          bool improvedThisPass = false;
+          for (int slot = 0; slot + 1 < laneCount && !stop; slot++) {
+            if (probes >= maxProbes) {
+              stop = true;
+              break;
+            }
+            final List<int> candidate = List<int>.of(ranks);
+            final int swapped = candidate[slot];
+            candidate[slot] = candidate[slot + 1];
+            candidate[slot + 1] = swapped;
+            final String signature = candidate.join(',');
+            if (!visited.add(signature)) {
+              cycleSkips++;
+              continue;
+            }
+            probes++;
+            final int candidateCount = evaluateGap(candidate);
+            if (candidateCount < current) {
+              ranks = candidate;
+              current = candidateCount;
+              accepted++;
+              improvedThisPass = true;
+            } else {
+              rejected++;
+            }
+          }
+          if (!improvedThisPass) {
+            stop = true;
+          }
+        }
+        laneRanksByGap[gap] = ranks;
+      }
+    }
+    final List<LayoutEdgeRoute> finalEdges = accepted == 0
+        ? initialEdges
+        : buildEdges(laneRanksByGap);
+    final int finalVisible = accepted == 0
+        ? initialVisible
+        : _countVisibleCrossingsForEdges(finalEdges, rowTops, rowGaps);
     return _Geometry(
       nodes: nodes,
-      edges: edges,
+      edges: finalEdges,
       rowTops: rowTops,
       centers: centers,
+      visibleCrossings: finalVisible,
+      initialVisibleCrossings: initialVisible,
+      laneSwapsAccepted: accepted,
+      laneSwapsRejected: rejected,
+      laneSwapCycleSkips: cycleSkips,
     );
+  }
+
+  void _appendEdgeSegmentsForGap(
+    LayoutEdgeRoute edge,
+    double gapTop,
+    double gapBottom,
+    List<_GapHSeg> horizontal,
+    List<_GapVSeg> vertical,
+  ) {
+    const double eps = 1e-9;
+    for (int index = 1; index < edge.points.length; index++) {
+      final LayoutPoint first = edge.points[index - 1];
+      final LayoutPoint second = edge.points[index];
+      final double dx = (first.x - second.x).abs();
+      final double dy = (first.y - second.y).abs();
+      if (dy <= eps) {
+        if (dx <= eps) {
+          continue;
+        }
+        final double y = first.y;
+        if (y > gapTop + eps && y < gapBottom - eps) {
+          horizontal.add(
+            _GapHSeg(
+              math.min(first.x, second.x),
+              math.max(first.x, second.x),
+              y,
+            ),
+          );
+        }
+      } else if (dx <= eps) {
+        final double low = math.max(math.min(first.y, second.y), gapTop);
+        final double high = math.min(math.max(first.y, second.y), gapBottom);
+        if (high - low > eps) {
+          vertical.add(_GapVSeg(first.x, low, high));
+        }
+      }
+    }
+  }
+
+  int _countVisibleCrossingsForEdges(
+    List<LayoutEdgeRoute> edges,
+    List<double> rowTops,
+    List<double> rowGaps,
+  ) {
+    if (maxGeneration <= 0) {
+      return 0;
+    }
+    int total = 0;
+    for (int gap = 0; gap < maxGeneration; gap++) {
+      final double gapTop = rowTops[gap] + metrics.cardHeight;
+      final double gapBottom = gapTop + rowGaps[gap];
+      final List<_GapHSeg> horizontal = <_GapHSeg>[];
+      final List<_GapVSeg> vertical = <_GapVSeg>[];
+      for (final LayoutEdgeRoute edge in edges) {
+        _appendEdgeSegmentsForGap(
+          edge,
+          gapTop,
+          gapBottom,
+          horizontal,
+          vertical,
+        );
+      }
+      total += _countGapCrossingsMerged(horizontal, vertical);
+    }
+    return total;
   }
 
   _Occ _occurrenceInUnit(_Unit unit, PersonId personId) {
@@ -4937,6 +5309,7 @@ class _LayoutSolver {
                 childOccurrenceId: edge.childOccurrenceId,
                 isCoupleAnchor: edge.isCoupleAnchor,
                 laneY: edge.laneY,
+                usesCoParentConnector: edge.usesCoParentConnector,
               ),
             );
           case UnionEdgeRoute():
@@ -4947,6 +5320,15 @@ class _LayoutSolver {
                 union: edge.union,
                 personAOccurrenceId: edge.personAOccurrenceId,
                 personBOccurrenceId: edge.personBOccurrenceId,
+              ),
+            );
+          case CoParentConnectorRoute():
+            edges.add(
+              CoParentConnectorRoute(
+                id: edge.id,
+                points: points,
+                leftOccurrenceId: edge.leftOccurrenceId,
+                rightOccurrenceId: edge.rightOccurrenceId,
               ),
             );
         }
@@ -5246,6 +5628,11 @@ class _LayoutSolver {
       ancestorAlignmentMean: ancestorAlignment.mean,
       ancestorOrderCycleBreaks: ancestorOrderCycleBreaks,
       siblingOrderCycleBreaks: siblingOrderCycleBreaks,
+      visibleCrossings: geometry.visibleCrossings,
+      initialVisibleCrossings: geometry.initialVisibleCrossings,
+      laneSwapsAccepted: geometry.laneSwapsAccepted,
+      laneSwapsRejected: geometry.laneSwapsRejected,
+      laneSwapCycleSkips: geometry.laneSwapCycleSkips,
     );
   }
 
@@ -5654,6 +6041,252 @@ class _CandidateEdge {
   final bool isSiblingAge;
 }
 
+class _CoParentConnectorData {
+  const _CoParentConnectorData({
+    required this.id,
+    required this.leftOccurrenceId,
+    required this.rightOccurrenceId,
+    required this.points,
+    required this.anchor,
+  });
+
+  final LayoutEdgeId id;
+  final OccurrenceId leftOccurrenceId;
+  final OccurrenceId rightOccurrenceId;
+  final List<LayoutPoint> points;
+  final LayoutPoint anchor;
+}
+
+class _LaneDraftInfo {
+  const _LaneDraftInfo({
+    required this.startX,
+    required this.endX,
+    required this.startY,
+    required this.slot,
+  });
+
+  final double startX;
+  final double endX;
+  final double startY;
+  final int slot;
+}
+
+class _GapHSeg {
+  const _GapHSeg(this.x1, this.x2, this.y);
+  final double x1;
+  final double x2;
+  final double y;
+}
+
+class _GapVSeg {
+  const _GapVSeg(this.x, this.y1, this.y2);
+  final double x;
+  final double y1;
+  final double y2;
+}
+
+class _SweepEvent {
+  const _SweepEvent(this.y, this.kind, this.index);
+  final double y;
+  final int kind;
+  final int index;
+}
+
+/// Counts distinct visible crossings between actual horizontal and vertical
+/// route segments in one row gap (decision 0048).
+///
+/// Collinear overlapping segments are merged per coordinate first, then
+/// proper interior intersections with tolerance 1e-9 are counted by a sweep
+/// over Y with Fenwick trees over compressed X endpoints.
+int _countGapCrossingsMerged(
+  List<_GapHSeg> rawHorizontal,
+  List<_GapVSeg> rawVertical,
+) {
+  if (rawHorizontal.isEmpty || rawVertical.isEmpty) {
+    return 0;
+  }
+  const double eps = 1e-9;
+  final List<_GapHSeg> horizontal = <_GapHSeg>[];
+  final List<_GapHSeg> sortedH = List<_GapHSeg>.of(rawHorizontal)
+    ..sort((_GapHSeg a, _GapHSeg b) {
+      int comparison = a.y.compareTo(b.y);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = a.x1.compareTo(b.x1);
+      if (comparison != 0) {
+        return comparison;
+      }
+      return a.x2.compareTo(b.x2);
+    });
+  for (final _GapHSeg segment in sortedH) {
+    if (segment.x2 - segment.x1 <= eps) {
+      continue;
+    }
+    if (horizontal.isNotEmpty &&
+        (segment.y - horizontal.last.y).abs() <= eps &&
+        segment.x1 <= horizontal.last.x2 + eps) {
+      final _GapHSeg last = horizontal.removeLast();
+      horizontal.add(_GapHSeg(last.x1, math.max(last.x2, segment.x2), last.y));
+    } else {
+      horizontal.add(segment);
+    }
+  }
+
+  final List<_GapVSeg> vertical = <_GapVSeg>[];
+  final List<_GapVSeg> sortedV = List<_GapVSeg>.of(rawVertical)
+    ..sort((_GapVSeg a, _GapVSeg b) {
+      int comparison = a.x.compareTo(b.x);
+      if (comparison != 0) {
+        return comparison;
+      }
+      comparison = a.y1.compareTo(b.y1);
+      if (comparison != 0) {
+        return comparison;
+      }
+      return a.y2.compareTo(b.y2);
+    });
+  for (final _GapVSeg segment in sortedV) {
+    if (segment.y2 - segment.y1 <= eps) {
+      continue;
+    }
+    if (vertical.isNotEmpty &&
+        (segment.x - vertical.last.x).abs() <= eps &&
+        segment.y1 <= vertical.last.y2 + eps) {
+      final _GapVSeg last = vertical.removeLast();
+      vertical.add(_GapVSeg(last.x, last.y1, math.max(last.y2, segment.y2)));
+    } else {
+      vertical.add(segment);
+    }
+  }
+  if (horizontal.isEmpty || vertical.isEmpty) {
+    return 0;
+  }
+
+  final List<double> coordinates = <double>[];
+  for (final _GapHSeg segment in horizontal) {
+    coordinates
+      ..add(segment.x1)
+      ..add(segment.x2);
+  }
+  coordinates.sort();
+  final List<double> xs = <double>[];
+  for (final double value in coordinates) {
+    if (xs.isEmpty || value != xs.last) {
+      xs.add(value);
+    }
+  }
+  int lowerBound(double target) {
+    int low = 0;
+    int high = xs.length;
+    while (low < high) {
+      final int mid = (low + high) >> 1;
+      if (xs[mid] < target) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  int upperBound(double target) {
+    int low = 0;
+    int high = xs.length;
+    while (low < high) {
+      final int mid = (low + high) >> 1;
+      if (xs[mid] <= target) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  final List<int> bitStart = List<int>.filled(xs.length + 1, 0);
+  final List<int> bitEnd = List<int>.filled(xs.length + 1, 0);
+  void bitAdd(List<int> bit, int index) {
+    int i = index + 1;
+    while (i < bit.length) {
+      bit[i]++;
+      i += i & -i;
+    }
+  }
+
+  int bitPrefix(List<int> bit, int count) {
+    int sum = 0;
+    int i = count;
+    while (i > 0) {
+      sum += bit[i];
+      i -= i & -i;
+    }
+    return sum;
+  }
+
+  int activeContainingX(double x) {
+    final int startsBefore = bitPrefix(bitStart, lowerBound(x - eps));
+    final int endsBeforeOrAt = bitPrefix(bitEnd, upperBound(x + eps));
+    return startsBefore - endsBeforeOrAt;
+  }
+
+  final List<_SweepEvent> events = <_SweepEvent>[];
+  final List<int> startIndexByHorizontal = <int>[
+    for (final _GapHSeg segment in horizontal) lowerBound(segment.x1),
+  ];
+  final List<int> endIndexByHorizontal = <int>[
+    for (final _GapHSeg segment in horizontal) lowerBound(segment.x2),
+  ];
+  for (int i = 0; i < horizontal.length; i++) {
+    events.add(_SweepEvent(horizontal[i].y, 1, i));
+  }
+  for (int i = 0; i < vertical.length; i++) {
+    events
+      ..add(_SweepEvent(vertical[i].y2, 0, i))
+      ..add(_SweepEvent(vertical[i].y1, 2, i));
+  }
+  events.sort((_SweepEvent a, _SweepEvent b) {
+    final int comparison = a.y.compareTo(b.y);
+    if (comparison != 0) {
+      return comparison;
+    }
+    return a.kind.compareTo(b.kind);
+  });
+  final List<int> startPrefix = List<int>.filled(vertical.length, 0);
+  int total = 0;
+  int index = 0;
+  while (index < events.length) {
+    final double groupY = events[index].y;
+    int end = index + 1;
+    while (end < events.length && events[end].y <= groupY + eps) {
+      end++;
+    }
+    for (int i = index; i < end; i++) {
+      final _SweepEvent event = events[i];
+      if (event.kind == 0) {
+        total +=
+            activeContainingX(vertical[event.index].x) -
+            startPrefix[event.index];
+      }
+    }
+    for (int i = index; i < end; i++) {
+      final _SweepEvent event = events[i];
+      if (event.kind == 1) {
+        bitAdd(bitStart, startIndexByHorizontal[event.index]);
+        bitAdd(bitEnd, endIndexByHorizontal[event.index]);
+      }
+    }
+    for (int i = index; i < end; i++) {
+      final _SweepEvent event = events[i];
+      if (event.kind == 2) {
+        startPrefix[event.index] = activeContainingX(vertical[event.index].x);
+      }
+    }
+    index = end;
+  }
+  return total;
+}
+
 class _LaneGroup {
   _LaneGroup({required this.key});
 
@@ -5694,12 +6327,22 @@ class _Geometry {
     required this.edges,
     required this.rowTops,
     required this.centers,
+    this.visibleCrossings = 0,
+    this.initialVisibleCrossings = 0,
+    this.laneSwapsAccepted = 0,
+    this.laneSwapsRejected = 0,
+    this.laneSwapCycleSkips = 0,
   });
 
   final List<NodePosition> nodes;
   final List<LayoutEdgeRoute> edges;
   final List<double> rowTops;
   final Map<String, double> centers;
+  final int visibleCrossings;
+  final int initialVisibleCrossings;
+  final int laneSwapsAccepted;
+  final int laneSwapsRejected;
+  final int laneSwapCycleSkips;
 }
 
 class _ChildContribution {
